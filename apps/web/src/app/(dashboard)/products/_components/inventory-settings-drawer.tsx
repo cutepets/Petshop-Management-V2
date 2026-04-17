@@ -116,24 +116,30 @@ function PaginationControls({
 function TagDictionaryCard({
   endpoint,
   queryKey,
+  syncQueryKeys = [],
   title,
   subtitle,
   addLabel,
   icon: Icon,
   canCreate,
+  canUpdate,
   canDelete,
 }: {
   endpoint: string
   queryKey: string[]
+  syncQueryKeys?: string[][]
   title: string
   subtitle: string
   addLabel: string
   icon: React.ComponentType<{ size?: number; className?: string }>
   canCreate: boolean
+  canUpdate: boolean
   canDelete: boolean
 }) {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
+  const [editingItemId, setEditingItemId] = useState<string | null>(null)
+  const [editingName, setEditingName] = useState('')
 
   const { data: items = [], isLoading } = useQuery({
     queryKey,
@@ -151,18 +157,41 @@ function TagDictionaryCard({
 
   const hasExactMatch = items.some((item) => normalizeText(item.name) === normalizeText(search))
 
+  const invalidateDictionaryQueries = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey }),
+      ...syncQueryKeys.map((key) => queryClient.invalidateQueries({ queryKey: key })),
+    ])
+  }
+
   const createMutation = useMutation({
     mutationFn: async (name: string) => {
       const res = await api.post(endpoint, { name })
       return res.data
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(`Đã thêm ${title.toLowerCase()}`)
-      queryClient.invalidateQueries({ queryKey })
+      await invalidateDictionaryQueries()
       setSearch('')
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || `Không thể thêm ${title.toLowerCase()}`)
+    },
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, name }: { id: string; name: string }) => {
+      const res = await api.put(`${endpoint}/${id}`, { name })
+      return res.data
+    },
+    onSuccess: async () => {
+      toast.success('Đã cập nhật')
+      await invalidateDictionaryQueries()
+      setEditingItemId(null)
+      setEditingName('')
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật')
     },
   })
 
@@ -171,9 +200,9 @@ function TagDictionaryCard({
       const res = await api.delete(`${endpoint}/${id}`)
       return res.data
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(`Đã xóa ${title.toLowerCase()}`)
-      queryClient.invalidateQueries({ queryKey })
+      await invalidateDictionaryQueries()
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || `Không thể xóa ${title.toLowerCase()}`)
@@ -229,18 +258,71 @@ function TagDictionaryCard({
                 key={item.id}
                 className="inline-flex max-w-full items-center gap-2 rounded-full border border-border/60 bg-background px-3 py-2 text-sm"
               >
-                <span className="truncate font-medium text-foreground">{item.name}</span>
-                {canDelete ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (confirm(`Xóa "${item.name}"?`)) deleteMutation.mutate(item.id)
-                    }}
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
-                  >
-                    <X size={12} />
-                  </button>
-                ) : null}
+                {editingItemId === item.id ? (
+                  <>
+                    <input
+                      value={editingName}
+                      onChange={(event) => setEditingName(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' && editingName.trim()) {
+                          updateMutation.mutate({ id: item.id, name: editingName.trim() })
+                        }
+                        if (event.key === 'Escape') {
+                          setEditingItemId(null)
+                          setEditingName('')
+                        }
+                      }}
+                      className="h-7 w-28 rounded-lg bg-background-secondary px-2 text-sm outline-none focus:ring-1 focus:ring-primary-500"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingName.trim()) updateMutation.mutate({ id: item.id, name: editingName.trim() })
+                      }}
+                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-primary-500 transition-colors hover:bg-primary-500/10"
+                    >
+                      <Check size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingItemId(null)
+                        setEditingName('')
+                      }}
+                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
+                    >
+                      <X size={12} />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="truncate font-medium text-foreground">{item.name}</span>
+                    {canUpdate ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingItemId(item.id)
+                          setEditingName(item.name)
+                        }}
+                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-background-secondary hover:text-primary-500"
+                      >
+                        <Pencil size={11} />
+                      </button>
+                    ) : null}
+                    {canDelete ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Xóa "${item.name}"?`)) deleteMutation.mutate(item.id)
+                        }}
+                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
+                      >
+                        <X size={12} />
+                      </button>
+                    ) : null}
+                  </>
+                )}
               </div>
             ))}
           </div>
@@ -821,11 +903,13 @@ export function InventorySettingsDrawer({ isOpen, onClose }: InventorySettingsDr
                   <TagDictionaryCard
                     endpoint="/inventory/units"
                     queryKey={['settings', 'inventory', 'units']}
+                    syncQueryKeys={[['units']]}
                     title="Đơn vị bán"
                     subtitle="cái, kg, hộp, túi..."
                     addLabel="Thêm đơn vị"
                     icon={Scale}
                     canCreate={canCreateProducts}
+                    canUpdate={canUpdateProducts}
                     canDelete={canDeleteProducts}
                   />
                 ) : null}
@@ -833,11 +917,13 @@ export function InventorySettingsDrawer({ isOpen, onClose }: InventorySettingsDr
                   <TagDictionaryCard
                     endpoint="/inventory/brands"
                     queryKey={['settings', 'inventory', 'brands']}
+                    syncQueryKeys={[['brands']]}
                     title="Nhãn hiệu"
                     subtitle="Royal Canin, Pedigree, Whiskas..."
                     addLabel="Thêm mới"
                     icon={Package}
                     canCreate={canCreateProducts}
+                    canUpdate={canUpdateProducts}
                     canDelete={canDeleteProducts}
                   />
                 ) : null}
