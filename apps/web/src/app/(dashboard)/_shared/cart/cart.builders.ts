@@ -22,6 +22,7 @@ export function buildCartLineId(
 }
 
 export function buildProductCartItem(product: any): CartItem {
+  const baseUnit = product.baseUnit ?? product.productUnit ?? product.productUnitLabel ?? product.unit ?? 'cai'
   const variantName = buildProductVariantName(
     product.productName ?? product.name,
     product.variantLabel,
@@ -46,7 +47,7 @@ export function buildProductCartItem(product: any): CartItem {
     unitLabel: product.unitLabel ?? undefined,
     variants: product.variants ?? [],
     baseSku: product.sku,
-    baseUnit: product.unit ?? 'cai',
+    baseUnit,
     baseUnitPrice: Number(product.sellingPrice ?? product.price ?? 0),
     stock: product.stock,
     availableStock: product.availableStock,
@@ -249,5 +250,6 @@ export function buildTempCartItem(item: {
     type: 'product',
     unit: 'cai',
     isTemp: true,
+    isTempItem: true,
   } as CartItem
 }

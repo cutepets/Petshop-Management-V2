@@ -29,6 +29,7 @@ export class CreatePetHandler implements ICommandHandler<CreatePetCommand> {
     const entity = PetEntity.create({
       petCode,
       name: dto.name,
+      identification: dto.identification ?? null,
       species: dto.species,
       breed: dto.breed ?? null,
       gender: dto.gender ?? null,

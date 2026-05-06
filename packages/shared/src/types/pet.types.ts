@@ -4,6 +4,7 @@ export interface Pet {
   id: string
   petCode: string
   name: string
+  identification?: string | null
   species: string
   breed?: string | null
   gender: PetGender
@@ -54,6 +55,7 @@ export interface PetProfile {
   id: string
   petCode: string
   name: string
+  identification?: string | null
   species: string
   breed?: string | null
   gender: PetGender

@@ -5,6 +5,7 @@ export class UpdatePetCommand {
         public readonly id: string,
         public readonly dto: {
             name?: string
+            identification?: string | null
             species?: string
             breed?: string | null
             gender?: string | null

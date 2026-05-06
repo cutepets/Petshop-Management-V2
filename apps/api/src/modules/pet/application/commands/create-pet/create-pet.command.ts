@@ -5,6 +5,7 @@ export class CreatePetCommand {
         public readonly dto: {
             customerId: string
             name: string
+            identification?: string | null
             species: string
             breed?: string | null
             gender?: string | null

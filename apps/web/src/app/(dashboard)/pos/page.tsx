@@ -71,6 +71,7 @@ function PosPageContent() {
   } = usePosCart();
 
   const [showHotelServiceConfirmModal, setShowHotelServiceConfirmModal] = useState(false);
+  const [showOrderDiscountEditor, setShowOrderDiscountEditor] = useState(false);
   const {
     currentShift,
     showShiftClosingModal,
@@ -157,6 +158,11 @@ function PosPageContent() {
       if (e.key === 'F8') {
         e.preventDefault();
         document.getElementById('customer_money_input')?.focus();
+        return;
+      }
+      if (e.key === 'F6') {
+        e.preventDefault();
+        setShowOrderDiscountEditor(true);
         return;
       }
       if (e.key === 'F9') {
@@ -426,6 +432,7 @@ function PosPageContent() {
                     quantity: 1,
                     sku: '',
                     isTemp: true,
+                    isTempItem: true,
                   } as any);
                 }}
               >+ SP tạm</button>
@@ -478,8 +485,10 @@ function PosPageContent() {
           multiPaymentTotal={multiPaymentTotal}
           quickCashSuggestions={quickCashSuggestions}
           isQrIntentPending={isQrIntentPending}
+          isDiscountEditorOpen={showOrderDiscountEditor}
+          onOpenDiscountEditor={() => setShowOrderDiscountEditor(true)}
+          onCloseDiscountEditor={() => setShowOrderDiscountEditor(false)}
           onDiscountChange={(discount) => store.setDiscount(discount)}
-          onVoucherChange={(code) => store.setPromotionVoucherCode(code)}
           onSelectSinglePaymentMethod={handleSelectSinglePaymentMethod}
           onOpenMultiPayment={() => {
             setIsPaymentMenuOpen(false);

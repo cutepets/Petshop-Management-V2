@@ -110,6 +110,7 @@ const createProductEntry = (product: any, variant?: any) => {
     baseProductPrice: product.sellingPrice ?? product.price ?? 0,
     baseProductPriceBookPrices: product.priceBookPrices,
     priceBookPrices: variant?.priceBookPrices ?? product.priceBookPrices,
+    baseUnit: product.unit,
     unit: product.unit,
     stock: variant?.stock ?? product.stock,
     availableStock: variant?.availableStock ?? product.availableStock,
@@ -125,7 +126,7 @@ const createProductEntry = (product: any, variant?: any) => {
 }
 
 /** Entry cho conversion variant (thùng, hộp...). Dùng riêng khi barcode/SKU exact match. */
-const createConversionEntry = (product: any, convVariant: any) => {
+export const createConversionEntry = (product: any, convVariant: any) => {
   const { variantLabel, unitLabel } = resolveProductVariantLabels(product.name, convVariant)
   const conversions = convVariant.conversions
   const conversionRate = parseConversionRate(conversions) ?? 1
@@ -155,6 +156,7 @@ const createConversionEntry = (product: any, convVariant: any) => {
     baseProductPrice: product.sellingPrice ?? product.price ?? 0,
     baseProductPriceBookPrices: product.priceBookPrices,
     priceBookPrices: convVariant.priceBookPrices ?? product.priceBookPrices,
+    baseUnit: product.unit,
     unit: conversionUnit || product.unit,
     stock: convVariant.stock ?? product.stock,
     availableStock: convVariant.availableStock ?? product.availableStock,

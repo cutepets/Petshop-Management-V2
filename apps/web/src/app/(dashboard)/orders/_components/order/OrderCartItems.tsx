@@ -31,6 +31,7 @@ import {
 import { resolveCartItemStockState } from '@/app/(dashboard)/_shared/cart/stock.utils'
 import type { CartItemCallbacks } from '@/app/(dashboard)/_shared/cart/cart.types'
 import { CartStockPopover } from '@/app/(dashboard)/_shared/cart/CartStockPopover'
+import { buildCartConversionUnitOptions, resolveCartBaseUnitLabel } from '@/app/(dashboard)/_shared/cart/cart-unit-options'
 import { getCartItemWeightBandLabel } from '@/app/(dashboard)/pos/utils/pos.utils'
 import { buildServiceImageMap, resolveCartServiceImage } from './service-image.utils'
 import { buildOrderServiceDetailHref } from './order-service-links'
@@ -136,11 +137,6 @@ const getVariantLabelText = (productName: string, variant: any) => {
     return variantLabel || variant?.variantLabel || variant?.name || '—'
 }
 
-const getUnitLabelText = (productName: string, variant: any) => {
-    const { unitLabel } = resolveProductVariantLabels(productName, variant)
-    return unitLabel || variant?.unitLabel || getVariantOptionText(productName, variant)
-}
-
 const BLOCKED_TEMP_SWAP_STATUSES = new Set(['CANCELLED'])
 const BLOCKED_ORDER_SWAP_STATUSES = new Set(['CANCELLED', 'COMPLETED'])
 const BLOCKED_GROOMING_SWAP_STATUSES = new Set(['CANCELLED', 'COMPLETED'])
@@ -221,7 +217,9 @@ export function OrderCartItems({
                 {['#', '', 'Sản phẩm', 'ĐVT', 'Số lượng', 'Đơn giá', 'Chiết khấu', 'Thành tiền'].map((h, i) => (
                     <div
                         key={i}
-                        className={`text-[11px] font-semibold uppercase tracking-wide text-foreground-muted ${i >= 4 ? 'text-right' : ''} ${i === 0 ? 'text-center' : ''}`}
+                        className={`text-[11px] font-semibold uppercase tracking-wide text-foreground-muted ${
+                            i === 0 ? 'text-center' : i === 3 || i === 4 ? 'text-center' : i >= 5 ? 'text-right' : ''
+                        }`}
                     >
                         {h}
                     </div>
@@ -266,7 +264,7 @@ type OrderCartRowProps = {
     onSwapItem?: (item: CartItem, swapKind: 'TEMP_PRODUCT' | 'GROOMING_MAIN') => void
 }
 
-function OrderCartRow({
+export function OrderCartRow({
     item,
     idx,
     branchId,
@@ -299,6 +297,17 @@ function OrderCartRow({
         item.unitPrice && item.unitPrice > 0 ? Math.round((itemDiscountAmount / item.unitPrice) * 100) : 0
     const baseUnit = (item as any).baseUnit ?? item.unit ?? 'Cái'
     const cartUnitLabel = resolveCartUnitLabel(item) || baseUnit
+    const baseUnitOptionLabel = resolveCartBaseUnitLabel({
+        item: item as any,
+        currentTrueVariant,
+        fallbackLabel: cartUnitLabel,
+        isCurrentConversion,
+    })
+    const unitConversionOptions = buildCartConversionUnitOptions({
+        productName: item.description,
+        variants: conversionVariants.length > 0 ? conversionVariants : allConversionVariants,
+        selectedVariantId: item.productVariantId,
+    })
     const normalizedDescription = normalizeLabel(item.description)
     const displayTrueVariantMap = new Map<string, any>()
     trueVariants.forEach((v: any) => {
@@ -514,11 +523,11 @@ function OrderCartRow({
                 </div>
 
                 {/* ĐVT column — conversion dropdown nếu có, otherwise plain text */}
-                <div className="flex items-start justify-start pt-1.5">
-                    {conversionVariants.length > 0 ? (
-                        <div className="relative inline-flex shrink-0 cursor-pointer items-center">
+                <div className="flex items-start justify-center pt-1.5 text-center">
+                    {unitConversionOptions.length > 0 ? (
+                        <div className="relative inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center">
                             <select
-                                className={`appearance-none bg-transparent text-[12px] font-semibold outline-none cursor-pointer pr-4 pl-0.5 transition-colors ${isCurrentConversion
+                                className={`max-w-full appearance-none bg-transparent text-center text-[12px] font-semibold outline-none cursor-pointer pr-4 pl-2 transition-colors ${isCurrentConversion
                                     ? 'text-primary-600 hover:text-primary-700'
                                     : 'text-foreground-muted hover:text-foreground'
                                     }`}
@@ -528,16 +537,16 @@ function OrderCartRow({
                                     else updateVariant(e.target.value)
                                 }}
                             >
-                                <option value="base">{cartUnitLabel}</option>
-                                {conversionVariants.map((v: any) => (
-                                    <option key={v.id} value={v.id}>{getUnitLabelText(item.description, v)}</option>
+                                <option value="base">{baseUnitOptionLabel}</option>
+                                {unitConversionOptions.map((option) => (
+                                    <option key={option.id} value={option.variantId}>{option.label}</option>
                                 ))}
                             </select>
                             <ChevronDown className={`absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none ${isCurrentConversion ? 'text-primary-500/60' : 'opacity-40'
                                 }`} size={11} />
                         </div>
                     ) : (
-                        <span className="text-[12px] font-medium text-foreground-muted">{cartUnitLabel}</span>
+                        <span className="text-center text-[12px] font-medium text-foreground-muted">{cartUnitLabel}</span>
                     )}
                 </div>
 
@@ -606,7 +615,7 @@ function OrderCartRow({
                                 <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" size={12} />
                             </div>
                         )}
-                        {conversionVariants.length > 0 && (
+                        {unitConversionOptions.length > 0 && (
                             <div className="relative inline-flex cursor-pointer items-center">
                                 <select
                                     className="appearance-none bg-transparent text-foreground-muted text-[13px] font-semibold pr-4 outline-none cursor-pointer"
@@ -616,9 +625,9 @@ function OrderCartRow({
                                         else updateVariant(e.target.value)
                                     }}
                                 >
-                                    <option value="base">{cartUnitLabel}</option>
-                                    {conversionVariants.map((v: any) => (
-                                        <option key={v.id} value={v.id}>{getUnitLabelText(item.description, v)}</option>
+                                    <option value="base">{baseUnitOptionLabel}</option>
+                                    {unitConversionOptions.map((option) => (
+                                        <option key={option.id} value={option.variantId}>{option.label}</option>
                                     ))}
                                 </select>
                                 <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" size={12} />
@@ -739,7 +748,7 @@ function OrderQuantityControl({
 
 // ── Discount Editor ──────────────────────────────────────────────────────────
 
-function OrderDiscountEditor({
+export function OrderDiscountEditor({
     item,
     discountedUnitPrice,
     itemDiscountAmount,
@@ -843,7 +852,7 @@ function OrderDiscountEditor({
                         {itemDiscountAmount > 0 ? (
                             <span className="text-amber-600">{money(itemDiscountAmount)}</span>
                         ) : (
-                            <span className="text-foreground-muted/40">—</span>
+                            <span className="inline-block h-[20px] w-4" />
                         )}
                     </span>
                     {itemDiscountAmount > 0 && (

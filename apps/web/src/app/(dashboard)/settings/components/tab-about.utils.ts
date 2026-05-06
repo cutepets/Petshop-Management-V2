@@ -10,11 +10,17 @@ function padDatePart(value: number) {
   return String(value).padStart(2, '0')
 }
 
+function normalizeAboutVersion(value?: string | null) {
+  const normalized = String(value ?? '').trim()
+  if (!normalized) return null
+  return normalized.replace(/^v/i, '')
+}
+
 export function getCurrentAboutVersion(
   changelog: ChangeLogEntry[],
-  _metadataVersion?: string | null,
+  metadataVersion?: string | null,
 ) {
-  return changelog[0]?.version ?? 'runtime'
+  return normalizeAboutVersion(metadataVersion) ?? changelog[0]?.version ?? 'runtime'
 }
 
 export function getRecentChangelog(

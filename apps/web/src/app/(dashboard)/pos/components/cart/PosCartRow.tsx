@@ -6,7 +6,9 @@ import { getProductVariantOptionLabel, resolveProductVariantLabels } from '@pets
 import { moneyRaw } from '@/app/(dashboard)/_shared/payment/payment.utils';
 import { resolveCartItemStockState } from '@/app/(dashboard)/_shared/cart/stock.utils';
 import { resolveCartUnitLabel } from '@/app/(dashboard)/_shared/cart/cart.utils';
+import { buildCartConversionUnitOptions, resolveCartBaseUnitLabel } from '@/app/(dashboard)/_shared/cart/cart-unit-options';
 import { getCartItemWeightBandLabel } from '../../utils/pos.utils';
+import { clampPosUnitDiscount, isTempPosCartItem } from '../../utils/pos-cart-pricing';
 import type { PosCartRowProps } from './PosCartTypes';
 import { PosCartQuantityControl } from './PosCartQuantityControl';
 import { PosCartDiscountEditor } from './PosCartDiscountEditor';
@@ -23,11 +25,6 @@ const getVariantOptionText = (productName: string, variant: any) => {
 const getVariantLabelText = (productName: string, variant: any) => {
     const { variantLabel } = resolveProductVariantLabels(productName, variant);
     return variantLabel || variant?.variantLabel || variant?.name || '—';
-};
-
-const getUnitLabelText = (productName: string, variant: any) => {
-    const { unitLabel } = resolveProductVariantLabels(productName, variant);
-    return unitLabel || variant?.unitLabel || getVariantOptionText(productName, variant);
 };
 
 export function PosCartRow({
@@ -55,12 +52,23 @@ export function PosCartRow({
     } = resolveCartItemStockState(item, branchId);
     const weightBandLabel = getCartItemWeightBandLabel(item);
     const currentQuantity = item.quantity || 1;
-    const itemDiscountAmount = item.discountItem || 0;
+    const itemDiscountAmount = clampPosUnitDiscount(item.discountItem, item.unitPrice);
     const discountedUnitPrice = Math.max(0, (item.unitPrice || 0) - itemDiscountAmount);
     const itemDiscountPercent =
         item.unitPrice && item.unitPrice > 0 ? Math.round((itemDiscountAmount / item.unitPrice) * 100) : 0;
     const baseUnit = (item as any).baseUnit ?? item.unit ?? 'cái';
     const cartUnitLabel = resolveCartUnitLabel(item) || baseUnit;
+    const baseUnitOptionLabel = resolveCartBaseUnitLabel({
+        item: item as any,
+        currentTrueVariant,
+        fallbackLabel: cartUnitLabel,
+        isCurrentConversion,
+    });
+    const unitConversionOptions = buildCartConversionUnitOptions({
+        productName: item.description,
+        variants: conversionVariants.length > 0 ? conversionVariants : allConversionVariants,
+        selectedVariantId: item.productVariantId,
+    });
     const normalizedDescription = normalizeLabel(item.description);
     const displayTrueVariantMap = new Map<string, any>();
     trueVariants.forEach((variant: any) => {
@@ -80,7 +88,7 @@ export function PosCartRow({
         callbacks ? callbacks.onUpdateItemVariant(item.id, variantId) : store?.updateItemVariant(item.id, variantId);
 
     // ── Temp (no-SKU) product row ────────────────────────────────────────────────
-    if ((item as any).isTemp) {
+    if (isTempPosCartItem(item as any)) {
         return (
             <TempCartRow
                 item={item}
@@ -100,10 +108,10 @@ export function PosCartRow({
                 } ${isFlashing ? 'cart-row-flash' : ''}`}
         >
             {/* Desktop row */}
-            <div className="hidden lg:grid grid-cols-[40px_30px_60px_1fr_120px_120px_120px] gap-2 items-center px-4 py-3">
+            <div className="hidden lg:grid grid-cols-[40px_32px_minmax(0,1fr)_90px_100px_110px_110px_120px] gap-2 items-start px-4 py-2.5">
                 <div className="text-center text-gray-500 text-[15px] font-medium">{idx + 1}</div>
 
-                <div className="flex justify-center">
+                <div className="flex justify-center pt-1">
                     <button
                         onClick={removeItem}
                         className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors opacity-0 group-hover:opacity-100"
@@ -113,27 +121,24 @@ export function PosCartRow({
                     </button>
                 </div>
 
-                <div className="flex items-center justify-center">
-                    <div className="w-10 h-10 rounded border border-gray-200 flex items-center justify-center bg-white text-gray-400 relative group/img cursor-pointer hover:z-50">
-                        {item.image ? (
-                            <>
-                                <Image src={item.image} alt={item.description} width={40} height={40} unoptimized className="h-full w-full rounded object-cover" />
-                                <div className="absolute top-1/2 left-full ml-2 w-[200px] h-[200px] -translate-y-1/2 shadow-2xl rounded-lg border-4 border-white overflow-hidden opacity-0 invisible group-hover/img:opacity-100 group-hover/img:visible pointer-events-none transition-all z-999 origin-left">
-                                    <Image src={item.image} alt={item.description} width={200} height={200} unoptimized className="h-full w-full object-cover" />
-                                </div>
-                            </>
-                        ) : item.type === 'service' || item.type === 'grooming' ? (
-                            <Scissors size={18} />
-                        ) : (
-                            <Package size={18} />
-                        )}
-                    </div>
-                </div>
-
                 <div className="flex flex-col pr-2 min-w-0">
                     {/* Dòng 1: Tên – Phiên bản – Đổi – Trạng thái */}
-                    <div className="font-semibold text-[15px] text-gray-800 flex items-center gap-1.5 min-w-0 flex-wrap" title={item.description}>
-                        {(item as any).isTemp ? (
+                    <div className="font-semibold text-[15px] text-gray-800 flex items-center gap-2 min-w-0 flex-wrap" title={item.description}>
+                        <div className="w-10 h-10 rounded border border-gray-200 flex items-center justify-center bg-white text-gray-400 relative group/img cursor-pointer hover:z-50 shrink-0">
+                            {item.image ? (
+                                <>
+                                    <Image src={item.image} alt={item.description} width={40} height={40} unoptimized className="h-full w-full rounded object-cover" />
+                                    <div className="absolute top-1/2 left-full ml-2 w-[200px] h-[200px] -translate-y-1/2 shadow-2xl rounded-lg border-4 border-white overflow-hidden opacity-0 invisible group-hover/img:opacity-100 group-hover/img:visible pointer-events-none transition-all z-999 origin-left">
+                                        <Image src={item.image} alt={item.description} width={200} height={200} unoptimized className="h-full w-full object-cover" />
+                                    </div>
+                                </>
+                            ) : item.type === 'service' || item.type === 'grooming' ? (
+                                <Scissors size={18} />
+                            ) : (
+                                <Package size={18} />
+                            )}
+                        </div>
+                        {isTempPosCartItem(item as any) ? (
                             <TempItemNameEditor
                                 description={item.description}
                                 onSave={(newDesc) => {
@@ -174,24 +179,6 @@ export function PosCartRow({
                                     ))}
                                 </select>
                                 <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 text-primary-500/50 group-hover:text-primary-600 pointer-events-none transition-colors" size={11} />
-                            </div>
-                        ) : null}
-                        {conversionVariants.length > 0 ? (
-                            <div className="relative inline-flex items-center shrink-0 group cursor-pointer">
-                                <select
-                                    className="appearance-none bg-gray-100 text-gray-600 text-[12px] font-medium pr-5 pl-1.5 py-0.5 rounded border border-gray-200 outline-none cursor-pointer hover:text-primary-600 transition-colors"
-                                    value={isCurrentConversion ? item.productVariantId : 'base'}
-                                    onChange={(event) => {
-                                        if (event.target.value === 'base') updateVariant(currentTrueVariant ? currentTrueVariant.id : 'base');
-                                        else updateVariant(event.target.value);
-                                    }}
-                                >
-                                    <option value="base">{cartUnitLabel}</option>
-                                    {conversionVariants.map((variant: any) => (
-                                        <option key={variant.id} value={variant.id}>{getUnitLabelText(item.description, variant)}</option>
-                                    ))}
-                                </select>
-                                <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none opacity-50 group-hover:opacity-100" size={11} />
                             </div>
                         ) : null}
                         <PosCartStockPopover item={item} currentTrueVariant={currentTrueVariant} activeBranches={activeBranches} />
@@ -253,8 +240,35 @@ export function PosCartRow({
                     ) : null}
                 </div>
 
-                <div className="flex items-center justify-center">
+                <div className="flex items-start justify-start pt-1.5">
+                    {unitConversionOptions.length > 0 ? (
+                        <div className="relative inline-flex items-center shrink-0 group cursor-pointer">
+                            <select
+                                className="appearance-none bg-gray-100 text-gray-600 text-[12px] font-medium pr-5 pl-1.5 py-0.5 rounded border border-gray-200 outline-none cursor-pointer hover:text-primary-600 transition-colors"
+                                value={isCurrentConversion ? item.productVariantId : 'base'}
+                                onChange={(event) => {
+                                    if (event.target.value === 'base') updateVariant(currentTrueVariant ? currentTrueVariant.id : 'base');
+                                    else updateVariant(event.target.value);
+                                }}
+                            >
+                                <option value="base">{baseUnitOptionLabel}</option>
+                                {unitConversionOptions.map((option) => (
+                                    <option key={option.id} value={option.variantId}>{option.label}</option>
+                                ))}
+                            </select>
+                            <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none opacity-50 group-hover:opacity-100" size={11} />
+                        </div>
+                    ) : (
+                        <span className="text-[12px] font-medium text-gray-500">{cartUnitLabel}</span>
+                    )}
+                </div>
+
+                <div className="flex justify-end pt-1">
                     <PosCartQuantityControl item={item} isOverSellableQty={isOverSellableQty} store={store} callbacks={callbacks} />
+                </div>
+
+                <div className="pt-2 text-right text-[13px] font-medium text-foreground">
+                    {moneyRaw(item.unitPrice || 0)}
                 </div>
 
                 <div className="relative text-right flex items-center justify-end">
@@ -339,7 +353,7 @@ export function PosCartRow({
                     ) : null}
 
                     {/* Conversion unit selector */}
-                    {conversionVariants.length > 0 ? (
+                    {unitConversionOptions.length > 0 ? (
                         <div className="relative inline-flex items-center mb-1.5 max-w-[120px] group">
                             <select
                                 className="appearance-none bg-gray-50 text-gray-700 text-[13px] pr-5 pl-2 py-0.5 rounded outline-none cursor-pointer border border-gray-200"
@@ -349,9 +363,9 @@ export function PosCartRow({
                                     else updateVariant(event.target.value);
                                 }}
                             >
-                                <option value="base">{cartUnitLabel}</option>
-                                {conversionVariants.map((variant: any) => (
-                                    <option key={variant.id} value={variant.id}>{getUnitLabelText(item.description, variant)}</option>
+                                <option value="base">{baseUnitOptionLabel}</option>
+                                {unitConversionOptions.map((option) => (
+                                    <option key={option.id} value={option.variantId}>{option.label}</option>
                                 ))}
                             </select>
                             <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={12} />

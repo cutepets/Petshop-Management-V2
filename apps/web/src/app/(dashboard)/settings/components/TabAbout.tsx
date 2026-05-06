@@ -43,43 +43,39 @@ const MODULES = [
 
 const CHANGELOG: ChangeLogEntry[] = [
   {
-    version: '1.00',
+    version: '2.5.3+6f56572',
+    date: '2026-05-02',
+    changes: [
+      'Dong goi ban rollout dua tren commit 6f56572.',
+      'Cap nhat metadata release de API tra ve dung version va build co the gan voi commit deploy.',
+    ],
+  },
+  {
+    version: '2.5.2+191488b',
+    date: '2026-05-02',
+    changes: [
+      'Dong goi ban rollout dua tren commit 191488b.',
+      'Cap nhat metadata release de API tra ve dung version va build co the gan voi commit deploy.',
+    ],
+  },
+  {
+    version: '2.5.1',
     date: '2026-05-01',
     changes: [
-      'Map lại kiến trúc hệ thống, tài liệu vận hành và luồng deploy Docker production',
-      'Cập nhật hồ sơ khách hàng với ngày sinh, lịch sử điểm và dữ liệu chăm sóc chi tiết hơn',
-      'Hoàn thiện nhập xuất CRM, kiểm tra dữ liệu Excel và bộ test liên quan',
-      'Chuẩn hóa phân loại khách hàng, nhà cung cấp, staff và dữ liệu Excel trước bản deploy mới',
-      'Đóng gói lại Docker production cho bản phát hành mới nhất',
+      'Map lai he thong, CODEMAPS va gioi thieu trong Settings.',
+      'Cap nhat tai lieu van hanh Docker Compose production va luong deploy VPS.',
+      'Chuan bi dong goi Docker production cho API/Web va deploy qua VPS script.',
     ],
   },
   {
-    version: '0.99',
-    date: '2026-04-26',
+    version: '2.5.0',
+    date: '2026-04-25',
     changes: [
-      'Sửa tự phục hồi khi trình duyệt còn giữ chunk cũ sau deploy VPS',
-      'Chuẩn hóa domain Google Login từ URL app sang domain email',
-      'Cập nhật nội dung Giới thiệu và thông tin vận hành production',
+      'Them Hotel module, backup/restore theo module va inventory da chi nhanh.',
+      'Chuan hoa deploy.sh, Dockerfile production va build context tren VPS.',
+      'Bo sung migration order return window va remove hotel daycare combo.',
     ],
   },
-  {
-    version: '0.98',
-    date: '2026-04-23',
-    changes: [
-      'Kanban Grooming với bộ lọc ngày thông minh',
-      'In phiếu Grooming A4/K80',
-      'Đồng bộ đơn hàng POS và Spa',
-    ],
-  },
-  {
-    version: '0.97',
-    date: '2026-04-22',
-    changes: [
-      'Module Hotel với lịch sử chăm sóc và timeline',
-      'Hệ thống Backup/Restore theo module',
-      'Nhập xuất kho đa chi nhánh',
-    ],
-  }
 ]
 
 export function TabAbout() {

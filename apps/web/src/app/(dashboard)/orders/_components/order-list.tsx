@@ -31,6 +31,7 @@ import { getPaymentMethodColorClasses } from '@/lib/payment-methods'
 import { formatCurrency, formatDateTime } from '@/lib/utils'
 import { exportOrdersToExcel } from '@/lib/order-export'
 import { OrderStatusBadge, PaymentStatusBadge } from './order/order-badges'
+import { buildOrderPaymentBadges as buildSharedOrderPaymentBadges } from './order/order-payment-display'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import {
   DataListShell,
@@ -121,6 +122,8 @@ function getOrderPaymentColorClasses(method?: string | null) {
 }
 
 function getOrderPaymentBadges(order: any) {
+  const sharedPaymentBadges = buildSharedOrderPaymentBadges(order)
+  if (sharedPaymentBadges.length > 0) return sharedPaymentBadges
   const paymentBadges = Array.isArray(order?.payments)
     ? Array.from(
       new Map(
@@ -610,7 +613,7 @@ export function OrderList() {
                     <td key={columnId} className="px-3 py-3">
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
                         {getOrderPaymentBadges(o).length > 0 ? (
-                          getOrderPaymentBadges(o).map((badge: { label: string; method: string }, idx: number) => (
+                          getOrderPaymentBadges(o).map((badge, idx: number) => (
                             <span
                               key={`${badge.method}-${badge.label}-${idx}`}
                               className={`font-semibold ${getOrderPaymentColorClasses(badge.method).text}`}

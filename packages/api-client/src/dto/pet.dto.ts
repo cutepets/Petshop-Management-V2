@@ -12,6 +12,7 @@ export interface PetResponse {
     id: string
     petCode: string
     name: string
+    identification?: string
     species: string
     breed?: string
     gender?: string
@@ -32,6 +33,7 @@ export interface PetResponse {
 
 export interface CreatePetPayload {
   name: string
+  identification?: string
   species: string
   customerId: string
   breed?: string

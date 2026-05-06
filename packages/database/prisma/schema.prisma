@@ -280,6 +280,7 @@ model Pet {
   id               String            @id @default(cuid())
   petCode          String            @unique
   name             String
+  identification   String?
   species          String
   breed            String?
   gender           PetGender         @default(UNKNOWN)

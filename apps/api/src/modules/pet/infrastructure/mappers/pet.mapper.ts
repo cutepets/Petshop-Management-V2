@@ -2,6 +2,7 @@ import type { Pet as PrismaPet, PetGender } from '@petshop/database'
 import { PetEntity, type PetProps } from '../../domain/entities/pet.entity.js'
 
 type PetRow = PrismaPet & {
+    identification?: string | null
     customer?: {
         id: string
         fullName: string
@@ -19,6 +20,7 @@ export class PetMapper {
             id: row.id,
             petCode: row.petCode,
             name: row.name,
+            identification: row.identification ?? null,
             species: row.species,
             breed: row.breed ?? null,
             gender: row.gender ?? null,
@@ -48,6 +50,7 @@ export class PetMapper {
             id: snap.id,
             petCode: snap.petCode,
             name: snap.name,
+            identification: snap.identification ?? null,
             species: snap.species,
             breed: snap.breed ?? null,
             gender: (snap.gender as PetGender) ?? null,
@@ -68,6 +71,7 @@ export class PetMapper {
         const snap = entity.toSnapshot()
         return {
             name: snap.name,
+            identification: snap.identification ?? null,
             species: snap.species,
             breed: snap.breed ?? null,
             gender: (snap.gender as PetGender) ?? null,

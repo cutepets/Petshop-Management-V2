@@ -1,4 +1,5 @@
 import { api } from '@/lib/api'
+import { buildShiftListRequestConfig } from './shift-request.utils'
 
 export type ShiftStatus = 'OPEN' | 'CLOSED'
 export type ShiftReviewStatus = 'PENDING' | 'CHECKED' | 'APPROVED' | 'REJECTED'
@@ -192,9 +193,9 @@ export const shiftApi = {
       .get('/shifts/current', { headers: branchScopedHeaders })
       .then((response) => response.data.data as CashShift | null),
 
-  list: (params: ShiftListParams) =>
+  list: (params: ShiftListParams, options?: { omitBranchScope?: boolean }) =>
     api
-      .get('/shifts', { params, headers: branchScopedHeaders })
+      .get('/shifts', buildShiftListRequestConfig(params, options))
       .then((response) => response.data.data as ShiftListResponse),
 
   start: (payload: {

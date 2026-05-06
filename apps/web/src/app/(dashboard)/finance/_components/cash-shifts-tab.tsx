@@ -418,7 +418,7 @@ export function CashShiftsTab() {
         reviewStatus,
         branchId: selectedBranchId === 'ALL' ? undefined : selectedBranchId,
         limit: 100,
-      }),
+      }, { omitBranchScope: selectedBranchId === 'ALL' }),
   })
 
   const shifts = useMemo(() => query.data?.shifts ?? [], [query.data?.shifts])

@@ -8,15 +8,16 @@ import {
 } from './tab-about.utils'
 
 const changelog: ChangeLogEntry[] = [
-  { version: '1.00', date: '2026-05-01', changes: ['Current release'] },
-  { version: '0.99', date: '2026-04-26', changes: ['Previous release'] },
+  { version: '2.5.3+6f56572', date: '2026-05-02', changes: ['Current release'] },
+  { version: '2.5.2+191488b', date: '2026-05-02', changes: ['Previous release'] },
 ]
 
-test('keeps the about version on the changelog sequence instead of package metadata', () => {
-  assert.equal(getCurrentAboutVersion(changelog, '2.5.1'), '1.00')
+test('prefers runtime metadata version when available', () => {
+  assert.equal(getCurrentAboutVersion(changelog, '2.5.4+abc1234'), '2.5.4+abc1234')
+  assert.equal(getCurrentAboutVersion(changelog, 'v2.5.4'), '2.5.4')
   assert.deepEqual(
     getRecentChangelog(changelog, '2.5.1').map((entry) => entry.version),
-    ['1.00', '0.99'],
+    ['2.5.3+6f56572', '2.5.2+191488b'],
   )
 })
 

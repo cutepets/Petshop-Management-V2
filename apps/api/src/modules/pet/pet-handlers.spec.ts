@@ -38,6 +38,7 @@ const makePetSnapshot = (overrides: Record<string, unknown> = {}) => ({
   id: 'pet-1',
   petCode: 'PET000001',
   name: 'Mochi',
+  identification: 'Long vang, mui trang',
   species: 'Cho',
   breed: 'Poodle',
   gender: 'MALE',
@@ -77,7 +78,7 @@ const makeActor = (overrides: Record<string, unknown> = {}) => ({
 
 describe('Pet CQRS Handlers', () => {
   describe('CreatePetHandler', () => {
-    it('creates a pet with generated code and accessible customer branch', async () => {
+    it('creates a pet with generated code, identification, and accessible customer branch', async () => {
       const petRepo = makePetRepo()
       const referenceLookup = makeReferenceLookup()
       const accessPolicy = new PetAccessPolicy(referenceLookup as any)
@@ -94,7 +95,11 @@ describe('Pet CQRS Handlers', () => {
       const handler = new CreatePetHandler(petRepo, referenceLookup as any, accessPolicy)
 
       const result = await handler.execute(
-        new CreatePetCommand({ name: 'Mochi', species: 'Cho', customerId: 'customer-1' }, makeActor(), 'branch-1'),
+        new CreatePetCommand(
+          { name: 'Mochi', identification: 'Long vang, mui trang', species: 'Cho', customerId: 'customer-1' },
+          makeActor(),
+          'branch-1',
+        ),
       )
 
       expect(referenceLookup.resolveBranchIdentity).toHaveBeenCalledWith('branch-1')
@@ -102,6 +107,7 @@ describe('Pet CQRS Handlers', () => {
       expect(petRepo.save).toHaveBeenCalledTimes(1)
       expect(result.success).toBe(true)
       expect(result.data.petCode).toBe('PET000001')
+      expect(result.data.identification).toBe('Long vang, mui trang')
     })
 
     it('rejects requested branch outside authorized scope', async () => {
@@ -126,7 +132,7 @@ describe('Pet CQRS Handlers', () => {
   })
 
   describe('UpdatePetHandler', () => {
-    it('updates pet info and transfers customer inside scope', async () => {
+    it('updates pet info, identification, and transfers customer inside scope', async () => {
       const petRepo = makePetRepo()
       const referenceLookup = makeReferenceLookup()
       const accessPolicy = new PetAccessPolicy(referenceLookup as any)
@@ -147,11 +153,17 @@ describe('Pet CQRS Handlers', () => {
       const handler = new UpdatePetHandler(petRepo, accessPolicy)
 
       const result = await handler.execute(
-        new UpdatePetCommand('pet-1', { name: 'Mochi Updated', customerId: 'customer-2' }, makeActor()),
+        new UpdatePetCommand(
+          'pet-1',
+          { name: 'Mochi Updated', identification: 'Co vet trang tren tran', customerId: 'customer-2' },
+          makeActor(),
+        ),
       )
 
       expect(entity.moveToCustomer).toHaveBeenCalledWith('customer-2', 'branch-2')
-      expect(entity.updateInfo).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mochi Updated' }))
+      expect(entity.updateInfo).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Mochi Updated', identification: 'Co vet trang tren tran' }),
+      )
       expect(petRepo.update).toHaveBeenCalledWith(entity)
       expect(result.success).toBe(true)
     })

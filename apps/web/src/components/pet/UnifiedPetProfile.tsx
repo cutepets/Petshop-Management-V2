@@ -554,6 +554,10 @@ export function UnifiedPetProfile({
                           </>
                         ) : null}
                       </div>
+                      <div className="mt-2 text-sm text-foreground-muted">
+                        <span className="font-medium text-foreground">Nhận dạng:</span>{' '}
+                        {pet.identification?.trim() ? pet.identification : 'Chưa có'}
+                      </div>
                     </div>
 
                     <div className="mt-5 grid flex-1 gap-3 md:grid-cols-2 xl:grid-cols-4">

@@ -7,6 +7,10 @@ export class CreatePetDto {
   name!: string
 
   @IsString()
+  @IsOptional()
+  identification?: string
+
+  @IsString()
   @IsNotEmpty()
   species!: string
 

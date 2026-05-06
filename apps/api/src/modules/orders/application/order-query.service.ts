@@ -131,6 +131,18 @@ export class OrderQueryService {
           staff: { select: { id: true, fullName: true } },
           items: { include: { product: true, service: true } },
           payments: true,
+          servicePrepayments: {
+            select: {
+              id: true,
+              code: true,
+              transactions: {
+                where: { type: 'INCOME' },
+                select: { paymentMethod: true, paymentAccountLabel: true },
+                orderBy: { createdAt: 'asc' },
+                take: 1,
+              },
+            },
+          },
           transactions: { select: { voucherNumber: true, type: true } },
           groomingSessions: { select: { id: true, sessionCode: true, status: true } },
           hotelStays: { select: { stayCode: true } },
@@ -241,6 +253,12 @@ export class OrderQueryService {
         allocations: {
           where: { orderId: order.id },
           orderBy: { createdAt: 'asc' },
+        },
+        transactions: {
+          where: { type: 'INCOME' },
+          select: { paymentMethod: true, paymentAccountLabel: true },
+          orderBy: { createdAt: 'asc' },
+          take: 1,
         },
       },
       orderBy: { createdAt: 'asc' },

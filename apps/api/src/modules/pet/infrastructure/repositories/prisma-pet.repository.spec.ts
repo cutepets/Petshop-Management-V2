@@ -1,7 +1,7 @@
 import { PrismaPetRepository } from './prisma-pet.repository'
 
 describe('PrismaPetRepository', () => {
-  it('loads owner summary for pet list rows', async () => {
+  it('loads owner summary and identification for pet list rows', async () => {
     const db = {
       pet: {
         count: jest.fn().mockResolvedValue(1),
@@ -10,7 +10,8 @@ describe('PrismaPetRepository', () => {
             id: 'pet-1',
             petCode: 'PET000001',
             name: 'Mochi',
-            species: 'Chó',
+            identification: 'Long vang, mui trang',
+            species: 'Cho',
             breed: 'Poodle',
             gender: 'MALE',
             dateOfBirth: null,
@@ -44,6 +45,7 @@ describe('PrismaPetRepository', () => {
     expect(result.data).toHaveLength(1)
     expect(result.data[0]!.toSnapshot()).toEqual(
       expect.objectContaining({
+        identification: 'Long vang, mui trang',
         customer: { id: 'customer-1', fullName: 'Nguyen Van A', phone: '0900000001' },
       }),
     )

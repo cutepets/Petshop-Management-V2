@@ -1,6 +1,7 @@
 'use client'
 
 import { CartDiscountEditor } from '@/app/(dashboard)/_shared/cart/CartDiscountEditor'
+import { clampPosUnitDiscount } from '../../utils/pos-cart-pricing'
 import type { PosCartDiscountEditorProps } from './PosCartTypes'
 
 /**
@@ -20,10 +21,11 @@ export function PosCartDiscountEditor({
     mobile = false,
 }: PosCartDiscountEditorProps) {
     const onUpdateDiscountItem = (id: string, discount: number) => {
+        const nextDiscount = clampPosUnitDiscount(discount, item.unitPrice)
         if (callbacks) {
-            callbacks.onUpdateDiscountItem(id, discount)
+            callbacks.onUpdateDiscountItem(id, nextDiscount)
         } else {
-            store?.updateDiscountItem(id, discount)
+            store?.updateDiscountItem(id, nextDiscount)
         }
     }
 

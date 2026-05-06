@@ -56,6 +56,7 @@ export function OrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Order
   const [noteEditingId, setNoteEditingId] = useState<string | null>(null)
   const [discountEditingId, setDiscountEditingId] = useState<string | null>(null)
   const [isMultiSelect, setIsMultiSelect] = useState(false)
+  const [showOrderDiscountEditor, setShowOrderDiscountEditor] = useState(false)
   const tempItemCount =
     workspace.order?.stockExportedAt && Array.isArray(workspace.order?.items)
       ? workspace.order.items.filter((item: any) => item.isTemp).length
@@ -116,6 +117,17 @@ export function OrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Order
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showPrintMenu])
+
+  useEffect(() => {
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (event.key !== 'F6' || !workspace.isEditing) return
+      event.preventDefault()
+      setShowOrderDiscountEditor(true)
+    }
+
+    window.addEventListener('keydown', handleKeydown)
+    return () => window.removeEventListener('keydown', handleKeydown)
+  }, [workspace.isEditing])
 
   if (workspace.showLoading) {
     return (
@@ -416,6 +428,9 @@ export function OrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Order
               onVatChange={workspace.isEditing ? (pct) => workspace.setVatPercent(pct) : undefined}
               total={workspace.total}
               isEditing={workspace.isEditing}
+              isDiscountEditorOpen={showOrderDiscountEditor}
+              onOpenDiscountEditor={() => setShowOrderDiscountEditor(true)}
+              onCloseDiscountEditor={() => setShowOrderDiscountEditor(false)}
               onDiscountChange={workspace.handleChangeDiscount}
               onShippingFeeChange={workspace.handleChangeShippingFee}
               paymentStatus={workspace.order?.paymentStatus}
@@ -426,6 +441,7 @@ export function OrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Order
               timeline={workspace.timeline as any[]}
               payments={workspace.order?.payments as any[]}
               paymentIntents={workspace.paymentIntents as any[]}
+              servicePrepayments={workspace.order?.servicePrepayments as any[]}
               itemsCount={workspace.draft.items.length}
               orderStatus={workspace.order?.status}
               heldOverpayment={workspace.draft.heldOverpayment}

@@ -5,6 +5,8 @@ import { Package2, Pencil, Trash2, X } from 'lucide-react';
 import type { CartItem } from '@petshop/shared';
 import type { CartItemCallbacks } from './PosCartTypes';
 import { PosCartQuantityControl } from './PosCartQuantityControl';
+import { clampPosUnitDiscount } from '../../utils/pos-cart-pricing';
+import { OrderDiscountEditor } from '@/app/(dashboard)/orders/_components/order/OrderCartItems';
 
 // ── Excel-style cart row for temp products ────────────────────────────────────
 export function TempCartRow({
@@ -25,9 +27,13 @@ export function TempCartRow({
     const [descDraft, setDescDraft] = useState(item.description || '');
     const [unitDraft, setUnitDraft] = useState((item as any).unit || 'Cái');
     const [priceDraft, setPriceDraft] = useState(item.unitPrice ? String(item.unitPrice) : '');
+    const [discountOpen, setDiscountOpen] = useState(false);
     const currentQuantity = item.quantity || 1;
-    const price = parseFloat(priceDraft.replace(/[^\d]/g, '')) || 0;
-    const total = price * currentQuantity;
+    const itemDiscountAmount = clampPosUnitDiscount(item.discountItem, item.unitPrice);
+    const discountedUnitPrice = Math.max(0, (item.unitPrice || 0) - itemDiscountAmount);
+    const itemDiscountPercent =
+        item.unitPrice && item.unitPrice > 0 ? Math.round((itemDiscountAmount / item.unitPrice) * 100) : 0;
+    const total = discountedUnitPrice * currentQuantity;
 
     const saveDesc = (val: string) => {
         const v = val.trim();
@@ -78,10 +84,10 @@ export function TempCartRow({
             style={{ borderBottomColor: '#fcd34d' }}
         >
             {/* Desktop row */}
-            <div className="hidden lg:grid grid-cols-[40px_30px_60px_1fr_80px_120px_120px_120px] gap-2 items-center px-4 py-2">
-                <div style={{ textAlign: 'center', color: '#92400e', fontSize: '13px', fontWeight: 600 }}>{idx + 1}</div>
+            <div className="hidden lg:grid grid-cols-[40px_32px_minmax(0,1fr)_90px_100px_110px_110px_120px] gap-2 items-start px-4 py-2.5">
+                <div style={{ textAlign: 'center', color: '#92400e', fontSize: '13px', fontWeight: 600, paddingTop: 4 }}>{idx + 1}</div>
 
-                <div className="flex justify-center">
+                <div className="flex justify-center pt-1">
                     <button
                         onClick={removeItem}
                         className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors opacity-0 group-hover:opacity-100"
@@ -91,36 +97,34 @@ export function TempCartRow({
                     </button>
                 </div>
 
-                <div className="flex justify-center">
-                    <div style={{ width: 36, height: 36, borderRadius: 6, backgroundColor: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="flex min-w-0 items-start gap-3">
+                    <div style={{ width: 36, height: 36, borderRadius: 6, backgroundColor: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <Package2 size={16} style={{ color: '#d97706' }} />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                        <input
+                            autoFocus={!item.description}
+                            type="text"
+                            value={descDraft}
+                            onChange={(e) => setDescDraft(e.target.value)}
+                            onBlur={(e) => saveDesc(e.target.value)}
+                            onFocus={(e) => { e.currentTarget.style.borderBottomColor = cellFocusStyle; }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === 'Tab') {
+                                    saveDesc(e.currentTarget.value);
+                                    if (e.key === 'Tab') { e.preventDefault(); e.currentTarget.closest('.lg\\:grid')?.querySelectorAll('input')[1]?.focus(); }
+                                }
+                            }}
+                            placeholder="Thêm sản phẩm tạm"
+                            style={{ ...cellStyle, color: descDraft ? 'var(--color-foreground, #1f2937)' : 'var(--color-foreground-muted, #6b7280)', fontStyle: descDraft ? 'normal' : 'italic' }}
+                            onMouseEnter={(e) => { e.currentTarget.style.borderBottomColor = '#fcd34d'; }}
+                            onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) e.currentTarget.style.borderBottomColor = 'transparent'; }}
+                        />
                     </div>
                 </div>
 
-                {/* Name — editable */}
-                <div style={{ minWidth: 0 }}>
-                    <input
-                        autoFocus={!item.description}
-                        type="text"
-                        value={descDraft}
-                        onChange={(e) => setDescDraft(e.target.value)}
-                        onBlur={(e) => saveDesc(e.target.value)}
-                        onFocus={(e) => { e.currentTarget.style.borderBottomColor = cellFocusStyle; }}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === 'Tab') {
-                                saveDesc(e.currentTarget.value);
-                                if (e.key === 'Tab') { e.preventDefault(); e.currentTarget.closest('.lg\\:grid')?.querySelectorAll('input')[1]?.focus(); }
-                            }
-                        }}
-                        placeholder="Thêm sản phẩm tạm"
-                        style={{ ...cellStyle, color: descDraft ? 'var(--color-foreground, #1f2937)' : 'var(--color-foreground-muted, #6b7280)', fontStyle: descDraft ? 'normal' : 'italic' }}
-                        onMouseEnter={(e) => { e.currentTarget.style.borderBottomColor = '#fcd34d'; }}
-                        onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) e.currentTarget.style.borderBottomColor = 'transparent'; }}
-                    />
-                </div>
-
                 {/* Unit */}
-                <div style={{ position: 'relative' }}>
+                <div className="flex items-start justify-center pt-1.5">
                     <input
                         type="text"
                         value={unitDraft}
@@ -134,19 +138,19 @@ export function TempCartRow({
                             }
                         }}
                         placeholder="Cái"
-                        style={{ ...cellStyle, textAlign: 'center', fontSize: 13, padding: '2px' }}
+                        style={{ ...cellStyle, textAlign: 'center', fontSize: 13, padding: '2px', maxWidth: '72px' }}
                         onMouseEnter={(e) => { e.currentTarget.style.borderBottomColor = '#fcd34d'; }}
                         onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) e.currentTarget.style.borderBottomColor = 'transparent'; }}
                     />
                 </div>
 
                 {/* Quantity */}
-                <div className="flex justify-center">
+                <div className="flex justify-end pt-1">
                     <PosCartQuantityControl item={item} isOverSellableQty={false} store={store} callbacks={callbacks} />
                 </div>
 
                 {/* Price — editable */}
-                <div style={{ position: 'relative' }}>
+                <div className="flex justify-end pt-2">
                     <input
                         type="text"
                         inputMode="numeric"
@@ -163,15 +167,43 @@ export function TempCartRow({
                         onFocus={(e) => { e.currentTarget.style.borderBottomColor = cellFocusStyle; e.currentTarget.select(); }}
                         onKeyDown={(e) => { if (e.key === 'Enter') { savePrice(e.currentTarget.value); e.currentTarget.blur(); } }}
                         placeholder="0"
-                        style={{ ...cellStyle, textAlign: 'right', paddingRight: 16 }}
+                        style={{
+                            ...cellStyle,
+                            textAlign: 'right',
+                            width: 'auto',
+                            minWidth: '88px',
+                            maxWidth: '100%',
+                            paddingRight: 16,
+                            fontSize: 13,
+                            fontWeight: 500,
+                            color: 'var(--color-foreground, #1f2937)',
+                        }}
                         onMouseEnter={(e) => { e.currentTarget.style.borderBottomColor = '#fcd34d'; }}
                         onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) e.currentTarget.style.borderBottomColor = 'transparent'; }}
                     />
-                    <span style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: '#9ca3af', pointerEvents: 'none' }}>đ</span>
+                </div>
+
+                <div className="relative flex justify-end pt-1">
+                    <OrderDiscountEditor
+                        item={item}
+                        discountedUnitPrice={discountedUnitPrice}
+                        itemDiscountAmount={itemDiscountAmount}
+                        itemDiscountPercent={itemDiscountPercent}
+                        isOpen={discountOpen}
+                        onClose={() => setDiscountOpen(false)}
+                        onOpen={() => setDiscountOpen(true)}
+                        callbacks={callbacks ?? {
+                            onRemoveItem: () => undefined,
+                            onUpdateQuantity: () => undefined,
+                            onUpdateDiscountItem: (id: string, discount: number) => store?.updateDiscountItem?.(id, discount),
+                            onUpdateItemVariant: () => undefined,
+                            onUpdateItemNotes: () => undefined,
+                        }}
+                    />
                 </div>
 
                 {/* Total */}
-                <div style={{ textAlign: 'right', fontSize: 15, fontWeight: 700, color: total > 0 ? 'var(--color-foreground, #1f2937)' : 'var(--color-foreground-muted, #9ca3af)' }}>
+                <div style={{ textAlign: 'right', fontSize: 15, fontWeight: 700, color: total > 0 ? 'var(--color-foreground, #1f2937)' : 'var(--color-foreground-muted, #9ca3af)', paddingTop: 6 }}>
                     {total > 0 ? total.toLocaleString('vi-VN') : 'đ'}
                 </div>
             </div>
@@ -257,7 +289,7 @@ export function TempProductInlineRow({
                     />
                 </div>
 
-                <div style={{ position: 'relative' }}>
+                <div>
                     <input
                         type="text"
                         inputMode="numeric"
@@ -265,9 +297,8 @@ export function TempProductInlineRow({
                         onChange={(e) => setUnitPrice(e.target.value.replace(/[^\d]/g, ''))}
                         onKeyDown={handleKeyDown}
                         placeholder="0"
-                        style={{ ...inputBase, width: '100%', textAlign: 'right', paddingRight: '20px' }}
+                        style={{ ...inputBase, width: '100%', textAlign: 'right' }}
                     />
-                    <span style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', fontSize: '12px', color: '#6b7280', pointerEvents: 'none' }}>đ</span>
                 </div>
 
                 <div className="flex justify-end">

@@ -34,6 +34,7 @@ export class PrismaPetRepository implements IPetRepository {
             ...(q && {
                 OR: [
                     { name: { contains: q, mode: 'insensitive' as const } },
+                    { identification: { contains: q, mode: 'insensitive' as const } },
                     { petCode: { contains: q, mode: 'insensitive' as const } },
                     { microchipId: { contains: q, mode: 'insensitive' as const } },
                     { customer: { fullName: { contains: q, mode: 'insensitive' as const } } },
@@ -65,6 +66,7 @@ export class PrismaPetRepository implements IPetRepository {
                 id: payload.id,
                 petCode: payload.petCode,
                 name: payload.name,
+                identification: payload.identification,
                 species: payload.species,
                 breed: payload.breed,
                 gender: (payload.gender as PetGender) ?? undefined,
@@ -78,7 +80,7 @@ export class PrismaPetRepository implements IPetRepository {
                 microchipId: payload.microchipId,
                 branchId: payload.branchId,
                 customerId: payload.customerId,
-            },
+            } as any,
         })
         return PetMapper.toDomain(row)
     }
@@ -89,6 +91,7 @@ export class PrismaPetRepository implements IPetRepository {
             where: { id: pet.id },
             data: {
                 name: payload.name,
+                identification: payload.identification,
                 species: payload.species,
                 breed: payload.breed,
                 gender: (payload.gender as PetGender) ?? undefined,
@@ -102,7 +105,7 @@ export class PrismaPetRepository implements IPetRepository {
                 microchipId: payload.microchipId,
                 branchId: payload.branchId,
                 customerId: payload.customerId,
-            },
+            } as any,
         })
         return PetMapper.toDomain(row)
     }

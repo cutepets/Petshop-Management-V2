@@ -4,6 +4,7 @@ export interface PetProps {
     id: string
     petCode: string
     name: string
+    identification?: string | null
     species: string
     breed?: string | null
     gender?: string | null
@@ -57,6 +58,7 @@ export class PetEntity {
     // ─── Read-only accessors ────────────────────────────────────────────────────
 
     get name() { return this.props.name }
+    get identification() { return this.props.identification }
     get species() { return this.props.species }
     get breed() { return this.props.breed }
     get gender() { return this.props.gender }
@@ -78,7 +80,7 @@ export class PetEntity {
     // ─── Domain mutations ────────────────────────────────────────────────────────
 
     updateInfo(data: Partial<Pick<PetProps,
-        'name' | 'species' | 'breed' | 'gender' | 'dateOfBirth' | 'color' |
+        'name' | 'identification' | 'species' | 'breed' | 'gender' | 'dateOfBirth' | 'color' |
         'allergies' | 'temperament' | 'notes' | 'weight' | 'microchipId'
     >>) {
         if (data.name !== undefined && !data.name.trim()) {

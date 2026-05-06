@@ -4,7 +4,7 @@
 
 import { useState, useCallback } from 'react';
 import { customToast as toast } from '@/components/ui/toast-with-copy';
-import { resolveProductVariantLabels } from '@petshop/shared';
+import { parseConversionRate, resolveProductVariantLabels } from '@petshop/shared';
 import {
   isHotelService,
   isGroomingService,
@@ -42,6 +42,72 @@ const findMainHotelItemForPet = (cart: any[], petId?: string) =>
 
 const countHotelGroupItems = (cart: any[], bookingGroupKey?: string) =>
   cart.filter((item) => item?.hotelDetails?.bookingGroupKey === bookingGroupKey).length;
+
+const isConversionVariant = (variant: any) => parseConversionRate(variant?.conversions) !== null;
+
+export function buildPosProductCartItem(item: any) {
+  const productId = item.productId ?? item.id;
+  const productVariantId = item.productVariantId;
+  const unitPrice = item.sellingPrice ?? item.price ?? 0;
+  const productName = item.productName ?? item.name;
+  const normalizedProductName = `${productName ?? ''}`.trim().toLowerCase();
+  const resolvedLabels = resolveProductVariantLabels(productName, {
+    variantLabel: item.variantLabel,
+    unitLabel: item.unitLabel,
+  });
+  const variantLabel =
+    resolvedLabels.variantLabel && resolvedLabels.variantLabel.trim().toLowerCase() !== normalizedProductName
+      ? resolvedLabels.variantLabel
+      : undefined;
+  const unitLabel = resolvedLabels.unitLabel ?? undefined;
+  const variantName = [variantLabel, unitLabel].filter(Boolean).join(' • ') || undefined;
+  const baseUnit = item.baseUnit ?? item.productUnit ?? 'cai';
+  const baseSku = item.baseSku ?? item.productSku ?? item.sku;
+  const baseUnitPrice = item.baseProductPrice ?? unitPrice;
+  const rawVariants = Array.isArray(item.variants) ? item.variants : undefined;
+  const variants = rawVariants && rawVariants.some((variant: any) => !isConversionVariant(variant))
+    ? rawVariants
+    : rawVariants
+      ? [
+        {
+          id: 'base',
+          sku: baseSku,
+          unit: baseUnit,
+          price: baseUnitPrice,
+          sellingPrice: baseUnitPrice,
+          priceBookPrices: item.baseProductPriceBookPrices ?? item.priceBookPrices,
+        },
+        ...rawVariants,
+      ]
+      : undefined;
+
+  return {
+    id: buildCartLineId('product', productId, productVariantId ?? 'base'),
+    productId,
+    productVariantId,
+    description: productName,
+    sku: item.sku,
+    barcode: item.barcode,
+    unitPrice,
+    type: 'product',
+    image: item.image,
+    unit: unitLabel ?? item.unit ?? baseUnit,
+    priceBookPrices: item.priceBookPrices,
+    basePriceBookPrices: item.baseProductPriceBookPrices ?? item.priceBookPrices,
+    variants,
+    variantName,
+    variantLabel,
+    unitLabel,
+    baseSku,
+    baseUnitPrice,
+    baseUnit,
+    stock: item.stock,
+    availableStock: item.availableStock,
+    trading: item.trading,
+    reserved: item.reserved,
+    branchStocks: item.branchStocks,
+  };
+}
 
 export function usePosCart() {
   const store = usePosStore();
@@ -104,51 +170,9 @@ export function usePosCart() {
       return;
     }
 
-    const productId = item.productId ?? item.id;
-    const productVariantId = item.productVariantId;
-    const unitPrice = item.sellingPrice ?? item.price ?? 0;
-    const productName = item.productName ?? item.name;
-    const normalizedProductName = `${productName ?? ''}`.trim().toLowerCase();
-    const resolvedLabels = resolveProductVariantLabels(productName, {
-      variantLabel: item.variantLabel,
-      unitLabel: item.unitLabel,
-    });
-    const variantLabel =
-      resolvedLabels.variantLabel && resolvedLabels.variantLabel.trim().toLowerCase() !== normalizedProductName
-        ? resolvedLabels.variantLabel
-        : undefined;
-    const unitLabel = resolvedLabels.unitLabel ?? undefined;
-    const variantName = [variantLabel, unitLabel].filter(Boolean).join(' • ') || undefined;
-    const baseUnit = item.unit ?? 'cai';
-
-    const newId = buildCartLineId('product', productId, productVariantId ?? 'base');
-    store.addItem({
-      id: newId,
-      productId,
-      productVariantId,
-      description: productName,
-      sku: item.sku,
-      barcode: item.barcode,
-      unitPrice,
-      type: 'product',
-      image: item.image,
-      unit: unitLabel ?? baseUnit,
-      priceBookPrices: item.priceBookPrices,
-      basePriceBookPrices: item.baseProductPriceBookPrices ?? item.priceBookPrices,
-      variants: item.variants,
-      variantName,
-      variantLabel,
-      unitLabel,
-      baseSku: item.sku,
-      baseUnitPrice: item.baseProductPrice ?? unitPrice,
-      baseUnit,
-      stock: item.stock,
-      availableStock: item.availableStock,
-      trading: item.trading,
-      reserved: item.reserved,
-      branchStocks: item.branchStocks,
-    } as any);
-    flashItem(newId);
+    const cartItem = buildPosProductCartItem(item);
+    store.addItem(cartItem as any);
+    flashItem(cartItem.id);
   }, [activeTab?.activePetIds, activeTab?.cart, flashItem, store]);
 
   const handleSelectSuggestedService = useCallback((service: any, petId: string, petName?: string) => {

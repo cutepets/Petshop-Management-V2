@@ -37,6 +37,7 @@ import {
 } from './order.utils'
 import { buildTempCartItem } from '@/app/(dashboard)/_shared/cart/cart.builders'
 import { appendSpeciesToServiceName } from '@/app/(dashboard)/_shared/cart/cart.utils'
+import { resolveCartBaseUnitLabel } from '@/app/(dashboard)/_shared/cart/cart-unit-options'
 import type { OrderDraft, OrderPrintPayload, OrderWorkspaceMode } from './order.types'
 import { useOrderWorkspaceMutations } from './use-order-workspace-mutations'
 import { useBranches } from '@/app/(dashboard)/_shared/branches/use-branches'
@@ -730,10 +731,10 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
       setDraft((current) => ({ ...current, branchId })),
     handleChangeCustomerName: (customerName: string) =>
       setDraft((current) => ({ ...current, customerName })),
-    handleChangeDiscount: (value: string) =>
+    handleChangeDiscount: (discount: number) =>
       setDraft((current) => ({
         ...current,
-        discount: Math.max(0, parseDecimalInput(value, current.discount)),
+        discount: Math.max(0, discount),
       })),
     handleChangeShippingFee: (value: string) =>
       setDraft((current) => ({
@@ -790,7 +791,11 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
           if (variantId === 'base') {
             const baseSku = entry.baseSku ?? entry.sku;
             const baseUnitPrice = entry.baseUnitPrice ?? entry.unitPrice;
-            const baseUnit = (entry as any).baseUnit ?? entry.unit ?? 'cái';
+            const baseUnit = resolveCartBaseUnitLabel({
+              item: entry as any,
+              fallbackLabel: entry.unit,
+              isCurrentConversion: Boolean(entry.unitLabel),
+            });
             return {
               ...entry,
               productVariantId: undefined,
@@ -834,7 +839,11 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
 
               const baseSku = entry.baseSku ?? entry.sku;
               const baseUnitPrice = entry.baseUnitPrice ?? entry.unitPrice;
-              const baseUnit = (entry as any).baseUnit ?? entry.unit ?? 'cái';
+              const baseUnit = resolveCartBaseUnitLabel({
+                item: entry as any,
+                fallbackLabel: entry.unit,
+                isCurrentConversion: Boolean(entry.unitLabel),
+              });
 
               return {
                 ...entry,

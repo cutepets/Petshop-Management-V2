@@ -1,10 +1,12 @@
 'use client'
 
+import { DiscountEditorPopover, calculateDiscountPercent, discountAmountFromPercent } from '@/app/(dashboard)/_shared/cart'
 import { Calendar, MessageSquare } from 'lucide-react'
 import { getPaymentMethodColorClasses } from '@/lib/payment-methods'
 import { formatCurrency, formatDateTime } from '@/lib/utils'
 import { PaymentStatusBadge, OrderStatusBadge } from './order-badges'
 import { ORDER_ACTION_LABELS } from './order.constants'
+import { resolveOrderPaymentDisplay, type ServicePrepaymentLike } from './order-payment-display'
 import type { OrderWorkspaceMode } from './order.types'
 
 interface OrderRightPanelProps {
@@ -17,7 +19,10 @@ interface OrderRightPanelProps {
   onVatChange?: (pct: number) => void
   total: number
   isEditing: boolean
-  onDiscountChange: (v: string) => void
+  isDiscountEditorOpen: boolean
+  onOpenDiscountEditor: () => void
+  onCloseDiscountEditor: () => void
+  onDiscountChange: (discount: number) => void
   onShippingFeeChange: (v: string) => void
   paymentStatus?: string
   amountPaid: number
@@ -29,6 +34,7 @@ interface OrderRightPanelProps {
   orderStatus?: string
   payments?: any[]
   paymentIntents?: any[]
+  servicePrepayments?: ServicePrepaymentLike[]
   heldOverpayment?: number
 }
 
@@ -81,17 +87,55 @@ function getPaymentDisplayLabel(method?: string | null, fallbackLabel?: string |
   return fallbackLabel?.trim() || method?.trim() || 'Khác'
 }
 
-function getPaidPaymentRows(payments: any[] = [], paymentIntents: any[] = []) {
+function isVoucherLikePaymentLabel(label?: string | null) {
+  const raw = String(label ?? '').trim()
+  if (!raw) return false
+
+  const normalized = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
+  return (
+    /^hc\d{4,}$/i.test(raw) ||
+    /^(pt|pc)[-_ ]?\d{3,}$/i.test(raw) ||
+    normalized.includes('phieu coc') ||
+    normalized.includes('phieu thu') ||
+    normalized.includes('ma phieu') ||
+    normalized.includes('voucher')
+  )
+}
+
+function getPaymentSummaryLabel(method?: string | null, fallbackLabel?: string | null) {
+  const resolvedMethod = String(method ?? '').trim().toUpperCase()
+  const normalizedFallback = fallbackLabel?.trim()
+  const safeFallback = normalizedFallback && !isVoucherLikePaymentLabel(normalizedFallback)
+    ? normalizedFallback
+    : null
+
+  if (resolvedMethod === 'PREPAYMENT') return 'Đặt cọc'
+  if (resolvedMethod === 'POINTS') return 'Điểm tích lũy'
+  if (resolvedMethod === 'BANK') return safeFallback || 'Chuyển khoản'
+  if (resolvedMethod === 'EWALLET') return safeFallback || 'Ví điện tử'
+  if (resolvedMethod === 'CARD') return safeFallback || 'Quẹt thẻ'
+  if (resolvedMethod === 'CASH') return safeFallback || 'Tiền mặt'
+  return getPaymentDisplayLabel(method, safeFallback)
+}
+
+function getPaidPaymentRows(payments: any[] = [], paymentIntents: any[] = [], servicePrepayments: ServicePrepaymentLike[] = []) {
   const normalizedPayments = Array.isArray(payments)
     ? payments
-      .filter((payment: any) => Number(payment?.amount) > 0)
-      .map((payment: any, index: number) => ({
-        id: payment.id ?? `payment-${index}`,
-        label: getPaymentDisplayLabel(payment.method, payment.paymentAccountLabel),
-        amount: Number(payment.amount) || 0,
-        method: payment.method ?? null,
-        colorKey: null,
-      }))
+        .filter((payment: any) => Number(payment?.amount) > 0)
+        .map((payment: any, index: number) => {
+          const display = resolveOrderPaymentDisplay(payment, servicePrepayments)
+          return {
+            id: payment.id ?? `payment-${index}`,
+            label: display.label,
+            amount: Number(payment.amount) || 0,
+            method: display.method ?? payment.method ?? null,
+            colorKey: null,
+          }
+        })
     : []
 
   if (normalizedPayments.length > 0) {
@@ -284,6 +328,9 @@ export function OrderRightPanel({
   onVatChange,
   total,
   isEditing,
+  isDiscountEditorOpen,
+  onOpenDiscountEditor,
+  onCloseDiscountEditor,
   onDiscountChange,
   onShippingFeeChange,
   paymentStatus,
@@ -296,10 +343,12 @@ export function OrderRightPanel({
   orderStatus,
   payments = [],
   paymentIntents = [],
+  servicePrepayments = [],
   heldOverpayment = 0,
 }: OrderRightPanelProps) {
-  const paidPaymentRows = getPaidPaymentRows(payments, paymentIntents)
+  const paidPaymentRows = getPaidPaymentRows(payments, paymentIntents, servicePrepayments)
   const displayRemainingAmount = Number(heldOverpayment || 0) > 0 ? Number(heldOverpayment || 0) : remainingAmount
+  const discountPercent = calculateDiscountPercent(discount, subtotal)
 
   return (
     <div className="flex h-full flex-col">
@@ -314,19 +363,37 @@ export function OrderRightPanel({
           <span className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(subtotal)}</span>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
-          <span className="shrink-0 text-sm text-foreground-muted">Chiết khấu</span>
+        <div className="relative flex items-center justify-between gap-3">
+          <button
+            type="button"
+            disabled={!isEditing}
+            onClick={onOpenDiscountEditor}
+            className={`inline-flex shrink-0 items-center gap-2 text-sm ${isEditing ? 'text-primary-600 underline-offset-4 hover:underline' : 'text-foreground-muted'}`}
+          >
+            <span>Chiết khấu</span>
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-amber-200">
+              {discountPercent}%
+            </span>
+          </button>
           {isEditing ? (
-            <input
-              type="number"
-              min={0}
-              value={discount}
-              onChange={(event) => onDiscountChange(event.target.value)}
-              className="h-8 w-28 rounded-lg border border-border bg-background px-2 text-right text-sm text-foreground outline-none transition-colors"
-            />
+            <button
+              type="button"
+              onClick={onOpenDiscountEditor}
+              className="text-sm font-bold text-rose-600"
+            >
+              {formatCurrency(discount)}
+            </button>
           ) : (
             <span className="text-sm font-semibold text-foreground">{formatCurrency(discount)}</span>
           )}
+          <DiscountEditorPopover
+            discountAmount={discount}
+            discountPercent={discountPercent}
+            isOpen={isEditing && isDiscountEditorOpen}
+            onClose={onCloseDiscountEditor}
+            onAmountChange={onDiscountChange}
+            onPercentChange={(percent) => onDiscountChange(discountAmountFromPercent(percent, subtotal))}
+          />
         </div>
 
         <div className="flex items-center justify-between gap-3">
@@ -344,7 +411,6 @@ export function OrderRightPanel({
           )}
         </div>
 
-        {/* VAT */}
         <div className="flex items-center justify-between gap-3">
           <span className="shrink-0 text-sm text-foreground-muted">VAT</span>
           {isEditing && onVatChange ? (
@@ -359,9 +425,9 @@ export function OrderRightPanel({
                 <option value={8}>8%</option>
                 <option value={10}>10%</option>
               </select>
-              {vatAmount > 0 && (
+              {vatAmount > 0 ? (
                 <span className="text-xs text-foreground-muted tabular-nums">{formatCurrency(vatAmount)}</span>
-              )}
+              ) : null}
             </div>
           ) : vatPercent > 0 ? (
             <span className="text-sm font-semibold text-foreground tabular-nums">

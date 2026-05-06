@@ -31,10 +31,11 @@ import { confirmDialog } from '@/components/ui/confirmation-provider'
 
 
 type SpeciesFilter = '' | 'Chó' | 'Mèo' | 'Chim' | 'Khác'
-type DisplayColumnId = 'avatar' | 'pet' | 'breed' | 'color' | 'owner' | 'weight' | 'age' | 'dob' | 'allergies' | 'status' | 'petCode'
+type DisplayColumnId = 'avatar' | 'pet' | 'identification' | 'breed' | 'color' | 'owner' | 'weight' | 'age' | 'dob' | 'allergies' | 'status' | 'petCode'
 type PinFilterId = 'species'
 
 const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boolean; width?: string; minWidth?: string }> = [
+  { id: 'identification', label: 'Nháº­n dáº¡ng', minWidth: 'min-w-[160px]' },
   { id: 'avatar', label: 'Ảnh', width: 'w-14' },
   { id: 'pet', label: 'Thú cưng', sortable: true, minWidth: 'min-w-[120px]' },
   { id: 'breed', label: 'Giống', sortable: true, minWidth: 'min-w-[100px]' },
@@ -127,8 +128,8 @@ export function PetList() {
 
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
-    initialColumnOrder: COLUMN_OPTIONS.map((c) => c.id),
-    initialVisibleColumns: ['avatar', 'pet', 'breed', 'owner', 'weight', 'age', 'dob', 'petCode'],
+    initialColumnOrder: ['avatar', 'pet', 'identification', 'breed', 'color', 'owner', 'weight', 'age', 'dob', 'allergies', 'status', 'petCode'],
+    initialVisibleColumns: ['avatar', 'pet', 'identification', 'breed', 'owner', 'weight', 'age', 'dob', 'petCode'],
     initialTopFilterVisibility: { species: true },
     storageKey: 'pet-list-columns-v3',
   })
@@ -396,6 +397,9 @@ export function PetList() {
                         ) : (
                           getEmoji(p.species)
                         )}
+                        <div className="hidden">
+                          {p.identification ? `Nhận dạng: ${p.identification}` : 'Nhận dạng: —'}
+                        </div>
                       </div>
                     </td>
                   )
@@ -419,6 +423,15 @@ export function PetList() {
                             {p.temperament}
                           </div>
                         )}
+                      </div>
+                    </td>
+                  )
+                }
+                if (colId === 'identification') {
+                  return (
+                    <td key={colId} className="px-3 py-2.5">
+                      <div className="text-sm text-foreground-muted">
+                        {p.identification || '—'}
                       </div>
                     </td>
                   )

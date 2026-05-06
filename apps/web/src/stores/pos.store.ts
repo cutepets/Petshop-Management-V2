@@ -10,6 +10,11 @@ import {
 } from '@petshop/shared';
 import { getCartQuantityStep, roundCartQuantity } from '@/app/(dashboard)/_shared/cart/cart.utils';
 import { applyCustomerPricingToCartItem, normalizeCustomerPricingProfile } from '@/app/(dashboard)/pos/utils/customer-pricing';
+import {
+  calculatePosLineTotal,
+  clampPosOrderDiscount,
+  clampPosUnitDiscount,
+} from '@/app/(dashboard)/pos/utils/pos-cart-pricing';
 
 type PosRoundingUnit = 100 | 1000;
 export type PosTheme = 'light' | 'dark' | 'system';
@@ -44,8 +49,7 @@ const toFiniteNumber = (value: unknown, fallback = 0) => {
 const calculateCartSubtotal = (cart: OrderTab['cart']) =>
   cart.reduce(
     (sum, item) =>
-      sum +
-      (toFiniteNumber(item.unitPrice) - toFiniteNumber(item.discountItem)) * Math.max(0, toFiniteNumber(item.quantity)),
+      sum + calculatePosLineTotal(item.unitPrice, item.quantity, item.discountItem),
     0,
   );
 
@@ -101,6 +105,65 @@ const repriceCartByCustomer = (
   customerPricing?: CustomerPricingProfile | null,
 ) => cart.map((item) => applyCustomerPricingToCartItem(item, customerPricing));
 
+const normalizeUnitKey = (value?: string | null) =>
+  `${value ?? ''}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+const parseCartConversionRate = (raw?: string | null) => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    const rate = Number(parsed?.rate ?? parsed?.conversionRate ?? parsed?.mainQty);
+    return Number.isFinite(rate) && rate > 0 ? rate : null;
+  } catch {
+    return null;
+  }
+};
+
+const isCartConversionVariant = (variant: any) => parseCartConversionRate(variant?.conversions) !== null;
+
+const getVariantGroupKey = (productName: string | undefined, variant: any) => {
+  const { variantLabel } = resolveProductVariantLabels(productName, variant);
+  const normalizedVariant = normalizeUnitKey(variantLabel);
+  const normalizedProduct = normalizeUnitKey(productName);
+  return normalizedVariant && normalizedVariant !== normalizedProduct ? normalizedVariant : '__base__';
+};
+
+const findMatchingTrueVariant = (item: CartItem, conversionVariant?: any) => {
+  if (!conversionVariant || !Array.isArray(item.variants)) return null;
+
+  const productName = item.description;
+  const conversionGroup = getVariantGroupKey(productName, conversionVariant);
+  const trueVariants = item.variants.filter((variant: any) => !isCartConversionVariant(variant));
+  if (trueVariants.length === 1) return trueVariants[0];
+
+  return trueVariants.find((variant: any) => getVariantGroupKey(productName, variant) === conversionGroup) ?? null;
+};
+
+const resolveBaseSnapshotForVariant = (item: CartItem, selectedVariant?: any) => {
+  const matchingTrueVariant = isCartConversionVariant(selectedVariant)
+    ? findMatchingTrueVariant(item, selectedVariant)
+    : selectedVariant && !isCartConversionVariant(selectedVariant)
+      ? selectedVariant
+      : null;
+  const selectedUnit = normalizeUnitKey(selectedVariant?.unitLabel ?? selectedVariant?.unit);
+  const currentBaseUnit = normalizeUnitKey(item.baseUnit);
+  const safeExistingBaseUnit =
+    item.baseUnit && (!selectedUnit || currentBaseUnit !== selectedUnit)
+      ? item.baseUnit
+      : undefined;
+
+  return {
+    baseSku: matchingTrueVariant?.sku ?? item.baseSku ?? item.sku,
+    baseUnitPrice: matchingTrueVariant?.sellingPrice ?? matchingTrueVariant?.price ?? item.baseUnitPrice ?? item.unitPrice,
+    baseUnit: matchingTrueVariant?.unit ?? safeExistingBaseUnit ?? item.baseUnit ?? item.unit ?? 'cái',
+    basePriceBookPrices: matchingTrueVariant?.priceBookPrices ?? item.basePriceBookPrices ?? item.priceBookPrices,
+  };
+};
+
 const compactVariantForPersist = (variant: any): any => {
   if (!variant || typeof variant !== 'object') return variant;
 
@@ -108,6 +171,7 @@ const compactVariantForPersist = (variant: any): any => {
     id: variant.id,
     sku: variant.sku,
     unit: variant.unit,
+    conversions: variant.conversions,
     price: variant.price,
     sellingPrice: variant.sellingPrice,
     stock: variant.stock,
@@ -158,7 +222,7 @@ const compactCartItemForPersist = (item: CartItem): CartItem => {
     unitLabel: item.unitLabel,
     variants: Array.isArray(item.variants) ? item.variants.map(compactVariantForPersist) : undefined,
     itemNotes: item.itemNotes,
-    isTempItem: item.isTempItem,
+    isTempItem: item.isTempItem ?? (item as any).isTemp,
     isPromotionGift: item.isPromotionGift,
     promotionRedemptionId: item.promotionRedemptionId,
     promotionSnapshot: item.promotionSnapshot,
@@ -479,7 +543,15 @@ export const usePosStore = create<PosStore>()(
         updateItemPrice: (itemId, price) =>
           set((state) =>
             updateActiveTab(state, (tab) => ({
-              cart: tab.cart.map((i) => (i.id === itemId ? { ...i, unitPrice: Math.max(0, price) } : i)),
+              cart: tab.cart.map((i) =>
+                i.id === itemId
+                  ? {
+                    ...i,
+                    unitPrice: Math.max(0, price),
+                    discountItem: clampPosUnitDiscount(i.discountItem, price),
+                  }
+                  : i,
+              ),
             })),
           ),
 
@@ -487,7 +559,7 @@ export const usePosStore = create<PosStore>()(
           set((s) =>
             updateActiveTab(s, (tab) => ({
               cart: tab.cart.map((c) =>
-                c.id === itemId ? { ...c, discountItem: discount } : c,
+                c.id === itemId ? { ...c, discountItem: clampPosUnitDiscount(discount, c.unitPrice) } : c,
               ),
             })),
           ),
@@ -514,7 +586,7 @@ export const usePosStore = create<PosStore>()(
           set((s) =>
             updateActiveTab(s, (tab) => ({
               cart: tab.cart.map((c) =>
-                c.id === itemId ? { ...c, unit, baseUnit: unit } : c,
+                c.id === itemId ? { ...c, unit, baseUnit: c.baseUnit ?? unit } : c,
               ),
             })),
           ),
@@ -524,12 +596,8 @@ export const usePosStore = create<PosStore>()(
             updateActiveTab(s, (tab) => ({
               cart: tab.cart.map((c) => {
                 if (c.id === itemId) {
-                  // Capture base values if not set yet so we can restore them later
-                  const baseSku = c.baseSku ?? c.sku;
-                  const baseUnitPrice = c.baseUnitPrice ?? c.unitPrice;
-                  const baseUnit = c.baseUnit ?? c.unit ?? 'cái';
-
                   if (variantId === 'base') {
+                    const { baseSku, baseUnitPrice, baseUnit, basePriceBookPrices } = resolveBaseSnapshotForVariant(c);
                     // Reset to base product
                     return applyCustomerPricingToCartItem({
                       ...c,
@@ -540,7 +608,8 @@ export const usePosStore = create<PosStore>()(
                       sku: baseSku,
                       unit: baseUnit,
                       unitPrice: baseUnitPrice,
-                      priceBookPrices: c.basePriceBookPrices ?? c.priceBookPrices,
+                      priceBookPrices: basePriceBookPrices,
+                      basePriceBookPrices,
                       baseSku,
                       baseUnitPrice,
                       baseUnit,
@@ -561,6 +630,7 @@ export const usePosStore = create<PosStore>()(
                       }
                     }
                     if (variant) {
+                      const { baseSku, baseUnitPrice, baseUnit, basePriceBookPrices } = resolveBaseSnapshotForVariant(c, variant);
                       const productName = c.description ?? '';
                       const normalizedProductName = `${productName}`.trim().toLowerCase();
                       const resolvedLabels = resolveProductVariantLabels(productName, variant);
@@ -582,6 +652,7 @@ export const usePosStore = create<PosStore>()(
                         unit: unitLabel ?? variant.unit ?? baseUnit,
                         unitPrice: variant.sellingPrice ?? variant.price ?? baseUnitPrice,
                         priceBookPrices: variant.priceBookPrices ?? c.priceBookPrices,
+                        basePriceBookPrices,
                         stock: variant.stock ?? c.stock,
                         availableStock: variant.availableStock ?? c.availableStock,
                         trading: variant.trading ?? c.trading,
@@ -714,7 +785,11 @@ export const usePosStore = create<PosStore>()(
 
         // ── Order-level ──────────────────────────────────────────
         setDiscount: (discount) =>
-          set((s) => updateActiveTab(s, () => ({ manualDiscountTotal: discount }))),
+          set((s) =>
+            updateActiveTab(s, (tab) => ({
+              manualDiscountTotal: clampPosOrderDiscount(discount, calculateCartSubtotal(tab.cart), tab.shippingFee),
+            })),
+          ),
 
         setPromotionPreview: (preview) =>
           set((s) => updateActiveTab(s, () => ({
