@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ═══════════════════════════════════════════════════════════════
-# Petshop Management V2 — Production Deploy Script
+# Petshop Management — Production Deploy Script
 # ═══════════════════════════════════════════════════════════════
 # Usage: ./deploy.sh [branch]
 # Default branch: codex/baseline-upgrade
@@ -25,14 +25,17 @@ warn() { echo -e "${YELLOW}⚠️  $1${NC}"; }
 fail() { echo -e "${RED}❌ $1${NC}"; exit 1; }
 
 echo '═══════════════════════════════════════════'
-echo '🐾 Petshop V2 — Production Deploy'
+echo '🐾 Petshop — Production Deploy'
 echo "   Branch: $BRANCH"
 echo '═══════════════════════════════════════════'
 
-# Step 1: Pull latest code
+# Step 1: Sync latest code
 echo ''
-echo '🔄 Step 1/6: Pulling latest code...'
-cd "$APP_DIR" && git pull origin "$BRANCH" || fail 'Git pull failed'
+echo '🔄 Step 1/6: Syncing latest code...'
+cd "$APP_DIR" || fail "Missing app directory: $APP_DIR"
+git fetch origin || fail 'Git fetch failed'
+git checkout "$BRANCH" || fail "Git checkout failed for branch: $BRANCH"
+git pull origin "$BRANCH" || fail 'Git pull failed'
 VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo 'unknown')
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo 'unknown')
 export BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || date -u '+%Y%m%d%H%M%S')"
