@@ -56,7 +56,7 @@ export class GroomingService {
     })
 
     if (!pet) {
-      throw new BadRequestException('Khong tim thay thu cung')
+      throw new BadRequestException('Không tim thấy thú cưng')
     }
 
     return pet
@@ -69,7 +69,7 @@ export class GroomingService {
     const weight = Number(dto.weight ?? pet.weight)
 
     if (!Number.isFinite(weight)) {
-      throw new BadRequestException('Thu cung can co can nang de tinh gia SPA')
+      throw new BadRequestException('Thú cưng cần có cân nặng để tính giá')
     }
 
     const matchesSpecies = (value?: string | null) => !value || value.trim().toLowerCase() === species?.toLowerCase()
@@ -130,9 +130,9 @@ export class GroomingService {
 
     if (!priceRule) {
       if (weightBand) {
-        throw new BadRequestException(`Chua cau hinh gia SPA ${dto.packageCode} cho hang can ${weightBand.label}`)
+        throw new BadRequestException(`Chưa cấu hình giá SPA ${dto.packageCode} cho hạng cân ${weightBand.label}`)
       }
-      throw new BadRequestException(`Chua cau hinh gia SPA ${dto.packageCode} cho ${weight}kg`)
+      throw new BadRequestException(`Chưa cấu hình giá SPA ${dto.packageCode} cho ${weight}kg`)
     }
 
     const effectiveWeightBand = weightBand ?? (priceRule.minWeight !== null || priceRule.maxWeight !== null

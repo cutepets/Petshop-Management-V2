@@ -94,7 +94,7 @@ async function bootstrap() {
     try {
       const config = new DocumentBuilder()
         .setTitle('Petshop Service API')
-        .setDescription('API cho he thong quan ly cua hang thu cung')
+        .setDescription('API cho hệ thống quan ly cửa hàng')
         .setVersion('2.0')
         .addBearerAuth()
         .build()

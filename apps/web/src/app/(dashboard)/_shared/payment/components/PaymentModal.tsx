@@ -5,6 +5,7 @@ import { Banknote, CreditCard, Landmark, Plus, Smartphone, Trash2, X } from 'luc
 import { getPaymentMethodColorClasses, PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods'
 import { POINTS_REDEMPTION_RATE } from '@petshop/shared'
 import type { PaymentMethod } from '@/lib/api/settings.api'
+import { moneyAmountToInputString, normalizeMoneyAmount } from './payment-modal.utils'
 
 type MultiPaymentDraft = {
   method: string
@@ -75,6 +76,7 @@ export function PaymentModal({
 }: PaymentModalProps) {
   const [rows, setRows] = useState<MultiPaymentRowState[]>([])
   const [isPrimaryManual, setIsPrimaryManual] = useState(false)
+  const normalizedCartTotal = normalizeMoneyAmount(cartTotal)
 
   const paymentMethodMap = useMemo(
     () => new Map(paymentMethods.map((method) => [method.id, method])),
@@ -87,7 +89,7 @@ export function PaymentModal({
     if (initialPayments.length > 1) {
       setRows(
         initialPayments.map((payment) =>
-          createRow(payment.paymentAccountId ?? '', payment.amount > 0 ? String(payment.amount) : ''),
+          createRow(payment.paymentAccountId ?? '', moneyAmountToInputString(payment.amount)),
         ),
       )
       setIsPrimaryManual(true)
@@ -95,9 +97,13 @@ export function PaymentModal({
     }
 
     const initialMethodId = initialPayments[0]?.paymentAccountId ?? paymentMethods[0]?.id ?? ''
-    setRows(minimumMethods > 1 ? [createRow(initialMethodId, String(cartTotal)), createRow('', '')] : [createRow(initialMethodId, String(cartTotal))])
+    setRows(
+      minimumMethods > 1
+        ? [createRow(initialMethodId, moneyAmountToInputString(normalizedCartTotal)), createRow('', '')]
+        : [createRow(initialMethodId, moneyAmountToInputString(normalizedCartTotal))],
+    )
     setIsPrimaryManual(false)
-  }, [cartTotal, initialPayments, isOpen, minimumMethods, paymentMethods])
+  }, [initialPayments, isOpen, minimumMethods, normalizedCartTotal, paymentMethods])
 
   const rowsWithMethods = useMemo(
     () =>
@@ -110,8 +116,8 @@ export function PaymentModal({
   )
 
   const allocatedAmount = rowsWithMethods.reduce((sum, row) => sum + row.parsedAmount, 0)
-  const remainingAmount = Math.max(0, cartTotal - allocatedAmount)
-  const isOverAllocated = allocatedAmount > cartTotal
+  const remainingAmount = Math.max(0, normalizedCartTotal - allocatedAmount)
+  const isOverAllocated = allocatedAmount > normalizedCartTotal
   const usableRows = rowsWithMethods.filter((row) => row.method && row.parsedAmount > 0)
   const hasDuplicateMethods = new Set(usableRows.map((row) => row.paymentMethodId)).size !== usableRows.length
 
@@ -119,8 +125,10 @@ export function PaymentModal({
     if (isPrimaryManual || draftRows.length === 0) return draftRows
 
     const restAmount = draftRows.slice(1).reduce((sum, row) => sum + parseMoney(row.amount), 0)
-    const nextPrimaryAmount = Math.max(0, cartTotal - restAmount)
-    return draftRows.map((row, index) => (index === 0 ? { ...row, amount: nextPrimaryAmount > 0 ? String(nextPrimaryAmount) : '' } : row))
+    const nextPrimaryAmount = Math.max(0, normalizedCartTotal - restAmount)
+    return draftRows.map((row, index) => (
+      index === 0 ? { ...row, amount: moneyAmountToInputString(nextPrimaryAmount) } : row
+    ))
   }
 
   const updateRow = (targetKey: string, patch: Partial<MultiPaymentRowState>, manualPrimary = false) => {
@@ -197,11 +205,11 @@ export function PaymentModal({
           <div className="grid gap-3 rounded-2xl border border-border bg-background-secondary/60 p-4 grid-cols-3 text-center divide-x divide-border">
             <div>
               <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-foreground-muted">CẦN THANH TOÁN</div>
-              <div className="mt-1.5 text-lg sm:text-xl font-bold text-foreground">{formatMoney(cartTotal)}</div>
+              <div className="mt-1.5 text-lg sm:text-xl font-bold text-foreground">{formatMoney(normalizedCartTotal)}</div>
             </div>
             <div>
               <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-foreground-muted">TỔNG ĐÃ CHIA</div>
-              <div className={`mt-1.5 text-lg sm:text-xl font-bold ${allocatedAmount >= cartTotal ? 'text-success' : 'text-sky-500'}`}>
+              <div className={`mt-1.5 text-lg sm:text-xl font-bold ${allocatedAmount >= normalizedCartTotal ? 'text-success' : 'text-sky-500'}`}>
                 {formatMoney(allocatedAmount)}
               </div>
             </div>
@@ -210,7 +218,7 @@ export function PaymentModal({
                 {isOverAllocated ? 'VƯỢT MỨC' : remainingAmount > 0 ? 'CÒN THIẾU' : 'ĐÃ ĐỦ'}
               </div>
               <div className={`mt-1.5 text-lg sm:text-xl font-bold ${isOverAllocated ? 'text-error' : remainingAmount > 0 ? 'text-warning' : 'text-success'}`}>
-                {formatMoney(isOverAllocated ? allocatedAmount - cartTotal : remainingAmount)}
+                {formatMoney(isOverAllocated ? allocatedAmount - normalizedCartTotal : remainingAmount)}
               </div>
             </div>
           </div>
@@ -256,7 +264,7 @@ export function PaymentModal({
                           index === 0,
                         )
                       }}
-                      placeholder={index === 0 ? new Intl.NumberFormat('vi-VN').format(cartTotal) : 'Nhập số tiền'}
+                      placeholder={index === 0 ? new Intl.NumberFormat('vi-VN').format(normalizedCartTotal) : 'Nhập số tiền'}
                       className="w-full rounded-xl border border-border bg-background-secondary/60 px-4 py-2.5 text-right text-[15px] font-semibold text-foreground outline-none transition-colors focus:border-primary-500"
                     />
                     {row.method?.type === 'POINTS' && customerPoints > 0 && (
