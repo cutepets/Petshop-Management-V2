@@ -74,8 +74,8 @@ export class HotelDetailsDto {
   checkInDate!: string;
 
   @IsDateString()
-  @IsNotEmpty()
-  checkOutDate!: string;
+  @IsOptional()
+  checkOutDate?: string;
 
   @IsString()
   @IsOptional()
@@ -96,6 +96,10 @@ export class HotelDetailsDto {
   @IsString()
   @IsOptional()
   lineType?: string;
+
+  @IsIn(['MAIN', 'EXTRA'])
+  @IsOptional()
+  serviceRole?: 'MAIN' | 'EXTRA';
 
   @IsString()
   @IsOptional()
@@ -164,6 +168,81 @@ export class HotelDetailsDto {
   @IsBoolean()
   @IsOptional()
   checkInNow?: boolean;
+
+  @IsNumber()
+  @IsOptional()
+  slotIndex?: number;
+
+  @IsDateString()
+  @IsOptional()
+  estimatedCheckOut?: string;
+
+  @IsString()
+  @IsOptional()
+  accessories?: string;
+
+  @IsDateString()
+  @IsOptional()
+  checkedInAt?: string;
+}
+
+export class PrepaymentApplicationDto {
+  @IsString()
+  @IsNotEmpty()
+  prepaymentId!: string;
+
+  @IsNumber()
+  @Min(1)
+  amount!: number;
+}
+
+export class HotelCheckInPetAssignmentDto {
+  @IsString()
+  @IsNotEmpty()
+  petId!: string;
+
+  @IsNumber()
+  @Min(0)
+  slotIndex!: number;
+
+  @IsDateString()
+  @IsOptional()
+  estimatedCheckOut?: string;
+
+  @IsString()
+  @IsOptional()
+  accessories?: string;
+
+  @IsString()
+  @IsOptional()
+  notes?: string;
+}
+
+export class HotelCheckInConfirmationDto {
+  @IsDateString()
+  @IsNotEmpty()
+  checkedInAt!: string;
+
+  @IsNumber()
+  @Min(0)
+  depositAmount!: number;
+
+  @IsString()
+  @IsOptional()
+  paymentMethod?: string;
+
+  @IsString()
+  @IsOptional()
+  paymentAccountId?: string;
+
+  @IsString()
+  @IsOptional()
+  paymentAccountLabel?: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => HotelCheckInPetAssignmentDto)
+  petAssignments!: HotelCheckInPetAssignmentDto[];
 }
 
 // === Order Item ===
@@ -296,6 +375,17 @@ export class CreateOrderDto {
   @Type(() => CreateOrderPaymentDto)
   @IsOptional()
   payments?: CreateOrderPaymentDto[];
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => PrepaymentApplicationDto)
+  @IsOptional()
+  prepaymentApplications?: PrepaymentApplicationDto[];
+
+  @ValidateNested()
+  @Type(() => HotelCheckInConfirmationDto)
+  @IsOptional()
+  hotelCheckInConfirmation?: HotelCheckInConfirmationDto;
 
   @IsNumber()
   @IsOptional()

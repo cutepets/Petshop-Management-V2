@@ -33,7 +33,7 @@ export class OrderLifecycleService {
     private readonly paymentIntentService: OrderPaymentIntentService,
     private readonly inventoryService: OrderInventoryService,
     private readonly timelineService: OrderTimelineService,
-  ) {}
+  ) { }
 
   private assertOrderScope(order: { branchId?: string | null }, user?: AccessUser) {
     this.accessService.assertOrderScope(order, user);
@@ -276,7 +276,7 @@ export class OrderLifecycleService {
     return this.queryService.findOne(id, user);
   }
 
-  async exportStock(id: string, dto: { note?: string }, staffId: string, user: AccessUser) {
+  async exportStock(id: string, dto: { note?: string; confirmServiceReturn?: boolean }, staffId: string, user: AccessUser) {
     const order = await this.prisma.order.findFirst({
       where: { OR: [{ id }, { orderNumber: id }] },
       include: {
@@ -310,18 +310,25 @@ export class OrderLifecycleService {
       throw new BadRequestException(`Cannot export stock for order with status ${order.status}.`);
     }
 
-    if (hasServiceItems) {
-      const groomingSessions = order.items.filter((item: any) => item.groomingSession).map((item: any) => item.groomingSession!);
-      const hotelStays = order.items.filter((item: any) => item.hotelStay).map((item: any) => item.hotelStay!);
-      const allGroomingCompleted = groomingSessions.every((session: any) =>
+    const groomingSessions = hasServiceItems
+      ? order.items.filter((item: any) => item.groomingSession).map((item: any) => item.groomingSession!)
+      : [];
+    const hotelStays = hasServiceItems
+      ? order.items.filter((item: any) => item.hotelStay).map((item: any) => item.hotelStay!)
+      : [];
+    const groomingSessionsToReturn = groomingSessions.filter((session: any) =>
+      !['RETURNED', 'CANCELLED'].includes(session.status),
+    );
+    const hotelStaysToCheckOut = hotelStays.filter((stay: any) => !['CHECKED_OUT', 'CANCELLED'].includes(stay.status));
+
+    if (hasServiceItems && !dto.confirmServiceReturn) {
+      const allGroomingReadyForExport = groomingSessions.every((session: any) =>
         ['COMPLETED', 'RETURNED', 'CANCELLED'].includes(session.status),
       );
-      const allHotelCompleted = hotelStays.every((stay: any) => ['CHECKED_OUT', 'CANCELLED'].includes(stay.status));
+      const allHotelReadyForExport = hotelStays.every((stay: any) => ['CHECKED_OUT', 'CANCELLED'].includes(stay.status));
 
-      if (!allGroomingCompleted || !allHotelCompleted) {
-        throw new BadRequestException(
-          'Cannot export stock until all grooming sessions are COMPLETED/RETURNED and all hotel stays are CHECKED_OUT.',
-        );
+      if (!allGroomingReadyForExport || !allHotelReadyForExport) {
+        throw new BadRequestException('Cần xác nhận cập nhật đã trả cho dịch vụ trước khi xuất kho.');
       }
     }
 
@@ -332,12 +339,38 @@ export class OrderLifecycleService {
     const pendingTempCount = order.items.filter((item: any) => item.type === 'product' && (item as any).isTemp).length;
 
     if (exportableItems.length === 0 && pendingTempCount === 0 && !hasServiceItems) {
-      throw new BadRequestException('Khong co san pham nao can xuat kho.');
+      throw new BadRequestException('Không có sản phẩm nào cần xuất kho.');
     }
 
     const nextStatus = isPaid ? 'COMPLETED' : 'PROCESSING';
 
+    const autoReturnedGroomingCount = dto.confirmServiceReturn ? groomingSessionsToReturn.length : 0;
+    const autoCheckedOutHotelCount = dto.confirmServiceReturn ? hotelStaysToCheckOut.length : 0;
+
     await this.prisma.$transaction(async (tx) => {
+      if (dto.confirmServiceReturn) {
+        for (const session of groomingSessionsToReturn) {
+          await (tx as any).groomingSession.update({
+            where: { id: session.id },
+            data: {
+              status: 'RETURNED',
+              endTime: session.endTime ?? now,
+            } as any,
+          });
+        }
+
+        for (const stay of hotelStaysToCheckOut) {
+          await (tx as any).hotelStay.update({
+            where: { id: stay.id },
+            data: {
+              status: 'CHECKED_OUT',
+              checkOut: stay.checkOutActual ?? stay.checkOut ?? now,
+              checkOutActual: stay.checkOutActual ?? now,
+            } as any,
+          });
+        }
+      }
+
       for (const item of exportableItems) {
         await this.inventoryService.deductProductBranchStock(tx as any, {
           branchId: order.branchId ?? null,
@@ -346,7 +379,7 @@ export class OrderLifecycleService {
           quantity: Number(item.quantity ?? 0),
           orderId: id,
           staffId,
-          reason: order.linkedReturnId ? `Xuat kho don doi #${order.orderNumber}` : `Xuat kho don #${order.orderNumber}`,
+          reason: order.linkedReturnId ? `Xuất kho đơn đổi #${order.orderNumber}` : `Xuất kho đơn #${order.orderNumber}`,
         });
         await (tx as any).orderItem.update({
           where: { id: item.id },
@@ -377,7 +410,12 @@ export class OrderLifecycleService {
           occurredAt: now,
           exportedItemCount: exportableItems.length,
           pendingTempCount,
-          metadata: { hasServiceItems },
+          metadata: {
+            hasServiceItems,
+            ...(autoReturnedGroomingCount > 0 || autoCheckedOutHotelCount > 0
+              ? { autoReturnedGroomingCount, autoCheckedOutHotelCount }
+              : {}),
+          },
         },
         tx as any,
       );

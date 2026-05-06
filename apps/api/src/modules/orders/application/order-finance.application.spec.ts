@@ -151,4 +151,57 @@ describe('order-finance.application', () => {
       }),
     })
   })
+  it('records PREPAYMENT order payments without creating duplicate finance transactions', async () => {
+    const tx = {
+      orderPayment: {
+        create: jest.fn().mockResolvedValue(undefined),
+      },
+      transaction: {
+        create: jest.fn().mockResolvedValue(undefined),
+      },
+    }
+
+    await recordOrderPayments(
+      tx as any,
+      {
+        generateVoucherNumber: jest.fn().mockResolvedValue('PT-003'),
+        buildServiceTraceTags: jest.fn().mockReturnValue('POS_ORDER,HOTEL_STAY:1'),
+        mergeTransactionNotes: jest.fn().mockImplementation((note) => note ?? null),
+        getPaymentLabel: jest.fn().mockReturnValue('Coc dich vu'),
+      },
+      {
+        order: {
+          id: 'order-1',
+          orderNumber: 'DH001',
+          branchId: 'branch-1',
+          customerId: 'customer-1',
+          customerName: 'Alice',
+        },
+        payments: [
+          {
+            method: 'PREPAYMENT',
+            amount: 200_000,
+            note: 'ap coc hotel',
+            paymentAccountId: 'prepay-1',
+            paymentAccountLabel: 'Phieu coc HC001',
+          },
+        ],
+        staffId: 'staff-1',
+        traceParts: ['HOTEL_STAY:1'],
+        defaultNote: 'ghi chu mac dinh',
+      },
+    )
+
+    expect(tx.orderPayment.create).toHaveBeenCalledWith({
+      data: {
+        orderId: 'order-1',
+        method: 'PREPAYMENT',
+        amount: 200_000,
+        note: 'ap coc hotel',
+        paymentAccountId: 'prepay-1',
+        paymentAccountLabel: 'Phieu coc HC001',
+      },
+    })
+    expect(tx.transaction.create).not.toHaveBeenCalled()
+  })
 })

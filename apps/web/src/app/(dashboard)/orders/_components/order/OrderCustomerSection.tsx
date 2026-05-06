@@ -1,9 +1,10 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Search, X, Plus, Pencil, Medal, PawPrint } from 'lucide-react'
+import { Medal, Pencil, Plus, Search, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useCustomerSearch } from '@/components/search/use-commerce-search'
@@ -11,13 +12,7 @@ import { CustomerSearchResults } from '@/components/search/customer-search-resul
 import { AddCustomerModal as PosAddCustomerModal } from '@/app/(dashboard)/_shared/customer/components/AddCustomerModal'
 import { PetFormModal } from '@/app/(dashboard)/pets/_components/pet-form-modal'
 import { UnifiedPetProfile } from '@/components/pet/UnifiedPetProfile'
-
-// ─────────────────────────────────────────────────────────────────
-// OrderCustomerSection — hệ thống màu (dark/light) + layout ngang
-// 2 card: [Thông tin khách | Thú cưng] cạnh nhau
-// ─────────────────────────────────────────────────────────────────
-
-export type { }
+import { OrderStatusBadge, PaymentStatusBadge } from './order-badges'
 
 type Props = {
     customerId?: string
@@ -28,6 +23,13 @@ type Props = {
     onRemoveCustomer: () => void
     onSelectSuggestedService?: (service: any, petId: string, petName?: string) => void
     col1HeaderNode?: React.ReactNode
+}
+
+const CLOSED_ORDER_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'REFUNDED', 'FULLY_REFUNDED', 'PARTIALLY_REFUNDED'])
+const SETTLED_PAYMENT_STATUSES = new Set(['PAID', 'COMPLETED', 'REFUNDED'])
+
+function formatMoney(value?: number | null) {
+    return `${Number(value ?? 0).toLocaleString('vi-VN')}đ`
 }
 
 export function OrderCustomerSection({
@@ -48,7 +50,6 @@ export function OrderCustomerSection({
     const [selectedPetId, setSelectedPetId] = useState<string | null>(null)
 
     const hasCustomer = !!customerId
-
     const { data: customers = [] } = useCustomerSearch(query)
 
     const { data: customerDetail, refetch } = useQuery({
@@ -61,8 +62,8 @@ export function OrderCustomerSection({
         enabled: !!customerId,
     })
 
-    const handleSelectCustomer = (c: any) => {
-        onSelectCustomer(c.id, c.fullName || c.name || 'Khách lẻ')
+    const handleSelectCustomer = (customer: any) => {
+        onSelectCustomer(customer.id, customer.fullName || customer.name || 'Khách lẻ')
         setShowSearch(false)
         setQuery('')
     }
@@ -94,27 +95,25 @@ export function OrderCustomerSection({
         onSelectSuggestedService?.(service, petId, petName)
     }
 
-    // ─── Search bar (no customer selected) ──────────────────────────
     if (!hasCustomer) {
         return (
             <>
-                {/* Col 1: Title + Search */}
                 <div className="flex flex-col justify-center gap-3 px-5 py-4">
                     {col1HeaderNode}
                     <div className="relative">
-                        <div className="flex items-center gap-2 rounded-xl border border-border bg-background-secondary px-3 py-2.5 focus-within:border-primary-500/50 focus-within:ring-2 focus-within:ring-primary-500/20 transition-all">
+                        <div className="flex items-center gap-2 rounded-xl border border-border bg-background-secondary px-3 py-2.5 transition-all focus-within:border-primary-500/50 focus-within:ring-2 focus-within:ring-primary-500/20">
                             <Search size={15} className="shrink-0 text-foreground-muted" />
                             <input
-                                className="flex-1 bg-transparent text-sm text-foreground placeholder:text-foreground-muted outline-none"
+                                className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground-muted"
                                 placeholder="Tìm khách hàng (F4)"
                                 value={query}
-                                onChange={(e) => { setQuery(e.target.value); setShowSearch(true) }}
+                                onChange={(event) => { setQuery(event.target.value); setShowSearch(true) }}
                                 onFocus={() => setShowSearch(true)}
                             />
                         </div>
 
                         {showSearch && (
-                            <div className="absolute top-full left-0 right-0 z-50 mt-1 rounded-xl border border-border bg-background shadow-xl overflow-hidden">
+                            <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-border bg-background shadow-xl">
                                 <CustomerSearchResults
                                     customers={customers as any[]}
                                     query={query}
@@ -130,8 +129,7 @@ export function OrderCustomerSection({
                     </div>
                 </div>
 
-                {/* Col 2: Empty placeholder for grid */}
-                <div className="flex flex-col justify-center px-5 py-4"></div>
+                <div className="flex flex-col justify-center px-5 py-4" />
 
                 <PosAddCustomerModal
                     isOpen={showAddModal}
@@ -143,70 +141,65 @@ export function OrderCustomerSection({
         )
     }
 
-    // ─── 2-column layout (customer selected) ────────────────
     const pets: any[] = customerDetail?.pets ?? []
-    const IMG_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+    const openOrders: any[] = (customerDetail?.orders ?? []).filter((order: any) => {
+        const isClosed = CLOSED_ORDER_STATUSES.has(String(order?.status ?? ''))
+        const isSettled = SETTLED_PAYMENT_STATUSES.has(String(order?.paymentStatus ?? ''))
+        return !isClosed || !isSettled
+    })
+    const imgBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
     return (
         <>
-            {/* ── Col 1: Tiêu đề + Thông tin khách ───────────────────── */}
-            <div className="relative flex flex-col justify-center gap-2 px-5 py-4 min-w-[300px]">
-                {/* X = remove customer — gọn góc phải của col-1 */}
+            <div className="relative flex min-w-[300px] flex-col justify-center gap-2 px-5 py-4">
                 <button
                     onClick={onRemoveCustomer}
-                    className="absolute top-3 right-3 rounded-full p-1 text-foreground-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                    title="Xoá khách hàng"
+                    className="absolute right-3 top-3 rounded-full p-1 text-foreground-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
+                    title="Xóa khách hàng"
                 >
                     <X size={13} />
                 </button>
 
                 {col1HeaderNode}
 
-                {/* Avatar + info block */}
                 <div className="flex items-start gap-3 pr-5">
-                    {/* Avatar */}
-                    <div className="h-10 w-10 shrink-0 rounded-full bg-cyan-500 text-white flex items-center justify-center text-base font-bold uppercase shadow-sm">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cyan-500 text-base font-bold uppercase text-white shadow-sm">
                         {customerName?.charAt(0) || 'U'}
                     </div>
 
-                    {/* Info block */}
                     <div className="min-w-0 flex-1">
-                        {/* Row 1: tên + edit | điểm + nợ căn phải */}
                         <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-bold text-foreground leading-tight">
+                            <span className="text-sm font-bold leading-tight text-foreground">
                                 {customerName}
                             </span>
                             {customerName?.toLowerCase() !== 'khách lẻ' && (
                                 <button
                                     onClick={() => { setAddModalData(customerDetail); setShowAddModal(true) }}
-                                    className="shrink-0 text-foreground-muted hover:text-primary-500 transition-colors"
+                                    className="shrink-0 text-foreground-muted transition-colors hover:text-primary-500"
                                     title="Chỉnh sửa"
                                 >
                                     <Pencil size={11} />
                                 </button>
                             )}
-                            {/* Điểm — căn phải */}
                             <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-orange-500/10 px-1.5 py-0.5 text-[11px] font-bold text-orange-500">
-                                <Medal size={10} />{customerDetail?.points ?? 0} điểm
+                                <Medal size={10} />
+                                {customerDetail?.points ?? 0} điểm
                             </span>
-                            {/* Nợ — chỉ hiện nếu > 0 */}
                             {!!customerDetail?.debtAmount && customerDetail.debtAmount > 0 && (
-                                <span className="text-[11px] font-semibold text-red-400 whitespace-nowrap">
+                                <span className="whitespace-nowrap text-[11px] font-semibold text-red-400">
                                     · Nợ {customerDetail.debtAmount.toLocaleString('vi-VN')}đ
                                 </span>
                             )}
                         </div>
 
-                        {/* Row 2: phone */}
                         {customerDetail?.phone && (
-                            <div className="mt-0.5 text-xs text-foreground-muted leading-tight">
+                            <div className="mt-0.5 text-xs leading-tight text-foreground-muted">
                                 {customerDetail.phone}
                             </div>
                         )}
 
-                        {/* Row 3: address */}
                         {customerDetail?.address && (
-                            <div className="mt-0.5 text-xs text-foreground-muted leading-tight truncate">
+                            <div className="mt-0.5 truncate text-xs leading-tight text-foreground-muted">
                                 {customerDetail.address}
                             </div>
                         )}
@@ -214,27 +207,20 @@ export function OrderCustomerSection({
                 </div>
             </div>
 
-            {/* ── Col 2: Thú cưng ─────────────────────────── */}
-            <div className="flex flex-col justify-center gap-2 px-4 py-4 min-w-[200px]">
-                {/* Header label — aligned with col1HeaderNode */}
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
-                    Thú cưng
-                </div>
-
-                {/* Pet list — inline, shrink to fit */}
-                <div className="flex items-start gap-1.5 flex-nowrap">
+            <div className="flex min-w-[260px] flex-col justify-center gap-3 px-4 py-3">
+                <div className="flex flex-wrap items-start gap-2">
                     {pets.map((pet: any) => (
                         <button
                             key={pet.id}
                             type="button"
                             onClick={() => setSelectedPetId(pet.id)}
-                            className="flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 active:scale-[0.97] transition-all hover:bg-background-secondary"
+                            className="flex items-center gap-2 rounded-xl border border-transparent px-2 py-1.5 text-left transition-all hover:border-border hover:bg-background-secondary active:scale-[0.97]"
                             title={pet.name}
                         >
-                            <div className="h-9 w-9 rounded-full overflow-hidden border border-border bg-background-tertiary shadow-sm">
+                            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-border bg-background-tertiary shadow-sm">
                                 {pet.avatar ? (
                                     <Image
-                                        src={String(pet.avatar).startsWith('http') ? pet.avatar : `${IMG_BASE}${pet.avatar}`}
+                                        src={String(pet.avatar).startsWith('http') ? pet.avatar : `${imgBase}${pet.avatar}`}
                                         alt={pet.name}
                                         className="h-full w-full object-cover"
                                         width={72}
@@ -247,34 +233,66 @@ export function OrderCustomerSection({
                                     </span>
                                 )}
                             </div>
-                            <span className="max-w-[44px] truncate text-[11px] font-semibold text-foreground leading-tight text-center">
-                                {pet.name}
-                            </span>
-                            {pet.weight && (
-                                <span className="rounded-full bg-orange-500/10 px-1 py-0 text-[10px] font-bold text-orange-500">
-                                    {pet.weight}kg
+                            <span className="flex min-w-0 flex-col items-start gap-1 text-[11px] leading-tight">
+                                <span className="max-w-[80px] truncate font-semibold text-foreground">
+                                    {pet.name}
                                 </span>
-                            )}
+                                {pet.weight ? (
+                                    <span className="rounded-full bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-500">
+                                        {pet.weight}kg
+                                    </span>
+                                ) : null}
+                            </span>
                         </button>
                     ))}
 
-                    {/* + Thêm */}
                     <button
                         type="button"
                         onClick={() => setShowPetModal(true)}
-                        className="flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 active:scale-[0.97] transition-all group hover:bg-background-secondary"
+                        className="group flex items-center gap-2 rounded-xl border border-dashed border-border px-2 py-1.5 transition-all hover:border-primary-500/60 hover:bg-background-secondary active:scale-[0.97]"
                     >
-                        <div className="h-9 w-9 rounded-full border-2 border-dashed border-border text-foreground-muted group-hover:text-primary-500 group-hover:border-primary-500/60 flex items-center justify-center transition-colors">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full border border-dashed border-border text-foreground-muted transition-colors group-hover:border-primary-500/60 group-hover:text-primary-500">
                             <Plus size={16} />
                         </div>
-                        <span className="text-[11px] font-medium text-foreground-muted group-hover:text-primary-500 transition-colors">
+                        <span className="text-[11px] font-medium text-foreground-muted transition-colors group-hover:text-primary-500">
                             Thêm
                         </span>
                     </button>
                 </div>
+
+                {openOrders.length > 0 && (
+                    <div className="space-y-2 border-t border-border/80 pt-2">
+                        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+                            Đơn chưa hoàn tất
+                        </div>
+                        <div className="space-y-1.5">
+                            {openOrders.slice(0, 4).map((order: any) => (
+                                <Link
+                                    key={order.id}
+                                    href={`/orders/${order.id}`}
+                                    className="flex items-center gap-2 rounded-xl border border-border bg-background-secondary/70 px-3 py-2 transition-colors hover:border-primary-500/40 hover:bg-background-secondary"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2">
+                                            <span className="truncate text-xs font-semibold text-primary-500">
+                                                {order.orderNumber || order.id}
+                                            </span>
+                                            <span className="text-[11px] text-foreground-muted">
+                                                {formatMoney(order.total)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                        <OrderStatusBadge status={order.status} />
+                                        <PaymentStatusBadge status={order.paymentStatus} />
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
 
-            {/* ── Modals ────────────────────────────────────────────── */}
             <PosAddCustomerModal
                 isOpen={showAddModal}
                 onClose={() => setShowAddModal(false)}
@@ -303,7 +321,7 @@ export function OrderCustomerSection({
                     cartItemsOverride={cartItems}
                     mode="pos"
                 />,
-                document.body
+                document.body,
             )}
         </>
     )

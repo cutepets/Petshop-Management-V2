@@ -79,6 +79,82 @@ export function buildDirectServiceCartItem(service: any, petId?: string, petName
   }
 }
 
+export function buildHotelExtraCartItem(
+  service: any,
+  mainHotelItem: CartItem,
+  lineIndex = 0,
+  petName?: string,
+): CartItem {
+  const details = mainHotelItem.hotelDetails;
+  const petId = details?.petId ?? mainHotelItem.petId;
+  const unitPrice = Number(service?.sellingPrice ?? service?.price ?? 0);
+  const label = appendSpeciesToServiceName(service?.name ?? 'Dich vu phu hotel', service);
+
+  return {
+    ...buildDirectServiceCartItem(service, petId, petName ?? mainHotelItem.petName),
+    id: buildCartLineId('hotel', service.id, petId, details?.bookingGroupKey, 'extra', service?.pricingRuleId ?? service?.sku ?? service?.name ?? lineIndex),
+    description: label,
+    quantity: 1,
+    unitPrice,
+    unit: 'Lan',
+    hotelDetails: details
+      ? {
+        petId: details.petId,
+        checkIn: details.checkIn,
+        checkOut: details.checkOut,
+        serviceRole: 'EXTRA',
+        lineType: details.lineType ?? 'REGULAR',
+        bookingGroupKey: details.bookingGroupKey,
+        chargeLineIndex: lineIndex,
+        chargeLineLabel: label,
+        chargeDayType: details.lineType ?? 'REGULAR',
+        chargeQuantityDays: 1,
+        chargeUnitPrice: unitPrice,
+        chargeSubtotal: unitPrice,
+        chargeWeightBandId: details.chargeWeightBandId ?? details.weightBandId ?? null,
+        chargeWeightBandLabel: details.chargeWeightBandLabel ?? details.weightBandLabel ?? service?.weightBandLabel ?? null,
+        pricingSnapshot: {
+          source: 'POS_HOTEL_EXTRA_SERVICE',
+          serviceRole: 'EXTRA',
+          serviceName: service?.name ?? null,
+          sku: service?.sku ?? null,
+          price: unitPrice,
+          bookingGroupKey: details.bookingGroupKey ?? null,
+        },
+      }
+      : undefined,
+  }
+}
+
+export function buildHotelMainDraftCartItem(service: any, petId?: string, petName?: string): CartItem {
+  const cartItem = buildDirectServiceCartItem(service, petId, petName);
+  const bookingGroupKey = `hotel-${service?.id ?? 'service'}-${petId ?? 'pet'}-${Date.now()}`;
+  const checkIn = new Date();
+
+  return {
+    ...cartItem,
+    id: buildCartLineId('hotel', service.id, petId, bookingGroupKey, 0),
+    hotelDetails: petId
+      ? {
+        petId,
+        checkIn: checkIn.toISOString(),
+        checkOut: '',
+        serviceRole: 'MAIN',
+        lineType: 'REGULAR',
+        bookingGroupKey,
+        chargeLineIndex: 0,
+        chargeLineLabel: cartItem.description,
+        chargeDayType: 'REGULAR',
+        chargeQuantityDays: Number(cartItem.quantity ?? 1),
+        chargeUnitPrice: Number(cartItem.unitPrice ?? 0),
+        chargeSubtotal: Number(cartItem.unitPrice ?? 0) * Number(cartItem.quantity ?? 1),
+        chargeWeightBandId: service?.weightBandId ?? null,
+        chargeWeightBandLabel: service?.weightBandLabel ?? null,
+      }
+      : undefined,
+  }
+}
+
 export function buildGroomingCartItem(service: any, petId?: string, petName?: string): CartItem {
   const unitPrice = Number(service?.sellingPrice ?? service?.price ?? 0)
   const serviceRole =

@@ -15,6 +15,7 @@ export interface CustomerPricingProfile {
 export interface CartItem {
   id: string
   orderItemId?: string
+  hotelStayId?: string
   productId?: string
   productVariantId?: string
   serviceId?: string
@@ -65,6 +66,7 @@ export interface CartItem {
     checkIn: string
     checkOut: string
     stayId?: string
+    serviceRole?: 'MAIN' | 'EXTRA'
     lineType: 'REGULAR' | 'HOLIDAY'
     weightBandId?: string | null
     weightBandLabel?: string | null
@@ -78,7 +80,14 @@ export interface CartItem {
     chargeSubtotal?: number
     chargeWeightBandId?: string | null
     chargeWeightBandLabel?: string | null
+    depositAmount?: number
+    slotIndex?: number | null
+    estimatedCheckOut?: string
+    accessories?: string
+    notes?: string
+    checkInNow?: boolean
     pricingPreview?: any
+    pricingSnapshot?: any
   }
   itemNotes?: string
   isTempItem?: boolean

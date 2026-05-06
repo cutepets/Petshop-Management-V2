@@ -7,6 +7,7 @@ import { resolveProductVariantLabels } from '@petshop/shared'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { orderApi } from '@/lib/api/order.api'
 import { settingsApi } from '@/lib/api/settings.api'
+import { hotelApi } from '@/lib/api/hotel.api'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import {
   calculateOrderRemainingAmount,
@@ -20,6 +21,8 @@ import {
   buildGroomingCartItem,
   buildProductCartItem,
   buildCartLineId,
+  buildHotelExtraCartItem,
+  buildHotelMainDraftCartItem,
   canExportCurrentOrder,
   canPayCurrentOrder,
   canRefundCurrentOrder,
@@ -45,6 +48,30 @@ import {
 } from '@/components/search/use-commerce-search'
 import { buildDisplayTimeline } from './order-timeline.utils'
 import { buildVisibleProgressSteps } from './order-progress.utils'
+import type { HotelServiceConfirmPayload } from '@/app/(dashboard)/pos/components/HotelServiceConfirmModal'
+
+const isExtraService = (service: any) =>
+  service?.suggestionGroup === 'OTHER' ||
+  service?.serviceRole === 'EXTRA' ||
+  service?.pricingSnapshot?.serviceRole === 'EXTRA' ||
+  service?.isSpaExtraService === true
+
+const isHotelExtraCartItem = (item: any) =>
+  item?.type === 'hotel' && (
+    item?.hotelDetails?.serviceRole === 'EXTRA' ||
+    item?.hotelDetails?.pricingSnapshot?.serviceRole === 'EXTRA'
+  )
+
+const findMainHotelItemForPet = (items: any[], petId?: string) =>
+  items.find((item) =>
+    item?.type === 'hotel' &&
+    item?.hotelDetails?.petId === petId &&
+    item?.hotelDetails?.bookingGroupKey &&
+    !isHotelExtraCartItem(item),
+  )
+
+const countHotelGroupItems = (items: any[], bookingGroupKey?: string) =>
+  items.filter((item) => item?.hotelDetails?.bookingGroupKey === bookingGroupKey).length
 
 export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: OrderWorkspaceMode; orderId?: string; copyFromOrderId?: string }) {
   const router = useRouter()
@@ -69,6 +96,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
   const [showSettleModal, setShowSettleModal] = useState(false)
   const [showRefundModal, setShowRefundModal] = useState(false)
   const [showReturnModal, setShowReturnModal] = useState(false)
+  const [showHotelServiceConfirmModal, setShowHotelServiceConfirmModal] = useState(false)
   const [hotelServiceDraft, setHotelServiceDraft] = useState<any | null>(null)
   const [groomingServiceDraft, setGroomingServiceDraft] = useState<any | null>(null)
   const [selectedRowIndex, setSelectedRowIndex] = useState(-1)
@@ -101,6 +129,11 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     queryKey: ['settings', 'payment-methods'],
     queryFn: () => settingsApi.getPaymentMethods(),
     staleTime: 30_000,
+  })
+  const { data: hotelStays = [] } = useQuery({
+    queryKey: ['stays'],
+    queryFn: hotelApi.getStays,
+    staleTime: 10_000,
   })
   const { data: timeline = [] } = useQuery({
     queryKey: ['order-timeline', orderId],
@@ -211,6 +244,30 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
   const remainingAmount = calculateOrderRemainingAmount(total, amountPaid)
   const paymentCollectionAmount = resolveOrderPaymentCollectionAmount({ total, paidAmount: amountPaid })
   const hasServiceItems = draft.items.some((item) => item.type === 'grooming' || item.type === 'hotel')
+  const hotelItems = useMemo(
+    () => draft.items.filter((item) => item.type === 'hotel' || Boolean(item.hotelDetails)),
+    [draft.items],
+  )
+  const hasHotelItems = hotelItems.length > 0
+  const hotelCartTotal = useMemo(
+    () =>
+      hotelItems.reduce(
+        (sum, item) => sum + Number(item.unitPrice || 0) * Number(item.quantity || 0),
+        0,
+      ),
+    [hotelItems],
+  )
+  const hotelPetIds = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          hotelItems
+            .map((item) => item.hotelDetails?.petId ?? item.petId)
+            .filter((petId): petId is string => Boolean(petId)),
+        ),
+      ),
+    [hotelItems],
+  )
   const visiblePaymentMethods = useMemo(
     () =>
       resolveVisibleOrderPaymentMethods(paymentMethods, {
@@ -313,11 +370,27 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         return
       }
       if (_petId) {
-        const cartItem = buildDirectServiceCartItem(entry, _petId, _petName)
+        const mainHotelItem = isExtraService(entry) ? findMainHotelItemForPet(draft.items, _petId) : null
+        if (isExtraService(entry) && !mainHotelItem) {
+          toast.error('Dich vu phu hotel phai di kem dich vu luu tru chinh.')
+          return
+        }
+        const cartItem = mainHotelItem
+          ? buildHotelExtraCartItem(
+            entry,
+            mainHotelItem,
+            countHotelGroupItems(draft.items, mainHotelItem.hotelDetails?.bookingGroupKey),
+            _petName,
+          )
+          : buildHotelMainDraftCartItem(entry, _petId, _petName)
         if (_petName) cartItem.itemNotes = `Thú cưng: ${_petName}`
         mergeItemIntoDraft(cartItem)
         setItemSearch('')
         toast.success('Đã thêm dịch vụ lưu chuồng vào giỏ')
+        return
+      }
+      if (isExtraService(entry)) {
+        toast.error('Dich vu phu hotel phai di kem dich vu luu tru chinh.')
         return
       }
       setHotelServiceDraft(entry)
@@ -401,6 +474,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
             petId: details.petId,
             checkIn: details.checkIn,
             checkOut: details.checkOut,
+            serviceRole: 'MAIN',
             lineType: details.lineType ?? line.dayType ?? 'REGULAR',
             bookingGroupKey,
             chargeLineIndex: index,
@@ -422,6 +496,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
           petId: details.petId,
           checkIn: details.checkIn,
           checkOut: details.checkOut,
+          serviceRole: 'MAIN',
           lineType: details.lineType ?? 'REGULAR',
           weightBandId: details.weightBandId ?? null,
           weightBandLabel: details.weightBandLabel ?? null,
@@ -452,12 +527,22 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
       return
     }
 
-    if (mode === 'create') {
-      createOrderMutation.mutate()
+    if (mode === 'create' && hasHotelItems) {
+      if (hotelPetIds.length === 0) {
+        toast.error('Cần gắn pet cho tất cả dịch vụ hotel trước khi lưu đơn.')
+        return
+      }
+
+      setShowHotelServiceConfirmModal(true)
       return
     }
 
-    updateOrderMutation.mutate()
+    if (mode === 'create') {
+      createOrderMutation.mutate(undefined)
+      return
+    }
+
+    updateOrderMutation.mutate(undefined)
   }
 
   const handleCancelEdit = () => {
@@ -470,6 +555,43 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
   const showForbidden = !showLoading && !canAccessOrders
   const showNotFound = mode === 'detail' && !showLoading && (isOrderError || !order)
   const canKeepCredit = Boolean(order?.customer?.id ?? draft.customerId)
+
+  const handleHotelServiceConfirmation = (payload: HotelServiceConfirmPayload) => {
+    const assignmentMap = new Map(payload.petAssignments.map((assignment) => [assignment.petId, assignment] as const))
+    const nextDraft: OrderDraft = {
+      ...draft,
+      hotelCheckInConfirmation: payload,
+      items: draft.items.map((item) => {
+        const petId = item.hotelDetails?.petId ?? item.petId
+        const assignment = petId ? assignmentMap.get(petId) : undefined
+        if (!assignment || !item.hotelDetails) return item
+
+        return {
+          ...item,
+          hotelDetails: {
+            ...item.hotelDetails,
+            petId: item.hotelDetails.petId,
+            checkInNow: true,
+            checkedInAt: payload.checkedInAt,
+            slotIndex: assignment.slotIndex,
+            estimatedCheckOut: assignment.estimatedCheckOut,
+            accessories: assignment.accessories,
+            notes: assignment.notes,
+          },
+        }
+      }) as typeof draft.items,
+    }
+
+    setDraft(nextDraft)
+    setShowHotelServiceConfirmModal(false)
+
+    if (mode === 'create') {
+      createOrderMutation.mutate(nextDraft)
+      return
+    }
+
+    updateOrderMutation.mutate(nextDraft)
+  }
 
   const printPayload = useMemo<OrderPrintPayload | null>(() => {
     if (mode !== 'detail' || !order) return null
@@ -528,6 +650,8 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     setShowRefundModal,
     showReturnModal,
     setShowReturnModal,
+    showHotelServiceConfirmModal,
+    setShowHotelServiceConfirmModal,
     hotelServiceDraft,
     setHotelServiceDraft,
     groomingServiceDraft,
@@ -555,6 +679,10 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     amountPaid,
     remainingAmount,
     paymentCollectionAmount,
+    hasHotelItems,
+    hotelItems,
+    hotelStays,
+    hotelCartTotal,
     selectedRowIndex,
     setSelectedRowIndex,
     visiblePaymentMethods,
@@ -574,6 +702,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     addCatalogItem,
     handleAddTempItem,
     handleHotelBookingConfirm,
+    handleHotelServiceConfirmation,
     handleGroomingConfirm,
     handleSave,
     handleCancelEdit,
@@ -621,7 +750,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
             ? {
               ...entry,
               quantity: Math.max(
-                entry.type === 'hotel' ? 0.5 : 1,
+                entry.type === 'hotel' && !isHotelExtraCartItem(entry) ? 0.5 : 1,
                 parseDecimalInput(value, entry.quantity),
               ),
             }

@@ -22,6 +22,7 @@ import { usePosStore, useActiveTab, useCartTotal } from '@/stores/pos.store';
 import { useCreateOrder } from './use-pos-mutations';
 import { confirmDialog } from '@/components/ui/confirmation-provider'
 import { resolvePosServiceNavigationTarget } from './pos-service-navigation';
+import type { HotelServiceConfirmPayload } from '../components/HotelServiceConfirmModal';
 
 export function usePosPayment() {
   const queryClient = useQueryClient();
@@ -153,6 +154,31 @@ export function usePosPayment() {
         item.hotelDetails,
     ) || false;
   const quickCashSuggestions = useMemo(() => buildQuickCashSuggestions(cartTotal), [cartTotal]);
+  const hotelItems = useMemo(
+    () => activeTabCart.filter((item) => item.type === 'hotel' || Boolean(item.hotelDetails)),
+    [activeTabCart],
+  );
+  const hasHotelItems = hotelItems.length > 0;
+  const hotelCartTotal = useMemo(
+    () =>
+      hotelItems.reduce(
+        (sum, item) => sum + Number(item.unitPrice || 0) * Number(item.quantity || 0),
+        0,
+      ),
+    [hotelItems],
+  );
+  const hotelPetIds = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          hotelItems
+            .map((item) => item.hotelDetails?.petId ?? item.petId)
+            .filter((petId): petId is string => Boolean(petId)),
+        ),
+      ),
+    [hotelItems],
+  );
+  const hotelPetCount = hotelPetIds.length;
   const promotionPreviewPayload = useMemo(() => {
     if (activeTabCart.length === 0) return null;
     return {
@@ -270,7 +296,7 @@ export function usePosPayment() {
         paymentAccountLabel?: string;
       }>,
       overrideNote?: string,
-      options?: { hotelCheckInNow?: boolean },
+      hotelCheckInConfirmation?: HotelServiceConfirmPayload,
     ): CreateOrderPayload | null => {
       if (!activeTab) return null;
 
@@ -286,7 +312,7 @@ export function usePosPayment() {
         promotionPreviewToken: activeTab.promotionPreview?.previewToken,
         shippingFee: activeTab.shippingFee,
         notes: overrideNote || activeTab.notes,
-        hotelCheckInNow: options?.hotelCheckInNow,
+        hotelCheckInConfirmation,
       });
     },
     [activeTab],
@@ -356,10 +382,14 @@ export function usePosPayment() {
     ],
   );
 
-  const handleCreateServiceFlow = useCallback(async () => {
+  const handleCreateServiceFlow = useCallback(async (hotelCheckInConfirmation?: HotelServiceConfirmPayload) => {
     if (!activeTab || activeTab.cart.length === 0) return;
     const serviceNavigationTarget = resolvePosServiceNavigationTarget(activeTab.cart);
     if (!serviceNavigationTarget) return;
+    if (hasHotelItems && !hotelCheckInConfirmation) {
+      toast.error('Cần xác nhận check-in và cọc cho toàn bộ pet hotel trước khi tạo dịch vụ.');
+      return;
+    }
 
     const serviceTab = window.open('', serviceNavigationTarget.target);
     if (!serviceTab) {
@@ -367,7 +397,7 @@ export function usePosPayment() {
       return;
     }
 
-    const payload = buildCheckoutPayload(undefined, undefined, { hotelCheckInNow: true });
+    const payload = buildCheckoutPayload(undefined, undefined, hotelCheckInConfirmation);
     if (!payload) {
       serviceTab.close();
       return;
@@ -399,7 +429,14 @@ export function usePosPayment() {
       serviceTab.close();
       toast.error(error?.response?.data?.message || error?.message || 'Có lỗi khi tạo đơn');
     }
-  }, [activeTab, buildCheckoutPayload, cartTotal, createOrder, store]);
+  }, [
+    activeTab,
+    buildCheckoutPayload,
+    cartTotal,
+    createOrder,
+    hasHotelItems,
+    store,
+  ]);
 
   const handleCheckout = useCallback(
     async (paymentMethod: string, overrideNote?: string) => {
@@ -588,6 +625,9 @@ export function usePosPayment() {
     returnMoney,
     multiPaymentTotal,
     hasServiceItems,
+    hasHotelItems,
+    hotelCartTotal,
+    hotelPetCount,
     quickCashSuggestions,
     preferredPaymentMethod,
     handleSelectSinglePaymentMethod,

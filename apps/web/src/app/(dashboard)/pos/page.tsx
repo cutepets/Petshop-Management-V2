@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useQuery } from '@tanstack/react-query';
 import { usePosStore, useActiveTab, useCartTotal, useCartItemCount } from '@/stores/pos.store';
 import { useAuthStore } from '@/stores/auth.store';
 import { usePosCart } from './_hooks/use-pos-cart';
@@ -21,6 +22,9 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { customToast as toast } from '@/components/ui/toast-with-copy';
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { hotelApi } from '@/lib/api/hotel.api';
+import { api } from '@/lib/api';
+import { HotelServiceConfirmModal } from './components/HotelServiceConfirmModal';
 
 const HotelCheckoutModal = dynamic(() =>
   import('./components/HotelCheckoutModal').then((mod) => mod.HotelCheckoutModal),
@@ -64,10 +68,9 @@ function PosPageContent() {
     navigateRowDown,
     decrementSelectedRow,
     incrementSelectedRow,
-    lastAddedItemId,
   } = usePosCart();
 
-  const [showTempProductModal, setShowTempProductModal] = useState(false);
+  const [showHotelServiceConfirmModal, setShowHotelServiceConfirmModal] = useState(false);
   const {
     currentShift,
     showShiftClosingModal,
@@ -103,6 +106,8 @@ function PosPageContent() {
     returnMoney,
     multiPaymentTotal,
     hasServiceItems,
+    hasHotelItems,
+    hotelCartTotal,
     quickCashSuggestions,
     preferredPaymentMethod,
     handleSelectSinglePaymentMethod,
@@ -113,6 +118,20 @@ function PosPageContent() {
   } = usePosPayment();
 
   const { data: branches = [] } = useBranches();
+  const { data: hotelStays = [] } = useQuery({
+    queryKey: ['stays'],
+    queryFn: hotelApi.getStays,
+    staleTime: 10_000,
+  });
+  const { data: selectedPets = [] } = useQuery({
+    queryKey: ['pos-customer-pets', activeTab?.customerId],
+    queryFn: async () => {
+      if (!activeTab?.customerId) return []
+      const res = await api.get(`/customers/${activeTab.customerId}`)
+      return (res.data?.data?.pets ?? res.data?.pets ?? []) as Array<{ id: string; petCode?: string | null; name?: string | null }>
+    },
+    enabled: Boolean(activeTab?.customerId),
+  });
   const manualDiscountTotal = activeTab?.manualDiscountTotal ?? activeTab?.discountTotal ?? 0;
   const customerPricing = activeTab?.customerPricing;
 
@@ -143,7 +162,11 @@ function PosPageContent() {
       if (e.key === 'F9') {
         e.preventDefault();
         if (hasServiceItems) {
-          handleCreateServiceFlow();
+          if (hasHotelItems) {
+            setShowHotelServiceConfirmModal(true);
+          } else {
+            handleCreateServiceFlow();
+          }
         } else {
           const method = activeTab?.payments?.[0]?.method ?? preferredPaymentMethod?.type ?? 'CASH';
           handleCheckout(method as string);
@@ -176,7 +199,7 @@ function PosPageContent() {
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [activeTab, decrementSelectedRow, handleCheckout, handleCreateServiceFlow, hasServiceItems, incrementSelectedRow, navigateRowDown, navigateRowUp, preferredPaymentMethod?.type, store]);
+  }, [activeTab, decrementSelectedRow, handleCheckout, handleCreateServiceFlow, hasHotelItems, hasServiceItems, incrementSelectedRow, navigateRowDown, navigateRowUp, preferredPaymentMethod?.type, store]);
 
   if (!activeTab) return null;
 
@@ -465,7 +488,11 @@ function PosPageContent() {
           onOpenBooking={() => setShowBookingModal(true)}
           onPrimaryAction={() => {
             if (hasServiceItems) {
-              handleCreateServiceFlow();
+              if (hasHotelItems) {
+                setShowHotelServiceConfirmModal(true);
+              } else {
+                handleCreateServiceFlow();
+              }
               return;
             }
 
@@ -535,6 +562,20 @@ function PosPageContent() {
           const finalNote = `[HẸN ĐẾN: ${date.replace('T', ' ')}] ${note}`.trim();
           handleCheckout('UNPAID', finalNote);
           setShowBookingModal(false);
+        }}
+      />
+
+      <HotelServiceConfirmModal
+        isOpen={showHotelServiceConfirmModal}
+        hotelItems={activeTab.cart.filter((item) => item.type === 'hotel' || Boolean(item.hotelDetails))}
+        stays={hotelStays}
+        petProfiles={selectedPets}
+        paymentMethods={visiblePaymentMethods}
+        cartTotalHotelLike={hotelCartTotal}
+        onClose={() => setShowHotelServiceConfirmModal(false)}
+        onConfirm={(payload) => {
+          setShowHotelServiceConfirmModal(false);
+          void handleCreateServiceFlow(payload);
         }}
       />
     </div >

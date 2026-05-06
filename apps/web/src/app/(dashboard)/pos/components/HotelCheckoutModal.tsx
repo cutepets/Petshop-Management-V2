@@ -110,6 +110,7 @@ export function HotelCheckoutModal({
         stayId: activeStay.id,
         stayCode: activeStay.stayCode,
         status: activeStay.status,
+        serviceRole: 'MAIN',
         checkIn: activeStay.checkIn,
         checkOut: checkoutAt,
         checkedInAt: activeStay.checkedInAt ?? null,

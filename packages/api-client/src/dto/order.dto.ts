@@ -85,6 +85,7 @@ export interface ApproveOrderPayload {
 
 export interface ExportStockPayload {
   note?: string;
+  confirmServiceReturn?: boolean;
 }
 
 export interface SettleOrderPayload {

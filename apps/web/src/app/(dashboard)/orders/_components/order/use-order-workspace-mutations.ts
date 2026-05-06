@@ -8,6 +8,7 @@ import {
   type CompleteOrderPayload,
   type CreateOrderPayload,
   type CreateReturnRequestPayload,
+  type ExportStockPayload,
   type RefundOrderPayload,
   type UpdateOrderPayload,
 } from '@/lib/api/order.api'
@@ -58,7 +59,8 @@ export function useOrderWorkspaceMutations({
   }
 
   const createOrderMutation = useMutation({
-    mutationFn: () => orderApi.create(buildOrderPayload(draft) as CreateOrderPayload),
+    mutationFn: (draftOverride?: OrderDraft) =>
+      orderApi.create(buildOrderPayload(draftOverride ?? draft) as CreateOrderPayload),
     onSuccess: (createdOrder) => {
       toast.success('Đã tạo đơn hàng thành công')
       invalidateOrderQueries()
@@ -68,7 +70,8 @@ export function useOrderWorkspaceMutations({
   })
 
   const updateOrderMutation = useMutation({
-    mutationFn: () => orderApi.update(orderId!, buildOrderPayload(draft) as UpdateOrderPayload),
+    mutationFn: (draftOverride?: OrderDraft) =>
+      orderApi.update(orderId!, buildOrderPayload(draftOverride ?? draft) as UpdateOrderPayload),
     onSuccess: (updatedOrder) => {
       toast.success('Đã cập nhật đơn hàng')
       invalidateOrderQueries()
@@ -91,7 +94,7 @@ export function useOrderWorkspaceMutations({
   })
 
   const exportStockMutation = useMutation({
-    mutationFn: (payload: { note?: string }) => orderApi.exportStock(orderId!, payload),
+    mutationFn: (payload: ExportStockPayload) => orderApi.exportStock(orderId!, payload),
     onSuccess: () => {
       toast.success('Đã xuất kho đơn hàng')
       setShowExportStockModal(false)

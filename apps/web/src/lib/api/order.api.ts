@@ -40,12 +40,13 @@ export interface CreateOrderPayload {
     hotelDetails?: {
       petId: string;
       checkInDate: string;
-      checkOutDate: string;
+      checkOutDate?: string;
       roomType?: string;
       cageId?: string;
       notes?: string;
       branchId?: string;
       lineType?: string;
+      serviceRole?: 'MAIN' | 'EXTRA';
       rateTableId?: string;
       dailyRate?: number;
       depositAmount?: number;
@@ -63,9 +64,26 @@ export interface CreateOrderPayload {
       chargeWeightBandId?: string;
       chargeWeightBandLabel?: string;
       checkInNow?: boolean;
+      slotIndex?: number;
+      estimatedCheckOut?: string;
+      accessories?: string;
     };
   }[];
   payments?: { method: string; amount: number; note?: string; paymentAccountId?: string; paymentAccountLabel?: string }[];
+  hotelCheckInConfirmation?: {
+    checkedInAt: string;
+    depositAmount: number;
+    paymentMethod?: string;
+    paymentAccountId?: string;
+    paymentAccountLabel?: string;
+    petAssignments: Array<{
+      petId: string;
+      slotIndex: number;
+      estimatedCheckOut?: string;
+      accessories?: string;
+      notes?: string;
+    }>;
+  };
   discount?: number;
   manualDiscount?: number;
   voucherCode?: string;
@@ -105,6 +123,7 @@ export interface ApproveOrderPayload {
 
 export interface ExportStockPayload {
   note?: string;
+  confirmServiceReturn?: boolean;
 }
 
 export interface SwapGroomingServicePayload {

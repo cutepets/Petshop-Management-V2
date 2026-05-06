@@ -1,4 +1,4 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ExportStockDto {
@@ -6,4 +6,9 @@ export class ExportStockDto {
   @IsOptional()
   @IsString()
   note?: string;
+
+  @ApiPropertyOptional({ description: 'Xac nhan tu dong cap nhat grooming/hotel da tra khi xuat kho' })
+  @IsOptional()
+  @IsBoolean()
+  confirmServiceReturn?: boolean;
 }

@@ -111,8 +111,8 @@ export async function recordOrderPayments(
       },
     })
 
-    // Do not create real finance (income/cash) transaction for POINTS redemption
-    if (payment.method !== 'POINTS') {
+    // Do not create real finance transaction for non-cash-equivalent internal payment methods.
+    if (payment.method !== 'POINTS' && payment.method !== 'PREPAYMENT') {
       await createOrderFinanceTransaction(tx, deps, {
         order: params.order,
         type: 'INCOME',

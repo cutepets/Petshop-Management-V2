@@ -55,6 +55,11 @@ const HOTEL_STATUS: Record<string, { label: string; className: string }> = {
     CANCELLED: { label: 'Đã hủy', className: 'bg-rose-500/12 text-rose-500 line-through' },
 }
 
+function isHotelExtraLine(item: CartItem) {
+    const details = (item as any).hotelDetails
+    return details?.serviceRole === 'EXTRA' || details?.pricingSnapshot?.serviceRole === 'EXTRA'
+}
+
 function ServiceDetailBadge({
     status,
     code,
@@ -142,6 +147,11 @@ const BLOCKED_GROOMING_SWAP_STATUSES = new Set(['CANCELLED', 'COMPLETED'])
 
 function getCartItemServiceRole(item: CartItem) {
     const details = (item as any).groomingDetails
+    return details?.serviceRole ?? details?.pricingSnapshot?.serviceRole ?? 'MAIN'
+}
+
+function getCartItemHotelRole(item: CartItem) {
+    const details = (item as any).hotelDetails
     return details?.serviceRole ?? details?.pricingSnapshot?.serviceRole ?? 'MAIN'
 }
 
@@ -316,6 +326,8 @@ function OrderCartRow({
         code: groomingSessionCode,
     })
     const hotelStay = (item as any).hotelStay
+    const isGroomingExtra = item.type === 'grooming' && getCartItemServiceRole(item) === 'EXTRA'
+    const isHotelExtra = item.type === 'hotel' && getCartItemHotelRole(item) === 'EXTRA'
     const hotelStayId = (item as any).hotelStayId ?? (item.hotelDetails as any)?.stayId ?? hotelStay?.id ?? null
     const hotelStayCode = hotelStay?.stayCode ?? (item.hotelDetails as any)?.stayCode ?? (hotelStayId ? String(hotelStayId).slice(-6).toUpperCase() : null)
     const hotelStatus = hotelStay?.status ?? (item.hotelDetails as any)?.status ?? null
@@ -386,6 +398,9 @@ function OrderCartRow({
                                 {weightBandLabel && (
                                     <span className="inline-flex items-center rounded bg-primary-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary-700">{weightBandLabel}</span>
                                 )}
+                                {(isGroomingExtra || isHotelExtra) && (
+                                    <span className="inline-flex items-center rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600">Dịch vụ phụ</span>
+                                )}
                                 {/* True variant select */}
                                 {displayTrueVariants.length > 0 && (
                                     <div className="relative inline-flex shrink-0 cursor-pointer items-center">
@@ -420,7 +435,7 @@ function OrderCartRow({
                                 )}
 
                                 {/* Grooming session badge — inline dòng 1 */}
-                                {groomingSession && (
+                                {groomingSession && !isGroomingExtra && (
                                     <ServiceDetailBadge
                                         status={groomingSession.status}
                                         code={groomingSessionCode}
@@ -429,7 +444,7 @@ function OrderCartRow({
                                     />
                                 )}
                                 <CartStockPopover item={item} currentTrueVariant={currentTrueVariant} activeBranches={activeBranches} />
-                                {hotelStayId && (
+                                {hotelStayId && !isHotelExtra && (
                                     <ServiceDetailBadge
                                         status={hotelStatus}
                                         code={hotelStayCode}
@@ -667,21 +682,21 @@ function OrderQuantityControl({
         setDraft(formatCartQuantityInput(next, step))
     }
 
-    const isHotel = item.type === 'hotel'
+    const isLockedHotelLine = item.type === 'hotel' && !isHotelExtraLine(item)
     const size = mobile ? 'px-2.5 py-1.5' : 'px-2 py-1'
 
     return (
         <div
             className={[
                 'flex items-center rounded border overflow-hidden transition-colors',
-                isHotel ? 'border-border bg-background-secondary/60 opacity-60' :
+                isLockedHotelLine ? 'border-border bg-background-secondary/60 opacity-60' :
                     isOverSellableQty ? 'border-rose-500/60 bg-rose-500/5' :
                         'border-border bg-background focus-within:border-primary-500',
                 mobile ? 'h-8' : 'h-7',
             ].join(' ')}
         >
             <button
-                disabled={isHotel}
+                disabled={isLockedHotelLine}
                 onClick={() => {
                     const next = roundCartQuantity(Math.max(step, (item.quantity ?? step) - step), step)
                     callbacks.onUpdateQuantity(item.id, next)
@@ -693,7 +708,7 @@ function OrderQuantityControl({
             </button>
             <input
                 type="text"
-                disabled={isHotel}
+                disabled={isLockedHotelLine}
                 inputMode="decimal"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -708,7 +723,7 @@ function OrderQuantityControl({
                 ].join(' ')}
             />
             <button
-                disabled={isHotel}
+                disabled={isLockedHotelLine}
                 onClick={() => {
                     const next = roundCartQuantity((item.quantity ?? step) + step, step)
                     callbacks.onUpdateQuantity(item.id, next)

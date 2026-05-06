@@ -5,7 +5,7 @@ import { hotelApi, HotelStay } from '@/lib/api/hotel.api'
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { useAuthStore } from '@/stores/auth.store'
-import { format, isToday, differenceInDays } from 'date-fns'
+import { isToday } from 'date-fns'
 import { toast } from 'sonner'
 
 import CheckInDialog from './CheckInDialog'
@@ -21,12 +21,38 @@ const formatCurrencyShort = (value: number | null | undefined): string => {
 }
 
 const getDaysInfo = (stay: HotelStay): { label: string; remaining: number } => {
-  const checkIn = new Date(stay.checkIn)
+  const checkIn = new Date(stay.checkedInAt ?? stay.checkIn)
   const estimatedOut = stay.estimatedCheckOut ? new Date(stay.estimatedCheckOut) : null
-  const totalDays = estimatedOut ? Math.max(1, differenceInDays(estimatedOut, checkIn)) : 1
-  const elapsed = Math.max(0, differenceInDays(new Date(), checkIn))
-  const remaining = Math.max(0, totalDays - elapsed)
-  return { label: `${totalDays} ngày`, remaining }
+  const endedAt = stay.checkOutActual ? new Date(stay.checkOutActual) : new Date()
+  const elapsedMs = Math.max(0, endedAt.getTime() - checkIn.getTime())
+  const elapsedDays = Math.max(1, Math.ceil(elapsedMs / (1000 * 60 * 60 * 24)))
+  const plannedDays = estimatedOut
+    ? Math.max(1, (estimatedOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24))
+    : elapsedDays
+  const remaining = Math.max(0, Math.ceil(plannedDays) - Math.ceil(elapsedDays))
+
+  return { label: `${elapsedDays}N`, remaining }
+}
+
+const getPetWeightLabel = (stay: HotelStay): string | null => {
+  const weight = stay.pet?.weight ?? stay.weightAtBooking ?? null
+  if (weight == null || Number.isNaN(Number(weight))) return null
+  return `${Number(weight).toString().replace('.', ',')}kg`
+}
+
+const getOwnerPhone = (stay: HotelStay): string => {
+  return (
+    stay.customer?.representativePhone ||
+    stay.customer?.phone ||
+    stay.pet?.customer?.representativePhone ||
+    stay.pet?.customer?.phone ||
+    stay.secondaryPhone ||
+    '---'
+  )
+}
+
+const getStayLabel = (stay: HotelStay): string | null => {
+  return stay.stayCode || null
 }
 
 const isStayCheckedOutToday = (stay: HotelStay): boolean => {
@@ -66,16 +92,20 @@ function SmallPetCard({
 }) {
   const daysInfo = getDaysInfo(stay)
   const isBooked = variant === 'booked'
+  const ownerPhone = getOwnerPhone(stay)
+  const petWeight = getPetWeightLabel(stay)
+  const stayLabel = getStayLabel(stay)
 
   return (
     <div
       draggable={draggable}
       onDragStart={draggable && onDragStart ? (e) => onDragStart(e, { type: 'booked', stayId: stay.id }) : undefined}
       onClick={onClick}
-      className={`group relative flex flex-col items-center rounded-xl border p-2 transition-all ${isBooked
-        ? 'cursor-grab border-border bg-background-base hover:border-primary-500/40 hover:shadow-md active:cursor-grabbing'
-        : 'cursor-default border-emerald-500/20 bg-emerald-500/5'
-        }`}
+      className={`group relative flex flex-col items-center rounded-xl border p-2 transition-all ${
+        isBooked
+          ? 'cursor-grab border-border bg-background-base hover:border-primary-500/40 hover:shadow-md active:cursor-grabbing'
+          : 'cursor-default border-emerald-500/20 bg-emerald-500/5'
+      }`}
     >
       {isBooked && (
         <button
@@ -83,34 +113,40 @@ function SmallPetCard({
           onClick={(e) => e.stopPropagation()}
           className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-gray-600 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-500"
         >
-          ✕
+          ×
         </button>
       )}
 
-      {/* Price badge */}
       <span className="absolute right-1 top-1 rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-bold text-gray-900">
         {formatCurrencyShort(stay.totalPrice)}
       </span>
 
-      {/* Pet avatar */}
-      <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-lg bg-primary-500/10 text-sm font-black uppercase text-primary-500">
-        {stay.petName?.charAt(0) || 'P'}
+      {stayLabel ? (
+        <p className="mb-1 mt-5 max-w-full truncate text-center text-[10px] font-black uppercase tracking-[0.08em] text-foreground">
+          {stayLabel}
+        </p>
+      ) : (
+        <div className="mt-5" />
+      )}
+
+      <div className="mb-1.5 flex items-center gap-2">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-sm font-black uppercase text-slate-500">
+          {stay.petName?.charAt(0) || 'P'}
+        </div>
+        <div className="min-w-0 text-left">
+          <p className="truncate text-[11px] font-bold text-foreground">{stay.petName || '---'}</p>
+          {petWeight ? (
+            <span className="mt-0.5 inline-flex rounded-full bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold text-orange-600">
+              {petWeight}
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      {/* Pet name */}
-      <p className="truncate text-[11px] font-bold text-foreground">{stay.petName || '---'}</p>
+      <p className="max-w-full truncate text-[9px] font-medium text-foreground-muted">{ownerPhone}</p>
 
-      {/* Stay code */}
-      {stay.stayCode && (
-        <p className="text-[9px] font-mono text-primary-500/70">{stay.stayCode.slice(-6).toUpperCase()}</p>
-      )}
+      {isBooked && <p className="mt-0.5 text-[9px] font-semibold text-blue-500">{daysInfo.label}</p>}
 
-      {/* Days */}
-      {isBooked && (
-        <p className="mt-0.5 text-[9px] text-foreground-muted">{daysInfo.label}</p>
-      )}
-
-      {/* Checked-out badge */}
       {!isBooked && (
         <div className="mt-1 flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -146,6 +182,9 @@ function CageCell({
 }) {
   const isOccupied = !!stay
   const daysInfo = stay ? getDaysInfo(stay) : null
+  const stayLabel = stay ? getStayLabel(stay) : null
+  const ownerPhone = stay ? getOwnerPhone(stay) : '---'
+  const petWeight = stay ? getPetWeightLabel(stay) : null
 
   return (
     <div
@@ -153,54 +192,63 @@ function CageCell({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       onClick={!isOccupied ? onClick : undefined}
-      className={`relative aspect-square rounded-2xl border-2 transition-all duration-150 ${isDragTarget
-        ? 'border-primary-500 bg-primary-500/10 scale-[1.03] shadow-lg shadow-primary-500/20'
-        : isDragging
-          ? 'opacity-30 scale-90'
-          : isOccupied
-            ? 'border-border hover:border-primary-500/30 hover:shadow-md'
-            : 'border-dashed border-border/40 hover:border-primary-500/30 hover:bg-primary-500/5'
-        }`}
+      className={`relative aspect-square rounded-2xl border-2 transition-all duration-150 ${
+        isDragTarget
+          ? 'scale-[1.03] border-primary-500 bg-primary-500/10 shadow-lg shadow-primary-500/20'
+          : isDragging
+            ? 'scale-90 opacity-30'
+            : isOccupied
+              ? 'border-border hover:border-primary-500/30 hover:shadow-md'
+              : 'border-dashed border-border/40 hover:border-primary-500/30 hover:bg-primary-500/5'
+      }`}
     >
       {isOccupied && stay ? (
-        /* Occupied cage */
         <button
           type="button"
           draggable
           onDragStart={(e) => onDragStart?.(e, { type: 'slot', slotIndex })}
           onClick={onClick}
-          className="flex h-full w-full cursor-grab flex-col items-center justify-center rounded-xl bg-background-base p-2 text-center active:cursor-grabbing hover:shadow-lg"
+          className="flex h-full w-full cursor-grab flex-col rounded-xl bg-background-base p-2 text-center active:cursor-grabbing hover:shadow-lg"
         >
-          {/* Days badge */}
           {daysInfo && (
-            <span className="absolute left-1.5 top-1.5 text-[9px] font-semibold text-blue-500">
+            <span className="absolute left-2 top-2 text-xs font-black text-blue-500">
               {daysInfo.label}
             </span>
           )}
 
-          {/* Price badge */}
-          <span className="absolute right-1.5 top-1.5 rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-bold text-gray-900">
+          <span className="absolute right-2 top-2 rounded bg-amber-400 px-2 py-0.5 text-[9px] font-bold text-gray-900">
             {formatCurrencyShort(stay.totalPrice)}
           </span>
 
-          {/* Pet avatar */}
-          <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-xl border border-primary-500/15 bg-primary-500/10 text-base font-black uppercase text-primary-500">
-            {stay.petName?.charAt(0) || 'P'}
-          </div>
-
-          {/* Pet name */}
-          <p className="truncate text-xs font-bold text-foreground">{stay.petName || '---'}</p>
-
-          {/* Stay code */}
-          {stay.stayCode && (
-            <p className="text-[9px] font-mono text-primary-500/60">
-              {stay.stayCode.slice(-6).toUpperCase()}
+          {stayLabel ? (
+            <p className="mt-6 max-w-full truncate px-1 text-center text-[11px] font-black uppercase tracking-[0.08em] text-foreground">
+              {stayLabel}
             </p>
+          ) : (
+            <div className="mt-6 h-[16px]" />
           )}
 
+          <div className="mt-2 flex flex-1 flex-col justify-center">
+            <div className="flex items-center gap-2">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-base font-black uppercase text-slate-500">
+                {stay.petName?.charAt(0) || 'P'}
+              </div>
+              <div className="min-w-0 text-left">
+                <p className="truncate text-sm font-bold text-foreground">{stay.petName || '---'}</p>
+                {petWeight ? (
+                  <span className="mt-1 inline-flex rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-bold text-orange-600">
+                    {petWeight}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <p className="mt-3 truncate text-left text-[11px] font-medium text-foreground-muted">
+              {ownerPhone}
+            </p>
+          </div>
         </button>
       ) : (
-        /* Empty slot — drop target for booked stays */
         <div className="flex h-full w-full flex-col items-center justify-center rounded-xl p-2 text-center">
           <span className="text-lg text-foreground-muted/30">+</span>
         </div>
@@ -209,8 +257,8 @@ function CageCell({
   )
 }
 
-const GRID_SIZE = 50;
-const SLOTS = Array.from({ length: GRID_SIZE }, (_, i) => i);
+const GRID_SIZE = 50
+const SLOTS = Array.from({ length: GRID_SIZE }, (_, i) => i)
 
 // ---- Main component ----
 
@@ -247,12 +295,10 @@ export default function CageGrid({
   const { hasAnyPermission } = useAuthorization()
   const activeBranchId = useAuthStore((s) => s.activeBranchId)
 
-  // Drag state
   const [draggedData, setDraggedData] = useState<DragData | null>(null)
   const [dragOverSlotIndex, setDragOverSlotIndex] = useState<number | null>(null)
   const [dragOverCenter, setDragOverCenter] = useState(false)
 
-  // Modal states
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
   const [selectedStay, setSelectedStay] = useState<HotelStay | null>(null)
   const [isStayDetailsOpen, setIsStayDetailsOpen] = useState(false)
@@ -260,14 +306,10 @@ export default function CageGrid({
 
   const canCheckIn = hasAnyPermission(['hotel.create', 'hotel.checkin'])
 
-  // ---- Data fetching ----
-
   const { data: stays = [], isLoading: staysLoading } = useQuery({
     queryKey: ['stays', activeBranchId],
     queryFn: hotelApi.getStays,
   })
-
-  // ---- Categorize stays ----
 
   const { bookedStays, boardingStays, checkedOutToday } = useMemo(() => {
     const booked: HotelStay[] = []
@@ -275,7 +317,6 @@ export default function CageGrid({
     const checkedOut: HotelStay[] = []
 
     for (const stay of stays) {
-      // Filter by branch if activeBranchId is set
       if (activeBranchId && stay.branchId && stay.branchId !== activeBranchId) continue
       if (statusFilter && stay.status !== statusFilter) continue
       if (!matchesStaySearch(stay, search)) continue
@@ -292,10 +333,10 @@ export default function CageGrid({
     return { bookedStays: booked, boardingStays: boarding, checkedOutToday: checkedOut }
   }, [stays, activeBranchId, search, statusFilter])
 
-  // Build slot→stay map for boarding stays
   const slotStayMap = useMemo(() => {
     const map = new Map<number, HotelStay>()
     const unassigned: HotelStay[] = []
+
     for (const stay of boardingStays) {
       if (stay.slotIndex != null) {
         map.set(stay.slotIndex, stay)
@@ -303,37 +344,28 @@ export default function CageGrid({
         unassigned.push(stay)
       }
     }
-    // Auto-assign empty slots for stays without slotIndex (e.g. created from POS)
+
     for (const stay of unassigned) {
       const emptySlot = SLOTS.find((i) => !map.has(i))
       if (emptySlot !== undefined) map.set(emptySlot, stay)
     }
+
     return map
   }, [boardingStays])
 
   const isLoading = staysLoading
 
-  // ---- Mutations ----
-
   const updateStayMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string, data: any }) => hotelApi.updateStay(id, data),
+    mutationFn: ({ id, data }: { id: string; data: any }) => hotelApi.updateStay(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stays'] })
     },
   })
 
-  // ---- Drag-and-Drop handlers ----
-
   const handleDragStart = useCallback((e: React.DragEvent, data: DragData) => {
     setDraggedData(data)
     e.dataTransfer.effectAllowed = 'move'
     e.dataTransfer.setData('application/json', JSON.stringify(data))
-  }, [])
-
-  const handleDragEnd = useCallback(() => {
-    setDraggedData(null)
-    setDragOverSlotIndex(null)
-    setDragOverCenter(false)
   }, [])
 
   const handleSlotDragOver = useCallback((e: React.DragEvent, slotIndex: number) => {
@@ -378,7 +410,6 @@ export default function CageGrid({
         setSelectedStay(bookedStay)
         setIsCheckInDialogOpen(true)
       } else if (draggedData.type === 'slot') {
-        // Move an existing stay to a new slot (supports auto-assigned stays too)
         const sourceStay = slotStayMap.get(draggedData.slotIndex)
         if (sourceStay && !slotStayMap.has(targetSlotIndex)) {
           updateStayMutation.mutate({ id: sourceStay.id, data: { slotIndex: targetSlotIndex } })
@@ -399,13 +430,10 @@ export default function CageGrid({
       if (stay) {
         setSelectedStay(stay)
         setIsStayDetailsOpen(true)
-        // CheckIn dialog removed, wait for user to select a pet or create new order in POS
       }
     },
     [slotStayMap],
   )
-
-  // ---- Loading / empty states ----
 
   if (isLoading) {
     return <div className="flex h-full items-center justify-center text-foreground-muted">Đang tải dữ liệu...</div>
@@ -413,7 +441,6 @@ export default function CageGrid({
 
   return (
     <div className="flex h-full gap-3">
-      {/* ===== LEFT PANEL: ĐẶT LỊCH ===== */}
       <aside className={`${showBookedPanel ? 'flex' : 'hidden'} w-36 shrink-0 flex-col rounded-2xl border border-border bg-background-secondary/50`}>
         <div className="flex items-center justify-between border-b border-border/50 px-3 py-2.5">
           <h3 className="text-xs font-bold uppercase tracking-wider text-foreground-muted">Đặt lịch</h3>
@@ -442,7 +469,6 @@ export default function CageGrid({
         </div>
       </aside>
 
-      {/* ===== CENTER PANEL: TRÔNG GIỮ ===== */}
       <main
         className="flex min-w-0 flex-1 flex-col"
         onDragOver={handleCenterDragOver}
@@ -450,7 +476,6 @@ export default function CageGrid({
         onDrop={(e) => {
           e.preventDefault()
           setDragOverCenter(false)
-          // Dropping booked stay anywhere in center — pick first empty slot
           if (draggedData?.type === 'booked') {
             const emptySlot = SLOTS.find((i) => !slotStayMap.has(i))
             if (emptySlot !== undefined) {
@@ -465,11 +490,8 @@ export default function CageGrid({
           setDraggedData(null)
         }}
       >
-        {/* Header */}
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-black uppercase tracking-wider text-foreground">
-            Trông giữ
-          </h2>
+          <h2 className="text-sm font-black uppercase tracking-wider text-foreground">Trông giữ</h2>
           <div className="flex items-center gap-3">
             <span className="text-xs text-foreground-muted">
               {boardingStays.length}/{SLOTS.length}
@@ -477,12 +499,14 @@ export default function CageGrid({
           </div>
         </div>
 
-        <div className="custom-scrollbar flex-1 overflow-y-auto w-full max-w-full">
-          {/* Responsive grid up to 10 cols for largest screens to accomplish '10x5' */}
-          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 2xl:grid-cols-10 gap-2">
+        <div className="custom-scrollbar w-full max-w-full flex-1 overflow-y-auto">
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 2xl:grid-cols-10">
             {SLOTS.map((slotIndex) => {
               const stay = slotStayMap.get(slotIndex)
-              const isDragTarget = dragOverSlotIndex === slotIndex && draggedData?.type === 'slot' && draggedData.slotIndex !== slotIndex
+              const isDragTarget =
+                dragOverSlotIndex === slotIndex &&
+                draggedData?.type === 'slot' &&
+                draggedData.slotIndex !== slotIndex
               const isDragging = draggedData?.type === 'slot' && draggedData.slotIndex === slotIndex
 
               return (
@@ -504,14 +528,16 @@ export default function CageGrid({
         </div>
       </main>
 
-      {/* ===== RIGHT PANEL: ĐÃ TRẢ HÔM NAY ===== */}
       <aside
         className={`${showCheckedOutPanel ? 'flex' : 'hidden'} w-36 shrink-0 flex-col rounded-2xl border border-emerald-500/20 bg-emerald-500/10`}
-        onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move' }}
+        onDragOver={(e) => {
+          e.preventDefault()
+          e.dataTransfer.dropEffect = 'move'
+        }}
         onDrop={(e) => {
           e.preventDefault()
           if (draggedData?.type === 'slot') {
-            const stay = boardingStays.find(s => s.slotIndex === draggedData.slotIndex)
+            const stay = boardingStays.find((s) => s.slotIndex === draggedData.slotIndex)
             if (stay) {
               setSelectedStay(stay)
               setIsStayDetailsOpen(true)
@@ -538,7 +564,6 @@ export default function CageGrid({
         </div>
       </aside>
 
-      {/* ===== MODALS ===== */}
       <StayDetailsDialog
         stay={selectedStay}
         actionSlotIndex={selectedSlot}

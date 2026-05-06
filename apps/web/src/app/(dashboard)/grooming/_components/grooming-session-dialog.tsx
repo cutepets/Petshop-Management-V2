@@ -516,7 +516,7 @@ export function GroomingSessionDialog({
   const standaloneExtraLines = selectedExtraServices.map((service, index) => buildSpaExtraLine(service, index, "draft"));
   const snapshotMainLine = buildSpaMainSnapshotLine(linkedSessionSnapshot, activeSession?.packageCode ?? undefined, activeSession?.price ?? undefined);
   const snapshotExtraLines = snapshotExtraServices.map((service, index) => buildSpaExtraLine(service, index, "snapshot"));
-  const spaServiceLines = isLinkedToOrder
+  const rawSpaServiceLines = isLinkedToOrder
     ? (linkedOrderLines.length > 0
       ? linkedOrderLines
       : [
@@ -527,6 +527,10 @@ export function GroomingSessionDialog({
       ...(standaloneMainLine ? [standaloneMainLine] : []),
       ...standaloneExtraLines,
     ];
+  const spaServiceLines = [
+    ...rawSpaServiceLines.filter((line) => line.role === "MAIN"),
+    ...rawSpaServiceLines.filter((line) => line.role === "EXTRA"),
+  ];
   const mainServiceLines = spaServiceLines.filter((line) => line.role === "MAIN");
   const extraServiceLines = spaServiceLines.filter((line) => line.role === "EXTRA");
   const hasMultipleMainServices = mainServiceLines.length > 1;

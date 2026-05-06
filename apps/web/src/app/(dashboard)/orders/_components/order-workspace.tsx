@@ -13,6 +13,7 @@ import { OrderRefundModal } from './order-refund-modal'
 import { OrderReturnModal } from './order-return-modal'
 import { OrderTopBar } from './order/order-top-bar'
 import { OrderRightPanel } from './order/order-right-panel'
+import { HotelServiceConfirmModal } from '@/app/(dashboard)/pos/components/HotelServiceConfirmModal'
 import { printOrderA4, printOrderK80, printOrderPdf } from './order/order-print'
 import type { OrderWorkspaceMode } from './order/order.types'
 import { useOrderWorkspace } from './order/use-order-workspace'
@@ -427,6 +428,7 @@ export function OrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Order
               paymentIntents={workspace.paymentIntents as any[]}
               itemsCount={workspace.draft.items.length}
               orderStatus={workspace.order?.status}
+              heldOverpayment={workspace.draft.heldOverpayment}
             />
           </div>
       </div>
@@ -451,6 +453,7 @@ export function OrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Order
             onConfirm={(payload) => workspace.exportStockMutation.mutate(payload)}
             orderNumber={workspace.order?.orderNumber || '--'}
             isPending={workspace.exportStockMutation.isPending}
+            items={workspace.order?.items ?? []}
           />
           <OrderRefundModal
             isOpen={workspace.showRefundModal}
@@ -528,6 +531,17 @@ export function OrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Order
             ? `Chọn pet cho ${workspace.groomingServiceDraft.name}`
             : 'Chọn thú cưng'
         }
+      />
+
+      <HotelServiceConfirmModal
+        isOpen={workspace.showHotelServiceConfirmModal}
+        hotelItems={workspace.hotelItems}
+        stays={workspace.hotelStays}
+        petProfiles={workspace.selectedPets}
+        paymentMethods={workspace.visiblePaymentMethods}
+        cartTotalHotelLike={workspace.hotelCartTotal}
+        onClose={() => workspace.setShowHotelServiceConfirmModal(false)}
+        onConfirm={workspace.handleHotelServiceConfirmation}
       />
     </div>
   )

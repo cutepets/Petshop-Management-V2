@@ -315,4 +315,198 @@ describe('OrderCreateService', () => {
     expect(tx.order.create).toHaveBeenCalledTimes(2);
     expect(result.orderNumber).toBe('DH260428002');
   });
+
+  it('creates one hotel deposit receipt and applies it onto the created order for multi-pet check-in confirmation', async () => {
+    const tx = {
+      order: {
+        create: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          orderNumber: 'DH0009',
+          createdAt: new Date('2026-05-02T08:00:00.000Z'),
+          completedAt: null,
+          branchId: 'branch-1',
+          total: 60_000,
+          paidAmount: 0,
+          items: [
+            {
+              id: 'item-1',
+              productId: null,
+              productVariantId: null,
+              quantity: 1,
+              subtotal: 60_000,
+            },
+            {
+              id: 'item-2',
+              productId: null,
+              productVariantId: null,
+              quantity: 1,
+              subtotal: 60_000,
+            },
+          ],
+          payments: [],
+          customer: null,
+        }),
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn().mockImplementation(async (callback: any) => callback(tx)),
+    };
+    const orderItemService = {
+      validateAndNormalizeCreateItems: jest.fn().mockResolvedValue([
+        {
+          serviceId: 'service-1',
+          quantity: 1,
+          unitPrice: 60_000,
+          subtotal: 60_000,
+          type: 'hotel',
+          hotelDetails: {
+            petId: 'pet-1',
+            checkInDate: '2026-05-02T08:00:00.000Z',
+            checkOutDate: '2026-05-03T08:00:00.000Z',
+          },
+        },
+        {
+          serviceId: 'service-1',
+          quantity: 1,
+          unitPrice: 60_000,
+          subtotal: 60_000,
+          type: 'hotel',
+          hotelDetails: {
+            petId: 'pet-2',
+            checkInDate: '2026-05-02T08:00:00.000Z',
+            checkOutDate: '2026-05-03T08:00:00.000Z',
+          },
+        },
+      ]),
+      buildOrderItemData: jest.fn().mockReturnValue({
+        type: 'hotel',
+        description: 'Hotel luu tru',
+        quantity: 1,
+        unitPrice: 60_000,
+        subtotal: 60_000,
+        serviceId: 'service-1',
+      }),
+    };
+    const numberingService = {
+      generateOrderNumber: jest.fn().mockResolvedValue('DH0009'),
+    };
+    const paymentService = {
+      normalizePayments: jest.fn().mockResolvedValue([]),
+      incrementCustomerStats: jest.fn(),
+      getPaymentLabel: jest.fn(),
+      buildServiceTraceTags: jest.fn(),
+      mergeTransactionNotes: jest.fn(),
+      generateVoucherNumberFor: jest.fn(),
+    };
+    const inventoryService = {
+      deductProductBranchStock: jest.fn(),
+      applyCompletedProductSalesDelta: jest.fn(),
+    };
+    const syncService = {
+      syncGroomingSession: jest.fn(),
+      syncHotelStay: jest.fn(),
+      syncGroupedHotelStay: jest.fn(),
+    };
+    const prepaymentService = {
+      createPrepayment: jest.fn().mockResolvedValue({ id: 'prepay-1', code: 'HC260502001' }),
+      applyToOrder: jest.fn().mockResolvedValue({ appliedAmount: 200_000 }),
+    };
+
+    const service = new OrderCreateService(
+      prisma as any,
+      orderItemService as any,
+      numberingService as any,
+      paymentService as any,
+      inventoryService as any,
+      syncService as any,
+      undefined,
+      prepaymentService as any,
+    );
+
+    await service.createOrder(
+      {
+        customerId: 'customer-1',
+        customerName: 'Khach A',
+        branchId: 'branch-1',
+        items: [
+          {
+            type: 'hotel',
+            description: 'Hotel luu tru',
+            quantity: 1,
+            unitPrice: 60_000,
+            serviceId: 'service-1',
+            hotelDetails: {
+              petId: 'pet-1',
+              checkInDate: '2026-05-02T08:00:00.000Z',
+              checkOutDate: '2026-05-03T08:00:00.000Z',
+            },
+          },
+          {
+            type: 'hotel',
+            description: 'Hotel luu tru pet 2',
+            quantity: 1,
+            unitPrice: 60_000,
+            serviceId: 'service-1',
+            hotelDetails: {
+              petId: 'pet-2',
+              checkInDate: '2026-05-02T08:00:00.000Z',
+              checkOutDate: '2026-05-03T08:00:00.000Z',
+            },
+          },
+        ],
+        hotelCheckInConfirmation: {
+          checkedInAt: '2026-05-02T08:15:00.000Z',
+          depositAmount: 400_000,
+          paymentMethod: 'CASH',
+          paymentAccountId: 'cash-1',
+          paymentAccountLabel: 'Tien mat',
+          petAssignments: [
+            {
+              petId: 'pet-1',
+              slotIndex: 2,
+              estimatedCheckOut: '2026-05-03T08:30:00.000Z',
+              accessories: 'Long 1',
+              notes: 'Pet 1',
+            },
+            {
+              petId: 'pet-2',
+              slotIndex: 3,
+              estimatedCheckOut: '2026-05-03T08:45:00.000Z',
+              accessories: 'Long 2',
+              notes: 'Pet 2',
+            },
+          ],
+        },
+      } as any,
+      'staff-1',
+    );
+
+    expect(prepaymentService.createPrepayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        branchId: 'branch-1',
+        customerId: 'customer-1',
+        petId: 'pet-1',
+        serviceType: 'HOTEL',
+        amount: 400_000,
+        paymentMethod: 'CASH',
+        paymentAccountId: 'cash-1',
+        paymentAccountLabel: 'Tien mat',
+        createdBy: 'staff-1',
+      }),
+      tx,
+    );
+    expect(prepaymentService.applyToOrder).toHaveBeenCalledWith(
+      {
+        prepaymentId: 'prepay-1',
+        orderId: 'order-1',
+        amount: 400_000,
+        customerId: 'customer-1',
+        branchId: 'branch-1',
+        petId: 'pet-1',
+        serviceType: 'HOTEL',
+        createdBy: 'staff-1',
+      },
+      tx,
+    );
+  });
 });

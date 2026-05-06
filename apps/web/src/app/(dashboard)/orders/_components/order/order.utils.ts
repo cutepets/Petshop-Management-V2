@@ -27,6 +27,8 @@ export {
   buildCartLineId,
   buildProductCartItem,
   buildDirectServiceCartItem,
+  buildHotelExtraCartItem,
+  buildHotelMainDraftCartItem,
   buildGroomingCartItem,
   buildServiceCartItem,
 } from '@/app/(dashboard)/_shared/cart/cart.builders'
@@ -34,7 +36,15 @@ export {
 export { parseDecimalInput } from '@/app/(dashboard)/_shared/payment/payment.utils'
 
 export function createEmptyDraft(branchId?: string): OrderDraft {
-  return { branchId, customerName: 'Khach le', discount: 0, shippingFee: 0, notes: '', items: [] }
+  return {
+    branchId,
+    customerName: 'Khach le',
+    discount: 0,
+    shippingFee: 0,
+    notes: '',
+    items: [],
+    heldOverpayment: 0,
+  }
 }
 
 
@@ -91,6 +101,8 @@ export function buildDraftFromOrder(order: any): OrderDraft {
     discount: Number(order.discount) || 0,
     shippingFee: Number(order.shippingFee) || 0,
     notes: order.notes || '',
+    servicePrepayments: Array.isArray(order.servicePrepayments) ? order.servicePrepayments : [],
+    heldOverpayment: Number(order.heldOverpayment ?? 0) || 0,
     items: (order.items ?? []).map((item: any) => {
       const hotelFields = item.hotelDetails ? buildHotelDraftLineFields(item) : null
       const stockRows = getOrderItemStockRows(item)
@@ -149,6 +161,7 @@ export function buildDraftFromOrder(order: any): OrderDraft {
             checkedInAt: hotelFields?.hotelDetails.checkedInAt ?? null,
             estimatedCheckOut: hotelFields?.hotelDetails.estimatedCheckOut ?? null,
             checkOutActual: hotelFields?.hotelDetails.checkOutActual ?? null,
+            serviceRole: item.hotelDetails.serviceRole,
             lineType: item.hotelDetails.lineType ?? 'REGULAR',
             weightBandId: item.hotelDetails.weightBandId ?? item.hotelDetails.chargeWeightBandId ?? null,
             weightBandLabel: item.hotelDetails.weightBandLabel ?? item.hotelDetails.chargeWeightBandLabel ?? null,
@@ -212,6 +225,9 @@ export function buildDraftCopyFromOrder(order: any): OrderDraft {
         }
         : undefined,
     })),
+    hotelCheckInConfirmation: undefined,
+    servicePrepayments: [],
+    heldOverpayment: 0,
   }
 }
 
@@ -224,6 +240,7 @@ export function buildOrderPayload(draft: OrderDraft): CreateOrderPayload | Updat
     discount: draft.discount,
     shippingFee: draft.shippingFee,
     notes: draft.notes,
+    hotelCheckInConfirmation: draft.hotelCheckInConfirmation,
   })
 }
 

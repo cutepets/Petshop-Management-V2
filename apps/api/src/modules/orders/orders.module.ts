@@ -24,9 +24,10 @@ import { OrderSwapService } from './application/order-swap.service.js';
 import { OrderTimelineService } from './application/order-timeline.service.js';
 import { OrderUpdateService } from './application/order-update.service.js';
 import { PromotionsModule } from '../promotions/promotions.module.js';
+import { ServicePrepaymentsModule } from '../service-prepayments/service-prepayments.module.js';
 
 @Module({
-  imports: [DatabaseModule, PromotionsModule],
+  imports: [DatabaseModule, PromotionsModule, ServicePrepaymentsModule],
   controllers: [OrdersController, PaymentWebhookController, PaymentIntentStreamController],
   providers: [
     OrdersService,

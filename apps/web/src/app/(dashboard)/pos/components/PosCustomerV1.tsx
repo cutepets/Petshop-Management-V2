@@ -1,20 +1,20 @@
 'use client';
-import Image from 'next/image';
 
-import { useState, useRef, useEffect } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, X, Plus, Pencil, PawPrint, Medal } from 'lucide-react';
-import { usePosStore, useActiveTab } from '@/stores/pos.store';
+import { Medal, Pencil, Plus, Search, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useActiveTab, usePosStore } from '@/stores/pos.store';
 import { CustomerSearchResults } from '@/components/search/customer-search-results';
 import { useCustomerSearch } from '@/components/search/use-commerce-search';
-import { api } from '@/lib/api';
-import { useQuery } from '@tanstack/react-query';
 import { AddCustomerModal as PosAddCustomerModal } from '@/app/(dashboard)/_shared/customer/components/AddCustomerModal';
 import { PetFormModal } from '../../pets/_components/pet-form-modal';
 import { UnifiedPetProfile } from '@/components/pet/UnifiedPetProfile';
+import { OrderStatusBadge, PaymentStatusBadge } from '@/app/(dashboard)/orders/_components/order/order-badges';
 
-
-// ── Callback interface (dùng khi override store) ─────────────────────────────
 export type CustomerCallbacks = {
   customerId?: string;
   customerName?: string;
@@ -24,10 +24,15 @@ export type CustomerCallbacks = {
 
 export interface PosCustomerV1Props {
   onSelectSuggestedService?: (service: any, petId: string, petName?: string) => void;
-  // Optional — khi có callbacks, bypass usePosStore (dùng cho OrderWorkspace)
   callbacks?: CustomerCallbacks;
-  // Theme override ('pos' = light-mode hex colors, 'system' = CSS vars)
   theme?: 'pos' | 'system';
+}
+
+const CLOSED_ORDER_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'REFUNDED', 'FULLY_REFUNDED', 'PARTIALLY_REFUNDED']);
+const SETTLED_PAYMENT_STATUSES = new Set(['PAID', 'COMPLETED', 'REFUNDED']);
+
+function formatMoney(value?: number | null) {
+  return `${Number(value ?? 0).toLocaleString('vi-VN')}đ`;
 }
 
 export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'system' }: PosCustomerV1Props) {
@@ -40,21 +45,18 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
   const [showPetModal, setShowPetModal] = useState(false);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
 
-  // Always call hooks unconditionally (Rules of Hooks)
-  // When callbacks provided, store values won't be used for customer mutations
   const setCustomer = usePosStore((state) => state.setCustomer);
   const setCustomerPricing = usePosStore((state) => state.setCustomerPricing);
   const setCustomerPoints = usePosStore((state) => state.setCustomerPoints);
   const activeTab = useActiveTab();
 
-  // Customer ID/name resolved from callbacks (Order mode) or store (POS mode)
   const customerId = callbacks ? callbacks.customerId : activeTab?.customerId;
   const customerDisplayName = callbacks ? callbacks.customerName : activeTab?.customerName;
 
   const { data: customers = [] } = useCustomerSearch(customerQuery);
 
   const { data: customerDetail, refetch: refetchCustomerDetail } = useQuery({
-    queryKey: ['customer-detail', customerId],  // neutral key — không dùng pos prefix
+    queryKey: ['customer-detail', customerId],
     queryFn: async () => {
       if (!customerId) return null;
       const res = await api.get(`/customers/${customerId}`);
@@ -105,9 +107,9 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
   };
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F4') {
-        e.preventDefault();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'F4') {
+        event.preventDefault();
         const input = containerRef.current?.querySelector('input');
         input?.focus();
       }
@@ -117,8 +119,8 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
   }, []);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setShowCustomerSearch(false);
       }
     };
@@ -149,6 +151,13 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
   if (!callbacks && !activeTab) return null;
 
   const hasCustomer = !!customerId;
+  const pets: any[] = customerDetail?.pets ?? [];
+  const openOrders: any[] = (customerDetail?.orders ?? []).filter((order: any) => {
+    const isClosed = CLOSED_ORDER_STATUSES.has(String(order?.status ?? ''));
+    const isSettled = SETTLED_PAYMENT_STATUSES.has(String(order?.paymentStatus ?? ''));
+    return !isClosed || !isSettled;
+  });
+  const imageBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
   const handleSelectCustomer = (customer: any) => {
     if (callbacks) {
@@ -169,96 +178,146 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
   };
 
   return (
-    <div className="w-full relative" ref={containerRef}>
+    <div className="relative w-full" ref={containerRef}>
       {hasCustomer ? (
-        <div className={theme === 'pos' ? 'bg-slate-50 border-b border-gray-200' : 'bg-background-secondary border-b border-border'}>
-          <div className="p-4 relative">
+        <div className={theme === 'pos' ? 'border-b border-gray-200 bg-slate-50' : 'border-b border-border bg-background-secondary'}>
+          <div className="relative p-4">
             <button
               onClick={handleRemoveCustomer}
-              className={`absolute top-4 right-4 p-1 text-gray-400 hover:text-red-500 rounded-full transition-colors shadow-sm ${theme === 'pos' ? 'bg-white hover:bg-red-50' : 'bg-background hover:bg-red-500/10'}`}
-              title="Xoá khách hàng"
+              className={`absolute right-4 top-4 rounded-full p-1 text-gray-400 shadow-sm transition-colors hover:text-red-500 ${theme === 'pos' ? 'bg-white hover:bg-red-50' : 'bg-background hover:bg-red-500/10'}`}
+              title="Xóa khách hàng"
             >
               <X size={16} />
             </button>
-            <div className="flex gap-4 items-start">
-              <div className="w-14 h-14 rounded-full bg-cyan-500 text-white flex items-center justify-center text-2xl font-bold shrink-0 uppercase shadow-sm">
+            <div className="flex items-start gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-cyan-500 text-2xl font-bold uppercase text-white shadow-sm">
                 {customerDisplayName?.charAt(0) || 'U'}
               </div>
 
-              <div className="flex flex-col gap-1">
+              <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex items-center gap-2">
-                  <span className={`text-[17px] font-bold ${theme === 'pos' ? 'text-slate-800' : 'text-foreground'}`}>{customerDisplayName}</span>
+                  <span className={`text-[17px] font-bold ${theme === 'pos' ? 'text-slate-800' : 'text-foreground'}`}>
+                    {customerDisplayName}
+                  </span>
                   {customerDisplayName?.toLowerCase() !== 'khách lẻ' && (
                     <button onClick={handleEditCustomerClick} className="text-gray-400 hover:text-primary-600" title="Chỉnh sửa">
                       <Pencil size={14} />
                     </button>
                   )}
                 </div>
-                {customerDetail && (
-                  <>
-                    {customerDetail.phone && <div className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>{customerDetail.phone}</div>}
-                    {customerDetail.address && <div className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>{customerDetail.address}</div>}
-                  </>
-                )}
+                {customerDetail?.phone ? (
+                  <div className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>
+                    {customerDetail.phone}
+                  </div>
+                ) : null}
+                {customerDetail?.address ? (
+                  <div className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>
+                    {customerDetail.address}
+                  </div>
+                ) : null}
               </div>
 
-              <div className="ml-auto mt-1 flex items-center gap-1 font-bold text-[13px] text-orange-500 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-100">
-                <Medal size={14} className="text-orange-500" /> {customerDetail?.points || 0} điểm
+              <div className="ml-auto mt-1 flex items-center gap-1 rounded-full border border-orange-100 bg-orange-50 px-2 py-0.5 text-[13px] font-bold text-orange-500">
+                <Medal size={14} className="text-orange-500" />
+                {customerDetail?.points || 0} điểm
               </div>
             </div>
           </div>
 
-          <div className={`p-4 pt-3 shadow-[0_-1px_2px_rgba(0,0,0,0.02)] ${theme === 'pos' ? 'border-t border-white' : 'border-t border-border'}`}>
-            <div className={`text-[12px] font-bold flex items-center gap-1.5 mb-3 uppercase tracking-wider ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>
-              <PawPrint size={14} /> Thú cưng khách hàng
-            </div>
-            <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar pr-4">
-              {customerDetail?.pets?.map((pet: any) => (
+          <div className={`p-3 shadow-[0_-1px_2px_rgba(0,0,0,0.02)] ${theme === 'pos' ? 'border-t border-white' : 'border-t border-border'}`}>
+            <div className="flex flex-wrap gap-2">
+              {pets.map((pet: any) => (
                 <button
                   key={pet.id}
                   type="button"
                   onClick={() => handleOpenPetProfile(pet.id)}
-                  className={`flex min-w-[60px] sm:min-w-[72px] flex-col items-center gap-1.5 rounded-2xl px-1 py-1.5 transition ${theme === 'pos' ? 'hover:bg-white/70' : 'hover:bg-background'}`}
+                  className={`flex items-center gap-2 rounded-xl border border-transparent px-2 py-1.5 text-left transition active:scale-[0.97] ${theme === 'pos' ? 'hover:border-gray-200 hover:bg-white/70' : 'hover:border-border hover:bg-background'}`}
+                  title={pet.name}
                 >
-                  <div className={`w-11 h-11 sm:w-14 sm:h-14 rounded-full overflow-hidden shadow-sm ring-1 ${theme === 'pos' ? 'bg-slate-100 border border-white ring-gray-200' : 'bg-background-tertiary border border-border ring-border/50'}`}>
+                  <div className={`h-9 w-9 shrink-0 overflow-hidden rounded-full shadow-sm ring-1 ${theme === 'pos' ? 'border border-white bg-slate-100 ring-gray-200' : 'border border-border bg-background-tertiary ring-border/50'}`}>
                     {pet.avatar ? (
-                      <Image src={String(pet.avatar).startsWith('http') ? pet.avatar : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${pet.avatar}`}
+                      <Image
+                        src={String(pet.avatar).startsWith('http') ? pet.avatar : `${imageBaseUrl}${pet.avatar}`}
                         alt={pet.name}
-                        className="w-full h-full object-cover" width={400} height={400} unoptimized />
+                        className="h-full w-full object-cover"
+                        width={72}
+                        height={72}
+                        unoptimized
+                      />
                     ) : (
-                      <span className={`font-bold text-xl flex items-center justify-center w-full h-full ${theme === 'pos' ? 'text-slate-600' : 'text-foreground-muted'}`}>
+                      <span className={`flex h-full w-full items-center justify-center text-base font-bold ${theme === 'pos' ? 'text-slate-600' : 'text-foreground-muted'}`}>
                         {pet.name?.charAt(0)?.toUpperCase()}
                       </span>
                     )}
                   </div>
-                  <span className={`font-bold text-[13px] whitespace-nowrap ${theme === 'pos' ? 'text-slate-800' : 'text-foreground'}`}>{pet.name}</span>
-                  {pet.weight && (
-                    <span className="bg-orange-100 text-orange-600 font-bold text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm">
-                      {pet.weight} kg
+                  <span className="flex min-w-0 flex-col items-start gap-1 text-[12px] leading-tight">
+                    <span className={`max-w-[90px] truncate font-bold ${theme === 'pos' ? 'text-slate-800' : 'text-foreground'}`}>
+                      {pet.name}
                     </span>
-                  )}
+                    {pet.weight ? (
+                      <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-600 shadow-sm">
+                        {pet.weight} kg
+                      </span>
+                    ) : null}
+                  </span>
                 </button>
               ))}
 
-              <div className="flex flex-col items-center gap-1.5 min-w-[60px] cursor-pointer group" onClick={() => setShowPetModal(true)}>
-                <div className={`w-14 h-14 rounded-full border-2 border-dashed flex items-center justify-center transition-colors ${theme === 'pos' ? 'border-gray-300 text-gray-400 group-hover:bg-white group-hover:text-primary-500 group-hover:border-primary-400' : 'border-border text-foreground-muted group-hover:bg-background group-hover:text-primary-500 group-hover:border-primary-500/50'}`}>
-                  <Plus size={24} />
+              <button
+                type="button"
+                className={`group flex items-center gap-2 rounded-xl border border-dashed px-2 py-1.5 transition active:scale-[0.97] ${theme === 'pos' ? 'border-gray-300 text-slate-500 hover:border-primary-400 hover:bg-white hover:text-primary-500' : 'border-border text-foreground-muted hover:border-primary-500/50 hover:bg-background hover:text-primary-500'}`}
+                onClick={() => setShowPetModal(true)}
+              >
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border border-dashed border-current">
+                  <Plus size={16} />
                 </div>
-                <span className={`text-[13px] font-medium whitespace-nowrap group-hover:text-primary-600 ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>Thêm Pet</span>
-              </div>
+                <span className="whitespace-nowrap text-[12px] font-medium group-hover:text-primary-600">Thêm</span>
+              </button>
             </div>
+
+            {openOrders.length > 0 ? (
+              <div className={`mt-3 space-y-2 border-t pt-2 ${theme === 'pos' ? 'border-gray-200' : 'border-border'}`}>
+                <div className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>
+                  Đơn chưa hoàn tất
+                </div>
+                <div className="space-y-1.5">
+                  {openOrders.slice(0, 4).map((order: any) => (
+                    <Link
+                      key={order.id}
+                      href={`/orders/${order.id}`}
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 transition-colors ${theme === 'pos' ? 'border-gray-200 bg-white/70 hover:border-primary-300 hover:bg-white' : 'border-border bg-background/70 hover:border-primary-500/40 hover:bg-background'}`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-xs font-semibold text-primary-500">
+                            {order.orderNumber || order.id}
+                          </span>
+                          <span className={theme === 'pos' ? 'text-[11px] text-slate-500' : 'text-[11px] text-foreground-muted'}>
+                            {formatMoney(order.total)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <OrderStatusBadge status={order.status} />
+                        <PaymentStatusBadge status={order.paymentStatus} />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : (
         <div className={`flex items-center border-b ${theme === 'pos' ? 'border-gray-200' : 'border-border'}`}>
-          <div className="flex-1 flex items-center px-3 py-2.5 relative">
+          <div className="relative flex flex-1 items-center px-3 py-2.5">
             <Search size={16} className={theme === 'pos' ? 'text-gray-400' : 'text-foreground-muted'} />
             <input
-              className={`w-full pl-2 bg-transparent border-none outline-none text-sm placeholder:text-gray-400 ${theme === 'pos' ? 'text-gray-800' : 'text-foreground'}`}
+              className={`w-full border-none bg-transparent pl-2 text-sm outline-none placeholder:text-gray-400 ${theme === 'pos' ? 'text-gray-800' : 'text-foreground'}`}
               placeholder="Tìm khách hàng (F4)"
               value={customerQuery}
-              onChange={(e) => {
-                setCustomerQuery(e.target.value);
+              onChange={(event) => {
+                setCustomerQuery(event.target.value);
                 setShowCustomerSearch(true);
               }}
               onFocus={() => setShowCustomerSearch(true)}
@@ -267,8 +326,8 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
         </div>
       )}
 
-      {showCustomerSearch && !hasCustomer && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-border shadow-xl overflow-hidden z-50 flex flex-col">
+      {showCustomerSearch && !hasCustomer ? (
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 flex flex-col overflow-hidden border border-border bg-surface shadow-xl">
           <CustomerSearchResults
             customers={customers as any[]}
             query={customerQuery}
@@ -287,7 +346,7 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
             onQuickAdd={handleQuickAddClick}
           />
         </div>
-      )}
+      ) : null}
 
       <PosAddCustomerModal
         isOpen={showCustomerModal}
@@ -296,7 +355,7 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
         onSaved={handleCustomerSaved}
       />
 
-      {hasCustomer && customerDetail && (
+      {hasCustomer && customerDetail ? (
         <PetFormModal
           isOpen={showPetModal}
           onClose={() => setShowPetModal(false)}
@@ -305,7 +364,7 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
           customerPhone={customerDetail.phone}
           onSaved={handlePetSaved}
         />
-      )}
+      ) : null}
 
       {hasCustomer && customerDetail && selectedPetId ? createPortal(
         <UnifiedPetProfile
@@ -316,7 +375,7 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
           onSelectService={handleSelectServiceFromPet}
           mode="pos"
         />,
-        document.body
+        document.body,
       ) : null}
     </div>
   );

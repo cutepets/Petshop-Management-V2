@@ -29,6 +29,7 @@ interface OrderRightPanelProps {
   orderStatus?: string
   payments?: any[]
   paymentIntents?: any[]
+  heldOverpayment?: number
 }
 
 function inferPaymentMethodFromLabel(label?: string | null) {
@@ -295,8 +296,10 @@ export function OrderRightPanel({
   orderStatus,
   payments = [],
   paymentIntents = [],
+  heldOverpayment = 0,
 }: OrderRightPanelProps) {
   const paidPaymentRows = getPaidPaymentRows(payments, paymentIntents)
+  const displayRemainingAmount = Number(heldOverpayment || 0) > 0 ? Number(heldOverpayment || 0) : remainingAmount
 
   return (
     <div className="flex h-full flex-col">
@@ -404,7 +407,7 @@ export function OrderRightPanel({
 
           <div className="mt-1 flex items-center justify-between pt-1">
             <span className="text-sm text-foreground-muted">Còn lại</span>
-            <span className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(remainingAmount)}</span>
+            <span className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(displayRemainingAmount)}</span>
           </div>
         </div>
       ) : null}

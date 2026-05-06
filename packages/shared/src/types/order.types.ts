@@ -48,4 +48,4 @@ export interface PaymentEntry {
   paymentAccountLabel?: string
 }
 
-export type PaymentMethod = 'CASH' | 'BANK' | 'EWALLET' | 'MOMO' | 'VNPAY' | 'CARD' | 'POINTS'
+export type PaymentMethod = 'CASH' | 'BANK' | 'EWALLET' | 'MOMO' | 'VNPAY' | 'CARD' | 'POINTS' | 'PREPAYMENT'

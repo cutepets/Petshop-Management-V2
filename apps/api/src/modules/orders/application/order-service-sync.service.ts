@@ -6,7 +6,7 @@ import { OrderNumberingService } from '../domain/order-numbering.service.js';
 import { CreateOrderDto } from '../dto/create-order.dto.js';
 import { UpdateOrderItemDto } from '../dto/update-order.dto.js';
 import { buildGroomingSessionRefreshData } from './order-grooming-sync.application.js';
-import { buildGroupedHotelStayPlan } from './order-hotel-sync.application.js';
+import { buildGroupedHotelStayPlan, parseHotelDateOrThrow, parseOptionalHotelDate } from './order-hotel-sync.application.js';
 
 type SyncOrderItemInput = CreateOrderDto['items'][number] | UpdateOrderItemDto;
 
@@ -228,16 +228,22 @@ export class OrderServiceSyncService {
     }
 
     const pet = await tx.pet.findUnique({ where: { id: details.petId } });
-    const checkInDate = new Date(details.checkInDate);
-    const checkOutDate = new Date(details.checkOutDate);
+    const checkInDate = parseHotelDateOrThrow(details.checkInDate, 'hotel.checkInDate');
+    const checkOutDate =
+      parseOptionalHotelDate(details.estimatedCheckOut)
+      ?? parseHotelDateOrThrow(details.checkOutDate, 'hotel.checkOutDate');
     const branch = await resolveBranchIdentity(tx as any, details.branchId ?? params.branchId ?? null);
     const totalPrice = params.item.unitPrice * params.item.quantity - (params.item.discountItem ?? 0);
+    const resolvedCheckedInAt = details.checkInNow
+      ? parseOptionalHotelDate(details.checkedInAt ?? null) ?? new Date()
+      : undefined;
     const payload = {
       petId: details.petId,
       petName: pet?.name ?? '',
       customerId: params.customerId ?? null,
       branchId: branch.id,
       cageId: details.cageId ?? null,
+      slotIndex: details.slotIndex ?? null,
       checkIn: checkInDate,
       estimatedCheckOut: checkOutDate,
       lineType: (details.lineType as any) ?? 'REGULAR',
@@ -249,8 +255,9 @@ export class OrderServiceSyncService {
       totalPrice,
       rateTableId: details.rateTableId ?? null,
       notes: details.notes ?? null,
+      accessories: details.accessories ?? null,
       orderId: params.orderId,
-      ...(details.checkInNow ? { checkedInAt: new Date() } : {}),
+      ...(resolvedCheckedInAt ? { checkedInAt: resolvedCheckedInAt } : {}),
     };
 
     if (params.existingStayId) {
@@ -307,6 +314,7 @@ export class OrderServiceSyncService {
       firstDetails,
       checkInDate,
       checkOutDate,
+      estimatedCheckOutDate,
       totalPrice,
       displayLineType,
       pricingSnapshot,
@@ -316,6 +324,11 @@ export class OrderServiceSyncService {
     const stayCode = await this.generateHotelStayCode(tx as any, params.order.createdAt, branch.code);
     const pet = await tx.pet.findUnique({ where: { id: firstDetails.petId } });
     const checkInNow = sortedGroupItems.some((entry) => entry.item.hotelDetails?.checkInNow === true);
+    const resolvedCheckedInAt = checkInNow
+      ? parseOptionalHotelDate(
+          sortedGroupItems.find((entry) => entry.item.hotelDetails?.checkedInAt)?.item.hotelDetails?.checkedInAt,
+        ) ?? new Date()
+      : null;
 
     const overlap = await tx.hotelStay.findFirst({
       where: {
@@ -344,8 +357,9 @@ export class OrderServiceSyncService {
         customerId: params.customerId ?? null,
         branchId: branch.id,
         cageId: firstDetails.cageId ?? null,
+        slotIndex: firstDetails.slotIndex ?? null,
         checkIn: checkInDate,
-        estimatedCheckOut: checkOutDate,
+        estimatedCheckOut: estimatedCheckOutDate,
         lineType: displayLineType as any,
         price: totalPrice,
         dailyRate: firstDetails.dailyRate ?? first.item.unitPrice,
@@ -355,9 +369,10 @@ export class OrderServiceSyncService {
         totalPrice,
         rateTableId: firstDetails.rateTableId ?? null,
         notes: firstDetails.notes ?? null,
+        accessories: firstDetails.accessories ?? null,
         orderId: params.order.id,
         status: checkInNow ? 'CHECKED_IN' : 'BOOKED',
-        ...(checkInNow ? { checkedInAt: new Date() } : {}),
+        ...(resolvedCheckedInAt ? { checkedInAt: resolvedCheckedInAt } : {}),
         paymentStatus: 'UNPAID',
         pricingSnapshot: pricingSnapshot as any,
         breakdownSnapshot: breakdownSnapshot as any,

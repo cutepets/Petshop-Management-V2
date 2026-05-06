@@ -37,6 +37,11 @@ interface ChargeLine {
   subtotal?: number
 }
 
+type HotelPricePreviewLike = {
+  chargeLines?: ChargeLine[]
+  totalDays?: number
+}
+
 interface DisplayPriceLine {
   id?: string
   label: string
@@ -46,8 +51,13 @@ interface DisplayPriceLine {
   subtotal: number
 }
 
+const HALF_DAY_HOURS = 12
+const SHORT_STAY_FULL_DAY_THRESHOLD_HOURS = 3
+const DAY_IN_MS = 24 * 60 * 60 * 1000
+
 interface BreakdownSnapshot {
   chargeLines?: ChargeLine[]
+  extraServices?: ChargeLine[]
   totalDays?: number
 }
 
@@ -161,12 +171,29 @@ function getBreakdownChargeLines(stay: { chargeLines?: ChargeLine[]; breakdownSn
   return Array.isArray(snapshot?.chargeLines) ? snapshot.chargeLines : []
 }
 
+function getBreakdownExtraServiceLines(stay: { breakdownSnapshot?: BreakdownSnapshot | null } | null): ChargeLine[] {
+  const snapshot = stay?.breakdownSnapshot
+  return Array.isArray(snapshot?.extraServices) ? snapshot.extraServices : []
+}
+
 function getStayOrderItems(stay: HotelStay | null): HotelStayOrderItem[] {
   return Array.isArray(stay?.orderItems) ? stay.orderItems : []
 }
 
-function getDisplayPriceLines(stay: HotelStay | null): DisplayPriceLine[] {
+function getDisplayPriceLines(stay: HotelStay | null, currentPreview?: HotelPricePreviewLike | null): DisplayPriceLine[] {
   if (!stay) return []
+
+  const currentChargeLines = Array.isArray(currentPreview?.chargeLines) ? currentPreview.chargeLines : []
+  if (currentChargeLines.length > 0) {
+    return currentChargeLines.map((line, index) => ({
+      id: line.id ?? `${line.label ?? 'hotel-current'}-${index}`,
+      label: String(line.label ?? 'Hotel'),
+      quantityDays: Number(line.quantityDays ?? 0),
+      unitPrice: Number(line.unitPrice ?? 0),
+      discount: 0,
+      subtotal: Number(line.subtotal ?? 0),
+    }))
+  }
 
   // Prefer chargeLines — they have accurate quantityDays and per-day unitPrice.
   // orderItems from POS store quantity=1 and unitPrice=line total, which is wrong for display.
@@ -198,6 +225,29 @@ function getDisplayPriceLines(stay: HotelStay | null): DisplayPriceLine[] {
   return []
 }
 
+function getDisplayExtraServiceLines(stay: HotelStay | null): DisplayPriceLine[] {
+  const extraOrderItems = getStayOrderItems(stay).filter((item) => (item.pricingSnapshot as any)?.serviceRole === 'EXTRA')
+  if (extraOrderItems.length > 0) {
+    return extraOrderItems.map((item) => ({
+      id: item.id,
+      label: item.description || 'Dich vu phu',
+      quantityDays: Number(item.quantity ?? 1),
+      unitPrice: Number(item.unitPrice ?? 0),
+      discount: Number(item.discountItem ?? 0),
+      subtotal: Number(item.subtotal ?? (Number(item.unitPrice ?? 0) * Number(item.quantity ?? 1) - Number(item.discountItem ?? 0))),
+    }))
+  }
+
+  return getBreakdownExtraServiceLines(stay).map((line, index) => ({
+    id: line.id ?? `${line.label ?? 'hotel-extra'}-${index}`,
+    label: String(line.label ?? 'Dich vu phu'),
+    quantityDays: Number(line.quantityDays ?? 1),
+    unitPrice: Number(line.unitPrice ?? 0),
+    discount: 0,
+    subtotal: Number(line.subtotal ?? 0),
+  }))
+}
+
 function getSnapshotNumber(source: BreakdownSnapshot | null | undefined, key: keyof BreakdownSnapshot): number | null {
   if (!source) return null
 
@@ -207,6 +257,38 @@ function getSnapshotNumber(source: BreakdownSnapshot | null | undefined, key: ke
 
 function toMoney(value: number | null | undefined) {
   return formatCurrency(Number(value ?? 0))
+}
+
+function toPositiveNumber(value: unknown) {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+}
+
+function getSnapshotWeight(stay: HotelStay | null) {
+  const sources = [
+    stay?.pricingSnapshot,
+    stay?.breakdownSnapshot,
+    ...getBreakdownChargeLines(stay as any).map((line) => (line as any).pricingSnapshot),
+  ].filter(Boolean)
+
+  for (const source of sources) {
+    const directWeight = toPositiveNumber((source as any)?.weight)
+    if (directWeight != null) return directWeight
+
+    const nestedWeight = toPositiveNumber((source as any)?.weightAtPricing)
+    if (nestedWeight != null) return nestedWeight
+  }
+
+  return null
+}
+
+function getStayDisplayWeight(stay: HotelStay | null) {
+  return toPositiveNumber(stay?.pet?.weight) ?? toPositiveNumber(stay?.weightAtBooking) ?? getSnapshotWeight(stay)
+}
+
+function formatWeightLabel(weight: number | null) {
+  if (weight == null) return null
+  return `${String(weight).replace('.', ',')}kg`
 }
 
 function normalizeZaloPhone(value?: string | null) {
@@ -365,6 +447,64 @@ function getActualCheckIn(stay: HotelStay | null) {
 function getActualCheckOut(stay: HotelStay | null) {
   if (!stay || stay.status !== 'CHECKED_OUT') return null
   return stay.checkOutActual ?? stay.checkOut ?? null
+}
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+}
+
+function addDays(date: Date, days: number) {
+  return new Date(date.getTime() + days * DAY_IN_MS)
+}
+
+function getChargeUnitsForSegment(start: Date, end: Date) {
+  const diffMs = end.getTime() - start.getTime()
+  if (diffMs <= 0) return 0
+
+  const hours = diffMs / (1000 * 60 * 60)
+  return hours <= HALF_DAY_HOURS ? 0.5 : 1
+}
+
+function getChargeUnitsForShortStay(start: Date, end: Date) {
+  const diffMs = end.getTime() - start.getTime()
+  if (diffMs <= 0) return 0
+
+  const hours = diffMs / (1000 * 60 * 60)
+  return hours < SHORT_STAY_FULL_DAY_THRESHOLD_HOURS ? 0.5 : 1
+}
+
+function calculateHotelChargeUnits(checkInValue?: string | null, checkOutValue?: string | null) {
+  if (!checkInValue) return null
+
+  const start = new Date(checkInValue)
+  const end = checkOutValue ? new Date(checkOutValue) : new Date()
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end.getTime() < start.getTime()) {
+    return null
+  }
+
+  const totalDurationMs = end.getTime() - start.getTime()
+  if (totalDurationMs < DAY_IN_MS) {
+    return getChargeUnitsForShortStay(start, end)
+  }
+
+  let total = 0
+  let cursor = startOfDay(start)
+  while (cursor < end) {
+    const nextDay = addDays(cursor, 1)
+    const segmentStart = start > cursor ? start : cursor
+    const segmentEnd = end < nextDay ? end : nextDay
+    total += getChargeUnitsForSegment(segmentStart, segmentEnd)
+    cursor = nextDay
+  }
+
+  return Math.round(total * 10) / 10
+}
+
+function calculateStayDurationDays(stay: HotelStay | null) {
+  if (!stay) return null
+  const startValue = getActualCheckIn(stay) ?? stay.checkIn
+  const endValue = getActualCheckOut(stay)
+  return calculateHotelChargeUnits(startValue, endValue)
 }
 
 function getStayDateDraft(stay: HotelStay | null): StayDateDraft {
@@ -659,6 +799,7 @@ export default function StayDetailsDialog({
   const [editingStayNoteEntryId, setEditingStayNoteEntryId] = useState<string | null>(null)
   const [editingCareEntrySource, setEditingCareEntrySource] = useState<CareLogEntry['source'] | null>(null)
   const [careLogDeleteTarget, setCareLogDeleteTarget] = useState<CareLogEntry | null>(null)
+  const syncedCurrentPriceKeyRef = useRef<string | null>(null)
 
   const detailQuery = useQuery({
     queryKey: ['hotel-stay', stayId],
@@ -698,17 +839,21 @@ export default function StayDetailsDialog({
   })
 
   const stay = detailQuery.data ?? currentStay ?? null
+  const displayWeight = getStayDisplayWeight(stay)
+  const weightLabel = formatWeightLabel(displayWeight)
+  const actualCheckIn = getActualCheckIn(stay)
+  const actualCheckOut = getActualCheckOut(stay)
   const currentPricingSpecies = stay?.pet?.species
-  const currentPricingWeight = stay?.pet?.weight ?? stay?.weightAtBooking
+  const currentPricingWeight = displayWeight
   const canFetchCurrentPreview =
     isOpen &&
     stay?.status === 'CHECKED_IN' &&
-    Boolean(stay.checkIn && currentPricingSpecies && Number(currentPricingWeight) > 0)
+    Boolean(actualCheckIn && currentPricingSpecies && Number(currentPricingWeight) > 0)
   const currentPriceQuery = useQuery({
     queryKey: [
       'hotel-current-price',
       stay?.id,
-      stay?.checkIn,
+      actualCheckIn,
       currentPricingSpecies,
       currentPricingWeight,
       stay?.branchId,
@@ -716,7 +861,7 @@ export default function StayDetailsDialog({
     ],
     queryFn: () =>
       hotelApi.calculatePrice({
-        checkIn: stay?.checkIn as string,
+        checkIn: actualCheckIn as string,
         checkOut: new Date().toISOString(),
         species: currentPricingSpecies as string,
         weight: Number(currentPricingWeight),
@@ -727,7 +872,9 @@ export default function StayDetailsDialog({
     retry: false,
     refetchInterval: canFetchCurrentPreview ? 60_000 : false,
   })
-  const priceLines = getDisplayPriceLines(stay)
+  const currentPreview = stay?.status === 'CHECKED_IN' ? currentPriceQuery.data : null
+  const priceLines = getDisplayPriceLines(stay, currentPreview)
+  const extraServiceLines = getDisplayExtraServiceLines(stay)
   const snapshotTotalDays = stay
     ? getSnapshotNumber(stay.breakdownSnapshot as BreakdownSnapshot | null, 'totalDays')
     : null
@@ -794,8 +941,6 @@ export default function StayDetailsDialog({
   const activities = timelineQuery.data?.activities ?? getFallbackTimeline(stay)
   const customerId = customer?.id ?? stay?.customerId ?? stay?.pet?.customer?.id
   const petId = stay?.pet?.id ?? stay?.petId
-  const actualCheckIn = getActualCheckIn(stay)
-  const actualCheckOut = getActualCheckOut(stay)
   const currentDateDraft = getStayDateDraft(stay)
   const dateSource = getStayDateSource(stay, currentDateDraft)
   const stayDatesChanged = Boolean(stay) && (
@@ -807,9 +952,32 @@ export default function StayDetailsDialog({
   const canEditStayDates = Boolean(stay) && canUpdateHotel && hasRole(['SUPER_ADMIN', 'ADMIN']) && stay?.status !== 'CANCELLED'
   const canShowCheckIn = stay?.status === 'BOOKED' && actionSlotIndex != null
   const canShowCancel = stay ? !['CHECKED_OUT', 'CANCELLED'].includes(stay.status) : false
-  const displayTotalDays = stay?.status === 'CHECKED_IN' && currentPriceQuery.data
-    ? currentPriceQuery.data.totalDays
-    : totalDays
+  const displayTotalDays = Number(currentPreview?.totalDays ?? 0) > 0
+    ? Number(currentPreview?.totalDays)
+    : calculateStayDurationDays(stay) ?? totalDays
+  const displayedPriceLines =
+    !currentPreview && stay?.status === 'CHECKED_IN' && priceLines.length === 1 && displayTotalDays > 0
+      ? priceLines.map((line) => ({
+        ...line,
+        quantityDays: displayTotalDays,
+        subtotal: Math.max(0, displayTotalDays * line.unitPrice - line.discount),
+      }))
+      : priceLines
+  const syncCurrentPriceMutation = useMutation({
+    mutationFn: (payload: { stayId: string; totalPrice: number; dailyRate: number }) =>
+      hotelApi.updateStay(payload.stayId, {
+        totalPrice: payload.totalPrice,
+        dailyRate: payload.dailyRate,
+      }),
+    onSuccess: (updatedStay) => {
+      queryClient.invalidateQueries({ queryKey: ['stays'] })
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] })
+      if (updatedStay.orderId) {
+        queryClient.invalidateQueries({ queryKey: ['orders'] })
+        queryClient.invalidateQueries({ queryKey: ['order', updatedStay.orderId] })
+      }
+    },
+  })
   const accessoryText = stay?.accessories ?? ''
   const careEntries = getStayCareEntries(stay, healthLogsQuery.data ?? [], stay?.notes ?? '')
   const noteSource = stay ? `${stay.id}:${stay.updatedAt}:${accessoryText}` : ''
@@ -834,6 +1002,28 @@ export default function StayDetailsDialog({
     setDateDraft(currentDateDraft)
     setDateDraftSource(dateSource)
   }, [currentDateDraft, dateDraftSource, dateSource, stay, stayDatesChanged])
+
+  useEffect(() => {
+    if (!isOpen || !stay?.id || stay.status !== 'CHECKED_IN' || !currentPreview) return
+    if (syncCurrentPriceMutation.isPending) return
+
+    const nextTotalPrice = Number(currentPreview.totalPrice ?? 0)
+    const nextTotalDays = Number(currentPreview.totalDays ?? 0)
+    const currentStoredPrice = Number(stay.totalPrice ?? 0)
+    const currentStoredDays = Number(snapshotTotalDays ?? 0)
+    if (nextTotalPrice <= 0 || nextTotalDays <= 0) return
+    if (Math.abs(nextTotalPrice - currentStoredPrice) < 1 && Math.abs(nextTotalDays - currentStoredDays) < 0.01) return
+
+    const syncKey = `${stay.id}:${nextTotalPrice}:${nextTotalDays}`
+    if (syncedCurrentPriceKeyRef.current === syncKey) return
+
+    syncedCurrentPriceKeyRef.current = syncKey
+    syncCurrentPriceMutation.mutate({
+      stayId: stay.id,
+      totalPrice: nextTotalPrice,
+      dailyRate: Number(currentPreview.averageDailyRate ?? 0),
+    })
+  }, [currentPreview, isOpen, snapshotTotalDays, stay, syncCurrentPriceMutation])
 
   const saveAccessoriesMutation = useMutation({
     mutationFn: () =>
@@ -1212,7 +1402,7 @@ export default function StayDetailsDialog({
                           ) : null}
                         />
                         <InlineInfoLine label="Mã" value={<span className="font-mono">{petCode}</span>} />
-                        <InlineInfoLine label="Hạng cân" value={stay.weightBand?.label || 'Chưa xác định'} />
+                        <InlineInfoLine label="Hạng cân" value={stay.weightBand?.label || weightLabel || 'Chưa xác định'} />
                       </InfoPanel>
 
                       <InfoPanel className="min-h-[126px] space-y-2">
@@ -1327,10 +1517,10 @@ export default function StayDetailsDialog({
 
                     <div>
 
-                      {priceLines.length > 0 ? (
+                      {displayedPriceLines.length > 0 ? (
                         <div className="rounded-xl border border-border/60">
                           <div>
-                            <div className="grid grid-cols-[1fr_60px_1fr_1fr_1fr] gap-2 border-b border-border/60 bg-background-secondary/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground-muted">
+                            <div className="grid grid-cols-[minmax(0,1fr)_44px_92px_82px_104px] gap-2 border-b border-border/60 bg-background-secondary/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">
                               <div>Tên dịch vụ</div>
                               <div className="text-right">Ngày</div>
                               <div className="text-right">Đơn giá</div>
@@ -1338,12 +1528,29 @@ export default function StayDetailsDialog({
                               <div className="text-right">Thành tiền</div>
                             </div>
                             <div className="divide-y divide-border/60">
-                              {priceLines.map((line, index) => (
+                              {displayedPriceLines.map((line, index) => (
                                 <div
                                   key={`${line.id ?? line.label}-${index}`}
-                                  className="grid grid-cols-[1fr_60px_1fr_1fr_1fr] gap-2 px-4 py-3 text-sm"
+                                  className="grid grid-cols-[minmax(0,1fr)_44px_92px_82px_104px] gap-2 px-4 py-3 text-sm"
                                 >
-                                  <div className="min-w-0 truncate font-semibold text-foreground">{line.label}</div>
+                                  <div className="min-w-0 font-semibold leading-snug text-foreground">{line.label}</div>
+                                  <div className="text-right text-foreground-muted">{line.quantityDays}</div>
+                                  <div className="text-right font-medium text-foreground">{toMoney(line.unitPrice)}</div>
+                                  <div className="text-right font-medium text-foreground">{toMoney(line.discount)}</div>
+                                  <div className="text-right font-semibold text-foreground">{toMoney(line.subtotal)}</div>
+                                </div>
+                              ))}
+                              {extraServiceLines.map((line, index) => (
+                                <div
+                                  key={`${line.id ?? line.label}-extra-${index}`}
+                                  className="grid grid-cols-[minmax(0,1fr)_44px_92px_82px_104px] gap-2 bg-primary-500/4 px-4 py-3 text-sm"
+                                >
+                                  <div className="min-w-0 pl-4 font-medium leading-snug text-foreground">
+                                    <span className="mr-2 rounded bg-primary-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-600">
+                                      Phu
+                                    </span>
+                                    {line.label}
+                                  </div>
                                   <div className="text-right text-foreground-muted">{line.quantityDays}</div>
                                   <div className="text-right font-medium text-foreground">{toMoney(line.unitPrice)}</div>
                                   <div className="text-right font-medium text-foreground">{toMoney(line.discount)}</div>

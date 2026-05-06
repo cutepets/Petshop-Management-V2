@@ -422,42 +422,128 @@ export class HotelService {
         totalPrice: true,
         breakdownSnapshot: true,
         chargeLines: {
-          select: { label: true },
+          select: {
+            label: true,
+            dayType: true,
+            quantityDays: true,
+            unitPrice: true,
+            subtotal: true,
+            sortOrder: true,
+            weightBandId: true,
+            pricingSnapshot: true,
+          },
           orderBy: { sortOrder: 'asc' },
         },
       },
     });
     if (!stay) return;
 
-    const orderItem = await this.prisma.orderItem.findFirst({
+    const orderItems = await this.prisma.orderItem.findMany({
       where: {
         orderId,
         hotelStayId: stayId,
       },
       select: {
         id: true,
+        orderId: true,
+        serviceId: true,
+        serviceVariantId: true,
+        petId: true,
+        sku: true,
+        type: true,
         discountItem: true,
+        vatRate: true,
+        subtotal: true,
+        pricingSnapshot: true,
       },
+      orderBy: { createdAt: 'asc' },
     });
-    if (!orderItem) return;
+    if (orderItems.length === 0) return;
     const description = stay.chargeLines.length > 0
       ? stay.chargeLines.map((line) => line.label).join(' + ')
       : null;
-    const lineDiscount = Math.max(0, Number(orderItem.discountItem ?? 0));
-    const lineSubtotal = Math.max(0, stay.totalPrice - lineDiscount);
-
-    await this.prisma.orderItem.update({
-      where: { id: orderItem.id },
-      data: {
-        ...(description ? { description } : {}),
-        unitPrice: stay.totalPrice,
-        quantity: 1,
-        subtotal: lineSubtotal,
-        ...(stay.breakdownSnapshot !== null
-          ? { pricingSnapshot: stay.breakdownSnapshot as Prisma.InputJsonValue }
-          : {}),
+    const isExtraOrderItem = (item: { pricingSnapshot: unknown }) =>
+      (item.pricingSnapshot as any)?.serviceRole === 'EXTRA'
+      || (item.pricingSnapshot as any)?.chargeLine?.serviceRole === 'EXTRA';
+    const mainOrderItems = orderItems.filter((item) => !isExtraOrderItem(item));
+    const firstOrderItem = mainOrderItems[0] ?? orderItems[0]!;
+    const buildChargeLineSnapshot = (line: (typeof stay.chargeLines)[number], index: number) => ({
+      source: 'HOTEL_STAY_CHARGE_LINE_SYNC',
+      serviceRole: 'MAIN',
+      chargeLine: {
+        index,
+        label: line.label,
+        dayType: line.dayType,
+        quantityDays: line.quantityDays,
+        unitPrice: line.unitPrice,
+        subtotal: line.subtotal,
+        weightBandId: line.weightBandId ?? null,
+        weightBandLabel: (line.pricingSnapshot as any)?.weightBandLabel ?? null,
       },
     });
+
+    if (stay.chargeLines.length > 0) {
+      for (const [index, line] of stay.chargeLines.entries()) {
+        const target = mainOrderItems[index];
+        const discountItem = index === 0 ? Math.max(0, Number(firstOrderItem.discountItem ?? 0)) : 0;
+        const subtotal = Math.max(0, Number(line.subtotal ?? 0) - discountItem);
+        const pricingSnapshot = buildChargeLineSnapshot(line, index) as Prisma.InputJsonValue;
+
+        if (target) {
+          await this.prisma.orderItem.update({
+            where: { id: target.id },
+            data: {
+              description: line.label,
+              quantity: line.quantityDays,
+              unitPrice: line.unitPrice,
+              discountItem,
+              subtotal,
+              pricingSnapshot,
+            },
+          });
+        } else {
+          await this.prisma.orderItem.create({
+            data: {
+              orderId,
+              serviceId: firstOrderItem.serviceId,
+              serviceVariantId: firstOrderItem.serviceVariantId,
+              petId: firstOrderItem.petId,
+              sku: firstOrderItem.sku,
+              type: firstOrderItem.type,
+              description: line.label,
+              quantity: line.quantityDays,
+              unitPrice: line.unitPrice,
+              discountItem,
+              vatRate: firstOrderItem.vatRate ?? 0,
+              subtotal,
+              hotelStayId: stayId,
+              pricingSnapshot,
+            },
+          });
+        }
+      }
+
+      const surplusMainItems = mainOrderItems.slice(stay.chargeLines.length);
+      for (const surplus of surplusMainItems) {
+        await this.prisma.orderItem.delete({ where: { id: surplus.id } });
+      }
+    } else {
+      const lineDiscount = Math.max(0, Number(firstOrderItem.discountItem ?? 0));
+      const lineSubtotal = Math.max(0, stay.totalPrice - lineDiscount);
+
+      await this.prisma.orderItem.update({
+        where: { id: firstOrderItem.id },
+        data: {
+          ...(description ? { description } : {}),
+          unitPrice: stay.totalPrice,
+          quantity: 1,
+          subtotal: lineSubtotal,
+          ...(stay.breakdownSnapshot !== null
+            ? { pricingSnapshot: stay.breakdownSnapshot as Prisma.InputJsonValue }
+            : {}),
+        },
+      });
+    }
 
     const [order, items] = await Promise.all([
       this.prisma.order.findUnique({
@@ -718,7 +804,7 @@ export class HotelService {
   }): Promise<HotelPricingPreview> {
     const weight = Number(params.weight ?? 0);
     if (!Number.isFinite(weight) || weight < 0) {
-      throw new BadRequestException('Can nang thu cung khong hop le');
+      throw new BadRequestException('Cân nặng thú cưng không hợp lệ');
     }
 
     const pricingEnd = params.checkOut ?? this.toDefaultPricingEnd(params.checkIn);
@@ -1153,7 +1239,13 @@ export class HotelService {
       : data.checkOutActual === null
         ? null
         : undefined;
-    let nextCheckIn = requestedCheckedInAt ?? (data.checkIn ? new Date(data.checkIn) : stay.checkIn);
+    let nextCheckIn = requestedCheckedInAt ?? (
+      data.checkIn
+        ? new Date(data.checkIn)
+        : stay.status === 'CHECKED_IN' && stay.checkedInAt
+          ? stay.checkedInAt
+          : stay.checkIn
+    );
     let nextPet = stay.pet;
     const statusTransition = data.status && data.status !== stay.status ? data.status : null;
     const nextEstimatedCheckOut = data.estimatedCheckOut
@@ -1302,13 +1394,21 @@ export class HotelService {
     const surcharge = data.adjustments
       ? this.sumAdjustmentAmount(data.adjustments)
       : data.surcharge ?? stay.surcharge;
+    const priceUntilNow =
+      stay.status === 'CHECKED_IN'
+      && statusTransition !== 'CHECKED_OUT'
+      && !nextEstimatedCheckOut
+      && !stay.checkOutActual
+      && !stay.checkOut;
     const finalCheckOut = statusTransition === 'CHECKED_OUT'
       ? requestedCheckOutActual ?? new Date()
       : requestedCheckOutActual !== undefined
         ? requestedCheckOutActual
         : data.checkOut
           ? new Date(data.checkOut)
-          : nextEstimatedCheckOut ?? stay.checkOutActual ?? stay.checkOut ?? null;
+          : priceUntilNow
+            ? new Date()
+            : nextEstimatedCheckOut ?? stay.checkOutActual ?? stay.checkOut ?? null;
     const nextRateTableId = data.rateTableId !== undefined ? data.rateTableId : stay.rateTableId;
     const pricingPreview = await this.buildHotelPricingPreview({
       species: nextPet.species,

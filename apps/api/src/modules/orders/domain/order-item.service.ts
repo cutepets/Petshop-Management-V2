@@ -21,6 +21,7 @@ function buildHotelOrderItemPricingSnapshot(item: {
 
   return {
     source: 'POS_HOTEL_CHARGE_LINE',
+    serviceRole: details.serviceRole ?? 'MAIN',
     bookingGroupKey: details.bookingGroupKey ?? null,
     chargeLine: {
       index: details.chargeLineIndex ?? null,

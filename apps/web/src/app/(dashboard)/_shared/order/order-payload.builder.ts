@@ -19,7 +19,11 @@ type BuildOrderRequestPayloadParams = {
   shippingFee?: number
   notes?: string
   payments?: OrderPaymentPayload[]
-  hotelCheckInNow?: boolean
+  hotelCheckInConfirmation?: CreateOrderPayload['hotelCheckInConfirmation']
+}
+
+function optionalDate(value?: string | null) {
+  return value && value.trim() ? value : undefined
 }
 
 export function buildOrderRequestPayload(
@@ -71,9 +75,10 @@ export function buildOrderRequestPayload(
         ? {
             petId: item.hotelDetails.petId,
             checkInDate: item.hotelDetails.checkIn,
-            checkOutDate: item.hotelDetails.checkOut,
+            checkOutDate: optionalDate(item.hotelDetails.checkOut),
             branchId: params.branchId,
             lineType: item.hotelDetails.lineType,
+            serviceRole: item.hotelDetails.serviceRole,
             weightBandId: item.hotelDetails.weightBandId ?? undefined,
             weightBandLabel: item.hotelDetails.weightBandLabel ?? undefined,
             bookingGroupKey: item.hotelDetails.bookingGroupKey,
@@ -85,11 +90,16 @@ export function buildOrderRequestPayload(
             chargeSubtotal: item.hotelDetails.chargeSubtotal,
             chargeWeightBandId: item.hotelDetails.chargeWeightBandId ?? undefined,
             chargeWeightBandLabel: item.hotelDetails.chargeWeightBandLabel ?? undefined,
-            checkInNow: params.hotelCheckInNow ? true : undefined,
+            checkInNow: item.hotelDetails.checkInNow ? true : undefined,
+            slotIndex: item.hotelDetails.slotIndex ?? undefined,
+            estimatedCheckOut: optionalDate(item.hotelDetails.estimatedCheckOut),
+            accessories: item.hotelDetails.accessories ?? undefined,
+            notes: item.hotelDetails.notes ?? undefined,
           }
         : undefined,
     })),
     payments: params.payments,
+    hotelCheckInConfirmation: params.hotelCheckInConfirmation,
     discount: Number(params.discount) || 0,
     manualDiscount: Number(params.manualDiscount ?? params.discount) || 0,
     voucherCode: params.voucherCode?.trim() || undefined,

@@ -9,7 +9,13 @@ import { OrderPaymentService } from './order-payment.service.js';
 import { OrderServiceSyncService } from './order-service-sync.service.js';
 import { buildCreateOrderDraft } from './order-workflow.application.js';
 import { createOrderFinanceTransaction } from './order-finance.application.js';
+import {
+  applyHotelCheckInConfirmationToItems,
+  getPrimaryHotelPetId,
+  splitDepositAcrossTargets,
+} from './order-hotel-checkin-confirmation.application.js';
 import { PromotionApplicationService } from '../../promotions/promotion-application.service.js';
+import { ServicePrepaymentsService } from '../../service-prepayments/service-prepayments.service.js';
 
 @Injectable()
 export class OrderCreateService {
@@ -23,6 +29,7 @@ export class OrderCreateService {
     private readonly inventoryService: OrderInventoryService,
     private readonly syncService: OrderServiceSyncService,
     private readonly promotionApplication?: PromotionApplicationService,
+    private readonly prepaymentService?: ServicePrepaymentsService,
   ) {}
 
   private async generateOrderNumberFor(prisma: Pick<DatabaseService, 'order'>): Promise<string> {
@@ -46,12 +53,13 @@ export class OrderCreateService {
       throw new BadRequestException('Don hang phai co it nhat 1 san pham');
     }
 
+    const hotelConfirmedItems = applyHotelCheckInConfirmationToItems(items as any[], data.hotelCheckInConfirmation as any);
     const normalizedPayments = await this.paymentService.normalizePayments(this.prisma as any, payments);
     const promotionDraft = this.promotionApplication
       ? await this.promotionApplication.applyToOrderDraft({
       branchId: data.branchId ?? null,
       customerId: data.customerId ?? null,
-      items: items as any,
+      items: hotelConfirmedItems as any,
       manualDiscount: data.manualDiscount ?? discount,
       voucherCode: data.voucherCode ?? null,
     })
@@ -60,7 +68,7 @@ export class OrderCreateService {
         discount,
         promotionDiscount: 0,
         manualDiscount: discount,
-        items,
+        items: hotelConfirmedItems,
       };
     const orderItems = promotionDraft.items as CreateOrderDto['items'];
 
@@ -315,6 +323,100 @@ export class OrderCreateService {
             staffId,
             preview: promotionDraft.result,
           });
+
+          if (this.prepaymentService && data.hotelCheckInConfirmation && Number(data.hotelCheckInConfirmation.depositAmount) > 0) {
+            const hotelPetId = getPrimaryHotelPetId(normalizedItems as any[], data.hotelCheckInConfirmation as any);
+            const paymentMethod = data.hotelCheckInConfirmation.paymentMethod?.trim();
+
+            if (data.customerId && data.branchId && hotelPetId) {
+              if (!paymentMethod) {
+                throw new BadRequestException('Cần chọn hình thức cọc khi thu tiền cọc hotel');
+              }
+
+              const createdPrepayment = await this.prepaymentService.createPrepayment(
+                {
+                  branchId: data.branchId,
+                  customerId: data.customerId,
+                  petId: hotelPetId,
+                  serviceType: 'HOTEL',
+                  amount: Number(data.hotelCheckInConfirmation.depositAmount),
+                  paymentMethod,
+                  paymentAccountId: data.hotelCheckInConfirmation.paymentAccountId,
+                  paymentAccountLabel: data.hotelCheckInConfirmation.paymentAccountLabel,
+                  notes: `Coc tao dich vu ${order.orderNumber}`,
+                  createdBy: staffId,
+                },
+                tx as any,
+              );
+
+              await this.prepaymentService.applyToOrder(
+                {
+                  prepaymentId: createdPrepayment.id,
+                  orderId: order.id,
+                  amount: Number(data.hotelCheckInConfirmation.depositAmount),
+                  customerId: data.customerId,
+                  branchId: data.branchId,
+                  petId: hotelPetId,
+                  serviceType: 'HOTEL',
+                  createdBy: staffId,
+                },
+                tx as any,
+              );
+
+              if (typeof (tx as any).hotelStay?.findMany === 'function') {
+                const targetStays = await (tx as any).hotelStay.findMany({
+                  where: {
+                    orderId: order.id,
+                    petId: {
+                      in: (data.hotelCheckInConfirmation.petAssignments ?? []).map((assignment) => assignment.petId),
+                    },
+                  },
+                  select: { id: true },
+                  orderBy: { createdAt: 'asc' },
+                });
+                const depositAllocations = splitDepositAcrossTargets(
+                  Number(data.hotelCheckInConfirmation.depositAmount),
+                  targetStays.length,
+                );
+
+                await Promise.all(
+                  targetStays.map((stay: any, index: number) =>
+                    (tx as any).hotelStay.update({
+                      where: { id: stay.id },
+                      data: {
+                        depositAmount: depositAllocations[index] ?? 0,
+                      },
+                    }),
+                  ),
+                );
+              }
+
+              const nextPaidAmount = Number(order.paidAmount ?? 0) + Number(data.hotelCheckInConfirmation.depositAmount)
+              Object.assign(order, {
+                paidAmount: nextPaidAmount,
+                remainingAmount: Math.max(0, Number(order.total ?? total) - nextPaidAmount),
+                paymentStatus: nextPaidAmount >= Number(order.total ?? total) ? 'PAID' : nextPaidAmount > 0 ? 'PARTIAL' : 'UNPAID',
+              })
+            }
+          } else if (this.prepaymentService && Array.isArray(data.prepaymentApplications) && data.prepaymentApplications.length > 0) {
+            const hotelPetId = getPrimaryHotelPetId(normalizedItems as any[]);
+
+            for (const application of data.prepaymentApplications) {
+              await this.prepaymentService.applyToOrder(
+                {
+                  prepaymentId: application.prepaymentId,
+                  orderId: order.id,
+                  amount: application.amount,
+                  customerId: data.customerId ?? undefined,
+                  branchId: data.branchId ?? undefined,
+                  petId: hotelPetId,
+                  serviceType: 'HOTEL',
+                  createdBy: staffId,
+                },
+                tx as any,
+              );
+            }
+          }
 
           return order;
         });

@@ -275,6 +275,7 @@ interface PosStore {
   updateItemUnit: (itemId: string, unit: string) => void;
   updateItemVariant: (itemId: string, variantId: string) => void;
   clearCart: () => void;
+  updateHotelDetails: (itemId: string, patch: Partial<NonNullable<CartItem['hotelDetails']>>) => void;
 
   // ── Customer Actions ─────────────────────────────────────────
   setCustomer: (id: string | undefined, name: string, pricing?: CustomerPricingProfile | null) => void;
@@ -611,7 +612,23 @@ export const usePosStore = create<PosStore>()(
             })),
           ),
 
-        // ── Customer ─────────────────────────────────────────────
+        updateHotelDetails: (itemId, patch) =>
+          set((s) =>
+            updateActiveTab(s, (tab) => ({
+              cart: tab.cart.map((item) =>
+                item.id === itemId && item.hotelDetails
+                  ? {
+                    ...item,
+                    hotelDetails: {
+                      ...item.hotelDetails,
+                      ...patch,
+                    },
+                  }
+                  : item,
+              ),
+            })),
+          ),
+
         setCustomer: (id, name, pricing) =>
           set((s) =>
             updateActiveTab(s, (tab) => {
@@ -733,7 +750,9 @@ export const usePosStore = create<PosStore>()(
 
         setBranch: (branchId) =>
           set((s) =>
-            updateActiveTab(s, () => ({ branchId })),
+            updateActiveTab(s, (tab) => ({
+              branchId,
+            })),
           ),
 
         // ── Reset ────────────────────────────────────────────────

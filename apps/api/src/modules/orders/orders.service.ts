@@ -140,7 +140,7 @@ export class OrdersService {
     return this.lifecycle.approveOrder(id, dto, staffId, user);
   }
 
-  exportStock(id: string, dto: { note?: string }, staffId: string, user: AccessUser) {
+  exportStock(id: string, dto: { note?: string; confirmServiceReturn?: boolean }, staffId: string, user: AccessUser) {
     return this.lifecycle.exportStock(id, dto, staffId, user);
   }
 

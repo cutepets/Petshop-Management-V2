@@ -230,9 +230,27 @@ export class OrderQueryService {
       include: { items: true },
     });
     const returnedQuantityByItemId = buildReturnedQuantityMap(approvedReturnRequests);
+    const servicePrepayments = await (this.prisma as any).servicePrepayment.findMany({
+      where: {
+        OR: [
+          { orderId: order.id },
+          { allocations: { some: { orderId: order.id } } },
+        ],
+      },
+      include: {
+        allocations: {
+          where: { orderId: order.id },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    const heldOverpayment = Math.max(0, Number(order.paidAmount ?? 0) - Number(order.total ?? 0));
 
     return {
       ...order,
+      heldOverpayment,
+      servicePrepayments,
       items: order.items.map((item) => {
         const groomingSession = item.groomingSessionId ? groomingById.get(item.groomingSessionId) : null;
         const itemPricingSnapshot = item.pricingSnapshot as any;
@@ -293,6 +311,10 @@ export class OrderQueryService {
               promotion: item.hotelStay.promotion,
               surcharge: item.hotelStay.surcharge,
               notes: item.hotelStay.notes,
+              accessories: item.hotelStay.accessories,
+              slotIndex: item.hotelStay.slotIndex,
+              serviceRole: itemPricingSnapshot?.serviceRole ?? 'MAIN',
+              estimatedCheckOut: item.hotelStay.estimatedCheckOut,
               weightBandId: item.hotelStay.weightBandId,
               weightBandLabel:
                 hotelChargeLine?.weightBandLabel
