@@ -2,8 +2,9 @@
 import Image from 'next/image';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   Clock3,
   Hotel,
@@ -19,7 +20,8 @@ import {
   Plus,
   Loader2,
   Check,
-  AlertTriangle
+  AlertTriangle,
+  UploadCloud
 } from 'lucide-react';
 import { petApi } from '@/lib/api/pet.api';
 import { pricingApi } from '@/lib/api/pricing.api';
@@ -144,12 +146,16 @@ export function UnifiedPetProfile({
   const [activeTab, setActiveTab] = useState<PetProfileTab>(hideSuggestions ? 'services' : 'suggestions');
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [vacModalOpen, setVacModalOpen] = useState(false);
+  const [editingVaccination, setEditingVaccination] = useState<PetProfile['vaccinations'] extends Array<infer T> ? T | null : null>(null);
   const [isAddingUpdate, setIsAddingUpdate] = useState(false);
   const [updateWeightValue, setUpdateWeightValue] = useState('');
   const [updateNote, setUpdateNote] = useState('');
   const [isSavingWeight, setIsSavingWeight] = useState(false);
   const [isEditingWeight, setIsEditingWeight] = useState(false);
   const [weightValue, setWeightValue] = useState('');
+  const [isSavingBookPhotos, setIsSavingBookPhotos] = useState(false);
+  const [activeVaccinationBookPhoto, setActiveVaccinationBookPhoto] = useState<string | null>(null);
+  const vaccinationBookInputRef = useRef<HTMLInputElement | null>(null);
 
   const petQuery = useQuery({
     queryKey: ['pet', petId], // Unified query key
@@ -201,7 +207,8 @@ export function UnifiedPetProfile({
       : pet?.avatar;
   const hasWeight = Number.isFinite(Number(pet?.weight));
   const ageLabel = getAgeLabel(pet?.dateOfBirth);
-  const lastVaccination = pet?.vaccinations?.[0]; // Assuming order is desc
+  const lastVaccination = pet?.vaccinations?.[0];
+  const vaccinationBookPhotos = pet?.vaccinationBookPhotos ?? [];
   const weightLogs = pet?.weightLogs ?? [];
   const petTimeline = pet?.timeline ?? [];
   const serviceHistory = useMemo(() => {
@@ -302,77 +309,138 @@ export function UnifiedPetProfile({
     }
   };
 
+  const handleOpenVaccinationBookPicker = () => {
+    vaccinationBookInputRef.current?.click();
+  };
+
+  const handleBookPhotoSelection = async (files: FileList | null) => {
+    if (!pet?.id) return;
+    const nextFiles = Array.from(files ?? []);
+
+    if (nextFiles.length === 0) {
+      return;
+    }
+
+    if (nextFiles.length > 3) {
+      toast.error('Chi được chọn tối đa 3 ảnh sổ tiêm');
+      if (vaccinationBookInputRef.current) vaccinationBookInputRef.current.value = '';
+      return;
+    }
+
+    setIsSavingBookPhotos(true);
+    try {
+      await petApi.replaceVaccinationBookPhotos(pet.id, nextFiles);
+      toast.success('Cập nhật ảnh sổ tiêm thành công');
+      await petQuery.refetch();
+    } catch (error) {
+      console.error(error);
+      toast.error(error instanceof Error ? error.message : 'Không thể cập nhật ảnh sổ tiêm');
+    } finally {
+      setIsSavingBookPhotos(false);
+      if (vaccinationBookInputRef.current) vaccinationBookInputRef.current.value = '';
+    }
+  };
+
+  const handleSaveVaccinationBookPhotos = () => {
+    if (!pet?.id) return;
+    if (isSavingBookPhotos) {
+      return;
+    }
+    handleOpenVaccinationBookPicker();
+  };
+
+  const handleDeleteVaccinationBookPhoto = async (photoUrl: string) => {
+    if (!pet?.id || isSavingBookPhotos) return;
+
+    const nextPhotoUrls = vaccinationBookPhotos.filter((url) => url !== photoUrl);
+
+    setIsSavingBookPhotos(true);
+    try {
+      await petApi.replaceVaccinationBookPhotoUrls(pet.id, nextPhotoUrls);
+      if (activeVaccinationBookPhoto === photoUrl) {
+        setActiveVaccinationBookPhoto(null);
+      }
+      toast.success('Da xoa anh so tiem');
+      await petQuery.refetch();
+    } catch (error) {
+      console.error(error);
+      toast.error(error instanceof Error ? error.message : 'Khong the xoa anh so tiem');
+    } finally {
+      setIsSavingBookPhotos(false);
+    }
+  };
+
   const renderSuggestedServiceCard = (service: any) => {
     const serviceImage = resolveCartServiceImage(service, serviceImageMap);
 
     return (
-    <div
-      key={service.id}
-      onClick={() => canSelectSuggestedService(service) && onSelectService?.(service, pet!.id, pet!.name)}
-      className={`group relative flex ${canSelectSuggestedService(service) ? 'cursor-pointer hover:bg-background' : ''} ${isInCart(service) ? 'ring-2 ring-[#0089A1] bg-[#0089A1]/10' : 'bg-background-secondary'} items-stretch gap-3 rounded-xl p-3 transition-colors`}
-    >
-      {isInCart(service) && (
-        <div className="absolute top-2 right-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#0089A1] shadow-sm">
-          <Check size={12} className="text-white" />
-        </div>
-      )}
-
-      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-background-tertiary text-foreground-muted">
-        {serviceImage ? (
-          <Image
-            src={serviceImage}
-            alt={service.name}
-            className="h-full w-full object-cover"
-            width={160}
-            height={160}
-            unoptimized
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            {service.suggestionKind === 'HOTEL' ? <Hotel size={22} /> : <Scissors size={22} />}
+      <div
+        key={service.id}
+        onClick={() => canSelectSuggestedService(service) && onSelectService?.(service, pet!.id, pet!.name)}
+        className={`group relative flex ${canSelectSuggestedService(service) ? 'cursor-pointer hover:bg-background' : ''} ${isInCart(service) ? 'ring-2 ring-[#0089A1] bg-[#0089A1]/10' : 'bg-background-secondary'} items-stretch gap-3 rounded-xl p-3 transition-colors`}
+      >
+        {isInCart(service) && (
+          <div className="absolute top-2 right-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#0089A1] shadow-sm">
+            <Check size={12} className="text-white" />
           </div>
         )}
-      </div>
 
-      <div className="flex min-w-0 flex-1 items-start justify-between gap-4 py-1 pr-1">
-        <div className="flex min-h-[62px] min-w-0 flex-col justify-between">
-          <span
-            className={`inline-flex w-fit rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${service.suggestionKind === 'HOTEL'
-              ? 'bg-primary-500/10 text-primary-500'
-              : service.suggestionKind === 'SPA'
-                ? 'bg-pink-500/10 text-pink-500'
-                : 'bg-warning/10 text-warning'
-              }`}
-          >
-            {service.suggestionKind}
-          </span>
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-background-tertiary text-foreground-muted">
+          {serviceImage ? (
+            <Image
+              src={serviceImage}
+              alt={service.name}
+              className="h-full w-full object-cover"
+              width={160}
+              height={160}
+              unoptimized
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              {service.suggestionKind === 'HOTEL' ? <Hotel size={22} /> : <Scissors size={22} />}
+            </div>
+          )}
+        </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <h3 className={`truncate text-[15px] font-bold text-foreground transition-colors ${onSelectService ? 'group-hover:text-primary-500' : ''}`}>
-              {service.name}
-            </h3>
-            {service.weightBandLabel ? (
-              <span className="text-[12px] font-normal text-foreground-muted">
-                · {service.weightBandLabel}
-              </span>
-            ) : (
-              <span className="inline-flex items-center rounded bg-foreground-muted/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground-muted">
-                Giá cố định
-              </span>
-            )}
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-4 py-1 pr-1">
+          <div className="flex min-h-[62px] min-w-0 flex-col justify-between">
+            <span
+              className={`inline-flex w-fit rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${service.suggestionKind === 'HOTEL'
+                ? 'bg-primary-500/10 text-primary-500'
+                : service.suggestionKind === 'SPA'
+                  ? 'bg-pink-500/10 text-pink-500'
+                  : 'bg-warning/10 text-warning'
+                }`}
+            >
+              {service.suggestionKind}
+            </span>
+
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <h3 className={`truncate text-[15px] font-bold text-foreground transition-colors ${onSelectService ? 'group-hover:text-primary-500' : ''}`}>
+                {service.name}
+              </h3>
+              {service.weightBandLabel ? (
+                <span className="text-[12px] font-normal text-foreground-muted">
+                  · {service.weightBandLabel}
+                </span>
+              ) : (
+                <span className="inline-flex items-center rounded bg-foreground-muted/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground-muted">
+                  Giá cố định
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="shrink-0 text-right">
+            <p className={`text-[17px] font-bold text-foreground transition-colors ${onSelectService ? 'group-hover:text-primary-500' : ''}`}>
+              {money(service.sellingPrice ?? service.price ?? 0)}
+            </p>
+            {service.duration ? (
+              <p className="mt-0.5 text-[11px] text-foreground-muted">{service.duration} phút</p>
+            ) : null}
           </div>
         </div>
-
-        <div className="shrink-0 text-right">
-          <p className={`text-[17px] font-bold text-foreground transition-colors ${onSelectService ? 'group-hover:text-primary-500' : ''}`}>
-            {money(service.sellingPrice ?? service.price ?? 0)}
-          </p>
-          {service.duration ? (
-            <p className="mt-0.5 text-[11px] text-foreground-muted">{service.duration} phút</p>
-          ) : null}
-        </div>
       </div>
-    </div>
     );
   };
 
@@ -694,7 +762,7 @@ export function UnifiedPetProfile({
                     </div>
                   ) : null}
 
-                  <div className="hidden grid gap-3 xl:grid-cols-2">
+                  <div className="hidden gap-3 xl:grid-cols-2">
                     {suggestedServices.map((service: any) => (
                       <div
                         key={service.id}
@@ -758,11 +826,82 @@ export function UnifiedPetProfile({
                       <p className="text-xs text-foreground-muted mt-0.5">Quản lý các mũi tiêm của thú cưng</p>
                     </div>
                     <button
-                      onClick={() => setVacModalOpen(true)}
+                      onClick={() => {
+                        setEditingVaccination(null);
+                        setVacModalOpen(true);
+                      }}
                       className="flex items-center gap-1.5 bg-primary-500 hover:bg-primary-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors shadow-sm shadow-primary-500/20"
                     >
                       <Plus size={14} /> Thêm mũi tiêm
                     </button>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-background-secondary p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h4 className="text-sm font-semibold text-foreground">Ảnh sổ tiêm</h4>
+                      </div>
+                      <input
+                        ref={vaccinationBookInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => void handleBookPhotoSelection(e.target.files)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveVaccinationBookPhotos()}
+                        disabled={isSavingBookPhotos}
+                        className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary-500 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isSavingBookPhotos ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
+                        Cập nhật ảnh
+                      </button>
+                    </div>
+
+                    {vaccinationBookPhotos.length > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {vaccinationBookPhotos.map((photoUrl, index) => (
+                          <div
+                            key={`${photoUrl}-${index}`}
+                            className="group relative h-16 w-16 sm:h-20 sm:w-20"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setActiveVaccinationBookPhoto(photoUrl)}
+                              className="h-full w-full overflow-hidden rounded-lg border border-border/60 bg-background shadow-sm transition-transform hover:scale-[1.02]"
+                            >
+                              <Image
+                                src={photoUrl}
+                                className="h-full w-full object-cover"
+                                alt={`Ảnh sổ tiêm ${index + 1}`}
+                                width={120}
+                                height={120}
+                                unoptimized
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              title="Xóa ảnh"
+                              aria-label="Xoá ảnh sổ tiêm"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void handleDeleteVaccinationBookPhoto(photoUrl);
+                              }}
+                              disabled={isSavingBookPhotos}
+                              className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow ring-2 ring-background-secondary transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="mt-3 text-sm text-foreground-muted">
+                        Chưa có ảnh sổ tiêm
+                      </div>
+                    )}
                   </div>
 
                   {pet.vaccinations?.length ? (
@@ -776,7 +915,7 @@ export function UnifiedPetProfile({
                             <Syringe size={16} />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex items-start justify-between gap-3">
                               <p className="text-base font-semibold text-foreground">
                                 {vaccine.vaccineName}
                               </p>
@@ -786,19 +925,25 @@ export function UnifiedPetProfile({
                                 </span>
                               ) : null}
                             </div>
+                            <div className="mt-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingVaccination(vaccine);
+                                  setVacModalOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground-muted transition-colors hover:border-primary-500 hover:text-primary-500"
+                              >
+                                <Pencil size={12} />
+                                Sửa
+                              </button>
+                            </div>
                             <p className="mt-1 text-sm text-foreground-muted flex gap-3">
                               <span><span className="opacity-70">Tiêm:</span> {fmtDate(vaccine.date)}</span>
                               {vaccine.nextDueDate ? <span><span className="opacity-70">Hẹn nhắc lại:</span> <span className="text-primary-500 font-medium">{fmtDate(vaccine.nextDueDate)}</span></span> : null}
                             </p>
                             {vaccine.notes ? (
                               <p className="mt-2 text-sm text-foreground-muted/80 bg-background/50 p-2 rounded-lg border border-border/50">{vaccine.notes}</p>
-                            ) : null}
-                            {vaccine.photoUrl ? (
-                              <div className="mt-3">
-                                <a href={vaccine.photoUrl} target="_blank" rel="noopener noreferrer" className="inline-block hover:opacity-80 transition-opacity">
-                                  <Image src={vaccine.photoUrl} className="h-24 w-36 object-cover rounded-lg border border-border/60 shadow-sm" alt="Ảnh tiêm phòng" width={400} height={400} unoptimized />
-                                </a>
-                              </div>
                             ) : null}
                           </div>
                         </div>
@@ -808,7 +953,15 @@ export function UnifiedPetProfile({
                     <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 text-foreground-muted rounded-xl border border-dashed border-border bg-background-secondary/50">
                       <Syringe size={28} className="opacity-40" />
                       <p>Chưa có lịch sử tiêm phòng.</p>
-                      <button onClick={() => setVacModalOpen(true)} className="text-primary-500 font-medium hover:underline text-sm">Thêm mũi tiêm đầu tiên</button>
+                      <button
+                        onClick={() => {
+                          setEditingVaccination(null);
+                          setVacModalOpen(true);
+                        }}
+                        className="text-primary-500 font-medium hover:underline text-sm"
+                      >
+                        Thêm mũi tiêm đầu tiên
+                      </button>
                     </div>
                   )}
                 </div>
@@ -879,7 +1032,8 @@ export function UnifiedPetProfile({
                         const meta = (entry.metadata ?? {})
                         const isInfo = entry.action === 'INFO_UPDATED'
                         const isWeight = entry.action === 'WEIGHT_UPDATED'
-                        const isVac = entry.action === 'VACCINATION_ADDED'
+                        const isVac = entry.action === 'VACCINATION_ADDED' || entry.action === 'VACCINATION_UPDATED'
+                        const isVacUpdate = entry.action === 'VACCINATION_UPDATED'
                         return (
                           <div key={entry.id} className="rounded-xl border border-border bg-background-secondary p-4">
                             <div className="flex items-start gap-3">
@@ -893,7 +1047,7 @@ export function UnifiedPetProfile({
                                 <div className="flex items-center justify-between gap-2">
                                   <p className="text-sm font-semibold text-foreground">
                                     {isWeight ? 'Cập nhật cân nặng'
-                                      : isVac ? 'Thêm mũi tiêm'
+                                      : isVac ? (isVacUpdate ? 'Sửa mũi tiêm' : 'Thêm mũi tiêm')
                                         : 'Sửa thông tin'}
                                   </p>
                                   <p className="text-xs text-foreground-muted shrink-0">{fmtDate(entry.createdAt)}</p>
@@ -961,10 +1115,36 @@ export function UnifiedPetProfile({
         <QuickVaccinationModal
           isOpen={vacModalOpen}
           petId={pet!.id}
-          onClose={() => setVacModalOpen(false)}
+          vaccination={editingVaccination}
+          onClose={() => {
+            setVacModalOpen(false);
+            setEditingVaccination(null);
+          }}
           onSaved={() => petQuery.refetch()}
         />
       )}
+
+      {activeVaccinationBookPhoto ? (
+        <div className="fixed inset-0 z-120 flex items-center justify-center bg-black/70 p-4" onClick={() => setActiveVaccinationBookPhoto(null)}>
+          <button
+            type="button"
+            onClick={() => setActiveVaccinationBookPhoto(null)}
+            className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
+          >
+            <X size={18} />
+          </button>
+          <div className="max-h-[85vh] max-w-[85vw]" onClick={(e) => e.stopPropagation()}>
+            <Image
+              src={activeVaccinationBookPhoto}
+              alt="Ảnh sổ tiêm phòng"
+              width={1200}
+              height={1200}
+              className="max-h-[85vh] w-auto rounded-xl object-contain"
+              unoptimized
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

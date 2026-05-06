@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -9,11 +10,13 @@ import {
   Query,
   Req,
   UploadedFile,
+  UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import { FileInterceptor } from '@nestjs/platform-express'
+import { FilesInterceptor } from '@nestjs/platform-express'
 import type { Request } from 'express'
 import type { JwtPayload } from '@petshop/shared'
 import { Permissions } from '../../common/decorators/permissions.decorator.js'
@@ -33,9 +36,11 @@ import { AddVaccinationCommand } from './application/commands/add-vaccination/ad
 import { AddWeightLogCommand } from './application/commands/add-weight-log/add-weight-log.command.js'
 import { CreatePetCommand } from './application/commands/create-pet/create-pet.command.js'
 import { DeletePetCommand } from './application/commands/delete-pet/delete-pet.command.js'
+import { ReplaceVaccinationBookPhotosCommand } from './application/commands/replace-vaccination-book-photos/replace-vaccination-book-photos.command.js'
 import { SyncPetAttributeCommand } from './application/commands/sync-pet-attribute/sync-pet-attribute.command.js'
 import { UpdatePetAvatarCommand } from './application/commands/update-pet-avatar/update-pet-avatar.command.js'
 import { UpdatePetCommand } from './application/commands/update-pet/update-pet.command.js'
+import { UpdateVaccinationCommand } from './application/commands/update-vaccination/update-vaccination.command.js'
 import { FindPetQuery } from './application/queries/find-pet/find-pet.query.js'
 import { FindPetsQuery } from './application/queries/find-pets/find-pets.query.js'
 import { GetActivePetServicesQuery } from './application/queries/get-active-pet-services/get-active-pet-services.query.js'
@@ -44,6 +49,7 @@ import { AddWeightLogDto } from './dto/add-weight-log.dto.js'
 import { CreatePetDto } from './dto/create-pet.dto.js'
 import { FindPetsDto } from './dto/find-pets.dto.js'
 import { SyncAttributeDto } from './dto/sync-attribute.dto.js'
+import { UpdateVaccinationDto } from './dto/update-vaccination.dto.js'
 import { UpdatePetDto } from './dto/update-pet.dto.js'
 
 interface AuthenticatedRequest extends Request {
@@ -156,6 +162,17 @@ export class PetController {
     return this.commandBus.execute(new AddVaccinationCommand(id, addVaccinationDto, req.user))
   }
 
+  @Put(':id/vaccinations/:vaccinationId')
+  @Permissions('pet.update')
+  updateVaccination(
+    @Param('id') id: string,
+    @Param('vaccinationId') vaccinationId: string,
+    @Body() updateVaccinationDto: UpdateVaccinationDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.commandBus.execute(new UpdateVaccinationCommand(id, vaccinationId, updateVaccinationDto, req.user))
+  }
+
   @Post(':id/avatar')
   @Permissions('pet.update')
   @UseInterceptors(
@@ -241,13 +258,154 @@ export class PetController {
     return { photoUrl: asset.url, assetId: asset.id, reused: Boolean((asset as any).reused) }
   }
 
+  @Post(':id/vaccination-book-photos')
+  @Permissions('pet.update')
+  @UseInterceptors(
+    FilesInterceptor('files', 3, {
+      ...createMemoryUploadOptions({
+        destination: 'uploads/vaccines',
+        ...petImageUploadValidation,
+      }),
+    }),
+  )
+  async uploadVaccinationBookPhotos(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
+    if (!Array.isArray(files) || files.length === 0) {
+      throw new BadRequestException('Can it nhat 1 anh so tiem')
+    }
+    if (files.length > 3) {
+      throw new BadRequestException('Chi duoc tai len toi da 3 anh so tiem')
+    }
+
+    const existingPet = await this.queryBus.execute(new FindPetQuery(id, req.user))
+    const previousPhotoUrls = this.extractVaccinationBookPhotos(existingPet?.data)
+
+    const displayName = await this.resolvePetDisplayName(id, req)
+    const uploadedAssets = await Promise.all(
+      files.map((file, index) => {
+        validateUploadedFile(file, {
+          ...petImageUploadValidation,
+        })
+        return this.storageService.uploadAsset({
+          category: 'image',
+          scope: 'vaccines',
+          ownerType: 'PET',
+          ownerId: id,
+          fieldName: 'vaccinationBookPhotos',
+          displayName: `${displayName}-vaccination-book-${index + 1}`,
+          uploadedById: req.user?.userId ?? null,
+          file: {
+            originalName: file.originalname,
+            mimeType: file.mimetype,
+            size: file.size,
+            buffer: file.buffer,
+          },
+        })
+      }),
+    )
+
+    try {
+      const result = await this.commandBus.execute(
+        new ReplaceVaccinationBookPhotosCommand(
+          id,
+          uploadedAssets.map((asset) => asset.url),
+          req.user,
+        ),
+      )
+
+      await Promise.all(
+        previousPhotoUrls
+          .filter((url) => !uploadedAssets.some((asset) => asset.url === url))
+          .map((assetUrl) =>
+            this.storageService.unbindAssetReference({
+              assetUrl,
+              entityType: 'PET',
+              entityId: id,
+              fieldName: 'vaccinationBookPhotos',
+            }),
+          ),
+      )
+
+      return result
+    } catch (error) {
+      await Promise.all(
+        uploadedAssets.map((asset) =>
+          this.storageService.unbindAssetReference({
+            assetUrl: asset.url,
+            entityType: 'PET',
+            entityId: id,
+            fieldName: 'vaccinationBookPhotos',
+          }).catch(() => undefined),
+        ),
+      )
+      throw error
+    }
+  }
+
+  @Put(':id/vaccination-book-photos')
+  @Permissions('pet.update')
+  async replaceVaccinationBookPhotoUrls(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { photoUrls?: string[] },
+  ) {
+    const photoUrls = Array.isArray(body?.photoUrls)
+      ? body.photoUrls.map((url) => String(url ?? '').trim()).filter(Boolean)
+      : []
+
+    if (photoUrls.length > 3) {
+      throw new BadRequestException('Chi duoc luu toi da 3 anh so tiem')
+    }
+
+    const existingPet = await this.queryBus.execute(new FindPetQuery(id, req.user))
+    const previousPhotoUrls = this.extractVaccinationBookPhotos(existingPet?.data)
+
+    const result = await this.commandBus.execute(
+      new ReplaceVaccinationBookPhotosCommand(id, photoUrls, req.user),
+    )
+
+    await Promise.all(
+      previousPhotoUrls
+        .filter((url) => !photoUrls.includes(url))
+        .map((assetUrl) =>
+          this.storageService.unbindAssetReference({
+            assetUrl,
+            entityType: 'PET',
+            entityId: id,
+            fieldName: 'vaccinationBookPhotos',
+          }),
+        ),
+    )
+
+    return result
+  }
+
   private async resolvePetDisplayName(id: string, req: AuthenticatedRequest) {
     try {
       const pet = await this.queryBus.execute(new FindPetQuery(id, req.user))
-      return pet?.name ?? id
+      return pet?.data?.name ?? pet?.name ?? id
     } catch {
       return id
     }
+  }
+
+  private extractVaccinationBookPhotos(pet: Record<string, unknown> | undefined | null) {
+    const raw = (pet as any)?.vaccinationBookPhotos
+    if (Array.isArray(raw)) {
+      return raw.filter((value) => typeof value === 'string' && value.trim())
+    }
+    if (typeof raw === 'string' && raw.trim()) {
+      try {
+        const parsed = JSON.parse(raw)
+        return Array.isArray(parsed) ? parsed.filter((value) => typeof value === 'string' && value.trim()) : []
+      } catch {
+        return []
+      }
+    }
+    return []
   }
 
   @Post('sync-attribute')

@@ -27,6 +27,8 @@ const makeMedicalRecords = () => ({
   createWeightLog: jest.fn(),
   updatePetWeight: jest.fn(),
   createVaccination: jest.fn(),
+  updateVaccination: jest.fn(),
+  replaceVaccinationBookPhotos: jest.fn(),
   updateAvatar: jest.fn(),
   appendTimelineEntry: jest.fn(),
   syncAttribute: jest.fn(),
@@ -275,6 +277,51 @@ describe('Pet CQRS Handlers', () => {
         petId: 'pet-1',
         action: 'VACCINATION_ADDED',
         metadata: { vaccineName: 'Rabies', date: '2025-01-01', notes: 'Dose 1' },
+      })
+      expect(result.data.id).toBe('vac-1')
+    })
+  })
+
+  describe('UpdateVaccinationHandler', () => {
+    it('updates a vaccination and appends timeline without passing photoUrl', async () => {
+      const referenceLookup = makeReferenceLookup()
+      const medicalRecords = makeMedicalRecords()
+      const accessPolicy = new PetAccessPolicy(referenceLookup as any)
+
+      referenceLookup.findAccessiblePetIdentity.mockResolvedValue({
+        id: 'pet-1',
+        petCode: 'PET000001',
+        branchId: 'branch-1',
+        customerId: 'customer-1',
+      })
+      medicalRecords.updateVaccination.mockResolvedValue({ id: 'vac-1', petId: 'pet-1' })
+
+      const { UpdateVaccinationHandler } = await import('./application/commands/update-vaccination/update-vaccination.handler')
+      const { UpdateVaccinationCommand } = await import('./application/commands/update-vaccination/update-vaccination.command')
+      const handler = new UpdateVaccinationHandler(accessPolicy, medicalRecords as any)
+
+      const result = await handler.execute(
+        new UpdateVaccinationCommand(
+          'pet-1',
+          'vac-1',
+          { vaccineName: 'Rabies Booster', date: '2025-02-01', nextDueDate: '2026-02-01', notes: 'Dose 2' },
+          makeActor(),
+        ),
+      )
+
+      expect(medicalRecords.updateVaccination).toHaveBeenCalledWith({
+        petId: 'pet-1',
+        vaccinationId: 'vac-1',
+        vaccineName: 'Rabies Booster',
+        date: new Date('2025-02-01'),
+        nextDueDate: new Date('2026-02-01'),
+        notes: 'Dose 2',
+      })
+      expect(medicalRecords.updateVaccination.mock.calls[0][0]).not.toHaveProperty('photoUrl')
+      expect(medicalRecords.appendTimelineEntry).toHaveBeenCalledWith({
+        petId: 'pet-1',
+        action: 'VACCINATION_UPDATED',
+        metadata: { vaccinationId: 'vac-1', vaccineName: 'Rabies Booster', date: '2025-02-01', notes: 'Dose 2' },
       })
       expect(result.data.id).toBe('vac-1')
     })

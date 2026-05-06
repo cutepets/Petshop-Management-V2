@@ -6,6 +6,7 @@ import type {
   CreateVaccinationInput,
   CreateWeightLogInput,
   IPetMedicalRecords,
+  UpdateVaccinationInput,
 } from '../../application/ports/pet-medical-records.port.js'
 import { SyncAttributeType } from '../../dto/sync-attribute.dto.js'
 
@@ -39,8 +40,30 @@ export class PrismaPetMedicalRecords implements IPetMedicalRecords {
         date: input.date,
         ...(input.nextDueDate ? { nextDueDate: input.nextDueDate } : {}),
         ...(input.notes ? { notes: input.notes } : {}),
-        ...(input.photoUrl ? { photoUrl: input.photoUrl } : {}),
       },
+    }) as Promise<Record<string, unknown>>
+  }
+
+  async updateVaccination(input: UpdateVaccinationInput): Promise<Record<string, unknown>> {
+    await this.db.petVaccination.updateMany({
+      where: { id: input.vaccinationId, petId: input.petId },
+      data: {
+        vaccineName: input.vaccineName,
+        date: input.date,
+        nextDueDate: input.nextDueDate ?? null,
+        notes: input.notes ?? null,
+      },
+    })
+
+    return this.db.petVaccination.findFirstOrThrow({
+      where: { id: input.vaccinationId, petId: input.petId },
+    }) as Promise<Record<string, unknown>>
+  }
+
+  async replaceVaccinationBookPhotos(petId: string, photoUrls: string[]): Promise<Record<string, unknown>> {
+    return (this.db.pet as any).update({
+      where: { id: petId },
+      data: { vaccinationBookPhotos: JSON.stringify(photoUrls) },
     }) as Promise<Record<string, unknown>>
   }
 

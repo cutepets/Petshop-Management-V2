@@ -23,7 +23,6 @@ export class AddVaccinationHandler implements ICommandHandler<AddVaccinationComm
       date: new Date(dto.date),
       ...(dto.nextDueDate ? { nextDueDate: new Date(dto.nextDueDate) } : {}),
       ...(dto.notes ? { notes: dto.notes } : {}),
-      ...(dto.photoUrl ? { photoUrl: dto.photoUrl } : {}),
     })
 
     await this.medicalRecords.appendTimelineEntry({

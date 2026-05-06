@@ -16,8 +16,4 @@ export class AddVaccinationDto {
   @IsString()
   @IsOptional()
   notes?: string
-
-  @IsString()
-  @IsOptional()
-  photoUrl?: string
 }

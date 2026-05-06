@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { Pet, ApiResponse } from '@petshop/shared'
+import type { ApiResponse, Pet } from '@petshop/shared'
 
 export interface FindPetsParams {
   page?: number
@@ -26,7 +26,9 @@ export interface BulkDeleteResult {
   blocked: Array<{ id: string; reason: string }>
 }
 
-export type CreatePetPayload = Omit<Pet, 'id' | 'petCode' | 'createdAt' | 'updatedAt' | 'gender'> & { gender?: 'MALE' | 'FEMALE' | 'UNKNOWN' }
+export type CreatePetPayload = Omit<Pet, 'id' | 'petCode' | 'createdAt' | 'updatedAt' | 'gender'> & {
+  gender?: 'MALE' | 'FEMALE' | 'UNKNOWN'
+}
 export type BulkUpdatePetPayload = Partial<CreatePetPayload>
 
 export interface AddVaccinationPayload {
@@ -34,6 +36,23 @@ export interface AddVaccinationPayload {
   date: string
   nextDueDate?: string
   notes?: string
+}
+
+export interface UpdateVaccinationPayload extends AddVaccinationPayload {}
+
+const uploadErrorMessage = 'Upload thất bại'
+
+async function readUploadResponse(res: Response) {
+  const text = await res.text()
+
+  try {
+    return JSON.parse(text)
+  } catch {
+    return {
+      success: false,
+      message: text || uploadErrorMessage,
+    }
+  }
 }
 
 export const petApi = {
@@ -48,8 +67,8 @@ export const petApi = {
   },
 
   getActivePetServices: async (petId: string) => {
-    const res = await api.get(`/pets/${petId}/active-services`);
-    return res.data?.data ?? res.data;
+    const res = await api.get(`/pets/${petId}/active-services`)
+    return res.data?.data ?? res.data
   },
 
   createPet: async (data: CreatePetPayload) => {
@@ -74,7 +93,10 @@ export const petApi = {
   },
 
   bulkUpdatePets: async (ids: string[], updates: BulkUpdatePetPayload) => {
-    const res = await api.put<{ success: boolean; deletedIds: string[]; blocked: Array<{ id: string; reason: string }> }>('/pets/bulk-update', { ids, updates })
+    const res = await api.put<{ success: boolean; deletedIds: string[]; blocked: Array<{ id: string; reason: string }> }>(
+      '/pets/bulk-update',
+      { ids, updates },
+    )
     return res.data
   },
 
@@ -85,6 +107,11 @@ export const petApi = {
 
   addVaccination: async (petId: string, payload: AddVaccinationPayload) => {
     const res = await api.post<ApiResponse<any>>(`/pets/${petId}/vaccinations`, payload)
+    return res.data.data
+  },
+
+  updateVaccination: async (petId: string, vaccinationId: string, payload: UpdateVaccinationPayload) => {
+    const res = await api.put<ApiResponse<any>>(`/pets/${petId}/vaccinations/${vaccinationId}`, payload)
     return res.data.data
   },
 
@@ -100,26 +127,31 @@ export const petApi = {
       body: formData,
     })
 
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Upload thất bại')
+    const data = await readUploadResponse(res)
+    if (!res.ok) throw new Error(data.message || uploadErrorMessage)
     return data.data
   },
 
-  uploadVaccinePhoto: async (petId: string, file: File) => {
+  replaceVaccinationBookPhotos: async (petId: string, files: File[]) => {
     const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:3001'
 
     const formData = new FormData()
-    formData.append('file', file)
+    files.forEach((file) => formData.append('files', file))
 
-    const res = await fetch(`${API_URL}/api/pets/${petId}/vaccinations/photo`, {
+    const res = await fetch(`${API_URL}/api/pets/${petId}/vaccination-book-photos`, {
       method: 'POST',
       credentials: 'include',
       body: formData,
     })
 
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Upload thất bại')
+    const data = await readUploadResponse(res)
+    if (!res.ok) throw new Error(data.message || uploadErrorMessage)
     return data.data
+  },
+
+  replaceVaccinationBookPhotoUrls: async (petId: string, photoUrls: string[]) => {
+    const res = await api.put<ApiResponse<any>>(`/pets/${petId}/vaccination-book-photos`, { photoUrls })
+    return res.data.data
   },
 
   syncAttribute: async (payload: { attribute: 'breed' | 'temperament'; oldValue: string; newValue: string }) => {

@@ -73,13 +73,13 @@ export interface PetProfile {
     fullName: string
     phone?: string | null
   } | null
+  vaccinationBookPhotos?: string[]
   vaccinations?: Array<{
     id: string
     vaccineName: string
     date: string
     nextDueDate?: string | null
     notes?: string | null
-    photoUrl?: string | null
   }>
   weightLogs?: Array<{
     id: string

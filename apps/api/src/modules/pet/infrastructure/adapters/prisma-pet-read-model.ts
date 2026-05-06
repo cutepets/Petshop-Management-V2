@@ -10,7 +10,7 @@ export class PrismaPetReadModel implements IPetReadModel {
   constructor(private readonly db: DatabaseService) {}
 
   async getPetDetail(petId: string): Promise<Record<string, unknown> | null> {
-    return this.db.pet.findUnique({
+    const pet = await (this.db.pet as any).findUnique({
       where: { id: petId },
       include: {
         customer: { select: { id: true, fullName: true, phone: true } },
@@ -42,7 +42,14 @@ export class PrismaPetReadModel implements IPetReadModel {
           },
         },
       },
-    }) as Promise<Record<string, unknown> | null>
+    })
+
+    if (!pet) return null
+
+    return {
+      ...pet,
+      vaccinationBookPhotos: this.parseStringArray(pet.vaccinationBookPhotos),
+    } as Record<string, unknown>
   }
 
   async getActivePetServices(petId: string): Promise<ActivePetServicesView> {
@@ -64,6 +71,24 @@ export class PrismaPetReadModel implements IPetReadModel {
     return {
       groomingSessions: groomingSessions as Array<Record<string, unknown>>,
       hotelStays: hotelStays as Array<Record<string, unknown>>,
+    }
+  }
+
+  private parseStringArray(value: unknown): string[] {
+    if (Array.isArray(value)) {
+      return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    }
+    if (typeof value !== 'string' || !value.trim()) {
+      return []
+    }
+
+    try {
+      const parsed = JSON.parse(value)
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        : []
+    } catch {
+      return []
     }
   }
 }

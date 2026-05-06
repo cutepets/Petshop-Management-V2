@@ -51,6 +51,7 @@ model Branch {
   productSalesDaily     ProductSalesDaily[]
   paymentIntents        PaymentIntent[]
   transactions          Transaction[]
+  servicePrepayments    ServicePrepayment[]
   users                 User[]
   authorizedUsers       User[]                 @relation("UserAuthorizedBranches")
   stockCountSessions    StockCountSession[]
@@ -247,6 +248,7 @@ model Customer {
   orders       Order[]
   pets         Pet[]
   pointHistory CustomerPointHistory[]
+  servicePrepayments ServicePrepayment[]
 
   @@index([phone])
   @@index([customerCode])
@@ -289,6 +291,7 @@ model Pet {
   notes            String?
   branchId         String?
   customerId       String
+  vaccinationBookPhotos String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   allergies        String?
@@ -301,6 +304,7 @@ model Pet {
   vaccinations     PetVaccination[]
   weightLogs       PetWeightLog[]
   timeline         PetTimeline[]
+  servicePrepayments ServicePrepayment[]
   branch           Branch?           @relation(fields: [branchId], references: [id])
   customer         Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
@@ -525,6 +529,8 @@ model Order {
   customer         Customer?         @relation(fields: [customerId], references: [id])
   staff            User?             @relation(fields: [staffId], references: [id], onDelete: SetNull)
   transactions     Transaction[]
+  servicePrepayments ServicePrepayment[]
+  servicePrepaymentAllocations ServicePrepaymentAllocation[]
   approvedByUser   User?             @relation("OrderApprover", fields: [approvedBy], references: [id])
   stockExportUser  User?             @relation("OrderStockExporter", fields: [stockExportedBy], references: [id])
   settledUser      User?             @relation("OrderSettler", fields: [settledBy], references: [id])
@@ -548,11 +554,14 @@ model OrderPayment {
   note      String?
   paymentAccountId    String?
   paymentAccountLabel String?
+  servicePrepaymentId String?
   createdAt DateTime @default(now())
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  servicePrepayment ServicePrepayment? @relation(fields: [servicePrepaymentId], references: [id], onDelete: SetNull)
 
   @@index([orderId])
   @@index([paymentAccountId])
+  @@index([servicePrepaymentId])
   @@map("order_payments")
 }
 
@@ -1133,6 +1142,8 @@ model HotelStay {
   adjustments       HotelStayAdjustment[]
   timeline          HotelStayTimeline[]
   healthLogs        HotelStayHealthLog[]
+  servicePrepaymentAllocations ServicePrepaymentAllocation[]
+  servicePrepayments ServicePrepayment[]
 
   @@index([petId])
   @@index([customerId])
@@ -1510,12 +1521,14 @@ model Transaction {
   isManual      Boolean         @default(false)
   staffId       String?
   attachmentUrl String?
+  servicePrepaymentId String?
   date          DateTime        @default(now())
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   order         Order?          @relation(fields: [orderId], references: [id])
   branch        Branch?         @relation(fields: [branchId], references: [id])
   staff         User?           @relation(fields: [staffId], references: [id])
+  servicePrepayment ServicePrepayment? @relation(fields: [servicePrepaymentId], references: [id], onDelete: SetNull)
 
   @@index([branchId])
   @@index([paymentMethod])
@@ -1525,9 +1538,72 @@ model Transaction {
   @@index([refNumber])
   @@index([source])
   @@index([staffId])
+  @@index([servicePrepaymentId])
   @@index([type])
   @@index([date])
   @@map("transactions")
+}
+
+model ServicePrepayment {
+  id              String                   @id @default(cuid())
+  code            String                   @unique
+  branchId        String
+  customerId      String
+  petId           String
+  serviceType     ServicePrepaymentServiceType
+  status          ServicePrepaymentStatus  @default(OPEN)
+  collectedAmount Float
+  appliedAmount   Float                    @default(0)
+  remainingAmount Float
+  notes           String?
+  createdBy       String?
+  orderId         String?
+  hotelStayId     String?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  branch          Branch                   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  customer        Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  pet             Pet                      @relation(fields: [petId], references: [id], onDelete: Restrict)
+  order           Order?                   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  hotelStay       HotelStay?               @relation(fields: [hotelStayId], references: [id], onDelete: SetNull)
+  transactions    Transaction[]
+  orderPayments   OrderPayment[]
+  allocations     ServicePrepaymentAllocation[]
+
+  @@index([branchId, serviceType, status])
+  @@index([customerId, petId, status])
+  @@index([orderId])
+  @@index([hotelStayId])
+  @@map("service_prepayments")
+}
+
+model ServicePrepaymentAllocation {
+  id                  String            @id @default(cuid())
+  servicePrepaymentId String
+  orderId             String
+  hotelStayId         String?
+  amount              Float
+  createdBy           String?
+  createdAt           DateTime          @default(now())
+  servicePrepayment   ServicePrepayment @relation(fields: [servicePrepaymentId], references: [id], onDelete: Cascade)
+  order               Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  hotelStay           HotelStay?        @relation(fields: [hotelStayId], references: [id], onDelete: SetNull)
+
+  @@index([servicePrepaymentId])
+  @@index([orderId])
+  @@index([hotelStayId])
+  @@map("service_prepayment_allocations")
+}
+
+enum ServicePrepaymentStatus {
+  OPEN
+  PARTIALLY_APPLIED
+  APPLIED
+  CANCELLED
+}
+
+enum ServicePrepaymentServiceType {
+  HOTEL
 }
 
 enum CashbookCategoryType {

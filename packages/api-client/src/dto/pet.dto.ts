@@ -48,3 +48,5 @@ export interface AddVaccinationPayload {
   nextDueDate?: string
   notes?: string
 }
+
+export interface UpdateVaccinationPayload extends AddVaccinationPayload {}

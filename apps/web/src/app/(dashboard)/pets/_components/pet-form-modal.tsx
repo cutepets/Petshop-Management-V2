@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, PawPrint, AlertTriangle, Image as ImageIcon } from 'lucide-react';
 import { api } from '@/lib/api';
 import { petApi } from '@/lib/api/pet.api';
@@ -134,7 +135,7 @@ export function PetFormModal({ isOpen, onClose, customerId, customerName, custom
     }
   }, [isOpen, initialData]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const handleSave = async () => {
     if (!name) return setError('Vui lòng nhập tên thú cưng');
@@ -197,7 +198,7 @@ export function PetFormModal({ isOpen, onClose, customerId, customerName, custom
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-100 app-modal-overlay flex items-center justify-center p-4">
       <div className="bg-background-base border border-border rounded-2xl shadow-2xl w-full max-w-[550px] overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
 
@@ -392,6 +393,7 @@ export function PetFormModal({ isOpen, onClose, customerId, customerName, custom
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

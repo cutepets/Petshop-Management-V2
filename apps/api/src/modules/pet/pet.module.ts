@@ -8,8 +8,10 @@ import { AddWeightLogHandler } from './application/commands/add-weight-log/add-w
 import { CreatePetHandler } from './application/commands/create-pet/create-pet.handler.js'
 import { DeletePetHandler } from './application/commands/delete-pet/delete-pet.handler.js'
 import { SyncPetAttributeHandler } from './application/commands/sync-pet-attribute/sync-pet-attribute.handler.js'
+import { ReplaceVaccinationBookPhotosHandler } from './application/commands/replace-vaccination-book-photos/replace-vaccination-book-photos.handler.js'
 import { UpdatePetAvatarHandler } from './application/commands/update-pet-avatar/update-pet-avatar.handler.js'
 import { UpdatePetHandler } from './application/commands/update-pet/update-pet.handler.js'
+import { UpdateVaccinationHandler } from './application/commands/update-vaccination/update-vaccination.handler.js'
 import {
   PET_MEDICAL_RECORDS,
 } from './application/ports/pet-medical-records.port.js'
@@ -34,6 +36,8 @@ const CommandHandlers = [
   AddVaccinationHandler,
   UpdatePetAvatarHandler,
   SyncPetAttributeHandler,
+  UpdateVaccinationHandler,
+  ReplaceVaccinationBookPhotosHandler,
 ]
 
 const QueryHandlers = [

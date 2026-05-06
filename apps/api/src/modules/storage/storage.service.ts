@@ -592,8 +592,11 @@ export class StorageService {
     for (const variant of await safeFindMany('productVariant', { select: { id: true, image: true, name: true } })) {
       add({ url: variant.image, entityType: 'PRODUCT_VARIANT', entityId: variant.id, fieldName: 'image', category: 'image', label: variant.name })
     }
-    for (const pet of await safeFindMany('pet', { select: { id: true, avatar: true, name: true } })) {
+    for (const pet of await safeFindMany('pet', { select: { id: true, avatar: true, name: true, vaccinationBookPhotos: true } })) {
       add({ url: pet.avatar, entityType: 'PET', entityId: pet.id, fieldName: 'avatar', category: 'image', label: pet.name })
+      for (const photoUrl of this.parseJsonArray(pet.vaccinationBookPhotos)) {
+        add({ url: photoUrl, entityType: 'PET', entityId: pet.id, fieldName: 'vaccinationBookPhotos', category: 'image', label: pet.name })
+      }
     }
     for (const user of await safeFindMany('user', { select: { id: true, avatar: true, fullName: true, username: true } })) {
       add({ url: user.avatar, entityType: 'STAFF', entityId: user.id, fieldName: 'avatar', category: 'image', label: user.fullName ?? user.username })
