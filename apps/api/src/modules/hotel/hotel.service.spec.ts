@@ -38,4 +38,42 @@ describe('HotelService', () => {
             expect(code2).toBe('H2604TH001')
         })
     })
+
+    describe('removeCancelledHotelStayFromOrder', () => {
+        it('removes linked hotel items and cancels the order when nothing remains', async () => {
+            const tx = {
+                order: {
+                    findUnique: jest.fn().mockResolvedValue({
+                        id: 'order-1',
+                        discount: 0,
+                        shippingFee: 0,
+                        paidAmount: 0,
+                        items: [
+                            { id: 'item-hotel', subtotal: 70_000, hotelStayId: 'stay-1' },
+                        ],
+                    }),
+                    update: jest.fn(),
+                },
+                orderItem: {
+                    deleteMany: jest.fn(),
+                },
+            };
+
+            await (service as any).removeCancelledHotelStayFromOrder(tx, 'order-1', 'stay-1');
+
+            expect(tx.orderItem.deleteMany).toHaveBeenCalledWith({
+                where: { id: { in: ['item-hotel'] } },
+            });
+            expect(tx.order.update).toHaveBeenCalledWith({
+                where: { id: 'order-1' },
+                data: {
+                    status: 'CANCELLED',
+                    subtotal: 0,
+                    total: 0,
+                    remainingAmount: 0,
+                    paymentStatus: 'UNPAID',
+                },
+            });
+        })
+    })
 })

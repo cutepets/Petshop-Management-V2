@@ -484,6 +484,7 @@ export function OrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Order
             order={workspace.order}
             onConfirm={(payload) => workspace.createReturnRequestMutation.mutate(payload)}
             isLoading={workspace.createReturnRequestMutation.isPending}
+            paymentMethods={workspace.visiblePaymentMethods}
           />
         </>
       ) : null}

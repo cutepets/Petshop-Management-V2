@@ -19,10 +19,21 @@ describe('OrderReturnService', () => {
     };
     const inventoryService = { restoreProductBranchStock: jest.fn(), deductProductBranchStock: jest.fn() };
     const timelineService = { createTimelineEntry: jest.fn(), createStockExportTimelineEntry: jest.fn() };
+    const paymentService = {
+      resolvePaymentAccount: jest.fn().mockResolvedValue({
+        paymentMethod: 'CASH',
+        paymentAccountId: null,
+        paymentAccountLabel: null,
+      }),
+      getPaymentLabel: jest.fn().mockReturnValue('Tiền mặt'),
+      createOrderTransaction: jest.fn().mockResolvedValue({ id: 'tx-1' }),
+      updateCustomerDebt: jest.fn().mockResolvedValue(undefined),
+    };
 
     return {
       prisma,
       timelineService,
+      paymentService,
       service: new OrderReturnService(
         prisma as any,
         accessService as any,
@@ -30,6 +41,7 @@ describe('OrderReturnService', () => {
         orderItemService as any,
         inventoryService as any,
         timelineService as any,
+        paymentService as any,
       ),
     };
   };
@@ -69,5 +81,128 @@ describe('OrderReturnService', () => {
 
     expect(result.total).toBe(19_000);
     expect(result.remainingAmount).toBe(9_000);
+  });
+
+  it('creates an expense transaction when refund settlement is paid out', async () => {
+    const { prisma, service, paymentService } = buildService();
+    const order = {
+      id: 'order-1',
+      orderNumber: 'DH260507003',
+      status: 'COMPLETED',
+      completedAt: new Date('2026-05-07T04:00:00.000Z'),
+      createdAt: new Date('2026-05-07T03:00:00.000Z'),
+      customerId: 'customer-1',
+      customerName: 'Chi Thao',
+      customer: { fullName: 'Chi Thao' },
+      branchId: 'branch-1',
+      items: [
+        {
+          id: 'item-1',
+          type: 'product',
+          quantity: 1,
+          unitPrice: 90_000,
+          discountItem: 0,
+          productId: 'product-1',
+          productVariantId: 'variant-1',
+          description: 'Pate',
+        },
+      ],
+    };
+    prisma.order.findFirst.mockResolvedValue(order);
+    (prisma.systemConfig.findFirst as jest.Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
+    const tx = {
+      orderReturnRequest: {
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn().mockResolvedValue({ id: 'return-1', items: [] }),
+      },
+      order: { update: jest.fn().mockResolvedValue({ id: 'order-1' }) },
+    };
+    (prisma as any).orderReturnRequest = { findMany: jest.fn().mockResolvedValue([]) };
+    prisma.$transaction.mockImplementation(async (callback: any) => callback(tx));
+
+    await service.createReturnRequest(
+      'order-1',
+      {
+        type: 'PARTIAL',
+        items: [{ orderItemId: 'item-1', quantity: 1, action: 'RETURN' }],
+        refundAmount: 90_000,
+        refundMethod: 'CASH',
+        refundSettlementAction: 'EXPENSE',
+      } as any,
+      'staff-1',
+    );
+
+    expect(paymentService.createOrderTransaction).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        order: expect.objectContaining({
+          id: 'order-1',
+          orderNumber: 'DH260507003',
+          customerId: 'customer-1',
+          customerName: 'Chi Thao',
+        }),
+        type: 'EXPENSE',
+        amount: 90_000,
+        paymentMethod: 'CASH',
+        paymentAccountLabel: 'Tiền mặt',
+        description: 'Hoan tien doi/tra hang DH260507003',
+        source: 'ORDER_ADJUSTMENT',
+        staffId: 'staff-1',
+      }),
+    );
+    expect(paymentService.updateCustomerDebt).not.toHaveBeenCalled();
+  });
+
+  it('keeps refund as customer credit by reducing customer debt', async () => {
+    const { prisma, service, paymentService } = buildService();
+    const order = {
+      id: 'order-1',
+      orderNumber: 'DH260507003',
+      status: 'COMPLETED',
+      completedAt: new Date('2026-05-07T04:00:00.000Z'),
+      createdAt: new Date('2026-05-07T03:00:00.000Z'),
+      customerId: 'customer-1',
+      customerName: 'Chi Thao',
+      customer: { fullName: 'Chi Thao' },
+      branchId: 'branch-1',
+      items: [
+        {
+          id: 'item-1',
+          type: 'product',
+          quantity: 1,
+          unitPrice: 90_000,
+          discountItem: 0,
+          productId: 'product-1',
+          productVariantId: 'variant-1',
+          description: 'Pate',
+        },
+      ],
+    };
+    prisma.order.findFirst.mockResolvedValue(order);
+    (prisma.systemConfig.findFirst as jest.Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
+    const tx = {
+      orderReturnRequest: {
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn().mockResolvedValue({ id: 'return-1', items: [] }),
+      },
+      order: { update: jest.fn().mockResolvedValue({ id: 'order-1' }) },
+    };
+    (prisma as any).orderReturnRequest = { findMany: jest.fn().mockResolvedValue([]) };
+    prisma.$transaction.mockImplementation(async (callback: any) => callback(tx));
+
+    await service.createReturnRequest(
+      'order-1',
+      {
+        type: 'PARTIAL',
+        items: [{ orderItemId: 'item-1', quantity: 1, action: 'RETURN' }],
+        refundAmount: 90_000,
+        refundMethod: 'CASH',
+        refundSettlementAction: 'KEEP_CREDIT',
+      } as any,
+      'staff-1',
+    );
+
+    expect(paymentService.updateCustomerDebt).toHaveBeenCalledWith(tx, 'customer-1', -90_000);
+    expect(paymentService.createOrderTransaction).not.toHaveBeenCalled();
   });
 });

@@ -315,6 +315,9 @@ export interface CreateReturnRequestPayload {
   reason?: string;
   refundAmount?: number;
   refundMethod?: string;
+  refundPaymentAccountId?: string;
+  refundPaymentAccountLabel?: string;
+  refundSettlementAction?: 'EXPENSE' | 'KEEP_CREDIT';
   items: ReturnItemPayload[];
   exchangeItems?: ExchangeOrderItemPayload[];
 }

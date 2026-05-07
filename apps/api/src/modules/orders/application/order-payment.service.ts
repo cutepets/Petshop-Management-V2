@@ -16,6 +16,7 @@ import {
   assertHasPositivePayments,
   assertOrderCanAcceptPayment,
 } from '../policies/order-workflow.policy.js';
+import { formatExchangeStockExportReason } from './order-return.application.js';
 
 type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
 
@@ -89,7 +90,7 @@ export class OrderPaymentService {
 
     if (!normalizedAccountId) {
       if (normalizedMethod === 'BANK') {
-        throw new BadRequestException('Vui long chon phuong thuc chuyen khoan');
+        throw new BadRequestException('Vui lòng chọn phương thức chuyển khoản');
       }
 
       return {
@@ -105,7 +106,7 @@ export class OrderPaymentService {
     });
 
     if (!account || account.isActive !== true) {
-      throw new BadRequestException('Phuong thuc thanh toan khong hop le hoac da ngung hoat dong');
+      throw new BadRequestException('Phương thức thanh toán không hợp lệ hoặc đã ngừng hoạt động');
     }
 
     return {
@@ -260,7 +261,7 @@ export class OrderPaymentService {
     const pointPaymentTotal = paymentsArr.filter((p) => p.method === 'POINTS').reduce((sum, p) => sum + p.amount, 0);
     if (pointPaymentTotal > 0) {
       if (!params.order.customerId) {
-        throw new BadRequestException('Phai khach hang de thanh toan bang diem');
+        throw new BadRequestException('khách hàng để thanh toán bằng điểm');
       }
       const customer = await (tx as any).customer.findUnique({
         where: { id: params.order.customerId },
@@ -269,7 +270,7 @@ export class OrderPaymentService {
       const pointRedemptionRate = Number(sysConfig?.loyaltyPointValue ?? 1) || 1;
       const pointsToDeduct = Math.ceil(pointPaymentTotal / pointRedemptionRate);
       if (!customer || customer.points < pointsToDeduct) {
-        throw new BadRequestException('Khach hang khong du diem de thanh toan');
+        throw new BadRequestException('Khách hàng không đủ điểm để thanh toán');
       }
       await (tx as any).customer.update({
         where: { id: customer.id },
@@ -365,7 +366,7 @@ export class OrderPaymentService {
         quantity: Number(item.quantity ?? 0),
         orderId: params.order.id,
         staffId: params.staffId!,
-        reason: `Xuat kho don doi #${params.order.orderNumber}`,
+        reason: formatExchangeStockExportReason(params.order.orderNumber),
       });
       await (tx as any).orderItem.update({
         where: { id: item.id! },
@@ -511,7 +512,7 @@ export class OrderPaymentService {
       },
     });
     if (order) this.assertOrderScope(order, user);
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
     assertOrderCanAcceptPayment(order);
 
     const paymentsArr = await this.normalizePayments(

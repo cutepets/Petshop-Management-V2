@@ -92,7 +92,7 @@ export class ShiftsController {
   }
 
   @Patch(':id')
-  @Permissions('report.cashbook')
+  @Permissions('order.pay', 'report.cashbook')
   @ApiOperation({ summary: 'Quan ly cap nhat / duyet ca tien mat' })
   update(@Param('id') id: string, @Body() dto: UpdateShiftReviewDto, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.updateShiftReview(id, dto, this.getStaffId(req), req.user)

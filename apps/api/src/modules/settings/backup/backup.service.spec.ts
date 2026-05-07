@@ -1,5 +1,7 @@
 import { BackupService } from './backup.service'
 import * as bcrypt from 'bcryptjs'
+import { readFileSync } from 'fs'
+import { resolve } from 'path'
 
 describe('BackupService', () => {
   const originalEnv = process.env['APP_SECRET_ENCRYPTION_KEY']
@@ -224,13 +226,16 @@ describe('BackupService', () => {
     process.env['GIT_SHA'] = 'abc1234'
     process.env['BUILD_DATE'] = '2026-05-01T15:30:00Z'
     const { service } = createService()
+    const releaseMetadata = JSON.parse(
+      readFileSync(resolve(process.cwd(), '../../release.json'), 'utf8'),
+    ) as { appId: string; version: string }
 
     const metadata = service.getAppMetadata()
 
     expect(metadata).toEqual(
       expect.objectContaining({
-        appId: 'petshop-management-v2',
-        appVersion: '2.5.3+6f56572',
+        appId: releaseMetadata.appId,
+        appVersion: releaseMetadata.version,
         buildNumber: '128',
         gitSha: 'abc1234',
         buildDate: '2026-05-01T15:30:00Z',
@@ -279,11 +284,10 @@ describe('BackupService', () => {
       throw new Error('Expected a download result')
     }
 
-    states.systemConfigState.splice(
-      0,
-      states.systemConfigState.length,
-      { id: 'cfg-2', shopName: 'Changed App' },
-    )
+    states.systemConfigState.splice(0, states.systemConfigState.length, {
+      id: 'cfg-2',
+      shopName: 'Changed App',
+    })
     states.printTemplatesState.splice(0, states.printTemplatesState.length)
     states.moduleConfigsState.splice(0, states.moduleConfigsState.length)
     states.storedAssetsState.splice(

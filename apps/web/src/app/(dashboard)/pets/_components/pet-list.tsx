@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
@@ -29,13 +29,30 @@ import {
 import { UnifiedPetProfile } from '@/components/pet/UnifiedPetProfile'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
 
-
 type SpeciesFilter = '' | 'Chó' | 'Mèo' | 'Chim' | 'Khác'
-type DisplayColumnId = 'avatar' | 'pet' | 'identification' | 'breed' | 'color' | 'owner' | 'weight' | 'age' | 'dob' | 'allergies' | 'status' | 'petCode'
+type DisplayColumnId =
+  | 'avatar'
+  | 'pet'
+  | 'identification'
+  | 'breed'
+  | 'color'
+  | 'owner'
+  | 'weight'
+  | 'age'
+  | 'dob'
+  | 'allergies'
+  | 'status'
+  | 'petCode'
 type PinFilterId = 'species'
 
-const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boolean; width?: string; minWidth?: string }> = [
-  { id: 'identification', label: 'Nháº­n dáº¡ng', minWidth: 'min-w-[160px]' },
+const COLUMN_OPTIONS: Array<{
+  id: DisplayColumnId
+  label: string
+  sortable?: boolean
+  width?: string
+  minWidth?: string
+}> = [
+  { id: 'identification', label: 'Nhận dạng', minWidth: 'min-w-[160px]' },
   { id: 'avatar', label: 'Ảnh', width: 'w-14' },
   { id: 'pet', label: 'Thú cưng', sortable: true, minWidth: 'min-w-[120px]' },
   { id: 'breed', label: 'Giống', sortable: true, minWidth: 'min-w-[100px]' },
@@ -59,7 +76,9 @@ const SPECIES_OPTIONS: { value: SpeciesFilter; label: string }[] = [
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>(['pet', 'owner', 'petCode'])
 
 const fmt = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : null
+  d
+    ? new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : null
 
 const getAgeLabel = (dateOfBirth?: string | null) => {
   if (!dateOfBirth) return null
@@ -114,7 +133,11 @@ export function PetList() {
   const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization()
   const canReadPets = hasPermission('pet.read')
   const canDeletePet = hasPermission('pet.delete')
-  const canImportCrm = hasPermission('customer.create') || hasPermission('customer.update') || hasPermission('pet.create') || hasPermission('pet.update')
+  const canImportCrm =
+    hasPermission('customer.create') ||
+    hasPermission('customer.update') ||
+    hasPermission('pet.create') ||
+    hasPermission('pet.update')
 
   const [q, setQ] = useState('')
   const [species, setSpecies] = useState<SpeciesFilter>('')
@@ -126,14 +149,43 @@ export function PetList() {
     setPage(1)
   }, [q, species])
 
-
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
-    initialColumnOrder: ['avatar', 'pet', 'identification', 'breed', 'color', 'owner', 'weight', 'age', 'dob', 'allergies', 'status', 'petCode'],
-    initialVisibleColumns: ['avatar', 'pet', 'identification', 'breed', 'owner', 'weight', 'age', 'dob', 'petCode'],
+    initialColumnOrder: [
+      'avatar',
+      'pet',
+      'identification',
+      'breed',
+      'color',
+      'owner',
+      'weight',
+      'age',
+      'dob',
+      'allergies',
+      'status',
+      'petCode',
+    ],
+    initialVisibleColumns: [
+      'avatar',
+      'pet',
+      'identification',
+      'breed',
+      'owner',
+      'weight',
+      'age',
+      'dob',
+      'petCode',
+    ],
     initialTopFilterVisibility: { species: true },
     storageKey: 'pet-list-columns-v3',
   })
-  const { topFilterVisibility, columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } = dataListState
+  const {
+    topFilterVisibility,
+    columnSort,
+    orderedVisibleColumns,
+    visibleColumns,
+    columnOrder,
+    draggingColumnId,
+  } = dataListState
 
   useEffect(() => {
     if (isAuthLoading) return
@@ -192,10 +244,7 @@ export function PetList() {
   const visibleRangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawPets.length)
 
   // Selection
-  const visiblePetRowIds = useMemo(
-    () => sortedPets.map((p: any) => `pet:${p.id}`),
-    [sortedPets]
-  )
+  const visiblePetRowIds = useMemo(() => sortedPets.map((p: any) => `pet:${p.id}`), [sortedPets])
 
   const {
     selectedRowIds,
@@ -247,34 +296,46 @@ export function PetList() {
 
   if (isAuthLoading) {
     return (
-      <div className="flex h-64 items-center justify-center text-foreground-muted text-sm gap-3">
-        <div className="h-5 w-5 rounded-full border-2 border-border border-t-primary-500 animate-spin" />
+      <div className="text-foreground-muted flex h-64 items-center justify-center gap-3 text-sm">
+        <div className="border-border border-t-primary-500 h-5 w-5 animate-spin rounded-full border-2" />
         Đang kiểm tra quyền truy cập...
       </div>
     )
   }
 
   if (!canReadPets) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted text-sm">Đang chuyển hướng...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
+        Đang chuyển hướng...
+      </div>
+    )
   }
 
   return (
     <DataListShell>
       <DataListToolbar
         searchValue={q}
-        onSearchChange={(v) => { setQ(v); setPage(1) }}
+        onSearchChange={(v) => {
+          setQ(v)
+          setPage(1)
+        }}
         searchPlaceholder="Tìm tên, mã PET, SĐT chủ..."
         filterSlot={
           <>
             {topFilterVisibility.species && (
               <select
                 value={species}
-                onChange={(e) => { setSpecies(e.target.value as SpeciesFilter); setPage(1) }}
-                className={`${toolbarSelectClass} min-w-[140px] appearance-none leading-none h-8 my-auto text-sm`}
+                onChange={(e) => {
+                  setSpecies(e.target.value as SpeciesFilter)
+                  setPage(1)
+                }}
+                className={`${toolbarSelectClass} my-auto h-8 min-w-[140px] appearance-none text-sm leading-none`}
               >
                 <option value="">Tất cả giống loài</option>
                 {SPECIES_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
             )}
@@ -289,7 +350,9 @@ export function PetList() {
             sortableColumns={SORTABLE_COLUMNS}
             draggingColumnId={draggingColumnId}
             onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
-            onReorder={(src, tgt) => dataListState.reorderColumn(src as DisplayColumnId, tgt as DisplayColumnId)}
+            onReorder={(src, tgt) =>
+              dataListState.reorderColumn(src as DisplayColumnId, tgt as DisplayColumnId)
+            }
             onToggleSort={(id) => dataListState.toggleColumnSort(id as DisplayColumnId)}
             onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
             onDragEnd={() => dataListState.setDraggingColumnId(null)}
@@ -310,7 +373,7 @@ export function PetList() {
 
       <DataListFilterPanel onClearAll={clearFilters}>
         <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
+          <span className="text-foreground-muted flex items-center justify-between gap-2 text-sm">
             <span className="inline-flex items-center gap-2">
               <PawPrint size={14} className="text-primary-500" />
               Giống loài
@@ -318,20 +381,28 @@ export function PetList() {
             <button
               type="button"
               onClick={() => dataListState.toggleTopFilterVisibility('species')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.species ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
+              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+                topFilterVisibility.species
+                  ? 'bg-primary-500/12 text-primary-500'
+                  : 'text-foreground-muted hover:text-foreground'
+              }`}
             >
               {topFilterVisibility.species ? <Pin size={12} /> : <PinOff size={12} />}
             </button>
           </span>
           <select
             value={species}
-            onChange={(e) => { setSpecies(e.target.value as SpeciesFilter); setPage(1) }}
+            onChange={(e) => {
+              setSpecies(e.target.value as SpeciesFilter)
+              setPage(1)
+            }}
             className={filterSelectClass}
           >
             <option value="">Tất cả giống loài</option>
             {SPECIES_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
             ))}
           </select>
         </label>
@@ -346,10 +417,7 @@ export function PetList() {
         onSelectAll={toggleSelectAllVisible}
         bulkBar={
           selectedPetIds.length > 0 && canDeletePet && isSuperAdmin() ? (
-            <DataListBulkBar
-              selectedCount={selectedPetIds.length}
-              onClear={clearSelection}
-            >
+            <DataListBulkBar selectedCount={selectedPetIds.length} onClear={clearSelection}>
               <button
                 type="button"
                 onClick={async () => {
@@ -375,7 +443,7 @@ export function PetList() {
             <tr
               key={p.id}
               onClick={() => openPetDetail(p.petCode || p.id)}
-              className="group cursor-pointer hover:bg-background-tertiary/60 transition-colors"
+              className="hover:bg-background-tertiary/60 group cursor-pointer transition-colors"
             >
               <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                 <TableCheckbox
@@ -388,12 +456,21 @@ export function PetList() {
                 if (colId === 'avatar') {
                   return (
                     <td key={colId} className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                      <div className="w-10 h-10 rounded-xl bg-linear-to-br from-primary-400/20 to-primary-600/20 border border-primary-500/15 flex items-center justify-center text-lg overflow-hidden shrink-0">
+                      <div className="bg-linear-to-br from-primary-400/20 to-primary-600/20 border-primary-500/15 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-lg">
                         {p.avatar ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <Image src={String(p.avatar).startsWith('http') ? p.avatar : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${p.avatar}`}
-                            alt="Avatar" 
-                            className="w-full h-full object-cover" width={400} height={400} unoptimized />
+                          <Image
+                            src={
+                              String(p.avatar).startsWith('http')
+                                ? p.avatar
+                                : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${p.avatar}`
+                            }
+                            alt="Avatar"
+                            className="h-full w-full object-cover"
+                            width={400}
+                            height={400}
+                            unoptimized
+                          />
                         ) : (
                           getEmoji(p.species)
                         )}
@@ -405,21 +482,27 @@ export function PetList() {
                   )
                 }
                 if (colId === 'pet') {
-                  const tCfg = temperConfig.find(tc => tc.name === p.temperament)
+                  const tCfg = temperConfig.find((tc) => tc.name === p.temperament)
                   const cInfo = tCfg ? getTemperStyle(tCfg.color) : null
                   return (
                     <td key={colId} className="px-3 py-2.5">
-                      <div className="flex items-center gap-1.5 font-semibold text-foreground text-sm">
+                      <div className="text-foreground flex items-center gap-1.5 text-sm font-semibold">
                         {p.name}
                         {p.gender === 'MALE' && <span className="text-info text-xs">♂</span>}
-                        {p.gender === 'FEMALE' && <span className="text-pink-400 text-xs">♀</span>}
+                        {p.gender === 'FEMALE' && <span className="text-xs text-pink-400">♀</span>}
                         {p.temperament && cInfo && (
-                          <div className={`ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest border ${cInfo.bg} ${cInfo.text} ${cInfo.border}`} title={p.temperament}>
+                          <div
+                            className={`ml-1 inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest ${cInfo.bg} ${cInfo.text} ${cInfo.border}`}
+                            title={p.temperament}
+                          >
                             {p.temperament}
                           </div>
                         )}
                         {p.temperament && !cInfo && (
-                          <div className={`ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest border bg-gray-500/10 text-gray-500 border-gray-500/20`} title={p.temperament}>
+                          <div
+                            className={`ml-1 inline-flex items-center rounded border border-gray-500/20 bg-gray-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-gray-500`}
+                            title={p.temperament}
+                          >
                             {p.temperament}
                           </div>
                         )}
@@ -430,17 +513,16 @@ export function PetList() {
                 if (colId === 'identification') {
                   return (
                     <td key={colId} className="px-3 py-2.5">
-                      <div className="text-sm text-foreground-muted">
-                        {p.identification || '—'}
-                      </div>
+                      <div className="text-foreground-muted text-sm">{p.identification || '—'}</div>
                     </td>
                   )
                 }
                 if (colId === 'breed') {
                   return (
                     <td key={colId} className="px-3 py-2.5">
-                      <div className="text-sm font-medium text-foreground-muted">
-                        {p.species}{p.breed ? ` - ${p.breed}` : ''}
+                      <div className="text-foreground-muted text-sm font-medium">
+                        {p.species}
+                        {p.breed ? ` - ${p.breed}` : ''}
                       </div>
                     </td>
                   )
@@ -448,9 +530,7 @@ export function PetList() {
                 if (colId === 'color') {
                   return (
                     <td key={colId} className="px-3 py-2.5">
-                      <div className="text-sm text-foreground-muted">
-                        {p.color || '—'}
-                      </div>
+                      <div className="text-foreground-muted text-sm">{p.color || '—'}</div>
                     </td>
                   )
                 }
@@ -459,14 +539,16 @@ export function PetList() {
                     <td key={colId} className="px-3 py-2.5">
                       <div className="flex items-center gap-2">
                         {p.customer?.fullName ? (
-                          <div className="w-6 h-6 rounded bg-linear-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+                          <div className="bg-linear-to-br from-primary-400 to-primary-600 flex h-6 w-6 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white">
                             {p.customer.fullName.charAt(0).toUpperCase()}
                           </div>
                         ) : null}
-                        <div className="text-sm text-foreground space-x-1">
+                        <div className="text-foreground space-x-1 text-sm">
                           <span className="font-medium">{p.customer?.fullName || '-'}</span>
                           {p.customer?.phone && (
-                            <span className="text-foreground-muted text-xs block xl:inline">({p.customer.phone})</span>
+                            <span className="text-foreground-muted block text-xs xl:inline">
+                              ({p.customer.phone})
+                            </span>
                           )}
                         </div>
                       </div>
@@ -476,7 +558,7 @@ export function PetList() {
                 if (colId === 'weight') {
                   return (
                     <td key={colId} className="px-3 py-2.5">
-                      <div className="text-sm font-medium text-foreground">
+                      <div className="text-foreground text-sm font-medium">
                         {p.weight ? `${p.weight} kg` : '—'}
                       </div>
                     </td>
@@ -485,7 +567,7 @@ export function PetList() {
                 if (colId === 'age') {
                   return (
                     <td key={colId} className="px-3 py-2.5">
-                      <div className="text-sm text-foreground-muted">
+                      <div className="text-foreground-muted text-sm">
                         {getAgeLabel(p.dateOfBirth) || '-'}
                       </div>
                     </td>
@@ -494,7 +576,7 @@ export function PetList() {
                 if (colId === 'dob') {
                   return (
                     <td key={colId} className="px-3 py-2.5">
-                      <div className="text-sm text-foreground-muted">
+                      <div className="text-foreground-muted text-sm">
                         {p.dateOfBirth ? fmt(p.dateOfBirth) : '—'}
                       </div>
                     </td>
@@ -504,8 +586,12 @@ export function PetList() {
                   return (
                     <td key={colId} className="px-3 py-2.5">
                       {p.allergies ? (
-                        <span className="text-sm text-error truncate" title={p.allergies}>{p.allergies}</span>
-                      ) : '—'}
+                        <span className="text-error truncate text-sm" title={p.allergies}>
+                          {p.allergies}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                   )
                 }
@@ -523,7 +609,7 @@ export function PetList() {
                 if (colId === 'petCode') {
                   return (
                     <td key={colId} className="px-3 py-2.5">
-                      <span className="font-mono text-xs font-semibold text-primary-500 bg-primary-500/10 px-2 py-0.5 rounded-md">
+                      <span className="text-primary-500 bg-primary-500/10 rounded-md px-2 py-0.5 font-mono text-xs font-semibold">
                         {p.petCode}
                       </span>
                     </td>
@@ -537,7 +623,7 @@ export function PetList() {
       </DataListTable>
 
       <div className="-mt-3">
-        <div className="rounded-b-2xl border border-t-0 border-border bg-card/95">
+        <div className="border-border bg-card/95 rounded-b-2xl border border-t-0">
           <DataListPagination
             page={page}
             totalPages={totalPages}
@@ -546,9 +632,12 @@ export function PetList() {
             rangeStart={visibleRangeStart}
             rangeEnd={visibleRangeEnd}
             onPageChange={setPage}
-            onPageSizeChange={(size) => { setPageSize(size); setPage(1) }}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
             totalItemText={
-              <p className="shrink-0 text-xs text-foreground-muted">
+              <p className="text-foreground-muted shrink-0 text-xs">
                 Tổng <strong className="text-foreground">{total}</strong> thú cưng
                 {q && <span> · tìm kiếm &quot;{q}&quot;</span>}
               </p>
@@ -556,7 +645,6 @@ export function PetList() {
           />
         </div>
       </div>
-
 
       {viewingPetCode && (
         <UnifiedPetProfile

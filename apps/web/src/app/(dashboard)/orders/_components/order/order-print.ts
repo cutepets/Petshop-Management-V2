@@ -106,18 +106,57 @@ function buildOrderPrintHtml(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'p
 }
 
 function openPrintWindow(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'pdf') {
-  const printWindow = window.open('', '_blank', 'width=900,height=720')
+  const iframe = document.createElement('iframe')
 
-  if (!printWindow) {
-    toast.error('Trinh duyet chan popup. Vui long cho phep popup de in hoa don.')
+  iframe.setAttribute('aria-hidden', 'true')
+  iframe.style.position = 'fixed'
+  iframe.style.left = '0'
+  iframe.style.top = '0'
+  iframe.style.width = '1px'
+  iframe.style.height = '1px'
+  iframe.style.border = '0'
+  iframe.style.opacity = '0'
+  iframe.style.pointerEvents = 'none'
+
+  document.body.appendChild(iframe)
+
+  const printDocument = iframe.contentDocument ?? iframe.contentWindow?.document
+  const printWindow = iframe.contentWindow
+
+  if (!printDocument || !printWindow) {
+    iframe.remove()
+    toast.error('Khong the tao noi dung in hoa don.')
     return
   }
 
-  printWindow.document.write(buildOrderPrintHtml(payload, type))
-  printWindow.document.close()
-  printWindow.onload = () => {
+  let cleanupTimer: number | undefined
+  let didPrint = false
+
+  const cleanup = () => {
+    if (cleanupTimer) window.clearTimeout(cleanupTimer)
+    printWindow.removeEventListener('afterprint', cleanup)
+    window.removeEventListener('afterprint', cleanup)
+    iframe.remove()
+  }
+
+  const print = () => {
+    if (didPrint) return
+    didPrint = true
     printWindow.focus()
     printWindow.print()
+    cleanupTimer = window.setTimeout(cleanup, 5 * 60_000)
+  }
+
+  printWindow.addEventListener('afterprint', cleanup)
+  window.addEventListener('afterprint', cleanup)
+  iframe.onload = print
+
+  printDocument.open()
+  printDocument.write(buildOrderPrintHtml(payload, type))
+  printDocument.close()
+
+  if (printDocument.readyState === 'complete') {
+    window.setTimeout(print, 0)
   }
 }
 

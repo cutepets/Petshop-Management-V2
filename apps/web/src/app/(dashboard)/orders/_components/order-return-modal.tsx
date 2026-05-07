@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, Loader2, ArrowLeftRight, CornerUpLeft, Info, Trash2 } from 'lucide-react'
 import type { CreateReturnRequestPayload, ExchangeOrderItemPayload, ReturnItemPayload } from '@/lib/api/order.api'
+import type { PaymentMethod } from '@/lib/api/settings.api'
 import { PosProductSearch } from '@/app/(dashboard)/pos/components/PosProductSearch'
 import { buildProductCartItem } from '@/app/(dashboard)/_shared/cart/cart.builders'
 
@@ -12,6 +13,7 @@ interface OrderReturnModalProps {
     order: any
     onConfirm: (payload: CreateReturnRequestPayload) => void
     isLoading?: boolean
+    paymentMethods?: PaymentMethod[]
 }
 
 interface ItemState {
@@ -23,7 +25,6 @@ interface ItemState {
 const PAYMENT_METHODS = [
     { value: 'CASH', label: 'Tiền mặt' },
     { value: 'BANK', label: 'Chuyển khoản' },
-    { value: 'POINTS', label: 'Điểm thưởng' },
 ]
 
 function getReturnableQuantity(item: any) {
@@ -53,6 +54,7 @@ export function OrderReturnModal({
     order,
     onConfirm,
     isLoading,
+    paymentMethods = [],
 }: OrderReturnModalProps) {
     const allItems: any[] = order?.items ?? []
     // Fix 1: Chỉ hiện sản phẩm vật lý — backend không xử lý đổi/trả cho dịch vụ
@@ -70,6 +72,8 @@ export function OrderReturnModal({
     const [globalReason, setGlobalReason] = useState('')
     const [refundAmount, setRefundAmount] = useState('')
     const [refundMethod, setRefundMethod] = useState('CASH')
+    const [refundPaymentAccountId, setRefundPaymentAccountId] = useState('')
+    const [refundSettlementAction, setRefundSettlementAction] = useState<'EXPENSE' | 'KEEP_CREDIT'>('EXPENSE')
     const [exchangeItems, setExchangeItems] = useState<any[]>([])
 
     useEffect(() => {
@@ -78,6 +82,8 @@ export function OrderReturnModal({
             setGlobalReason('')
             setRefundAmount('')
             setRefundMethod('CASH')
+            setRefundPaymentAccountId('')
+            setRefundSettlementAction('EXPENSE')
             setExchangeItems([])
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,6 +118,14 @@ export function OrderReturnModal({
     }, 0)
     const exchangeRemaining = Math.max(0, exchangeOrderSubtotal - exchangeCredit)
     const exchangeSurplus = Math.max(0, exchangeCredit - exchangeOrderSubtotal)
+    const requestedReturnRefund = hasReturn ? (Number(refundAmount) || returnRefund) : 0
+    const totalRefundDue = requestedReturnRefund + exchangeSurplus
+    const hasRefundDue = totalRefundDue > 0
+    const refundPaymentOptions = paymentMethods.filter((method) =>
+        method.isActive !== false && ['CASH', 'BANK', 'CARD', 'EWALLET'].includes(method.type),
+    )
+    const selectedRefundPaymentMethod = refundPaymentOptions.find((method) => method.id === refundPaymentAccountId) ?? null
+    const effectiveRefundMethod = selectedRefundPaymentMethod?.type ?? refundMethod
 
     const fmt = (n: number) => n.toLocaleString('vi-VN')
 
@@ -179,7 +193,10 @@ export function OrderReturnModal({
             type: isFullReturn ? 'FULL' : 'PARTIAL',
             reason: globalReason.trim() || undefined,
             refundAmount: hasReturn ? (Number(refundAmount) || returnRefund) : undefined,
-            refundMethod: hasReturn ? refundMethod : undefined,
+            refundMethod: hasRefundDue ? effectiveRefundMethod : undefined,
+            refundPaymentAccountId: hasRefundDue ? (selectedRefundPaymentMethod?.id ?? undefined) : undefined,
+            refundPaymentAccountLabel: hasRefundDue ? (selectedRefundPaymentMethod?.name ?? undefined) : undefined,
+            refundSettlementAction: hasRefundDue ? refundSettlementAction : undefined,
             items: returnItems,
             exchangeItems: hasExchange && exchangeItems.length > 0
                 ? exchangeItems.map((item): ExchangeOrderItemPayload => ({
@@ -336,12 +353,6 @@ export function OrderReturnModal({
                                     <span className="font-bold text-amber-400">{fmt(calculatedCredit)}đ</span>
                                 </div>
                             )}
-                            {hasExchange && (
-                                <p className="text-xs text-sky-500/80 flex items-center gap-1">
-                                    <Info size={12} className="shrink-0" />
-                                    Đơn đổi mới sẽ được tạo với {fmt(exchangeCredit)}đ credit áp sẵn.
-                                </p>
-                            )}
                             {hasReturn && (
                                 <p className="text-xs text-rose-500/80 flex items-center gap-1">
                                     <Info size={12} className="shrink-0" />
@@ -439,12 +450,13 @@ export function OrderReturnModal({
                     )}
 
                     {/* Hoàn tiền section */}
-                    {hasReturn && (
+                    {hasRefundDue && (
                         <div className="rounded-xl border border-border bg-background-secondary/40 px-4 py-3 space-y-3">
                             <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                                 Thông tin hoàn tiền
                             </p>
                             <div className="grid grid-cols-2 gap-3">
+                                {hasReturn ? (
                                 <div>
                                     <label className="text-xs text-foreground-muted">
                                         Số tiền hoàn (để trống = tự tính)
@@ -452,7 +464,7 @@ export function OrderReturnModal({
                                     <input
                                         type="number"
                                         min={0}
-                                        placeholder={String(Math.round(calculatedCredit))}
+                                        placeholder={String(Math.round(returnRefund))}
                                         value={refundAmount}
                                         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                                             setRefundAmount(e.target.value)
@@ -460,23 +472,71 @@ export function OrderReturnModal({
                                         className="mt-1 h-8 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-amber-500/70"
                                     />
                                 </div>
+                                ) : null}
                                 <div>
-                                    <label className="text-xs text-foreground-muted">Phương thức hoàn</label>
-                                    <select
-                                        value={refundMethod}
-                                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                                            setRefundMethod(e.target.value)
-                                        }
-                                        className="mt-1 h-8 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-amber-500/70"
-                                    >
-                                        {PAYMENT_METHODS.map((m) => (
-                                            <option key={m.value} value={m.value}>
-                                                {m.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <label className="text-xs text-foreground-muted">Số tiền cần xử lý</label>
+                                    <div className="mt-1 flex h-8 items-center rounded-lg border border-border bg-background px-2 text-sm font-bold text-rose-500">
+                                        {fmt(totalRefundDue)}đ
+                                    </div>
                                 </div>
                             </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setRefundSettlementAction('EXPENSE')}
+                                    className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${refundSettlementAction === 'EXPENSE'
+                                        ? 'border-rose-500/45 bg-rose-500/10 text-rose-500'
+                                        : 'border-border bg-background text-foreground-muted hover:bg-background-secondary'
+                                        }`}
+                                >
+                                    <span className="block font-semibold">Tạo phiếu chi hoàn khách</span>
+                                    <span className="mt-0.5 block opacity-80">Ghi nhận chi tiền thực tế.</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setRefundSettlementAction('KEEP_CREDIT')}
+                                    className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${refundSettlementAction === 'KEEP_CREDIT'
+                                        ? 'border-sky-500/45 bg-sky-500/10 text-sky-500'
+                                        : 'border-border bg-background text-foreground-muted hover:bg-background-secondary'
+                                        }`}
+                                >
+                                    <span className="block font-semibold">Bù trừ công nợ sau</span>
+                                    <span className="mt-0.5 block opacity-80">Giảm công nợ khách hàng.</span>
+                                </button>
+                            </div>
+
+                            {refundSettlementAction === 'EXPENSE' ? (
+                                <div>
+                                    <label className="text-xs text-foreground-muted">Quỹ/Tài khoản chi</label>
+                                    {refundPaymentOptions.length > 0 ? (
+                                        <select
+                                            value={refundPaymentAccountId}
+                                            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setRefundPaymentAccountId(e.target.value)}
+                                            className="mt-1 h-8 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-amber-500/70"
+                                        >
+                                            <option value="">Tiền mặt</option>
+                                            {refundPaymentOptions.map((method) => (
+                                                <option key={method.id} value={method.id}>
+                                                    {method.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    ) : (
+                                        <select
+                                            value={refundMethod}
+                                            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setRefundMethod(e.target.value)}
+                                            className="mt-1 h-8 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-amber-500/70"
+                                        >
+                                            {PAYMENT_METHODS.map((m) => (
+                                                <option key={m.value} value={m.value}>
+                                                    {m.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
+                                </div>
+                            ) : null}
                         </div>
                     )}
 

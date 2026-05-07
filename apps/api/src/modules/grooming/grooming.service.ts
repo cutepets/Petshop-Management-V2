@@ -3,6 +3,7 @@ import { generateGroomingSessionCode as formatGroomingSessionCode } from '@petsh
 import { assertBranchAccess, getScopedBranchIds, resolveWritableBranchId, type BranchScopedUser } from '../../common/utils/branch-scope.util.js'
 import { resolveBranchIdentity } from '../../common/utils/branch-identity.util.js'
 import { DatabaseService } from '../../database/database.service.js'
+import { buildCancelledServiceOrderMutation } from '../orders/application/order-cancelled-service.application.js'
 import { CalculateSpaPriceDto, CreateGroomingDto, UpdateGroomingDto } from './dto/grooming.dto.js'
 
 @Injectable()
@@ -27,6 +28,32 @@ export class GroomingService {
     })
 
     return formatGroomingSessionCode(date, branchCode, count + 1)
+  }
+
+  private async removeCancelledGroomingSessionFromOrder(tx: any, orderId: string, groomingSessionId: string) {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { items: true },
+    })
+    if (!order) return
+
+    const cancelledItems = order.items.filter((item: any) => item.groomingSessionId === groomingSessionId)
+    if (cancelledItems.length === 0) return
+
+    await tx.orderItem.deleteMany({
+      where: { id: { in: cancelledItems.map((item: any) => item.id) } },
+    })
+
+    const mutation = buildCancelledServiceOrderMutation({
+      order,
+      items: order.items,
+      cancelledItemIds: cancelledItems.map((item: any) => item.id),
+    })
+
+    await tx.order.update({
+      where: { id: orderId },
+      data: mutation.data,
+    })
   }
 
   private mergeBranchScope(where: Record<string, any>, user?: BranchScopedUser, requestedBranchId?: string | null) {
@@ -566,26 +593,39 @@ export class GroomingService {
       }
     }
 
-    const updated = await this.db.groomingSession.update({
-      where: { id },
-      data: dataToUpdate,
-      include: {
-        pet: {
-          select: {
-            id: true,
-            petCode: true,
-            name: true,
-            species: true,
-            breed: true,
-            customer: { select: { id: true, fullName: true, phone: true } },
-          },
+    const include = {
+      pet: {
+        select: {
+          id: true,
+          petCode: true,
+          name: true,
+          species: true,
+          breed: true,
+          customer: { select: { id: true, fullName: true, phone: true } },
         },
-        staff: { select: { id: true, fullName: true, avatar: true } },
-        assignedStaff: { select: { id: true, fullName: true, avatar: true } },
-        order: { select: { id: true, orderNumber: true, status: true, paymentStatus: true, total: true, paidAmount: true, remainingAmount: true, staff: { select: { fullName: true } } } },
-        branch: { select: { id: true, name: true, code: true } },
       },
-    })
+      staff: { select: { id: true, fullName: true, avatar: true } },
+      assignedStaff: { select: { id: true, fullName: true, avatar: true } },
+      order: { select: { id: true, orderNumber: true, status: true, paymentStatus: true, total: true, paidAmount: true, remainingAmount: true, staff: { select: { fullName: true } } } },
+      branch: { select: { id: true, name: true, code: true } },
+    }
+
+    const shouldRemoveFromOrder = dto.status === 'CANCELLED' && session.status !== 'CANCELLED' && session.orderId
+    const updated = shouldRemoveFromOrder
+      ? await this.db.$transaction(async (tx) => {
+        const result = await tx.groomingSession.update({
+          where: { id },
+          data: dataToUpdate,
+          include,
+        })
+        await this.removeCancelledGroomingSessionFromOrder(tx, session.orderId!, id)
+        return result
+      })
+      : await this.db.groomingSession.update({
+        where: { id },
+        data: dataToUpdate,
+        include,
+      })
 
     return {
       success: true,

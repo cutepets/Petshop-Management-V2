@@ -4,6 +4,7 @@ import { generateHotelStayCode as formatHotelStayCode } from '@petshop/shared';
 import { assertBranchAccess, getScopedBranchIds, resolveWritableBranchId, type BranchScopedUser } from '../../common/utils/branch-scope.util.js';
 import { resolveBranchIdentity } from '../../common/utils/branch-identity.util.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { buildCancelledServiceOrderMutation } from '../orders/application/order-cancelled-service.application.js';
 import { autoExportPaidServiceOnlyOrder } from '../orders/application/order-service-auto-export.application.js';
 import { CreateHotelRateTableDto, CreateHotelStayDto, CreateCageDto, HotelStayAdjustmentDto, CreateHotelStayHealthLogDto, CreateHotelStayNoteDto } from './dto/create-hotel.dto.js';
 import { CalculateHotelPriceDto, CheckoutHotelStayDto, UpdateHotelRateTableDto, UpdateHotelStayDto, UpdateCageDto } from './dto/update-hotel.dto.js';
@@ -145,6 +146,32 @@ export class HotelService {
     const month = `${date.getMonth() + 1}`.padStart(2, '0');
     const day = `${date.getDate()}`.padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private async removeCancelledHotelStayFromOrder(tx: any, orderId: string, hotelStayId: string) {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { items: true },
+    });
+    if (!order) return;
+
+    const cancelledItems = order.items.filter((item: any) => item.hotelStayId === hotelStayId);
+    if (cancelledItems.length === 0) return;
+
+    await tx.orderItem.deleteMany({
+      where: { id: { in: cancelledItems.map((item: any) => item.id) } },
+    });
+
+    const mutation = buildCancelledServiceOrderMutation({
+      order,
+      items: order.items,
+      cancelledItemIds: cancelledItems.map((item: any) => item.id),
+    });
+
+    await tx.order.update({
+      where: { id: orderId },
+      data: mutation.data,
+    });
   }
 
   private startOfDay(date: Date) {
@@ -1449,6 +1476,10 @@ export class HotelService {
         where: { id },
         data: updateData,
       });
+
+      if (statusTransition === 'CANCELLED' && stay.status !== 'CANCELLED' && stay.orderId) {
+        await this.removeCancelledHotelStayFromOrder(tx, stay.orderId, id);
+      }
 
       await this.replaceStayAdjustments(tx, id, data.adjustments);
 

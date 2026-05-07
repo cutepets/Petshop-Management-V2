@@ -94,6 +94,19 @@ export class CreateReturnRequestDto {
     @IsOptional()
     refundMethod?: string;
 
+    @IsString()
+    @IsOptional()
+    refundPaymentAccountId?: string;
+
+    @IsString()
+    @IsOptional()
+    refundPaymentAccountLabel?: string;
+
+    @IsString()
+    @IsOptional()
+    @IsIn(['EXPENSE', 'KEEP_CREDIT'])
+    refundSettlementAction?: string;
+
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => ReturnItemDto)

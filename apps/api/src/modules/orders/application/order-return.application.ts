@@ -162,11 +162,11 @@ export function resolveReturnRefundAmount(params: {
 export function validateExchangeOrderItems(items: ExchangeOrderItemInput[]) {
   for (const item of items) {
     if (item.type !== 'product') {
-      throw new Error('Chi ho tro doi sang san pham vat ly')
+      throw new Error('Chỉ hỗ trợ đổi sang sản phẩm vật lý')
     }
 
     if (!item.productId && item.isTemp !== true) {
-      throw new Error('San pham doi moi phai co productId')
+      throw new Error('Sản phẩm đổi mới phải có productId')
     }
   }
 }
@@ -175,6 +175,22 @@ export function calculateExchangeOrderSubtotal(items: ExchangeOrderItemInput[]) 
   return items.reduce((sum, item) => (
     sum + Number(item.unitPrice ?? 0) * Number(item.quantity ?? 0) - Number(item.discountItem ?? 0)
   ), 0)
+}
+
+export function formatExchangeOrderNote(sourceOrderNumber: string, creditAmount: number) {
+  return `Đơn đổi hàng từ #${sourceOrderNumber}. Credit được áp dụng: ${creditAmount.toLocaleString('vi-VN')}đ`
+}
+
+export function formatExchangeCreditPaymentNote(sourceOrderNumber: string, creditAmount: number) {
+  return `Đơn đổi hàng từ #${sourceOrderNumber}. Credit ${creditAmount.toLocaleString('vi-VN')}đ đã được áp dụng.`
+}
+
+export function formatExchangePaymentAccountLabel(sourceOrderNumber: string) {
+  return `Đổi hàng từ DH${sourceOrderNumber.replace(/^DH/i, '')}`
+}
+
+export function formatExchangeStockExportReason(orderNumber: string) {
+  return `Xuất kho đơn đổi #${orderNumber}`
 }
 
 export function resolveExchangeOrderPaymentStatus(params: { total: number; creditAmount: number }) {
@@ -223,7 +239,7 @@ export function buildExchangeOrderData(params: {
     remainingAmount: Math.max(0, total - params.creditAmount),
     creditAmount: params.creditAmount,
     linkedReturnId: params.returnRequestId,
-    notes: `Don doi hang tu #${params.sourceOrder.orderNumber}. Credit duoc ap dung: ${params.creditAmount.toLocaleString('vi-VN')}d`,
+    notes: formatExchangeOrderNote(params.sourceOrder.orderNumber, params.creditAmount),
     createdAt: params.createdAt,
     updatedAt: params.createdAt,
   }

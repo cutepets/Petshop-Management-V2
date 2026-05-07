@@ -13,6 +13,10 @@ import {
   buildReturnedQuantityMap,
   calculateExchangeOrderSubtotal,
   calculateReturnCreditBreakdown,
+  formatExchangeCreditPaymentNote,
+  formatExchangeOrderNote,
+  formatExchangePaymentAccountLabel,
+  formatExchangeStockExportReason,
   getReturnableQuantity,
   hasRemainingReturnableProductQuantity,
   isOrderReturnWindowExpired,
@@ -23,6 +27,7 @@ import {
 } from './order-return.application.js';
 import { OrderInventoryService } from './order-inventory.service.js';
 import { OrderTimelineService } from './order-timeline.service.js';
+import { OrderPaymentService } from './order-payment.service.js';
 
 type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
 
@@ -35,6 +40,7 @@ export class OrderReturnService {
     private readonly orderItemService: OrderItemService,
     private readonly inventoryService: OrderInventoryService,
     private readonly timelineService: OrderTimelineService,
+    private readonly paymentService: OrderPaymentService,
   ) {}
 
   private assertOrderScope(order: { branchId?: string | null }, user?: AccessUser) {
@@ -43,6 +49,71 @@ export class OrderReturnService {
 
   private async generateOrderNumber(): Promise<string> {
     return this.numberingService.generateOrderNumber(this.prisma);
+  }
+
+  private async settleRefundAmount(
+    tx: DatabaseService,
+    params: {
+      order: {
+        id: string;
+        orderNumber: string;
+        branchId?: string | null;
+        customerId?: string | null;
+        customerName?: string | null;
+        customer?: { fullName?: string | null; name?: string | null } | null;
+      };
+      amount: number;
+      action?: string | null;
+      refundMethod?: string | null;
+      refundPaymentAccountId?: string | null;
+      refundPaymentAccountLabel?: string | null;
+      note?: string | null;
+      staffId: string;
+    },
+  ) {
+    const amount = Math.max(0, Number(params.amount ?? 0));
+    if (amount <= 0 || !params.action) return;
+
+    if (params.action === 'KEEP_CREDIT') {
+      if (!params.order.customerId) {
+        throw new BadRequestException('Can co khach hang de bu tru cong no');
+      }
+      await this.paymentService.updateCustomerDebt(tx, params.order.customerId, -amount);
+      return;
+    }
+
+    if (params.action !== 'EXPENSE') return;
+
+    const refundPaymentAccount = await this.paymentService.resolvePaymentAccount(
+      tx as any,
+      params.refundMethod ?? 'CASH',
+      params.refundPaymentAccountId,
+    );
+    await this.paymentService.createOrderTransaction(tx as any, {
+      order: {
+        id: params.order.id,
+        orderNumber: params.order.orderNumber,
+        branchId: params.order.branchId ?? null,
+        customerId: params.order.customerId ?? null,
+        customerName:
+          params.order.customer?.fullName
+          ?? params.order.customer?.name
+          ?? params.order.customerName
+          ?? null,
+      },
+      type: 'EXPENSE',
+      amount,
+      paymentMethod: refundPaymentAccount.paymentMethod ?? params.refundMethod ?? 'CASH',
+      paymentAccountId: refundPaymentAccount.paymentAccountId,
+      paymentAccountLabel:
+        params.refundPaymentAccountLabel?.trim()
+        || refundPaymentAccount.paymentAccountLabel
+        || this.paymentService.getPaymentLabel(refundPaymentAccount.paymentMethod ?? params.refundMethod ?? 'CASH'),
+      description: `Hoan tien doi/tra hang ${params.order.orderNumber}`,
+      note: params.note ?? null,
+      source: 'ORDER_ADJUSTMENT',
+      staffId: params.staffId,
+    });
   }
 
   refundOrder(id: string, dto: RefundOrderDto, staffId: string, user?: AccessUser): Promise<any> {
@@ -284,12 +355,14 @@ export class OrderReturnService {
           ? await this.orderItemService.validateAndNormalizeCreateItems(tx as any, exchangeItems as any)
           : [];
         const exchangeSubtotal = calculateExchangeOrderSubtotal(normalizedExchangeItems as any);
+        const creditAppliedToExchange = Math.min(creditForExchange, exchangeSubtotal);
+        const exchangeSurplus = Math.max(0, creditForExchange - exchangeSubtotal);
         const exchangeOrderData = buildExchangeOrderData({
           orderNumber: exchangeOrderNumber,
           sourceOrder: order as any,
           staffId,
           returnRequestId: returnRequest.id,
-          creditAmount: creditForExchange,
+          creditAmount: creditAppliedToExchange,
           subtotal: exchangeSubtotal,
           createdAt: now,
         });
@@ -311,11 +384,11 @@ export class OrderReturnService {
             discount: 0,
             shippingFee: 0,
             total: exchangeOrderData.total,
-            paidAmount: creditForExchange,
+            paidAmount: creditAppliedToExchange,
             remainingAmount: exchangeOrderData.remainingAmount,
-            creditAmount: creditForExchange,
+            creditAmount: creditAppliedToExchange,
             linkedReturnId: returnRequest.id,
-            notes: `Don doi hang tu #${order.orderNumber}. Credit duoc ap dung: ${creditForExchange.toLocaleString('vi-VN')}d`,
+            notes: formatExchangeOrderNote(order.orderNumber, creditAppliedToExchange),
             createdAt: now,
             updatedAt: now,
           } as any,
@@ -340,7 +413,7 @@ export class OrderReturnService {
               quantity: Number(item.quantity ?? 0),
               orderId: exchangeOrder.id,
               staffId,
-              reason: `Xuat kho don doi #${exchangeOrder.orderNumber ?? exchangeOrderNumber}`,
+              reason: formatExchangeStockExportReason(exchangeOrder.orderNumber ?? exchangeOrderNumber),
             });
             await (tx as any).orderItem.update({
               where: { id: item.id },
@@ -377,15 +450,15 @@ export class OrderReturnService {
           );
         }
 
-        if (creditForExchange > 0) {
+        if (creditAppliedToExchange > 0) {
           await (tx as any).orderPayment.create({
             data: {
               orderId: exchangeOrder.id,
               method: 'ORDER_CREDIT',
-              amount: creditForExchange,
-              note: `Credit tu don #${order.orderNumber}`,
+              amount: creditAppliedToExchange,
+              note: `Credit từ đơn #${order.orderNumber}`,
               paymentAccountId: null,
-              paymentAccountLabel: `Doi hang tu DH${order.orderNumber.replace(/^DH/i, '')}`,
+              paymentAccountLabel: formatExchangePaymentAccountLabel(order.orderNumber),
               createdAt: now,
             } as any,
           });
@@ -396,14 +469,14 @@ export class OrderReturnService {
               action: 'CREATED',
               fromStatus: null,
               toStatus: 'PENDING',
-              note: `Don doi hang tu #${order.orderNumber}. Credit ${creditForExchange.toLocaleString('vi-VN')}d da duoc ap dung.`,
+              note: formatExchangeCreditPaymentNote(order.orderNumber, creditAppliedToExchange),
               performedBy: staffId,
               metadata: {
                 sourceOrderId: orderId,
                 sourceOrderNumber: order.orderNumber,
                 returnRequestId: returnRequest.id,
                 returnFlow: 'ORDER_RETURN_EXCHANGE',
-                creditAmount: creditForExchange,
+                creditAmount: creditAppliedToExchange,
                 historyLink: {
                   label: `#${order.orderNumber}`,
                   href: `/orders/${orderId}`,
@@ -413,6 +486,31 @@ export class OrderReturnService {
             tx as any,
           );
         }
+
+        const refundSettlementAmount = refundAmount + exchangeSurplus;
+        if (refundSettlementAmount > 0) {
+          await this.settleRefundAmount(tx as any, {
+            order: order as any,
+            amount: refundSettlementAmount,
+            action: dto.refundSettlementAction,
+            refundMethod: dto.refundMethod,
+            refundPaymentAccountId: dto.refundPaymentAccountId,
+            refundPaymentAccountLabel: dto.refundPaymentAccountLabel,
+            note: dto.reason ?? null,
+            staffId,
+          });
+        }
+      } else if (refundAmount > 0) {
+        await this.settleRefundAmount(tx as any, {
+          order: order as any,
+          amount: refundAmount,
+          action: dto.refundSettlementAction,
+          refundMethod: dto.refundMethod,
+          refundPaymentAccountId: dto.refundPaymentAccountId,
+          refundPaymentAccountLabel: dto.refundPaymentAccountLabel,
+          note: dto.reason ?? null,
+          staffId,
+        });
       }
 
       return {

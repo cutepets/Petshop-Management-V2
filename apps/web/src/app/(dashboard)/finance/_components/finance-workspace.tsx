@@ -32,6 +32,7 @@ import { CashShiftsTab } from './cash-shifts-tab'
 import { CashVaultTab } from './cash-vault-tab'
 import { SourceBadge, TransactionBadge } from './finance-badges'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods'
 
 type DisplayColumnId = 'voucher' | 'tags' | 'date' | 'createdAt' | 'updatedAt' | 'type' | 'payer' | 'creator' | 'branch' | 'paymentMethod' | 'amount' | 'category' | 'description' | 'ref' | 'notes' | 'source'
 type PinFilterId = 'type' | 'branch' | 'paymentMethod'
@@ -76,6 +77,14 @@ function firstDayOfMonth() {
 
 function isValidDateInput(value: string | null | undefined) {
   return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value))
+}
+
+function getTransactionPaymentLabel(transaction: FinanceTransaction) {
+  const accountLabel = transaction.paymentAccountLabel?.trim()
+  if (accountLabel) return accountLabel
+  const method = transaction.paymentMethod?.trim()
+  if (!method) return '-'
+  return PAYMENT_METHOD_TYPE_LABELS[method as keyof typeof PAYMENT_METHOD_TYPE_LABELS] ?? method
 }
 
 function formatCurrency(value: number) {
@@ -674,7 +683,7 @@ export function FinanceWorkspace() {
                           {columnId === 'branch' ? (
                             <span className="text-foreground-muted">{transaction.branchName || 'Toàn hệ thống'}</span>
                           ) : null}
-                          {columnId === 'paymentMethod' ? <span>{transaction.paymentAccountLabel || transaction.paymentMethod || '-'}</span> : null}
+                          {columnId === 'paymentMethod' ? <span>{getTransactionPaymentLabel(transaction)}</span> : null}
                           {columnId === 'amount' ? (
                             <span className={transaction.type === 'INCOME' ? 'font-semibold text-emerald-600' : 'font-semibold text-rose-600'}>
                               {transaction.type === 'INCOME' ? '+' : '-'}

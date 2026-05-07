@@ -31,6 +31,17 @@ test('resolves prepayment display from source transaction instead of voucher cod
   assert.equal(display.method, 'CASH')
 })
 
+test('shows exchange credit as exchange instead of source order payment method text', () => {
+  const display = resolveOrderPaymentDisplay({
+    method: 'ORDER_CREDIT',
+    amount: 85_000,
+    paymentAccountLabel: 'Đổi hàng từ DH260506011',
+  })
+
+  assert.equal(display.label, 'Đổi hàng')
+  assert.equal(display.method, 'ORDER_CREDIT')
+})
+
 test('builds order payment badges without showing voucher code for prepayment rows', () => {
   const badges = buildOrderPaymentBadges({
     payments: [

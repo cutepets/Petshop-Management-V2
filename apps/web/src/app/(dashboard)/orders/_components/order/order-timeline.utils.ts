@@ -2,6 +2,7 @@
 // Tách từ use-order-workspace.ts — toàn bộ logic xây dựng displayTimeline
 
 import { buildFinanceVoucherHref } from '@/lib/finance-routes'
+import { PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -48,6 +49,16 @@ function formatTimelineParts(parts: Array<unknown>) {
         .join(' • ')
 }
 
+function getTimelinePaymentLabel(paymentAccountLabel?: unknown, paymentMethod?: unknown) {
+    const accountLabel = String(paymentAccountLabel ?? '').trim()
+    const method = String(paymentMethod ?? '').trim().toUpperCase()
+    const methodLabel = PAYMENT_METHOD_TYPE_LABELS[method as keyof typeof PAYMENT_METHOD_TYPE_LABELS]
+
+    if (!accountLabel) return methodLabel ?? method
+    if (accountLabel.toUpperCase() === method && methodLabel) return methodLabel
+    return accountLabel
+}
+
 function buildSearchHref(basePath: string, params: Record<string, string | null | undefined>) {
     const query = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {
@@ -60,6 +71,27 @@ function buildSearchHref(basePath: string, params: Record<string, string | null 
 
 // ── Main Builder ─────────────────────────────────────────────────────────────
 
+function isOrderRefundTransaction(transaction: any) {
+    return (
+        transaction?.type === 'EXPENSE' &&
+        Number(transaction?.amount) > 0 &&
+        String(transaction?.source ?? '') === 'ORDER_ADJUSTMENT' &&
+        String(transaction?.description ?? '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toUpperCase()
+            .includes('HOAN TIEN DOI/TRA HANG')
+    )
+}
+
+function buildRefundTransactionNote(transaction: any) {
+    return formatTimelineParts([
+        transaction?.voucherNumber,
+        getTimelinePaymentLabel(transaction?.paymentAccountLabel, transaction?.paymentMethod),
+        formatTimelineAmount(transaction?.amount),
+    ])
+}
+
 /**
  * Build the full displayTimeline by merging raw timeline entries with
  * synthetic entries derived from order data (payments, services, etc.)
@@ -71,7 +103,38 @@ export function buildDisplayTimeline(
 ): any[] {
     if (mode !== 'detail' || !order) return timeline
 
-    const baseTimeline = Array.isArray(timeline) ? timeline : []
+    const refundTransactions = Array.isArray(order.transactions)
+        ? [...order.transactions]
+            .filter(isOrderRefundTransaction)
+            .sort(
+                (l, r) =>
+                    new Date(r?.createdAt ?? r?.date ?? 0).getTime() -
+                    new Date(l?.createdAt ?? l?.date ?? 0).getTime(),
+            )
+        : []
+    const refundTransaction = refundTransactions[0] ?? null
+    const baseTimeline = Array.isArray(timeline)
+        ? timeline.map((entry) => {
+            if (normalizeTimelineAction(entry?.action) !== 'REFUNDED' || !refundTransaction?.voucherNumber) {
+                return entry
+            }
+            const currentNote = String(entry?.note ?? '').trim()
+            const nextNote = currentNote.includes(refundTransaction.voucherNumber)
+                ? currentNote
+                : formatTimelineParts([currentNote, buildRefundTransactionNote(refundTransaction)])
+            return {
+                ...entry,
+                note: nextNote,
+                metadata: {
+                    ...(entry?.metadata ?? {}),
+                    historyLink: {
+                        label: refundTransaction.voucherNumber,
+                        href: buildFinanceVoucherHref(refundTransaction.voucherNumber),
+                    },
+                },
+            }
+        })
+        : []
     const hasAnyAction = (...actions: string[]) => {
         const normalized = actions.map((action) => normalizeTimelineAction(action))
         return baseTimeline.some((entry) => normalized.includes(normalizeTimelineAction(entry?.action)))
@@ -137,7 +200,7 @@ export function buildDisplayTimeline(
                     createdAt,
                     note: formatTimelineParts([
                         transaction.voucherNumber,
-                        transaction.paymentAccountLabel ?? transaction.paymentMethod,
+                        getTimelinePaymentLabel(transaction.paymentAccountLabel, transaction.paymentMethod),
                         formatTimelineAmount(transaction.amount),
                     ]),
                     metadata: {
@@ -326,7 +389,18 @@ export function buildDisplayTimeline(
             action: 'REFUNDED',
             createdAt: order.updatedAt ?? order.completedAt ?? order.createdAt,
             toStatus: order.status,
-            note: extractTaggedNote(order.notes, '[HOAN TIEN]') ?? null,
+            note: formatTimelineParts([
+                extractTaggedNote(order.notes, '[HOAN TIEN]') ?? null,
+                refundTransaction ? buildRefundTransactionNote(refundTransaction) : null,
+            ]) || null,
+            metadata: refundTransaction?.voucherNumber
+                ? {
+                    historyLink: {
+                        label: refundTransaction.voucherNumber,
+                        href: buildFinanceVoucherHref(refundTransaction.voucherNumber),
+                    },
+                }
+                : null,
         })
     }
 

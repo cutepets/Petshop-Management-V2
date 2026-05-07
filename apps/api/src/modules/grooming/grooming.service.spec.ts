@@ -33,4 +33,43 @@ describe('GroomingService', () => {
             expect(code2).toBe('S2604TH001')
         })
     })
+
+    describe('removeCancelledGroomingSessionFromOrder', () => {
+        it('removes linked grooming items and recalculates the remaining order', async () => {
+            const tx = {
+                order: {
+                    findUnique: jest.fn().mockResolvedValue({
+                        id: 'order-1',
+                        discount: 10_000,
+                        shippingFee: 0,
+                        paidAmount: 100_000,
+                        items: [
+                            { id: 'item-hotel', subtotal: 35_000, hotelStayId: 'stay-1' },
+                            { id: 'item-spa', subtotal: 160_000, groomingSessionId: 'session-1' },
+                            { id: 'item-extra', subtotal: 40_000 },
+                        ],
+                    }),
+                    update: jest.fn(),
+                },
+                orderItem: {
+                    deleteMany: jest.fn(),
+                },
+            };
+
+            await (service as any).removeCancelledGroomingSessionFromOrder(tx, 'order-1', 'session-1');
+
+            expect(tx.orderItem.deleteMany).toHaveBeenCalledWith({
+                where: { id: { in: ['item-spa'] } },
+            });
+            expect(tx.order.update).toHaveBeenCalledWith({
+                where: { id: 'order-1' },
+                data: {
+                    subtotal: 75_000,
+                    total: 65_000,
+                    remainingAmount: 0,
+                    paymentStatus: 'PAID',
+                },
+            });
+        })
+    })
 })

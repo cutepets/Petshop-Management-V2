@@ -49,7 +49,7 @@ export function getOrderPaymentMethodLabel(value?: string | null) {
     case 'MIXED':
       return 'Kết hợp'
     case 'ORDER_CREDIT':
-      return 'Công nợ'
+      return 'Đổi hàng'
     case 'POINTS':
       return 'Điểm tích lũy'
     case 'PREPAYMENT':
@@ -85,6 +85,13 @@ export function resolveOrderPaymentDisplay(
   servicePrepayments: ServicePrepaymentLike[] = [],
 ) {
   const method = String(payment.method ?? '').trim().toUpperCase()
+  if (method === 'ORDER_CREDIT') {
+    return {
+      method,
+      label: getOrderPaymentMethodLabel(method),
+    }
+  }
+
   const prepaymentSource = method === 'PREPAYMENT'
     ? getPrepaymentSourceTransaction(payment, servicePrepayments)
     : null

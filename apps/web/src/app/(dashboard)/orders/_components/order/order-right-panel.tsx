@@ -178,6 +178,15 @@ function normalizeSearchText(value?: string | null) {
     .toLowerCase()
 }
 
+function formatLegacyExchangeText(value?: string | null) {
+  return String(value ?? '')
+    .replace(/\bDon doi hang tu\b/gi, 'Đơn đổi hàng từ')
+    .replace(/\bCredit duoc ap dung\b/gi, 'Credit được áp dụng')
+    .replace(/\bda duoc ap dung\b/gi, 'đã được áp dụng')
+    .replace(/\bXuat kho don doi\b/gi, 'Xuất kho đơn đổi')
+    .replace(/(\d[\d.]*)d\b/g, '$1đ')
+}
+
 function shouldHideHistoryPart(part: string) {
   return normalizeSearchText(part).startsWith('xuat kho luc')
 }
@@ -277,7 +286,7 @@ function HistorySection({ timeline, orderStatus }: { timeline: any[]; orderStatu
             <div className="space-y-0">
               {timeline.map((entry: any) => {
                 const actorName = entry.performedByUser?.fullName ?? entry.performedByUser?.username ?? null
-                const cleanNote = splitHistoryNote(String(entry.note ?? ''))
+                const cleanNote = splitHistoryNote(formatLegacyExchangeText(entry.note))
                   .filter((part) => !shouldHideHistoryPart(part))
                   .join(' • ')
                   .trim()
@@ -438,9 +447,9 @@ export function OrderRightPanel({
           )}
         </div>
 
-        <div className="flex items-center justify-between rounded-xl border border-border bg-background-secondary px-3 py-3">
-          <span className="text-base font-semibold text-foreground">Cần thanh toán</span>
-          <span className="text-[28px] font-black text-primary-500 tabular-nums">{formatCurrency(total)}</span>
+        <div className="flex items-center justify-between pt-1">
+          <span className="text-sm font-semibold text-foreground">Cần thanh toán</span>
+          <span className="text-2xl font-bold text-primary-500 tabular-nums">{formatCurrency(total)}</span>
         </div>
       </div>
 
@@ -485,7 +494,7 @@ export function OrderRightPanel({
         </div>
         <input
           type="text"
-          value={notes}
+          value={!isEditing && mode === 'detail' ? formatLegacyExchangeText(notes) : notes}
           disabled={!isEditing && mode === 'detail'}
           onChange={(event) => onNotesChange(event.target.value)}
           placeholder="Ghi chú cho đơn hàng..."

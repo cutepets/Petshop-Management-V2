@@ -39,17 +39,17 @@ export function ProductVariantSelector({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 app-modal-overlay" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-background shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+      <div className="app-modal-overlay absolute inset-0" onClick={onClose} />
+      <div className="border-border bg-background relative z-10 w-full max-w-md rounded-2xl border shadow-2xl">
+        <div className="border-border flex items-center justify-between border-b px-5 py-4">
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-foreground">Ch?n phi?n b?n</h3>
-            <p className="mt-0.5 text-sm text-foreground-muted">{productName}</p>
+            <h3 className="text-foreground text-lg font-semibold">Ch?n phi?n b?n</h3>
+            <p className="text-foreground-muted mt-0.5 text-sm">{productName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
+            className="text-foreground-muted hover:bg-background-secondary hover:text-foreground flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
           >
             <X size={18} />
           </button>
@@ -61,7 +61,11 @@ export function ProductVariantSelector({
               variant.displayName ??
               buildProductVariantName(productName, variant.variantLabel, variant.unitLabel) ??
               variant.name
-            const metaLabel = [variant.variantLabel, variant.unitLabel, variant.sku || 'Kh?ng c? m? SKU']
+            const metaLabel = [
+              variant.variantLabel,
+              variant.unitLabel,
+              variant.sku || 'Kh?ng c? m? SKU',
+            ]
               .filter(Boolean)
               .join(' ? ')
 
@@ -70,10 +74,10 @@ export function ProductVariantSelector({
                 key={variant.id}
                 type="button"
                 onClick={() => onSelect(variant)}
-                className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-background-secondary"
+                className="hover:bg-background-secondary flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors"
               >
                 {variant.image ? (
-                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border">
+                  <div className="border-border h-12 w-12 shrink-0 overflow-hidden rounded-lg border">
                     <Image
                       src={variant.image}
                       alt={displayName}
@@ -84,18 +88,18 @@ export function ProductVariantSelector({
                     />
                   </div>
                 ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-background-secondary">
-                    <span className="text-xs font-medium text-foreground-muted">?nh</span>
+                  <div className="border-border bg-background-secondary flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border">
+                    <span className="text-foreground-muted text-xs font-medium">?nh</span>
                   </div>
                 )}
 
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium text-foreground">{displayName}</div>
-                  <div className="mt-0.5 text-xs text-foreground-muted">{metaLabel}</div>
+                  <div className="text-foreground truncate font-medium">{displayName}</div>
+                  <div className="text-foreground-muted mt-0.5 text-xs">{metaLabel}</div>
                 </div>
 
                 <div className="shrink-0 text-right">
-                  <div className="font-semibold text-primary-500">
+                  <div className="text-primary-500 font-semibold">
                     {formatCurrency(Number(variant.sellingPrice ?? variant.price ?? 0))}
                   </div>
                   {variant.availableStock !== undefined && variant.availableStock !== null && (
@@ -113,13 +117,13 @@ export function ProductVariantSelector({
           })}
         </div>
 
-        <div className="border-t border-border px-5 py-4">
+        <div className="border-border border-t px-5 py-4">
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl border border-border bg-background-secondary py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary"
+            className="border-border bg-background-secondary text-foreground hover:bg-background-tertiary w-full rounded-xl border py-2.5 text-sm font-medium transition-colors"
           >
-            Há»§y
+            Hủy
           </button>
         </div>
       </div>

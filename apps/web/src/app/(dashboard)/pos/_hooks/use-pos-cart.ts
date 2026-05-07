@@ -45,6 +45,17 @@ const countHotelGroupItems = (cart: any[], bookingGroupKey?: string) =>
 
 const isConversionVariant = (variant: any) => parseConversionRate(variant?.conversions) !== null;
 
+export const findReplaceableMainSpaCartItem = (cart: any[], service: any, petId: string) => {
+  if (!isGroomingService(service) || isExtraService(service)) return undefined;
+
+  return cart.find((item) => {
+    const itemPetId = item?.groomingDetails?.petId ?? item?.petId;
+    const serviceRole = item?.groomingDetails?.serviceRole ?? item?.pricingSnapshot?.serviceRole ?? 'MAIN';
+
+    return item?.type === 'grooming' && itemPetId === petId && serviceRole !== 'EXTRA';
+  });
+};
+
 export function buildPosProductCartItem(item: any) {
   const productId = item.productId ?? item.id;
   const productVariantId = item.productVariantId;
@@ -178,7 +189,8 @@ export function usePosCart() {
   const handleSelectSuggestedService = useCallback((service: any, petId: string, petName?: string) => {
     const cart = store.tabs.find((t) => t.id === store.activeTabId)?.cart ?? [];
     const isRepeatableService = isExtraService(service);
-    const isDuplicate = !isRepeatableService && cart.some(
+    const replaceableMainSpaItem = findReplaceableMainSpaCartItem(cart, service, petId);
+    const isDuplicate = !isRepeatableService && !replaceableMainSpaItem && cart.some(
       (item) =>
         item.petId === petId &&
         (item.serviceId === service.id ||
@@ -217,6 +229,12 @@ export function usePosCart() {
 
     const cartItem = buildGroomingCartItem(service, petId);
     if (petName) cartItem.itemNotes = `Thu cung: ${petName}`;
+    if (replaceableMainSpaItem) {
+      store.removeItem(replaceableMainSpaItem.id);
+      store.addItem(cartItem);
+      toast.success('Da doi dich vu spa trong gio');
+      return;
+    }
     store.addItem(cartItem);
     toast.success('Da them dich vu vao gio');
   }, [store]);

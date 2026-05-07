@@ -29,6 +29,17 @@ function formatDateTime(value?: string | null) {
   return new Date(value).toLocaleString('vi-VN')
 }
 
+function isSameLocalDate(value?: string | null) {
+  if (!value) return false
+  const date = new Date(value)
+  const now = new Date()
+  return (
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate()
+  )
+}
+
 function diffTone(value?: number | null) {
   const amount = Number(value) || 0
   if (amount === 0) return 'text-emerald-400'
@@ -84,6 +95,7 @@ function getStatusBadge(status: ShiftReviewStatus) {
 type ReviewForm = {
   openAmount: string
   closeAmount: string
+  employeeNote: string
   managerConclusion: string
   reviewStatus: ShiftReviewStatus
 }
@@ -95,6 +107,7 @@ function buildReviewForm(shift: CashShift): ReviewForm {
       shift.closeAmount === null || shift.closeAmount === undefined
         ? ''
         : String(Math.round(shift.closeAmount)),
+    employeeNote: shift.employeeNote ?? '',
     managerConclusion: shift.managerConclusion ?? '',
     reviewStatus: shift.reviewStatus,
   }
@@ -110,6 +123,7 @@ function parseAmount(value: string) {
 type ShiftReviewModalProps = {
   shift: CashShift | null
   canManage: boolean
+  canEditBook: boolean
   canDelete: boolean
   isDeletePending: boolean
   onClose: () => void
@@ -119,6 +133,7 @@ type ShiftReviewModalProps = {
 function ShiftReviewModal({
   shift,
   canManage,
+  canEditBook,
   canDelete,
   isDeletePending,
   onClose,
@@ -136,12 +151,20 @@ function ShiftReviewModal({
   const updateShift = useMutation({
     mutationFn: () => {
       if (!shift || !form) throw new Error('Missing shift')
-      return shiftApi.update(shift.id, {
-        openAmount: parseAmount(form.openAmount),
-        closeAmount: form.closeAmount.trim() ? parseAmount(form.closeAmount) : null,
-        managerConclusion: form.managerConclusion,
-        reviewStatus: form.reviewStatus,
-      })
+      const canReview = canManage && shift.reviewStatus !== 'APPROVED'
+      const payload: Parameters<typeof shiftApi.update>[1] = {}
+
+      if (canEditBook && isEditing) {
+        payload.openAmount = parseAmount(form.openAmount)
+        payload.closeAmount = form.closeAmount.trim() ? parseAmount(form.closeAmount) : null
+        payload.employeeNote = form.employeeNote
+      }
+      if (canReview) {
+        payload.managerConclusion = form.managerConclusion
+        payload.reviewStatus = form.reviewStatus
+      }
+
+      return shiftApi.update(shift.id, payload)
     },
     onSuccess: () => {
       toast.success('Đã cập nhật ca tiền mặt')
@@ -159,6 +182,9 @@ function ShiftReviewModal({
 
   const summary = shift.summarySnapshot ?? shift.summary
   const statusBadge = getStatusBadge(form.reviewStatus)
+  const canReview = canManage && shift.reviewStatus !== 'APPROVED'
+  const canEditAmounts = canEditBook && isEditing
+  const canSave = canReview || canEditAmounts
 
   return (
     <div className="fixed inset-0 z-[1000] flex items-center justify-center app-modal-overlay p-4">
@@ -267,7 +293,7 @@ function ShiftReviewModal({
               <span className="font-semibold text-foreground-muted">Tiền đầu ca</span>
               <input
                 value={formatCurrency(parseAmount(form.openAmount))}
-                disabled={!isEditing}
+                disabled={!canEditAmounts}
                 onChange={(e) =>
                   setForm((cur) => (cur ? { ...cur, openAmount: e.target.value } : cur))
                 }
@@ -278,7 +304,7 @@ function ShiftReviewModal({
               <span className="font-semibold text-foreground-muted">Tiền thực tế cuối ca</span>
               <input
                 value={form.closeAmount ? formatCurrency(parseAmount(form.closeAmount)) : ''}
-                disabled={!isEditing}
+                disabled={!canEditAmounts}
                 onChange={(e) =>
                   setForm((cur) => (cur ? { ...cur, closeAmount: e.target.value } : cur))
                 }
@@ -287,12 +313,26 @@ function ShiftReviewModal({
             </label>
           </div>
 
-          {/* Kết luận quản lý */}
+          {/* Ghi chú nhân viên */}
+          <label className="block space-y-1 text-sm">
+            <span className="font-semibold text-foreground-muted">Ghi chú nhân viên</span>
+            <textarea
+              value={form.employeeNote}
+              disabled={!canEditAmounts}
+              onChange={(e) =>
+                setForm((cur) => (cur ? { ...cur, employeeNote: e.target.value } : cur))
+              }
+              rows={2}
+              className="min-h-[56px] w-full resize-none rounded-xl border border-border bg-background-secondary px-3 py-2 text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+              placeholder="Ghi chú khi đếm lại tiền..."
+            />
+          </label>
+
           <label className="block space-y-1 text-sm">
             <span className="font-semibold text-foreground-muted">Kết luận quản lý</span>
             <textarea
               value={form.managerConclusion}
-              disabled={!canManage}
+              disabled={!canReview}
               onChange={(e) =>
                 setForm((cur) => (cur ? { ...cur, managerConclusion: e.target.value } : cur))
               }
@@ -302,8 +342,8 @@ function ShiftReviewModal({
             />
           </label>
 
-          {/* Sửa sổ toggle — chỉ quản lý thấy */}
-          {canManage && isEditing ? (
+          {/* Sửa sổ toggle */}
+          {canEditBook && isEditing ? (
             <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-2.5 text-sm text-amber-300">
               <span className="flex-1">Đang ở chế độ sửa sổ — nhập lại tiền đầu ca / cuối ca nếu nhân viên chốt nhầm.</span>
               <button
@@ -326,9 +366,9 @@ function ShiftReviewModal({
                   <button
                     key={opt.value}
                     type="button"
-                    disabled={!canManage}
+                    disabled={!canReview}
                     onClick={async () => {
-                      if (!canManage) return
+                      if (!canReview) return
                       setForm((cur) => (cur ? { ...cur, reviewStatus: opt.value } : cur))
                     }}
                     className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
@@ -368,7 +408,7 @@ function ShiftReviewModal({
             >
               Đóng
             </button>
-            {canManage && !isEditing ? (
+            {canEditBook && !isEditing ? (
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
@@ -378,7 +418,7 @@ function ShiftReviewModal({
                 Sửa sổ
               </button>
             ) : null}
-            {canManage ? (
+            {canSave ? (
               <button
                 type="button"
                 disabled={updateShift.isPending}
@@ -400,7 +440,7 @@ function ShiftReviewModal({
 
 export function CashShiftsTab() {
   const queryClient = useQueryClient()
-  const { hasRole, isAdminOrManager, allowedBranches } = useAuthorization()
+  const { user, hasRole, isAdminOrManager, allowedBranches } = useAuthorization()
   const canManage = isAdminOrManager()
   const canDelete = hasRole(['SUPER_ADMIN', 'ADMIN'])
   const [dateFrom, setDateFrom] = useState(firstDayOfMonth())
@@ -422,6 +462,12 @@ export function CashShiftsTab() {
   })
 
   const shifts = useMemo(() => query.data?.shifts ?? [], [query.data?.shifts])
+  const selectedShiftCanEditBook = selectedShift
+    ? selectedShift.reviewStatus !== 'APPROVED' &&
+      (canManage ||
+        (selectedShift.staffId === user?.id &&
+          isSameLocalDate(selectedShift.closedAt ?? selectedShift.openedAt)))
+    : false
 
   const deleteShift = useMutation({
     mutationFn: (id: string) => shiftApi.remove(id),
@@ -625,6 +671,7 @@ export function CashShiftsTab() {
       <ShiftReviewModal
         shift={selectedShift}
         canManage={canManage}
+        canEditBook={selectedShiftCanEditBook}
         canDelete={canDelete}
         isDeletePending={deleteShift.isPending}
         onClose={() => setSelectedShift(null)}

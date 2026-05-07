@@ -116,6 +116,26 @@ function canDeleteShift(user?: BranchScopedUser) {
   return user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN'
 }
 
+function isShiftSameLocalDay(shift: any, now = new Date()) {
+  const shiftDate = shift.closedAt ?? shift.openedAt
+  return shiftDate ? isSameLocalDay(new Date(shiftDate), now) : false
+}
+
+function hasStaffEditableShiftFields(dto: UpdateShiftReviewDto) {
+  return (
+    dto.openAmount !== undefined ||
+    dto.closeAmount !== undefined ||
+    dto.openDenominations !== undefined ||
+    dto.closeDenominations !== undefined ||
+    dto.employeeNote !== undefined ||
+    dto.notes !== undefined
+  )
+}
+
+function hasManagerOnlyShiftFields(dto: UpdateShiftReviewDto) {
+  return dto.reviewStatus !== undefined || dto.managerNote !== undefined || dto.managerConclusion !== undefined
+}
+
 function calculateReserveMetrics(shift: any, summary: any, closeAmount?: number | null) {
   const reserveTargetAmount = toMoney(shift.reserveTargetAmount ?? DEFAULT_TARGET_RESERVE_AMOUNT)
   const openAmount = toMoney(shift.openAmount)
@@ -522,6 +542,30 @@ export class ShiftsService {
   async updateShiftReview(id: string, dto: UpdateShiftReviewDto, reviewerId: string, user?: BranchScopedUser) {
     const shift = await this.findShiftOrThrow(id)
     assertBranchAccess(shift.branchId, user)
+
+    const isManager = canManageShift(user)
+    const isShiftStaff = shift.staffId === reviewerId
+    const editsCashBook = hasStaffEditableShiftFields(dto)
+    const editsReview = hasManagerOnlyShiftFields(dto)
+
+    if (shift.reviewStatus === 'APPROVED' && (editsCashBook || editsReview)) {
+      throw new BadRequestException('So ca da duyet khong duoc sua')
+    }
+
+    if (!isManager) {
+      if (!isShiftStaff) {
+        throw new ForbiddenException('Ban chi duoc sua so ca cua minh')
+      }
+      if (!isShiftSameLocalDay(shift)) {
+        throw new BadRequestException('Nhan vien chi duoc sua so ca trong ngay lam viec')
+      }
+      if (editsReview) {
+        throw new ForbiddenException('Nhan vien khong duoc cap nhat thong tin duyet so ca')
+      }
+      if (!editsCashBook) {
+        throw new BadRequestException('Khong co thong tin so ca de cap nhat')
+      }
+    }
 
     const data: any = {}
     if (dto.openAmount !== undefined) data.openAmount = toMoney(dto.openAmount)

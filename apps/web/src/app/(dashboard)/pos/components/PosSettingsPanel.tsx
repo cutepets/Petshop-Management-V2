@@ -7,6 +7,7 @@ import { settingsApi } from '@/lib/api/settings.api'
 import { getPaymentMethodColorClasses, PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods'
 import { useAuthStore } from '@/stores/auth.store'
 import { usePosStore } from '@/stores/pos.store'
+import { getPosViewportZoomStyle } from '../utils/pos-viewport-zoom'
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
@@ -341,12 +342,16 @@ export function PosSettingsPanel() {
     const viewport = document.querySelector('[data-pos-viewport]') as HTMLElement | null
     if (!viewport) return
 
-    const scale = Math.max(75, Math.min(150, zoomLevel)) / 100
-    viewport.style.zoom = `${scale}`
-    viewport.style.width = `${100 / scale}%`
-    viewport.style.height = `${100 / scale}vh`
+    const viewportZoomStyle = getPosViewportZoomStyle(zoomLevel)
+    viewport.style.removeProperty('zoom')
+    viewport.style.transform = viewportZoomStyle.transform
+    viewport.style.transformOrigin = viewportZoomStyle.transformOrigin
+    viewport.style.width = viewportZoomStyle.width
+    viewport.style.height = viewportZoomStyle.height
 
     return () => {
+      viewport.style.removeProperty('transform')
+      viewport.style.removeProperty('transform-origin')
       viewport.style.removeProperty('zoom')
       viewport.style.removeProperty('width')
       viewport.style.removeProperty('height')

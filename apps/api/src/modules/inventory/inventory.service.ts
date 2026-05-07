@@ -1,4 +1,9 @@
-﻿import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common'
+﻿import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common'
 import { Prisma } from '@petshop/database'
 import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared'
 import { DatabaseService } from '../../database/database.service.js'
@@ -31,7 +36,7 @@ function normalizeSearchValue(value?: string | null) {
   return `${value ?? ''}`
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[Ä‘Ä]/g, (char) => (char === 'Ä‘' ? 'd' : 'D'))
+    .replace(/[đĐ]/g, (char) => (char === 'đ' ? 'd' : 'D'))
     .toLowerCase()
     .trim()
 }
@@ -46,23 +51,26 @@ function tokenizeSearch(value?: string | null) {
 function buildProductSearchHaystack(product: Record<string, any>) {
   const variantText = Array.isArray(product.variants)
     ? product.variants
-      .map((variant: Record<string, any>) => {
-        const { variantLabel, unitLabel, displayName } = resolveProductVariantLabels(product.name, variant)
-        return [
-          variant.name,
-          displayName,
-          variantLabel,
-          unitLabel,
-          variant.sku,
-          variant.barcode,
-          variant.conversions,
-          variant.pricePolicies,
-          variant.priceBookPrices,
-        ]
-          .filter(Boolean)
-          .join(' ')
-      })
-      .join(' ')
+        .map((variant: Record<string, any>) => {
+          const { variantLabel, unitLabel, displayName } = resolveProductVariantLabels(
+            product.name,
+            variant,
+          )
+          return [
+            variant.name,
+            displayName,
+            variantLabel,
+            unitLabel,
+            variant.sku,
+            variant.barcode,
+            variant.conversions,
+            variant.pricePolicies,
+            variant.priceBookPrices,
+          ]
+            .filter(Boolean)
+            .join(' ')
+        })
+        .join(' ')
     : ''
 
   return normalizeSearchValue(
@@ -126,11 +134,21 @@ export interface CreateProductDto {
   lastCountShift?: string
 }
 
-export interface UpdateProductDto extends Partial<CreateProductDto> { }
+export interface UpdateProductDto extends Partial<CreateProductDto> {}
 
-export type BulkUpdateProductDto = Partial<Pick<UpdateProductDto,
-  'category' | 'brand' | 'unit' | 'price' | 'costPrice' | 'minStock' | 'lastCountShift' | 'isActive'
->>
+export type BulkUpdateProductDto = Partial<
+  Pick<
+    UpdateProductDto,
+    | 'category'
+    | 'brand'
+    | 'unit'
+    | 'price'
+    | 'costPrice'
+    | 'minStock'
+    | 'lastCountShift'
+    | 'isActive'
+  >
+>
 
 export interface CreateVariantDto {
   name: string
@@ -163,7 +181,7 @@ export interface CreateServiceDto {
   image?: string
 }
 
-export interface UpdateServiceDto extends Partial<CreateServiceDto> { }
+export interface UpdateServiceDto extends Partial<CreateServiceDto> {}
 
 function prepareVariantPayload(dto: Partial<CreateVariantDto>, productName?: string | null) {
   const variantLabel = dto.variantLabel?.trim() || null
@@ -186,7 +204,10 @@ function parseJson<T>(value?: string | null, fallback?: T): T | undefined {
   }
 }
 
-function sumBranchStock(rows: Array<{ branchId?: string | null; stock?: number | null }> | undefined, branchId?: string) {
+function sumBranchStock(
+  rows: Array<{ branchId?: string | null; stock?: number | null }> | undefined,
+  branchId?: string,
+) {
   if (!Array.isArray(rows) || rows.length === 0) return 0
   return rows.reduce((total, row) => {
     if (branchId && row.branchId !== branchId) return total
@@ -199,7 +220,11 @@ function toQuantity(value: unknown) {
   return Number.isFinite(quantity) ? quantity : 0
 }
 
-function buildBranchMetricKey(branchId: string | null | undefined, productId: string | null | undefined, productVariantId?: string | null) {
+function buildBranchMetricKey(
+  branchId: string | null | undefined,
+  productId: string | null | undefined,
+  productVariantId?: string | null,
+) {
   return `${branchId ?? 'UNASSIGNED'}::${productId ?? 'NO_PRODUCT'}::${productVariantId ?? 'BASE'}`
 }
 
@@ -215,7 +240,7 @@ type BranchStockMetric = {
 
 @Injectable()
 export class InventoryService {
-  constructor(private readonly db: DatabaseService) { }
+  constructor(private readonly db: DatabaseService) {}
 
   private getProductInclude() {
     return {
@@ -304,7 +329,9 @@ export class InventoryService {
     for (const item of receiptItems as any[]) {
       const incomingStock = Math.max(
         0,
-        toQuantity(item.quantity) - toQuantity(item.receivedQuantity) - toQuantity(item.closedQuantity),
+        toQuantity(item.quantity) -
+          toQuantity(item.receivedQuantity) -
+          toQuantity(item.closedQuantity),
       )
       if (incomingStock <= 0 || !item.productId) continue
       this.addMetric(metrics, {
@@ -331,12 +358,21 @@ export class InventoryService {
     return metrics
   }
 
-  private applyBranchStockMetrics(rows: any[] | undefined, metrics: Map<string, BranchStockMetric>, productId: string, productVariantId?: string | null) {
+  private applyBranchStockMetrics(
+    rows: any[] | undefined,
+    metrics: Map<string, BranchStockMetric>,
+    productId: string,
+    productVariantId?: string | null,
+  ) {
     const nextRows = Array.isArray(rows) ? rows.map((row) => ({ ...row })) : []
     const seen = new Set<string>()
 
     for (const row of nextRows) {
-      const key = buildBranchMetricKey(row.branchId, productId, productVariantId ?? row.productVariantId ?? null)
+      const key = buildBranchMetricKey(
+        row.branchId,
+        productId,
+        productVariantId ?? row.productVariantId ?? null,
+      )
       const metric = metrics.get(key)
       seen.add(key)
       row.reservedStock = toQuantity(row.reservedStock) + toQuantity(metric?.reservedStock)
@@ -373,9 +409,14 @@ export class InventoryService {
       branchStocks: this.applyBranchStockMetrics(product.branchStocks, metrics, product.id, null),
       variants: Array.isArray(product.variants)
         ? product.variants.map((variant: any) => ({
-          ...variant,
-          branchStocks: this.applyBranchStockMetrics(variant.branchStocks, metrics, product.id, variant.id),
-        }))
+            ...variant,
+            branchStocks: this.applyBranchStockMetrics(
+              variant.branchStocks,
+              metrics,
+              product.id,
+              variant.id,
+            ),
+          }))
         : product.variants,
     }))
   }
@@ -389,7 +430,8 @@ export class InventoryService {
     const saleStatus = `${query.saleStatus ?? ''}`.trim().toLowerCase()
     const stockStatus = `${query.stockStatus ?? ''}`.trim().toLowerCase()
 
-    if (searchTokens.length > 0 && !searchTokens.some((token) => haystack.includes(token))) return false
+    if (searchTokens.length > 0 && !searchTokens.some((token) => haystack.includes(token)))
+      return false
     if (query.brand && !productBrand.includes(normalizeSearchValue(query.brand))) return false
     if (saleStatus === 'active' && !(product.isActive ?? true)) return false
     if (saleStatus === 'inactive' && Boolean(product.isActive ?? true)) return false
@@ -449,11 +491,13 @@ export class InventoryService {
         include: this.getProductInclude() as any,
       })
 
-      const filteredProducts = allProducts.filter((product) => this.matchesProductFilters(product, query))
+      const filteredProducts = allProducts.filter((product) =>
+        this.matchesProductFilters(product, query),
+      )
       total = filteredProducts.length
       data = paginate ? filteredProducts.slice(skip, skip + Number(limit)) : filteredProducts
     } else {
-      [data, total] = await Promise.all([
+      const [productsPage, productCount] = await Promise.all([
         this.db.product.findMany({
           where,
           skip,
@@ -463,6 +507,8 @@ export class InventoryService {
         }),
         this.db.product.count({ where }),
       ])
+      data = productsPage
+      total = productCount
     }
 
     data = await this.enrichProductsInventoryQuantities(data, branchId ?? null)
@@ -473,7 +519,7 @@ export class InventoryService {
       total,
       page: paginate ? Number(page) : 1,
       limit: paginate ? Number(limit) : total,
-      totalPages: paginate ? Math.ceil(total / Number(limit)) : (total > 0 ? 1 : 0),
+      totalPages: paginate ? Math.ceil(total / Number(limit)) : total > 0 ? 1 : 0,
     }
   }
 
@@ -484,7 +530,18 @@ export class InventoryService {
   }
 
   async legacyFindAllProducts(query: FindProductsDto) {
-    const { search, category, brand, supplierId, branchId, tags, lowStock, status, page = 1, limit = 20 } = query
+    const {
+      search,
+      category,
+      brand,
+      supplierId,
+      branchId,
+      tags,
+      lowStock,
+      status,
+      page = 1,
+      limit = 20,
+    } = query
     const skip = (Number(page) - 1) * Number(limit)
     const where: any = {}
     const searchTokens = tokenizeSearch(search)
@@ -523,7 +580,7 @@ export class InventoryService {
       total = filteredProducts.length
       data = filteredProducts.slice(skip, skip + Number(limit))
     } else {
-      [data, total] = await Promise.all([
+      const [productsPage, productCount] = await Promise.all([
         this.db.product.findMany({
           where,
           skip,
@@ -534,16 +591,26 @@ export class InventoryService {
         }),
         this.db.product.count({ where }),
       ])
+      data = productsPage
+      total = productCount
     }
 
-    return { success: true, data, total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) }
+    return {
+      success: true,
+      data,
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / Number(limit)),
+    }
   }
 
   async exportProducts(body: ProductExportRequest) {
     const filters = (body.filters ?? {}) as FindProductsDto
     const priceBooks = await this.getProductExcelPriceBooks()
 
-    let products = (await this.listProducts(filters, { paginate: body.scope === 'page' })).data ?? []
+    let products =
+      (await this.listProducts(filters, { paginate: body.scope === 'page' })).data ?? []
     if (body.scope === 'selected') {
       const selectedIds = new Set((body.productIds ?? []).filter(Boolean))
       products = products.filter((product: any) => selectedIds.has(product.id))
@@ -551,8 +618,12 @@ export class InventoryService {
 
     const selectedPriceBookNames = Array.isArray(body.priceBookColumns)
       ? priceBooks
-        .filter((priceBook) => body.priceBookColumns!.includes(priceBook.id) || body.priceBookColumns!.includes(priceBook.name))
-        .map((priceBook) => priceBook.name)
+          .filter(
+            (priceBook) =>
+              body.priceBookColumns!.includes(priceBook.id) ||
+              body.priceBookColumns!.includes(priceBook.name),
+          )
+          .map((priceBook) => priceBook.name)
       : undefined
     const rows = filterProductExcelRows(buildProductExcelRows(products, priceBooks), {
       columns: body.columns,
@@ -587,7 +658,11 @@ export class InventoryService {
       const groupMessages = [...group.groupMessages]
       const rowErrors = group.rows.flatMap((row) => group.rowMessages.get(row.rowNumber) ?? [])
       const valid = groupMessages.length === 0 && rowErrors.length === 0
-      const action: 'create' | 'update' | 'skip' = valid ? (mode === 'create' ? 'create' : 'update') : 'skip'
+      const action: 'create' | 'update' | 'skip' = valid
+        ? mode === 'create'
+          ? 'create'
+          : 'update'
+        : 'skip'
 
       for (const row of group.rows) {
         const messages = [...groupMessages, ...(group.rowMessages.get(row.rowNumber) ?? [])]
@@ -626,7 +701,10 @@ export class InventoryService {
       },
       items,
       groups: groups.map((group) => {
-        const groupMessages = [...group.groupMessages, ...group.rows.flatMap((row) => group.rowMessages.get(row.rowNumber) ?? [])]
+        const groupMessages = [
+          ...group.groupMessages,
+          ...group.rows.flatMap((row) => group.rowMessages.get(row.rowNumber) ?? []),
+        ]
         const valid = groupMessages.length === 0
         return {
           groupCode: group.groupCode,
@@ -646,27 +724,40 @@ export class InventoryService {
       mode: body.mode,
     })
     const matchedPriceBooks = matchPriceBookHeaders(body.priceBookHeaders, priceBooks)
-    const allSkus = Array.from(new Set(groups.flatMap((group) => group.rows.map((row) => row.sku)).filter(Boolean)))
-    const allSourceSkus = Array.from(new Set(groups.flatMap((group) => group.rows.map((row) => row.sourceSku)).filter(Boolean)))
-    const allGroupCodes = Array.from(new Set(groups.map((group) => group.groupCode).filter(Boolean)))
+    const allSkus = Array.from(
+      new Set(groups.flatMap((group) => group.rows.map((row) => row.sku)).filter(Boolean)),
+    )
+    const allSourceSkus = Array.from(
+      new Set(groups.flatMap((group) => group.rows.map((row) => row.sourceSku)).filter(Boolean)),
+    )
+    const allGroupCodes = Array.from(
+      new Set(groups.map((group) => group.groupCode).filter(Boolean)),
+    )
 
     const [existingProducts, existingVariants] = await Promise.all([
       this.db.product.findMany({
         where: {
-          OR: [
-            { groupCode: { in: allGroupCodes } },
-            { sku: { in: allGroupCodes } },
-          ],
+          OR: [{ groupCode: { in: allGroupCodes } }, { sku: { in: allGroupCodes } }],
         },
         include: this.getProductInclude() as any,
       }),
       this.db.productVariant.findMany({
-        where: { sku: { in: Array.from(new Set([...allSkus, ...allSourceSkus].filter((value): value is string => Boolean(value)))) } },
+        where: {
+          sku: {
+            in: Array.from(
+              new Set(
+                [...allSkus, ...allSourceSkus].filter((value): value is string => Boolean(value)),
+              ),
+            ),
+          },
+        },
         include: { product: true },
       }),
     ])
 
-    const productsByGroupCode = new Map(existingProducts.map((product: any) => [product.groupCode || product.sku, product]))
+    const productsByGroupCode = new Map(
+      existingProducts.map((product: any) => [product.groupCode || product.sku, product]),
+    )
     const productsBySku = new Map(existingProducts.map((product: any) => [product.sku, product]))
     const variantsBySku = new Map(existingVariants.map((variant: any) => [variant.sku, variant]))
     const skuOccurrences = new Map<string, number[]>()
@@ -681,7 +772,9 @@ export class InventoryService {
 
     for (const group of groups) {
       if (matchedPriceBooks.unknown.length > 0) {
-        group.groupMessages.push(`Khong tim thay bang gia cho cac cot: ${matchedPriceBooks.unknown.join(', ')}.`)
+        group.groupMessages.push(
+          `Khong tim thay bang gia cho cac cot: ${matchedPriceBooks.unknown.join(', ')}.`,
+        )
       }
 
       const primaryVariantRow = group.rows.find((row) => row.rowType === 'VARIANT')
@@ -701,20 +794,28 @@ export class InventoryService {
       }
 
       if (body.mode === 'create') {
-        if (!group.commonValues.productName) group.groupMessages.push('Thieu ten san pham trong nhom.')
-        if (!primaryVariantRow.rowUnit) group.groupMessages.push('Thieu Don vi dong cho dong VARIANT chinh.')
+        if (!group.commonValues.productName)
+          group.groupMessages.push('Thieu ten san pham trong nhom.')
+        if (!primaryVariantRow.rowUnit)
+          group.groupMessages.push('Thieu Don vi dong cho dong VARIANT chinh.')
         if (productsByGroupCode.has(group.groupCode)) {
           group.groupMessages.push(`Ma nhom SP ${group.groupCode} da ton tai trong he thong.`)
         }
 
-        const localVariantSkus = new Set(group.rows.filter((row) => row.rowType === 'VARIANT').map((row) => row.sku))
+        const localVariantSkus = new Set(
+          group.rows.filter((row) => row.rowType === 'VARIANT').map((row) => row.sku),
+        )
 
         for (const row of group.rows) {
           const rowMessages = group.rowMessages.get(row.rowNumber)!
           if (productsBySku.has(row.sku) || variantsBySku.has(row.sku)) {
             rowMessages.push(`SKU ${row.sku} da ton tai trong he thong.`)
           }
-          if (row.rowType === 'CONVERSION' && row.sourceSku && !localVariantSkus.has(row.sourceSku)) {
+          if (
+            row.rowType === 'CONVERSION' &&
+            row.sourceSku &&
+            !localVariantSkus.has(row.sourceSku)
+          ) {
             rowMessages.push(`SKU nguon quy doi ${row.sourceSku} khong ton tai trong cung nhom.`)
           }
         }
@@ -734,17 +835,31 @@ export class InventoryService {
         for (const row of group.rows) {
           const rowMessages = group.rowMessages.get(row.rowNumber)!
           const existingVariant = variantsBySku.get(row.sku)
-          const isLegacyBaseVariant = !existingVariant && row.rowType === 'VARIANT' && existingProduct && row.sku === existingProduct.sku
+          const isLegacyBaseVariant =
+            !existingVariant &&
+            row.rowType === 'VARIANT' &&
+            existingProduct &&
+            row.sku === existingProduct.sku
 
           if (!existingVariant && !isLegacyBaseVariant) {
             rowMessages.push(`Khong tim thay SKU ${row.sku} de cap nhat.`)
             continue
           }
-          if (existingVariant && existingProduct && existingVariant.productId !== existingProduct.id) {
+          if (
+            existingVariant &&
+            existingProduct &&
+            existingVariant.productId !== existingProduct.id
+          ) {
             rowMessages.push(`SKU ${row.sku} khong thuoc Ma nhom SP ${group.groupCode}.`)
           }
-          if (row.rowType === 'CONVERSION' && row.sourceSku && !existingGroupVariantSkus.has(row.sourceSku)) {
-            rowMessages.push(`SKU nguon quy doi ${row.sourceSku} khong thuoc Ma nhom SP ${group.groupCode}.`)
+          if (
+            row.rowType === 'CONVERSION' &&
+            row.sourceSku &&
+            !existingGroupVariantSkus.has(row.sourceSku)
+          ) {
+            rowMessages.push(
+              `SKU nguon quy doi ${row.sourceSku} khong thuoc Ma nhom SP ${group.groupCode}.`,
+            )
           }
         }
       }
@@ -786,7 +901,12 @@ export class InventoryService {
     const productName = group.commonValues.productName!
     const baseUnit = primaryVariantRow.rowUnit!
     const attributes = buildAttributesFromRows(group)
-    const productPrice = resolvePrimaryPriceFromValues(primaryVariantRow.priceBookValues, priceBooks, primaryVariantRow.price) ?? 0
+    const productPrice =
+      resolvePrimaryPriceFromValues(
+        primaryVariantRow.priceBookValues,
+        priceBooks,
+        primaryVariantRow.price,
+      ) ?? 0
     const productPayload = this.compactPatch({
       name: productName,
       groupCode: group.groupCode,
@@ -810,7 +930,9 @@ export class InventoryService {
     })
 
     const product = await tx.product.create({ data: productPayload as any })
-    const variantPayloads = group.rows.map((row) => buildVariantPayloadFromRow(productName, baseUnit, row, priceBooks))
+    const variantPayloads = group.rows.map((row) =>
+      buildVariantPayloadFromRow(productName, baseUnit, row, priceBooks),
+    )
 
     for (const variant of variantPayloads) {
       await tx.productVariant.create({
@@ -875,7 +997,9 @@ export class InventoryService {
 
       const mergedValues = {
         ...parseStoredPriceBookValues(existingSerialized),
-        ...Object.fromEntries(Object.entries(incomingValues).filter(([, value]) => value !== undefined)),
+        ...Object.fromEntries(
+          Object.entries(incomingValues).filter(([, value]) => value !== undefined),
+        ),
       }
 
       return {
@@ -902,7 +1026,11 @@ export class InventoryService {
       brand: group.commonValues.brand,
       unit: nextBaseUnit,
       costPrice: primaryVariantRow.costPrice,
-      price: resolvePrimaryPriceFromValues(primaryVariantRow.priceBookValues, priceBooks, primaryVariantRow.price),
+      price: resolvePrimaryPriceFromValues(
+        primaryVariantRow.priceBookValues,
+        priceBooks,
+        primaryVariantRow.price,
+      ),
       minStock: group.commonValues.minStock,
       weight: group.commonValues.weight,
       vat: group.commonValues.vat,
@@ -922,25 +1050,54 @@ export class InventoryService {
     for (const row of group.rows) {
       const variant = variantsBySku.get(row.sku)
       const isLegacyBaseVariant = !variant && row.rowType === 'VARIANT' && row.sku === product.sku
-      const currentConversions = parseSerializedJson(variant?.conversions) as { rate?: number; unit?: string; sourceSku?: string }
-      const shouldUpdateVariantLabel = includedColumns.has('attributeValue1') || includedColumns.has('attributeValue2') || includedColumns.has('attributeValue3')
+      const currentConversions = parseSerializedJson(variant?.conversions) as {
+        rate?: number
+        unit?: string
+        sourceSku?: string
+      }
+      const shouldUpdateVariantLabel =
+        includedColumns.has('attributeValue1') ||
+        includedColumns.has('attributeValue2') ||
+        includedColumns.has('attributeValue3')
       const shouldUpdateUnitLabel = row.rowType === 'CONVERSION' && includedColumns.has('rowUnit')
-      const shouldUpdateVariantName = includedColumns.has('productName') || shouldUpdateVariantLabel || shouldUpdateUnitLabel
-      const nextVariantLabel = shouldUpdateVariantLabel ? buildVariantLabelFromRow(row) : variant?.variantLabel
-      const nextUnitLabel = row.rowType === 'CONVERSION'
-        ? (shouldUpdateUnitLabel ? row.rowUnit : variant?.unitLabel ?? currentConversions.unit)
-        : variant?.unitLabel
+      const shouldUpdateVariantName =
+        includedColumns.has('productName') || shouldUpdateVariantLabel || shouldUpdateUnitLabel
+      const nextVariantLabel = shouldUpdateVariantLabel
+        ? buildVariantLabelFromRow(row)
+        : variant?.variantLabel
+      const nextUnitLabel =
+        row.rowType === 'CONVERSION'
+          ? shouldUpdateUnitLabel
+            ? row.rowUnit
+            : (variant?.unitLabel ?? currentConversions.unit)
+          : variant?.unitLabel
       const nextVariantName = shouldUpdateVariantName
-        ? buildProductVariantName(nextProductName, nextVariantLabel, nextUnitLabel) || row.productName || nextProductName
+        ? buildProductVariantName(nextProductName, nextVariantLabel, nextUnitLabel) ||
+          row.productName ||
+          nextProductName
         : undefined
-      const priceUpdate = buildMergedPriceBookUpdate(variant?.priceBookPrices, row.priceBookValues, variant?.price)
-      const nextConversions = row.rowType === 'CONVERSION' && (includedColumns.has('rowUnit') || includedColumns.has('conversionRate') || includedColumns.has('sourceSku'))
-        ? JSON.stringify({
-            rate: includedColumns.has('conversionRate') ? row.conversionRate : currentConversions.rate,
-            unit: includedColumns.has('rowUnit') ? row.rowUnit ?? nextBaseUnit : currentConversions.unit ?? nextBaseUnit,
-            sourceSku: includedColumns.has('sourceSku') ? row.sourceSku : currentConversions.sourceSku,
-          })
-        : undefined
+      const priceUpdate = buildMergedPriceBookUpdate(
+        variant?.priceBookPrices,
+        row.priceBookValues,
+        variant?.price,
+      )
+      const nextConversions =
+        row.rowType === 'CONVERSION' &&
+        (includedColumns.has('rowUnit') ||
+          includedColumns.has('conversionRate') ||
+          includedColumns.has('sourceSku'))
+          ? JSON.stringify({
+              rate: includedColumns.has('conversionRate')
+                ? row.conversionRate
+                : currentConversions.rate,
+              unit: includedColumns.has('rowUnit')
+                ? (row.rowUnit ?? nextBaseUnit)
+                : (currentConversions.unit ?? nextBaseUnit),
+              sourceSku: includedColumns.has('sourceSku')
+                ? row.sourceSku
+                : currentConversions.sourceSku,
+            })
+          : undefined
 
       const variantPayload = this.compactPatch({
         name: nextVariantName,
@@ -955,7 +1112,12 @@ export class InventoryService {
       })
 
       if (isLegacyBaseVariant) {
-        const createPayload = buildVariantPayloadFromRow(nextProductName, nextBaseUnit, row, priceBooks)
+        const createPayload = buildVariantPayloadFromRow(
+          nextProductName,
+          nextBaseUnit,
+          row,
+          priceBooks,
+        )
         await tx.productVariant.create({ data: { ...createPayload, productId: product.id } as any })
         continue
       }
@@ -994,9 +1156,10 @@ export class InventoryService {
     return {
       success: true,
       data: analysis.preview,
-      message: executableGroups.length > 0
-        ? `Da xu ly ${executableGroups.length} nhom san pham.`
-        : 'Khong co nhom san pham hop le de xu ly.',
+      message:
+        executableGroups.length > 0
+          ? `Da xu ly ${executableGroups.length} nhom san pham.`
+          : 'Khong co nhom san pham hop le de xu ly.',
     }
   }
   async findProductById(id: string) {
@@ -1018,10 +1181,7 @@ export class InventoryService {
     if (nextGroupCode) {
       const exists = await this.db.product.findFirst({
         where: {
-          OR: [
-            { groupCode: nextGroupCode },
-            { sku: nextGroupCode },
-          ],
+          OR: [{ groupCode: nextGroupCode }, { sku: nextGroupCode }],
         },
       })
       if (exists) throw new ConflictException('Ma nhom san pham da ton tai')
@@ -1051,17 +1211,15 @@ export class InventoryService {
 
   async updateProduct(id: string, dto: UpdateProductDto) {
     await this.findProductById(id)
-    const nextGroupCode = dto.groupCode === undefined && dto.sku === undefined
-      ? undefined
-      : `${dto.groupCode ?? dto.sku ?? ''}`.trim() || null
+    const nextGroupCode =
+      dto.groupCode === undefined && dto.sku === undefined
+        ? undefined
+        : `${dto.groupCode ?? dto.sku ?? ''}`.trim() || null
     if (nextGroupCode) {
       const exists = await this.db.product.findFirst({
         where: {
           id: { not: id },
-          OR: [
-            { groupCode: nextGroupCode },
-            { sku: nextGroupCode },
-          ],
+          OR: [{ groupCode: nextGroupCode }, { sku: nextGroupCode }],
         },
       })
       if (exists) throw new ConflictException('Ma nhom san pham da ton tai')
@@ -1080,7 +1238,7 @@ export class InventoryService {
       where: { id },
       include: {
         variants: { select: { id: true } },
-      }
+      },
     })
     if (!product) throw new NotFoundException('Không tìm thấy sản phẩm')
 
@@ -1128,26 +1286,33 @@ export class InventoryService {
   async restoreProduct(id: string) {
     const product = await this.db.product.findUnique({ where: { id } })
     if (!product) throw new NotFoundException('Không tìm thấy sản phẩm')
-    if (!product.deletedAt) return { success: true, message: 'Sản phẩm đang ở trạng thái hoạt động' }
+    if (!product.deletedAt)
+      return { success: true, message: 'Sản phẩm đang ở trạng thái hoạt động' }
 
     let restoredSku = product.sku
     if (restoredSku && restoredSku.includes('_deleted_')) {
       restoredSku = restoredSku.split('_deleted_')[0] ?? null
-      const existing = await this.db.product.findFirst({ where: { sku: restoredSku, deletedAt: null } })
+      const existing = await this.db.product.findFirst({
+        where: { sku: restoredSku, deletedAt: null },
+      })
       if (existing) restoredSku = product.sku || null
     }
 
     let restoredGroupCode = product.groupCode
     if (restoredGroupCode && restoredGroupCode.includes('_deleted_')) {
       restoredGroupCode = restoredGroupCode.split('_deleted_')[0] ?? null
-      const existing = await this.db.product.findFirst({ where: { groupCode: restoredGroupCode, deletedAt: null } })
+      const existing = await this.db.product.findFirst({
+        where: { groupCode: restoredGroupCode, deletedAt: null },
+      })
       if (existing) restoredGroupCode = product.groupCode || null
     }
 
     let restoredBarcode = product.barcode
     if (restoredBarcode && restoredBarcode.includes('_deleted_')) {
       restoredBarcode = restoredBarcode.split('_deleted_')[0] ?? null
-      const existing = await this.db.product.findFirst({ where: { barcode: restoredBarcode, deletedAt: null } })
+      const existing = await this.db.product.findFirst({
+        where: { barcode: restoredBarcode, deletedAt: null },
+      })
       if (existing) restoredBarcode = product.barcode || null
     }
 
@@ -1158,7 +1323,7 @@ export class InventoryService {
         groupCode: restoredGroupCode || restoredSku || null,
         sku: restoredSku || restoredGroupCode || null,
         barcode: restoredBarcode || null,
-      }
+      },
     })
 
     const variants = await this.db.productVariant.findMany({ where: { productId: id } })
@@ -1167,18 +1332,22 @@ export class InventoryService {
       let vRestoredSku = variant.sku
       if (vRestoredSku && vRestoredSku.includes('_deleted_')) {
         vRestoredSku = vRestoredSku.split('_deleted_')[0] ?? null
-        const existing = await this.db.productVariant.findFirst({ where: { sku: vRestoredSku, deletedAt: null } })
+        const existing = await this.db.productVariant.findFirst({
+          where: { sku: vRestoredSku, deletedAt: null },
+        })
         if (existing) vRestoredSku = variant.sku || null
       }
       let vRestoredBarcode = variant.barcode
       if (vRestoredBarcode && vRestoredBarcode.includes('_deleted_')) {
         vRestoredBarcode = vRestoredBarcode.split('_deleted_')[0] ?? null
-        const existing = await this.db.productVariant.findFirst({ where: { barcode: vRestoredBarcode, deletedAt: null } })
+        const existing = await this.db.productVariant.findFirst({
+          where: { barcode: vRestoredBarcode, deletedAt: null },
+        })
         if (existing) vRestoredBarcode = variant.barcode || null
       }
       await this.db.productVariant.update({
         where: { id: variant.id },
-        data: { deletedAt: null, sku: vRestoredSku || null, barcode: vRestoredBarcode || null }
+        data: { deletedAt: null, sku: vRestoredSku || null, barcode: vRestoredBarcode || null },
       })
     }
     return { success: true, message: 'Khôi phục sản phẩm thành công' }
@@ -1212,14 +1381,19 @@ export class InventoryService {
     const product = await this.findProductById(productId)
     const created = await this.db.$transaction(
       variants.map((v) =>
-        this.db.productVariant.create({ data: { ...prepareVariantPayload(v, product.data?.name), productId } as any }),
+        this.db.productVariant.create({
+          data: { ...prepareVariantPayload(v, product.data?.name), productId } as any,
+        }),
       ),
     )
     return { success: true, data: created }
   }
 
   async updateVariant(vid: string, dto: Partial<CreateVariantDto>) {
-    const variant = await this.db.productVariant.findUnique({ where: { id: vid }, include: { product: true } })
+    const variant = await this.db.productVariant.findUnique({
+      where: { id: vid },
+      include: { product: true },
+    })
     if (!variant) throw new NotFoundException('Không tìm thấy phiên bản sản phẩm')
     const updated = await this.db.productVariant.update({
       where: { id: vid },
@@ -1265,7 +1439,14 @@ export class InventoryService {
       this.db.service.count({ where }),
     ])
 
-    return { success: true, data, total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) }
+    return {
+      success: true,
+      data,
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / Number(limit)),
+    }
   }
 
   async findServiceById(id: string) {
@@ -1302,9 +1483,7 @@ export class InventoryService {
   async batchCreateServiceVariants(serviceId: string, variants: CreateVariantDto[]) {
     await this.findServiceById(serviceId)
     const created = await this.db.$transaction(
-      variants.map((v) =>
-        this.db.serviceVariant.create({ data: { ...v, serviceId } as any }),
-      ),
+      variants.map((v) => this.db.serviceVariant.create({ data: { ...v, serviceId } as any })),
     )
     return { success: true, data: created }
   }
@@ -1405,5 +1584,3 @@ export class InventoryService {
     return { success: true, message: 'Xóa bảng giá thành công' }
   }
 }
-
-
