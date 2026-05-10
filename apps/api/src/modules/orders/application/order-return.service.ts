@@ -18,6 +18,7 @@ import {
   formatExchangePaymentAccountLabel,
   formatExchangeStockExportReason,
   getReturnableQuantity,
+  getReturnedUnitCredit,
   hasRemainingReturnableProductQuantity,
   isOrderReturnWindowExpired,
   isReturnAction,
@@ -28,6 +29,7 @@ import {
 import { OrderInventoryService } from './order-inventory.service.js';
 import { OrderTimelineService } from './order-timeline.service.js';
 import { OrderPaymentService } from './order-payment.service.js';
+import { isDiscountedOrPromotedItem } from './order-loyalty.application.js';
 
 type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
 
@@ -213,7 +215,7 @@ export class OrderReturnService {
 
     const now = new Date();
     const returnConfig = await (this.prisma as any).systemConfig.findFirst({
-      select: { orderReturnWindowDays: true },
+      select: { orderReturnWindowDays: true, loyaltyExcludeDiscountedItems: true },
     });
     const returnWindowDays = resolveOrderReturnWindowDays(returnConfig?.orderReturnWindowDays);
     if (isOrderReturnWindowExpired({
@@ -249,6 +251,13 @@ export class OrderReturnService {
     }
 
     const creditBreakdown = calculateReturnCreditBreakdown(dto.items, orderItemMap as any);
+    const returnPointEligibleAmount = dto.items.reduce((sum, item) => {
+      if (item.action !== 'RETURN') return sum;
+      const orderItem = orderItemMap.get(item.orderItemId) as any;
+      if (!orderItem) return sum;
+      if (returnConfig?.loyaltyExcludeDiscountedItems && isDiscountedOrPromotedItem(orderItem)) return sum;
+      return sum + Math.max(0, getReturnedUnitCredit(orderItem) * Number(item.quantity ?? 0));
+    }, 0);
     const hasExchange = dto.items.some((item) => item.action === 'EXCHANGE');
     const hasReturn = dto.items.some((item) => item.action === 'RETURN');
     const exchangeItems = Array.isArray(dto.exchangeItems) ? dto.exchangeItems : [];
@@ -512,6 +521,12 @@ export class OrderReturnService {
           staffId,
         });
       }
+
+      await this.paymentService.revokeCustomerPointsForReturn?.(
+        tx as any,
+        order.customerId,
+        returnPointEligibleAmount,
+      );
 
       return {
         returnRequest,

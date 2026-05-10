@@ -25,12 +25,12 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(JwtGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class ShiftsController {
-  constructor(private readonly shiftsService: ShiftsService) {}
+  constructor(private readonly shiftsService: ShiftsService) { }
 
   private getStaffId(req: AuthenticatedRequest): string {
     const staffId = req.user?.userId
     if (!staffId) {
-      throw new UnauthorizedException('Thieu thong tin nguoi dung trong token')
+      throw new UnauthorizedException('Thiếu thông tin người dùng trong token')
     }
     return staffId
   }
@@ -44,63 +44,63 @@ export class ShiftsController {
 
   @Get()
   @Permissions('report.cashbook')
-  @ApiOperation({ summary: 'Danh sach ca tien mat de doi soat' })
+  @ApiOperation({ summary: 'Danh sách ca tiền mặt để đối soát' })
   findAll(@Query() query: FindShiftSessionsDto, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.findShiftSessions(query, req.user, getRequestedBranchId(req))
   }
 
   @Post('start')
   @Permissions('order.pay', 'report.cashbook')
-  @ApiOperation({ summary: 'Mo so dau ca' })
+  @ApiOperation({ summary: 'Mở sổ đầu ca' })
   start(@Body() dto: StartShiftDto, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.startShift(dto, this.getStaffId(req), req.user, getRequestedBranchId(req))
   }
 
   @Get('vault/summary')
   @Permissions('report.cashbook')
-  @ApiOperation({ summary: 'Tong hop tien ket theo chi nhanh' })
+  @ApiOperation({ summary: 'Tổng hợp tiền két theo chi nhánh' })
   getVaultSummary(@Query() query: FindCashVaultEntriesDto, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.getVaultSummary(query, req.user, getRequestedBranchId(req))
   }
 
   @Get('vault/ledger')
   @Permissions('report.cashbook')
-  @ApiOperation({ summary: 'Timeline thu/chot tien ket theo chi nhanh' })
+  @ApiOperation({ summary: 'Timeline thu/chốt tiền két theo chi nhánh' })
   findVaultLedger(@Query() query: FindCashVaultEntriesDto, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.findVaultEntries(query, req.user, getRequestedBranchId(req))
   }
 
   @Post('vault/collections')
   @Permissions('report.cashbook')
-  @ApiOperation({ summary: 'Quan ly thu tien trong ket chi nhanh' })
+  @ApiOperation({ summary: 'Quản lý thu tiền trong két chi nhánh' })
   collectVault(@Body() dto: CreateVaultCollectionDto, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.collectVault(dto, this.getStaffId(req), req.user, getRequestedBranchId(req))
   }
 
   @Get(':id/summary')
   @Permissions('order.pay', 'report.cashbook')
-  @ApiOperation({ summary: 'Tong ket ca tien mat' })
+  @ApiOperation({ summary: 'Tổng kết ca tiền mặt' })
   getSummary(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.getShiftSummary(id, this.getStaffId(req), req.user)
   }
 
   @Post(':id/end')
   @Permissions('order.pay', 'report.cashbook')
-  @ApiOperation({ summary: 'Chot so cuoi ca hoac chot lai trong ngay' })
+  @ApiOperation({ summary: 'Chốt sổ cuối ca hoặc chốt lại trong ngày' })
   end(@Param('id') id: string, @Body() dto: EndShiftDto, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.endShift(id, dto, this.getStaffId(req), req.user)
   }
 
   @Patch(':id')
   @Permissions('order.pay', 'report.cashbook')
-  @ApiOperation({ summary: 'Quan ly cap nhat / duyet ca tien mat' })
+  @ApiOperation({ summary: 'Quản lý cập nhật / duyệt ca tiền mặt' })
   update(@Param('id') id: string, @Body() dto: UpdateShiftReviewDto, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.updateShiftReview(id, dto, this.getStaffId(req), req.user)
   }
 
   @Delete(':id')
   @Permissions('report.cashbook')
-  @ApiOperation({ summary: 'Admin xoa ca tien mat da chot' })
+  @ApiOperation({ summary: 'Admin xoá ca tiền mặt đã chốt' })
   remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.shiftsService.deleteShift(id, req.user)
   }

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Medal, Pencil, Plus, Search, X } from 'lucide-react';
+import { Medal, Pencil, Plus, Search, UserRound, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useActiveTab, usePosStore } from '@/stores/pos.store';
@@ -30,6 +30,12 @@ export interface PosCustomerV1Props {
 
 const CLOSED_ORDER_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'REFUNDED', 'FULLY_REFUNDED', 'PARTIALLY_REFUNDED']);
 const SETTLED_PAYMENT_STATUSES = new Set(['PAID', 'COMPLETED', 'REFUNDED']);
+
+function formatCustomerPoints(value?: number | null) {
+  const points = Number(value ?? 0);
+  const safePoints = Number.isFinite(points) ? Math.max(0, Math.floor(points)) : 0;
+  return safePoints.toLocaleString('vi-VN');
+}
 
 function formatMoney(value?: number | null) {
   return `${Number(value ?? 0).toLocaleString('vi-VN')}đ`;
@@ -189,21 +195,28 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
             >
               <X size={16} />
             </button>
-            <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-cyan-500 text-2xl font-bold uppercase text-white shadow-sm">
-                {customerDisplayName?.charAt(0) || 'U'}
-              </div>
-
-              <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <span className={`text-[17px] font-bold ${theme === 'pos' ? 'text-slate-800' : 'text-foreground'}`}>
+            <div className="flex items-start gap-3 pr-10">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <UserRound size={17} className={theme === 'pos' ? 'shrink-0 text-cyan-600' : 'shrink-0 text-primary-500'} />
+                  <Link
+                    href={`/customers/${customerId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`min-w-0 truncate text-[17px] font-bold underline-offset-4 hover:underline ${theme === 'pos' ? 'text-slate-800' : 'text-foreground'}`}
+                    title="Mở chi tiết khách hàng"
+                  >
                     {customerDisplayName}
-                  </span>
+                  </Link>
                   {customerDisplayName?.toLowerCase() !== 'khách lẻ' && (
                     <button onClick={handleEditCustomerClick} className="text-gray-400 hover:text-primary-600" title="Chỉnh sửa">
                       <Pencil size={14} />
                     </button>
                   )}
+                  <div className="flex items-center gap-1 rounded-full border border-orange-100 bg-orange-50 px-2 py-0.5 text-[13px] font-bold text-orange-500">
+                    <Medal size={14} className="text-orange-500" />
+                    {formatCustomerPoints(customerDetail?.points)}
+                  </div>
                 </div>
                 {customerDetail?.phone ? (
                   <div className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>
@@ -217,10 +230,6 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
                 ) : null}
               </div>
 
-              <div className="ml-auto mt-1 flex items-center gap-1 rounded-full border border-orange-100 bg-orange-50 px-2 py-0.5 text-[13px] font-bold text-orange-500">
-                <Medal size={14} className="text-orange-500" />
-                {customerDetail?.points || 0} điểm
-              </div>
             </div>
           </div>
 

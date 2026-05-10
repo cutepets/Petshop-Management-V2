@@ -46,6 +46,8 @@ const toFiniteNumber = (value: unknown, fallback = 0) => {
   return Number.isFinite(num) ? num : fallback;
 };
 
+const normalizeCustomerPoints = (value: unknown) => Math.max(0, Math.floor(toFiniteNumber(value)));
+
 const calculateCartSubtotal = (cart: OrderTab['cart']) =>
   cart.reduce(
     (sum, item) =>
@@ -733,7 +735,7 @@ export const usePosStore = create<PosStore>()(
         setCustomerPoints: (points) =>
           set((s) =>
             updateActiveTab(s, () => ({
-              customerPoints: points,
+              customerPoints: normalizeCustomerPoints(points),
             })),
           ),
 

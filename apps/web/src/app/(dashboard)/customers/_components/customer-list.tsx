@@ -87,6 +87,11 @@ function compareText(left?: string | null, right?: string | null) {
   return `${left ?? ''}`.localeCompare(`${right ?? ''}`, 'vi', { sensitivity: 'base' })
 }
 
+function getDisplayPoints(points: unknown) {
+  const normalized = Number(points ?? 0)
+  return Number.isFinite(normalized) ? Math.max(0, normalized) : 0
+}
+
 // ── Main component ─────────────────────────────────────────────────────────────
 export function CustomerList() {
   const router = useRouter()
@@ -235,11 +240,15 @@ export function CustomerList() {
   })
 
   // ── Computation ──────────────────────────────────────────────────────────────
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const rawCustomers = data?.data ?? []
   const total = data?.total ?? 0
   const totalPages = data?.totalPages ?? 1
 
-  const processedCustomers = rawCustomers
+  const processedCustomers = useMemo(
+    () => rawCustomers.map((customer: any) => ({ ...customer, points: getDisplayPoints(customer.points) })),
+    [rawCustomers],
+  )
 
   const visibleRowIds = useMemo(
     () => processedCustomers.map((c: any) => `c:${c.id}`),

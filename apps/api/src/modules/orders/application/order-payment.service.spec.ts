@@ -231,4 +231,81 @@ describe('OrderPaymentService', () => {
 
     jest.useRealTimers();
   });
+
+  it('uses loyalty spend config and ignores leftover spend when adding customer stats', async () => {
+    const { service } = buildService();
+    const tx = {
+      systemConfig: {
+        findFirst: jest.fn().mockResolvedValue({
+          loyaltySpendPerPoint: 10_000,
+          loyaltyExcludeDiscountedItems: false,
+        }),
+      },
+      customer: {
+        update: jest.fn(),
+      },
+    };
+
+    await service.incrementCustomerStats(tx as any, 'customer-1', 19_999);
+
+    expect(tx.customer.update).toHaveBeenCalledWith({
+      where: { id: 'customer-1' },
+      data: {
+        totalSpent: { increment: 19_999 },
+        totalOrders: { increment: 1 },
+        points: { increment: 1 },
+      },
+    });
+  });
+
+  it('excludes discounted and promoted order items from earned points when configured', async () => {
+    const { service } = buildService();
+    const tx = {
+      systemConfig: {
+        findFirst: jest.fn().mockResolvedValue({
+          loyaltySpendPerPoint: 10_000,
+          loyaltyExcludeDiscountedItems: true,
+        }),
+      },
+      customer: {
+        update: jest.fn(),
+      },
+    };
+
+    await service.incrementCustomerStats(tx as any, 'customer-1', 150_000, [
+      { subtotal: 50_000 },
+      { subtotal: 50_000, discountItem: 1_000 },
+      { subtotal: 50_000, promotionDiscount: 5_000 },
+    ]);
+
+    expect(tx.customer.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          points: { increment: 5 },
+        }),
+      }),
+    );
+  });
+
+  it('does not make customer points negative when revoking points for a return', async () => {
+    const { service } = buildService();
+    const tx = {
+      systemConfig: {
+        findFirst: jest.fn().mockResolvedValue({ loyaltySpendPerPoint: 10_000 }),
+      },
+      customer: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', points: 3 }),
+        update: jest.fn(),
+      },
+    };
+
+    await service.revokeCustomerPointsForReturn(tx as any, 'customer-1', 100_000);
+
+    expect(tx.customer.update).toHaveBeenCalledWith({
+      where: { id: 'customer-1' },
+      data: {
+        points: { decrement: 3 },
+      },
+    });
+  });
 });

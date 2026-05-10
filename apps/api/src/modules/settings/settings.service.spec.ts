@@ -100,6 +100,53 @@ describe('SettingsService google auth config', () => {
     expect(db.systemConfig.update).not.toHaveBeenCalled()
   })
 
+  it('saves loyalty exclusion config and normalizes non-negative numeric fields', async () => {
+    const db = {
+      systemConfig: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
+        update: jest.fn(async ({ data }) => ({ id: 'config-1', ...data })),
+      },
+    } as any
+    const service = new SettingsService(db)
+
+    const result = await service.updateConfigs({
+      loyaltySpendPerPoint: 10000,
+      loyaltyPointValue: 100,
+      loyaltyPointExpiryMonths: 6,
+      loyaltyTierRetentionMonths: 6,
+      loyaltyExcludeDiscountedItems: true,
+    })
+
+    expect(db.systemConfig.update).toHaveBeenCalledWith({
+      where: { id: 'config-1' },
+      data: {
+        loyaltySpendPerPoint: 10000,
+        loyaltyPointValue: 100,
+        loyaltyPointExpiryMonths: 6,
+        loyaltyTierRetentionMonths: 6,
+        loyaltyExcludeDiscountedItems: true,
+      },
+    })
+    expect((result.data as any).loyaltyExcludeDiscountedItems).toBe(true)
+  })
+
+  it('rejects negative loyalty config values', async () => {
+    const db = {
+      systemConfig: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
+        update: jest.fn(),
+      },
+    } as any
+    const service = new SettingsService(db)
+
+    await expect(
+      service.updateConfigs({
+        loyaltySpendPerPoint: -1,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException)
+    expect(db.systemConfig.update).not.toHaveBeenCalled()
+  })
+
   it('creates a Google Drive OAuth URL with offline Drive consent', async () => {
     const db = {
       systemConfig: {
@@ -209,12 +256,12 @@ describe('SettingsService google auth config', () => {
   })
 })
 
-describe('SettingsService public branding', () => {
-  it('returns only safe public branding fields from system config', async () => {
+describe('Xây dựng thương hiệu công khai của SettingService', () => {
+  it('Chỉ trả về các trường thông tin thương hiệu công khai an toàn từ cấu hình hệ thống', async () => {
     const db = {
       systemConfig: {
         findFirst: jest.fn().mockResolvedValue({
-          shopName: 'Cutepets Hanoi',
+          shopName: 'Cutepets',
           shopLogo: 'https://cdn.example/logo.png',
           googleAuthClientSecretEnc: 'secret',
         }),
@@ -225,7 +272,7 @@ describe('SettingsService public branding', () => {
     await expect(service.getPublicBranding()).resolves.toEqual({
       success: true,
       data: {
-        shopName: 'Cutepets Hanoi',
+        shopName: 'Cutepets',
         shopLogo: 'https://cdn.example/logo.png',
       },
     })
@@ -237,7 +284,7 @@ describe('SettingsService public branding', () => {
     })
   })
 
-  it('falls back to PetShop when public branding is empty', async () => {
+  it('Khi thương hiệu công khai không có thông tin, hệ thống sẽ chuyển về tên ShopName', async () => {
     const db = {
       systemConfig: {
         findFirst: jest.fn().mockResolvedValue({
@@ -251,7 +298,7 @@ describe('SettingsService public branding', () => {
     await expect(service.getPublicBranding()).resolves.toEqual({
       success: true,
       data: {
-        shopName: 'PetShop',
+        shopName: 'ShopName',
         shopLogo: null,
       },
     })

@@ -2082,6 +2082,7 @@ model SystemConfig {
   loyaltyPointExpiryMonths   Int?
   loyaltyTierRetentionMonths Int?
   loyaltyTierRules           String?
+  loyaltyExcludeDiscountedItems Boolean @default(false)
   allowMultiPayment          Boolean  @default(true)
   orderReturnWindowDays      Int?
   storageProvider            StorageProviderKind @default(LOCAL)

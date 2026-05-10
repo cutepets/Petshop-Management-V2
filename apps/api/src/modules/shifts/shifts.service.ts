@@ -631,10 +631,10 @@ export class ShiftsService {
     assertBranchAccess(shift.branchId, user)
 
     if (!canDeleteShift(user)) {
-      throw new ForbiddenException('Chi Admin moi duoc xoa ca tien mat')
+      throw new ForbiddenException('Chỉ Admin mới được xóa ca tiền mặt')
     }
     if (shift.status !== 'CLOSED') {
-      throw new BadRequestException('Chi duoc xoa ca da chot')
+      throw new BadRequestException('Chỉ được xóa ca tiền mặt đã chốt')
     }
 
     await this.db.cashVaultEntry.deleteMany({ where: { shiftSessionId: id } })
@@ -833,21 +833,21 @@ export class ShiftsService {
   async collectVault(dto: CreateVaultCollectionDto, performedById: string, user?: BranchScopedUser, requestedBranchId?: string | null) {
     const branchId = resolveWritableBranchId(user, dto.branchId ?? requestedBranchId)
     if (!branchId) {
-      throw new BadRequestException('Vui long chon chi nhanh')
+      throw new BadRequestException('Vui lòng chọn chi nhánh')
     }
     assertBranchAccess(branchId, user)
     if (!canManageShift(user)) {
-      throw new ForbiddenException('Ban khong co quyen thu tien ket')
+      throw new ForbiddenException('Bạn không có quyền thu tiền két')
     }
 
     const amount = toMoney(dto.amount)
     if (amount <= 0) {
-      throw new BadRequestException('So tien thu phai lon hon 0')
+      throw new BadRequestException('Số tiền thu phải lớn hơn 0')
     }
 
     const branchExists = await this.db.branch.findUnique({ where: { id: branchId }, select: { id: true } })
     if (!branchExists) {
-      throw new NotFoundException('Khong tim thay chi nhanh')
+      throw new NotFoundException('Không tìm thấy chi nhánh')
     }
 
     const pendingAggregate = await this.db.shiftSession.aggregate({
@@ -856,7 +856,7 @@ export class ShiftsService {
     })
     const totalPendingCollectionAmount = toMoney(pendingAggregate?._sum?.pendingCollectionAmount ?? 0)
     if (amount > totalPendingCollectionAmount) {
-      throw new BadRequestException('So tien thu khong duoc lon hon tien cho thu cua cac ca')
+      throw new BadRequestException('Số tiền thu không được lớn hơn tiền chờ thu của các ca')
     }
 
     const [latest, branchConfig] = await Promise.all([
@@ -874,12 +874,12 @@ export class ShiftsService {
       : toMoney(dto.targetReserveAmount)
 
     if (amount > actualCashBefore) {
-      throw new BadRequestException('So tien thu khong duoc lon hon tien thuc te trong ket')
+      throw new BadRequestException('Số tiền thu không được lớn hơn tiền thực tế trong két')
     }
 
     const occurredAt = dto.occurredAt ? new Date(dto.occurredAt) : new Date()
     if (Number.isNaN(occurredAt.getTime())) {
-      throw new BadRequestException('Thoi gian thu ket khong hop le')
+      throw new BadRequestException('Thời gian thu két không hợp lệ')
     }
 
     const cashAfterAmount = actualCashBefore - amount

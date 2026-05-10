@@ -86,7 +86,7 @@ export default function StaffManagementPage() {
   const handleDeactivate = async (id: string, name: string) => {
     const confirmed = await confirmDialog({
       title: 'Xóa vĩnh viễn nhân viên?',
-      description: `Nhân viên "${name}" sẽ bị xóa khỏi DB. Hành động này không thể hoàn tác.`,
+      description: `Nhân viên "${name}" sẽ bị xóa. Hành động này không thể hoàn tác.`,
       confirmText: 'Xóa vĩnh viễn',
       variant: 'danger',
     })
@@ -104,7 +104,7 @@ export default function StaffManagementPage() {
   const handleBulkDeactivate = async (ids: string[]) => {
     const confirmed = await confirmDialog({
       title: `Xóa vĩnh viễn ${ids.length} nhân viên đã chọn?`,
-      description: 'Các nhân viên đã chọn sẽ bị xóa khỏi DB. Hành động này không thể hoàn tác.',
+      description: 'Các nhân viên đã chọn sẽ bị xóa. Hành động này không thể hoàn tác.',
       confirmText: 'Xóa vĩnh viễn',
       variant: 'danger',
     })

@@ -108,6 +108,37 @@ test('keeps base unit when updating the active unit label', async () => {
   assert.equal(item.baseUnit, 'Piece')
 })
 
+test('clamps negative customer points in POS state', async () => {
+  const { usePosStore } = await import('./pos.store')
+
+  usePosStore.setState({
+    tabs: [
+      {
+        id: 'tab-points',
+        title: 'Don 1',
+        customerName: 'Customer A',
+        customerPoints: 0,
+        cart: [],
+        payments: [],
+        manualDiscountTotal: 0,
+        roundingDiscountTotal: 0,
+        promotionDiscountTotal: 0,
+        promotionPreview: null,
+        promotionVoucherCode: '',
+        discountTotal: 0,
+        shippingFee: 0,
+        notes: '',
+        activePetIds: [],
+      } as any,
+    ],
+    activeTabId: 'tab-points',
+  } as any)
+
+  usePosStore.getState().setCustomerPoints(-235)
+
+  assert.equal(usePosStore.getState().tabs[0].customerPoints, 0)
+})
+
 test('repairs stale conversion base unit from the matching true variant when switching units', async () => {
   const { usePosStore } = await import('./pos.store')
 

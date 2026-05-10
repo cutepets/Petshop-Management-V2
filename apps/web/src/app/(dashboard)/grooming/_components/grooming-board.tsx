@@ -29,6 +29,7 @@ import { staffApi } from '@/lib/api/staff.api'
 import { cn } from '@/lib/utils'
 import { GroomingSessionDialog } from './grooming-session-dialog'
 import { CancelNotesModal } from './cancel-notes-modal'
+import { shouldShowGroomingKanbanColumn } from './grooming-board.utils'
 import {
   formatGroomingDateTime,
   formatGroomingMoney,
@@ -587,8 +588,7 @@ export function GroomingBoard() {
                     }
                   }
 
-                  // Ẩn cột BOOKED khi không có items nào
-                  if (status === 'BOOKED' && columnSessions.length === 0 && !sessionsQuery.isLoading) return null
+                  if (!shouldShowGroomingKanbanColumn(status, columnSessions.length, sessionsQuery.isLoading)) return null
 
                   const isCancelledColumn = status === 'CANCELLED'
 

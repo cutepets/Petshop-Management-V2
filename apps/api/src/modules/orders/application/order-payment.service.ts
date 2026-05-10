@@ -17,6 +17,10 @@ import {
   assertOrderCanAcceptPayment,
 } from '../policies/order-workflow.policy.js';
 import { formatExchangeStockExportReason } from './order-return.application.js';
+import {
+  calculateOrderEarnedLoyaltyPoints,
+  clampPointDecrement,
+} from './order-loyalty.application.js';
 
 type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
 
@@ -462,9 +466,36 @@ export class OrderPaymentService {
     });
   }
 
-  async incrementCustomerStats(tx: DatabaseService, customerId: string | null | undefined, total: number) {
+  async incrementCustomerStats(
+    tx: DatabaseService,
+    customerId: string | null | undefined,
+    total: number,
+    items: Array<{
+      subtotal?: number | null;
+      unitPrice?: number | null;
+      quantity?: number | null;
+      discountItem?: number | null;
+      promotionDiscount?: number | null;
+      promotionSnapshot?: unknown;
+      promotionRedemptionId?: string | null;
+      isPromotionGift?: boolean | null;
+    }> = [],
+  ) {
     if (!customerId) return;
-    const pointsEarned = Math.floor(total / 1000);
+    const config = await (tx as any).systemConfig.findFirst({
+      select: {
+        loyaltySpendPerPoint: true,
+        loyaltyExcludeDiscountedItems: true,
+      },
+    });
+    const pointsEarned = calculateOrderEarnedLoyaltyPoints({
+      total,
+      items,
+      config: {
+        spendPerPoint: config?.loyaltySpendPerPoint,
+        excludeDiscountedItems: config?.loyaltyExcludeDiscountedItems,
+      },
+    });
     await tx.customer.update({
       where: { id: customerId },
       data: {
@@ -472,6 +503,39 @@ export class OrderPaymentService {
         totalOrders: { increment: 1 },
         points: { increment: pointsEarned },
       } as any,
+    });
+  }
+
+  async revokeCustomerPointsForReturn(
+    tx: DatabaseService,
+    customerId: string | null | undefined,
+    returnedAmount: number,
+  ) {
+    if (!customerId || returnedAmount <= 0) return;
+
+    const [config, customer] = await Promise.all([
+      (tx as any).systemConfig.findFirst({
+        select: { loyaltySpendPerPoint: true },
+      }),
+      (tx as any).customer.findUnique({
+        where: { id: customerId },
+        select: { id: true, points: true },
+      }),
+    ]);
+    if (!customer) return;
+
+    const pointsToRevoke = calculateOrderEarnedLoyaltyPoints({
+      total: returnedAmount,
+      config: { spendPerPoint: config?.loyaltySpendPerPoint },
+    });
+    const safeDecrement = clampPointDecrement(customer.points, pointsToRevoke);
+    if (safeDecrement <= 0) return;
+
+    await (tx as any).customer.update({
+      where: { id: customer.id },
+      data: {
+        points: { decrement: safeDecrement },
+      },
     });
   }
 

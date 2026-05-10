@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { hotelApi, HotelStay, type HotelLineType, type HotelPaymentStatus, type HotelStatus } from '@/lib/api/hotel.api'
-import { format, differenceInDays } from 'date-fns'
+import { format } from 'date-fns'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -26,6 +26,7 @@ import {
 import { CalendarDays, CreditCard, Home, LayoutGrid, List, MapPin, Pin, PinOff, Tag, Trash2 } from 'lucide-react'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
 import { HotelQuickPreviewTool } from '@/components/hotel-quick-preview/HotelQuickPreviewTool'
+import { getHotelStayDisplayDays, getHotelStayPaymentStatus } from './stay-list.utils'
 
 type DisplayColumnId = 'code' | 'pet' | 'customer' | 'branch' | 'cage' | 'checkIn' | 'checkOut' | 'days' | 'payment' | 'status'
 type PinFilterId = 'status' | 'branch' | 'payment'
@@ -148,7 +149,7 @@ export default function StayList({
       filtered = filtered.filter((stay) => stay.branchId === branchFilter)
     }
     if (paymentStatus) {
-      filtered = filtered.filter((stay) => stay.paymentStatus === paymentStatus)
+      filtered = filtered.filter((stay) => getHotelStayPaymentStatus(stay) === paymentStatus)
     }
     if (cageFilter) {
       filtered = filtered.filter((stay) => stay.cageId === cageFilter)
@@ -221,7 +222,7 @@ export default function StayList({
     }
   }
 
-  const getPaymentStatusBadge = (status: HotelStay['paymentStatus']) => {
+  const getPaymentStatusBadge = (status: HotelStay['paymentStatus'] | string | null | undefined) => {
     switch (status) {
       case 'PAID':
       case 'COMPLETED':
@@ -238,13 +239,6 @@ export default function StayList({
   const handleSearch = (value: string) => {
     setSearch(value)
     setPage(1)
-  }
-
-  const getDaysCount = (stay: HotelStay) => {
-    const checkIn = new Date(stay.checkIn)
-    const checkOut = stay.checkOutActual ? new Date(stay.checkOutActual) : stay.estimatedCheckOut ? new Date(stay.estimatedCheckOut) : null
-    if (!checkOut) return 1
-    return Math.max(1, differenceInDays(checkOut, checkIn))
   }
 
   const clearFilters = () => {
@@ -567,11 +561,11 @@ export default function StayList({
                       )}
                       {colId === 'days' && (
                         <div className="text-sm font-medium text-foreground">
-                          {getDaysCount(stay)} ngày
+                          {getHotelStayDisplayDays(stay)} ngày
                         </div>
                       )}
                       {colId === 'payment' && (
-                        <div>{getPaymentStatusBadge(stay.paymentStatus)}</div>
+                        <div>{getPaymentStatusBadge(getHotelStayPaymentStatus(stay))}</div>
                       )}
                       {colId === 'status' && (
                         <div>{getStatusBadge(stay.status)}</div>

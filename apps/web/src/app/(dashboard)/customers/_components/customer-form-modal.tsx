@@ -338,7 +338,7 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
                 <label className="block text-sm font-medium text-foreground mb-1.5">Tên công ty</label>
                 <div className="relative">
                   <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Building2 size={18} /></div>
-                  <input {...register('companyName')} placeholder="Công ty TNHH..." className="form-input pl-10" />
+                  <input {...register('companyName')} placeholder="Công ty ..." className="form-input pl-10" />
                 </div>
               </div>
 
@@ -402,7 +402,7 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
                 <label className="block text-sm font-medium text-foreground mb-1.5">Ngân hàng</label>
                 <div className="relative">
                   <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Building2 size={18} /></div>
-                  <input {...register('bankName')} placeholder="Vietcombank, BIDV..." className="form-input pl-10" />
+                  <input {...register('bankName')} placeholder="Ngân hàng" className="form-input pl-10" />
                 </div>
               </div>
             </div>

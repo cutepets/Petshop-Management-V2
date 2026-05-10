@@ -112,6 +112,10 @@ const mockDb: any = {
     orderItem: {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
+    order: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+    },
 }
 
 describe('Grooming CQRS Handlers', () => {
@@ -172,6 +176,49 @@ describe('Grooming CQRS Handlers', () => {
             await expect(
                 commandBus.execute(new UpdateGroomingCommand('bad-id', {} as any, undefined, undefined))
             ).rejects.toThrow(NotFoundException)
+        })
+
+        it('removes cancelled linked grooming items and recalculates the order total', async () => {
+            mockDb.groomingSession.findFirst.mockResolvedValueOnce({
+                ...mockSession,
+                orderId: 'order-1',
+            })
+            mockDb.groomingSession.update.mockResolvedValueOnce({
+                ...mockSession,
+                status: 'CANCELLED',
+                order: { id: 'order-1', orderNumber: 'DH001' },
+                pet: mockPet,
+                staff: null,
+                assignedStaff: [],
+                branch: mockBranch,
+            })
+            mockDb.order.findUnique.mockResolvedValueOnce({
+                id: 'order-1',
+                discount: 10_000,
+                shippingFee: 0,
+                paidAmount: 100_000,
+                items: [
+                    { id: 'item-product', subtotal: 40_000, groomingSessionId: null },
+                    { id: 'item-spa', subtotal: 380_000, groomingSessionId: 'session-1' },
+                ],
+            })
+
+            await commandBus.execute(
+                new UpdateGroomingCommand('session-1', { status: 'CANCELLED' } as any, { userId: 'staff-1', authorizedBranchIds: ['branch-1'] } as any, undefined)
+            )
+
+            expect(mockDb.orderItem.deleteMany).toHaveBeenCalledWith({
+                where: { id: { in: ['item-spa'] } },
+            })
+            expect(mockDb.order.update).toHaveBeenCalledWith({
+                where: { id: 'order-1' },
+                data: {
+                    subtotal: 40_000,
+                    total: 30_000,
+                    remainingAmount: 0,
+                    paymentStatus: 'PAID',
+                },
+            })
         })
     })
 

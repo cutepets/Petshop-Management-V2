@@ -219,11 +219,11 @@ export function TabGeneral() {
       return response.data
     },
     onSuccess: () => {
-      toast.success('Da ngat ket noi Google Drive')
+      toast.success('Đã ngắt kết nối Google Drive')
       queryClient.invalidateQueries({ queryKey: ['settings', 'configs'] })
     },
     onError: (mutationError: any) => {
-      const message = mutationError?.response?.data?.message || mutationError?.message || 'Khong ngat ket noi duoc'
+      const message = mutationError?.response?.data?.message || mutationError?.message || 'Không ngắt kết nối được'
       toast.error(`Google Drive: ${message}`)
     },
   })
@@ -463,7 +463,6 @@ export function TabGeneral() {
                 disabled={isDisabled}
                 className={inputClassName}
               />
-              <p className="mt-1 text-xs text-foreground-muted">Mặc định 7 ngày từ ngày hoàn thành đơn. Nhập 0 để không giới hạn.</p>
             </Field>
           </div>
         </section>
@@ -474,9 +473,6 @@ export function TabGeneral() {
               <KeyRound size={16} className="text-primary-500" />
               <div>
                 <h3 className="text-sm font-bold text-foreground-base">Google OAuth Client</h3>
-                <p className="mt-0.5 text-xs text-foreground-muted">
-                  Một bộ Client ID/Secret dùng chung cho Google Login và Google Drive.
-                </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -507,111 +503,105 @@ export function TabGeneral() {
 
           {showGoogleOAuthConfig && (
             <div className="mt-5 space-y-5 rounded-2xl border border-border/40 bg-background-base p-5">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Field label="Google OAuth Client ID">
-              <input
-                name="googleAuthClientId"
-                value={formData.googleAuthClientId}
-                onChange={handleTextChange}
-                placeholder="1507...apps.googleusercontent.com"
-                disabled={isDisabled}
-                className={inputClassName}
-              />
-              <p className="mt-1 text-xs text-foreground-muted">
-                Copy từ mục Client ID trong Google Cloud OAuth Client.
-              </p>
-            </Field>
-            <Field label="Google OAuth Client Secret">
-              <input
-                type="password"
-                name="googleAuthClientSecret"
-                value={formData.googleAuthClientSecret}
-                onChange={handleTextChange}
-                placeholder={integrationBadges.googleAuthSecret ? 'Đã lưu secret. Nhập để thay mới.' : 'Nhập client secret'}
-                disabled={isDisabled}
-                className={inputClassName}
-              />
-              <p className="mt-1 text-xs text-foreground-muted">
-                Secret được mã hóa trong DB. Nhập mới chỉ khi cần thay.
-              </p>
-            </Field>
-            <Field label="Authorized JavaScript origin" className="md:col-span-2">
-              <div className="flex gap-2">
-                <input
-                  value={googleAuthStatusQuery.data?.webAppBaseUrl || ''}
-                  disabled
-                  className={`${inputClassName} bg-background-tertiary/70 text-foreground-muted`}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleCopy(googleAuthStatusQuery.data?.webAppBaseUrl || '', 'JavaScript origin')}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border/60 bg-background-tertiary px-4 py-2 text-xs font-semibold text-foreground-base transition-colors hover:bg-background-elevated"
-                >
-                  <Copy size={14} />
-                  Copy
-                </button>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <Field label="Google OAuth Client ID">
+                  <input
+                    name="googleAuthClientId"
+                    value={formData.googleAuthClientId}
+                    onChange={handleTextChange}
+                    placeholder="1507...apps.googleusercontent.com"
+                    disabled={isDisabled}
+                    className={inputClassName}
+                  />
+                </Field>
+                <Field label="Google OAuth Client Secret">
+                  <input
+                    type="password"
+                    name="googleAuthClientSecret"
+                    value={formData.googleAuthClientSecret}
+                    onChange={handleTextChange}
+                    placeholder={integrationBadges.googleAuthSecret ? 'Đã lưu secret. Nhập để thay mới.' : 'Nhập client secret'}
+                    disabled={isDisabled}
+                    className={inputClassName}
+                  />
+                </Field>
+                <Field label="Authorized JavaScript origin" className="md:col-span-2">
+                  <div className="flex gap-2">
+                    <input
+                      value={googleAuthStatusQuery.data?.webAppBaseUrl || ''}
+                      disabled
+                      className={`${inputClassName} bg-background-tertiary/70 text-foreground-muted`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(googleAuthStatusQuery.data?.webAppBaseUrl || '', 'JavaScript origin')}
+                      className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border/60 bg-background-tertiary px-4 py-2 text-xs font-semibold text-foreground-base transition-colors hover:bg-background-elevated"
+                    >
+                      <Copy size={14} />
+                      Copy
+                    </button>
+                  </div>
+                </Field>
+                <Field label="Google Login redirect URI" className="md:col-span-2">
+                  <div className="flex gap-2">
+                    <input
+                      value={googleAuthStatusQuery.data?.callbackUrl || ''}
+                      disabled
+                      className={`${inputClassName} bg-background-tertiary/70 text-foreground-muted`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(googleAuthStatusQuery.data?.callbackUrl || '', 'Google Login redirect URI')}
+                      className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border/60 bg-background-tertiary px-4 py-2 text-xs font-semibold text-foreground-base transition-colors hover:bg-background-elevated"
+                    >
+                      <Copy size={14} />
+                      Copy
+                    </button>
+                  </div>
+                </Field>
+                <Field label="Google Link redirect URI" className="md:col-span-2">
+                  <div className="flex gap-2">
+                    <input
+                      value={googleAuthStatusQuery.data?.linkCallbackUrl || ''}
+                      disabled
+                      className={`${inputClassName} bg-background-tertiary/70 text-foreground-muted`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(googleAuthStatusQuery.data?.linkCallbackUrl || '', 'Google Link redirect URI')}
+                      className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border/60 bg-background-tertiary px-4 py-2 text-xs font-semibold text-foreground-base transition-colors hover:bg-background-elevated"
+                    >
+                      <Copy size={14} />
+                      Copy
+                    </button>
+                  </div>
+                </Field>
+                <Field label="Google Drive redirect URI" className="md:col-span-2">
+                  <div className="flex gap-2">
+                    <input
+                      value={driveOAuthCallbackUrl}
+                      disabled
+                      className={`${inputClassName} bg-background-tertiary/70 text-foreground-muted`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(driveOAuthCallbackUrl, 'Google Drive redirect URI')}
+                      className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border/60 bg-background-tertiary px-4 py-2 text-xs font-semibold text-foreground-base transition-colors hover:bg-background-elevated"
+                    >
+                      <Copy size={14} />
+                      Copy
+                    </button>
+                  </div>
+                </Field>
               </div>
-            </Field>
-            <Field label="Google Login redirect URI" className="md:col-span-2">
-              <div className="flex gap-2">
-                <input
-                  value={googleAuthStatusQuery.data?.callbackUrl || ''}
-                  disabled
-                  className={`${inputClassName} bg-background-tertiary/70 text-foreground-muted`}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleCopy(googleAuthStatusQuery.data?.callbackUrl || '', 'Google Login redirect URI')}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border/60 bg-background-tertiary px-4 py-2 text-xs font-semibold text-foreground-base transition-colors hover:bg-background-elevated"
-                >
-                  <Copy size={14} />
-                  Copy
-                </button>
-              </div>
-            </Field>
-            <Field label="Google Link redirect URI" className="md:col-span-2">
-              <div className="flex gap-2">
-                <input
-                  value={googleAuthStatusQuery.data?.linkCallbackUrl || ''}
-                  disabled
-                  className={`${inputClassName} bg-background-tertiary/70 text-foreground-muted`}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleCopy(googleAuthStatusQuery.data?.linkCallbackUrl || '', 'Google Link redirect URI')}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border/60 bg-background-tertiary px-4 py-2 text-xs font-semibold text-foreground-base transition-colors hover:bg-background-elevated"
-                >
-                  <Copy size={14} />
-                  Copy
-                </button>
-              </div>
-            </Field>
-            <Field label="Google Drive redirect URI" className="md:col-span-2">
-              <div className="flex gap-2">
-                <input
-                  value={driveOAuthCallbackUrl}
-                  disabled
-                  className={`${inputClassName} bg-background-tertiary/70 text-foreground-muted`}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleCopy(driveOAuthCallbackUrl, 'Google Drive redirect URI')}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border/60 bg-background-tertiary px-4 py-2 text-xs font-semibold text-foreground-base transition-colors hover:bg-background-elevated"
-                >
-                  <Copy size={14} />
-                  Copy
-                </button>
-              </div>
-            </Field>
-          </div>
 
-          <div className="rounded-2xl border border-border/50 bg-background-base p-4 text-xs text-foreground-muted">
-            <p className="font-semibold text-foreground-base">Google Cloud cần cấu hình</p>
-            <p className="mt-2">1. OAuth Client loại Web application.</p>
-            <p className="mt-1">2. Authorized JavaScript origin: URL web app, ví dụ <code className="rounded bg-black/20 px-1">http://localhost:3000</code>.</p>
-            <p className="mt-1">3. Authorized redirect URIs: thêm Google Login redirect URI, Google Link redirect URI và Google Drive redirect URI ở trên.</p>
-            <p className="mt-1">4. Nếu dùng Google Drive, OAuth consent screen phải có scope <code className="rounded bg-black/20 px-1">https://www.googleapis.com/auth/drive</code>.</p>
-          </div>
+              <div className="rounded-2xl border border-border/50 bg-background-base p-4 text-xs text-foreground-muted">
+                <p className="font-semibold text-foreground-base">Google Cloud cần cấu hình</p>
+                <p className="mt-2">1. OAuth Client loại Web application.</p>
+                <p className="mt-1">2. Authorized JavaScript origin: URL web app, ví dụ <code className="rounded bg-black/20 px-1">http://localhost:3000</code>.</p>
+                <p className="mt-1">3. Authorized redirect URIs: thêm Google Login redirect URI, Google Link redirect URI và Google Drive redirect URI ở trên.</p>
+                <p className="mt-1">4. Nếu dùng Google Drive, OAuth consent screen phải có scope <code className="rounded bg-black/20 px-1">https://www.googleapis.com/auth/drive</code>.</p>
+              </div>
             </div>
           )}
         </section>
@@ -622,9 +612,6 @@ export function TabGeneral() {
               <KeyRound size={16} className="text-primary-500" />
               <div>
                 <h3 className="text-sm font-bold text-foreground-base">Google Login</h3>
-                <p className="mt-0.5 text-xs text-foreground-muted">
-                  Cho phép đăng nhập bằng tài khoản Google Workspace.
-                </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -673,16 +660,6 @@ export function TabGeneral() {
                       </p>
                     </Field>
                   </div>
-
-                  <div className="rounded-2xl border border-border/50 bg-background-base p-4 text-xs text-foreground-muted">
-                    <p className="font-semibold text-foreground-base">Google Login dùng OAuth Client chung</p>
-                    <p className="mt-2">Client ID/Secret và redirect URI nằm ở section Google OAuth Client phía trên.</p>
-                    {googleAuthStatusQuery.data?.allowedDomain ? (
-                      <p className="mt-1">App đang giới hạn domain: {googleAuthStatusQuery.data.allowedDomain}.</p>
-                    ) : (
-                      <p className="mt-1">Nếu muốn giới hạn email công ty, điền domain ở trên.</p>
-                    )}
-                  </div>
                 </div>
               )}
             </>
@@ -729,71 +706,67 @@ export function TabGeneral() {
               </div>
 
               {showGoogleDriveConfig && (
-              <>
-              <div className="mt-5 rounded-2xl border border-border/40 bg-background-base p-4">
-                <Field label="Nơi lưu trữ file">
-                  <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => setFormData((c) => ({ ...c, storageProvider: 'LOCAL' }))}
-                      disabled={isDisabled}
-                      className={`rounded-2xl border px-4 py-3.5 text-left transition-colors ${formData.storageProvider === 'LOCAL'
-                        ? 'border-primary-500 bg-primary-500/10'
-                        : 'border-border/40 bg-black/10 hover:bg-black/20'
-                        } disabled:cursor-not-allowed disabled:opacity-60`}
-                    >
-                      <div className="text-sm font-semibold text-foreground-base">Lưu trên server (Local)</div>
-                      <div className="mt-1 text-xs text-foreground-muted">File lưu trực tiếp trên ổ đĩa server.</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData((c) => ({ ...c, storageProvider: 'GOOGLE_DRIVE' }))}
-                      disabled={isDisabled}
-                      className={`rounded-2xl border px-4 py-3.5 text-left transition-colors ${formData.storageProvider === 'GOOGLE_DRIVE'
-                        ? 'border-primary-500 bg-primary-500/10'
-                        : 'border-border/40 bg-black/10 hover:bg-black/20'
-                        } disabled:cursor-not-allowed disabled:opacity-60`}
-                    >
-                      <div className="text-sm font-semibold text-foreground-base">Lưu lên Google Drive</div>
-                      <div className="mt-1 text-xs text-foreground-muted">File upload lên Drive, DB chỉ giữ link.</div>
-                    </button>
+                <>
+                  <div className="mt-5 rounded-2xl border border-border/40 bg-background-base p-4">
+                    <Field label="Nơi lưu trữ file">
+                      <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <button
+                          type="button"
+                          onClick={() => setFormData((c) => ({ ...c, storageProvider: 'LOCAL' }))}
+                          disabled={isDisabled}
+                          className={`rounded-2xl border px-4 py-3.5 text-left transition-colors ${formData.storageProvider === 'LOCAL'
+                            ? 'border-primary-500 bg-primary-500/10'
+                            : 'border-border/40 bg-black/10 hover:bg-black/20'
+                            } disabled:cursor-not-allowed disabled:opacity-60`}
+                        >
+                          <div className="text-sm font-semibold text-foreground-base">Lưu trên server (Local)</div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData((c) => ({ ...c, storageProvider: 'GOOGLE_DRIVE' }))}
+                          disabled={isDisabled}
+                          className={`rounded-2xl border px-4 py-3.5 text-left transition-colors ${formData.storageProvider === 'GOOGLE_DRIVE'
+                            ? 'border-primary-500 bg-primary-500/10'
+                            : 'border-border/40 bg-black/10 hover:bg-black/20'
+                            } disabled:cursor-not-allowed disabled:opacity-60`}
+                        >
+                          <div className="text-sm font-semibold text-foreground-base">Lưu lên Google Drive</div>
+                        </button>
+                      </div>
+                    </Field>
                   </div>
-                </Field>
-              </div>
 
-              {formData.storageProvider === 'GOOGLE_DRIVE' && (
-                <div className="mt-4 rounded-2xl border border-border/40 bg-background-base p-4">
-                  <Field label="Kiểu kết nối Google Drive">
-                    <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={() => setFormData((c) => ({ ...c, googleDriveAuthMode: 'OAUTH' }))}
-                        disabled={isDisabled}
-                        className={`rounded-2xl border px-4 py-3.5 text-left transition-colors ${formData.googleDriveAuthMode === 'OAUTH'
-                          ? 'border-primary-500 bg-primary-500/10'
-                          : 'border-border/40 bg-black/10 hover:bg-black/20'
-                          } disabled:cursor-not-allowed disabled:opacity-60`}
-                      >
-                        <div className="text-sm font-semibold text-foreground-base">Đăng nhập tài khoản Google</div>
-                        <div className="mt-1 text-xs text-foreground-muted">Upload bằng dung lượng Drive của tài khoản cá nhân đã kết nối.</div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFormData((c) => ({ ...c, googleDriveAuthMode: 'SERVICE_ACCOUNT' }))}
-                        disabled={isDisabled}
-                        className={`rounded-2xl border px-4 py-3.5 text-left transition-colors ${formData.googleDriveAuthMode === 'SERVICE_ACCOUNT'
-                          ? 'border-primary-500 bg-primary-500/10'
-                          : 'border-border/40 bg-black/10 hover:bg-black/20'
-                          } disabled:cursor-not-allowed disabled:opacity-60`}
-                      >
-                        <div className="text-sm font-semibold text-foreground-base">Service Account</div>
-                        <div className="mt-1 text-xs text-foreground-muted">Dùng JSON service account, phù hợp khi có Shared Drive.</div>
-                      </button>
+                  {formData.storageProvider === 'GOOGLE_DRIVE' && (
+                    <div className="mt-4 rounded-2xl border border-border/40 bg-background-base p-4">
+                      <Field label="Kiểu kết nối Google Drive">
+                        <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
+                          <button
+                            type="button"
+                            onClick={() => setFormData((c) => ({ ...c, googleDriveAuthMode: 'OAUTH' }))}
+                            disabled={isDisabled}
+                            className={`rounded-2xl border px-4 py-3.5 text-left transition-colors ${formData.googleDriveAuthMode === 'OAUTH'
+                              ? 'border-primary-500 bg-primary-500/10'
+                              : 'border-border/40 bg-black/10 hover:bg-black/20'
+                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                          >
+                            <div className="text-sm font-semibold text-foreground-base">Đăng nhập tài khoản Google</div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFormData((c) => ({ ...c, googleDriveAuthMode: 'SERVICE_ACCOUNT' }))}
+                            disabled={isDisabled}
+                            className={`rounded-2xl border px-4 py-3.5 text-left transition-colors ${formData.googleDriveAuthMode === 'SERVICE_ACCOUNT'
+                              ? 'border-primary-500 bg-primary-500/10'
+                              : 'border-border/40 bg-black/10 hover:bg-black/20'
+                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                          >
+                            <div className="text-sm font-semibold text-foreground-base">Service Account</div>
+                          </button>
+                        </div>
+                      </Field>
                     </div>
-                  </Field>
-                </div>
-              )}
-              </>
+                  )}
+                </>
               )}
 
               <div className="mt-4 flex items-center justify-between">
@@ -904,75 +877,75 @@ export function TabGeneral() {
                   )}
 
                   {formData.googleDriveAuthMode === 'SERVICE_ACCOUNT' && (
-                  <details className="rounded-2xl border border-border/40 bg-background-elevated/50 p-4 text-xs text-foreground-muted">
-                    <summary className="cursor-pointer select-none font-semibold text-foreground-base">
-                      Hướng dẫn kết nối Service Account
-                    </summary>
-                    <ol className="mt-3 list-decimal space-y-2.5 pl-4">
-                      <li>
-                        Vào{' '}
-                        <a
-                          href="https://console.cloud.google.com/iam-admin/serviceaccounts"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-primary-400 underline decoration-primary-400/40 hover:text-primary-300"
-                        >
-                          Google Cloud Console → Service Accounts
-                          <ExternalLink size={11} />
-                        </a>{' '}
-                        → Tạo service account mới (hoặc dùng account hiện có).
-                      </li>
-                      <li>
-                        <strong className="text-foreground-base">Bật Google Drive API:</strong>{' '}
-                        <a
-                          href="https://console.cloud.google.com/apis/library/drive.googleapis.com"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-primary-400 underline decoration-primary-400/40 hover:text-primary-300"
-                        >
-                          APIs & Services → Google Drive API → Enable
-                          <ExternalLink size={11} />
-                        </a>
-                      </li>
-                      <li>
-                        Vào tab{' '}
-                        <a
-                          href="https://console.cloud.google.com/iam-admin/serviceaccounts"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-primary-400 underline decoration-primary-400/40 hover:text-primary-300"
-                        >
-                          Keys của Service Account
-                          <ExternalLink size={11} />
-                        </a>{' '}
-                        → Add Key → JSON → Download file <code className="rounded bg-black/20 px-1 py-0.5">.json</code>.
-                      </li>
-                      <li>
-                        Trong{' '}
-                        <a
-                          href="https://drive.google.com"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-primary-400 underline decoration-primary-400/40 hover:text-primary-300"
-                        >
-                          Google Drive
-                          <ExternalLink size={11} />
-                        </a>
-                        : tạo thư mục → chuột phải → Share → dán email service account{' '}
-                        {formData.googleDriveClientEmail ? (
-                          <code className="rounded bg-primary-500/15 px-1.5 py-0.5 text-primary-300">{formData.googleDriveClientEmail}</code>
-                        ) : (
-                          <span className="text-foreground-muted">(email sẽ hiện sau khi lưu JSON)</span>
-                        )}{' '}
-                        → chọn quyền <strong className="text-foreground-base">Editor</strong>.
-                      </li>
-                      <li>
-                        Copy <strong className="text-foreground-base">Folder ID</strong> từ URL Drive:{' '}
-                        <code className="rounded bg-black/20 px-1 py-0.5">drive.google.com/drive/folders/<span className="text-primary-400">FOLDER_ID_Ở_ĐÂY</span></code>{' '}
-                        và dán vào ô bên dưới.
-                      </li>
-                    </ol>
-                  </details>
+                    <details className="rounded-2xl border border-border/40 bg-background-elevated/50 p-4 text-xs text-foreground-muted">
+                      <summary className="cursor-pointer select-none font-semibold text-foreground-base">
+                        Hướng dẫn kết nối Service Account
+                      </summary>
+                      <ol className="mt-3 list-decimal space-y-2.5 pl-4">
+                        <li>
+                          Vào{' '}
+                          <a
+                            href="https://console.cloud.google.com/iam-admin/serviceaccounts"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-primary-400 underline decoration-primary-400/40 hover:text-primary-300"
+                          >
+                            Google Cloud Console → Service Accounts
+                            <ExternalLink size={11} />
+                          </a>{' '}
+                          → Tạo service account mới (hoặc dùng account hiện có).
+                        </li>
+                        <li>
+                          <strong className="text-foreground-base">Bật Google Drive API:</strong>{' '}
+                          <a
+                            href="https://console.cloud.google.com/apis/library/drive.googleapis.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-primary-400 underline decoration-primary-400/40 hover:text-primary-300"
+                          >
+                            APIs & Services → Google Drive API → Enable
+                            <ExternalLink size={11} />
+                          </a>
+                        </li>
+                        <li>
+                          Vào tab{' '}
+                          <a
+                            href="https://console.cloud.google.com/iam-admin/serviceaccounts"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-primary-400 underline decoration-primary-400/40 hover:text-primary-300"
+                          >
+                            Keys của Service Account
+                            <ExternalLink size={11} />
+                          </a>{' '}
+                          → Add Key → JSON → Download file <code className="rounded bg-black/20 px-1 py-0.5">.json</code>.
+                        </li>
+                        <li>
+                          Trong{' '}
+                          <a
+                            href="https://drive.google.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-primary-400 underline decoration-primary-400/40 hover:text-primary-300"
+                          >
+                            Google Drive
+                            <ExternalLink size={11} />
+                          </a>
+                          : tạo thư mục → chuột phải → Share → dán email service account{' '}
+                          {formData.googleDriveClientEmail ? (
+                            <code className="rounded bg-primary-500/15 px-1.5 py-0.5 text-primary-300">{formData.googleDriveClientEmail}</code>
+                          ) : (
+                            <span className="text-foreground-muted">(email sẽ hiện sau khi lưu JSON)</span>
+                          )}{' '}
+                          → chọn quyền <strong className="text-foreground-base">Editor</strong>.
+                        </li>
+                        <li>
+                          Copy <strong className="text-foreground-base">Folder ID</strong> từ URL Drive:{' '}
+                          <code className="rounded bg-black/20 px-1 py-0.5">drive.google.com/drive/folders/<span className="text-primary-400">FOLDER_ID_Ở_ĐÂY</span></code>{' '}
+                          và dán vào ô bên dưới.
+                        </li>
+                      </ol>
+                    </details>
                   )}
 
                   {driveTestError && (
@@ -1040,64 +1013,59 @@ export function TabGeneral() {
                         disabled={isDisabled}
                         className={inputClassName}
                       />
-                      <p className="mt-1 text-xs text-foreground-muted">
-                        {formData.googleDriveAuthMode === 'OAUTH'
-                          ? 'Thư mục này phải nằm trong Google Drive của tài khoản cá nhân đã kết nối.'
-                          : 'Share thư mục này cho email service account với quyền Editor.'}
-                      </p>
                     </Field>
 
                     {formData.googleDriveAuthMode === 'SERVICE_ACCOUNT' && (
-                    <Field label="Service Account JSON *" className="md:col-span-2">
-                      <div className="mb-2 flex gap-2">
-                        <label
-                          className={`inline-flex items-center gap-2 rounded-xl border border-border/60 px-4 py-2 text-xs font-medium ${canUpdateSettings
-                            ? 'cursor-pointer bg-background-tertiary transition-colors hover:bg-background-elevated'
-                            : 'cursor-not-allowed bg-background-tertiary/60 text-foreground-muted'
-                            }`}
-                        >
-                          <Upload size={14} />
-                          Chọn file .json
-                          <input
-                            type="file"
-                            className="hidden"
-                            accept=".json,application/json"
-                            disabled={!canUpdateSettings}
-                            onChange={(e) => {
-                              const file = e.target.files?.[0]
-                              if (!file) return
-                              const reader = new FileReader()
-                              reader.onload = (ev) => {
-                                const content = ev.target?.result as string
-                                setFormData((cur) => ({ ...cur, googleDriveServiceAccountJson: content }))
-                              }
-                              reader.readAsText(file)
-                              e.target.value = ''
-                            }}
-                          />
-                        </label>
-                        {integrationBadges.googleDriveSecret && (
-                          <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-                            <CheckCircle2 size={12} />
-                            Đã kết nối
-                          </span>
-                        )}
-                      </div>
-                      <textarea
-                        name="googleDriveServiceAccountJson"
-                        value={formData.googleDriveServiceAccountJson}
-                        onChange={handleTextChange}
-                        placeholder={integrationBadges.googleDriveSecret
-                          ? 'Đã lưu service account. Chọn file mới để thay, hoặc bỏ trống để giữ nguyên.'
-                          : 'Dán nội dung file JSON hoặc bấm "Chọn file .json" bên trên...'}
-                        disabled={isDisabled}
-                        rows={5}
-                        className={`${inputClassName} min-h-32 resize-y font-mono text-xs`}
-                      />
-                      <p className="mt-1 text-xs text-foreground-muted">
-                        JSON được mã hóa trong DB. Cần env <code className="rounded bg-black/20 px-1">APP_SECRET_ENCRYPTION_KEY</code>.
-                      </p>
-                    </Field>
+                      <Field label="Service Account JSON *" className="md:col-span-2">
+                        <div className="mb-2 flex gap-2">
+                          <label
+                            className={`inline-flex items-center gap-2 rounded-xl border border-border/60 px-4 py-2 text-xs font-medium ${canUpdateSettings
+                              ? 'cursor-pointer bg-background-tertiary transition-colors hover:bg-background-elevated'
+                              : 'cursor-not-allowed bg-background-tertiary/60 text-foreground-muted'
+                              }`}
+                          >
+                            <Upload size={14} />
+                            Chọn file .json
+                            <input
+                              type="file"
+                              className="hidden"
+                              accept=".json,application/json"
+                              disabled={!canUpdateSettings}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0]
+                                if (!file) return
+                                const reader = new FileReader()
+                                reader.onload = (ev) => {
+                                  const content = ev.target?.result as string
+                                  setFormData((cur) => ({ ...cur, googleDriveServiceAccountJson: content }))
+                                }
+                                reader.readAsText(file)
+                                e.target.value = ''
+                              }}
+                            />
+                          </label>
+                          {integrationBadges.googleDriveSecret && (
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+                              <CheckCircle2 size={12} />
+                              Đã kết nối
+                            </span>
+                          )}
+                        </div>
+                        <textarea
+                          name="googleDriveServiceAccountJson"
+                          value={formData.googleDriveServiceAccountJson}
+                          onChange={handleTextChange}
+                          placeholder={integrationBadges.googleDriveSecret
+                            ? 'Đã lưu service account. Chọn file mới để thay, hoặc bỏ trống để giữ nguyên.'
+                            : 'Dán nội dung file JSON hoặc bấm "Chọn file .json" bên trên...'}
+                          disabled={isDisabled}
+                          rows={5}
+                          className={`${inputClassName} min-h-32 resize-y font-mono text-xs`}
+                        />
+                        <p className="mt-1 text-xs text-foreground-muted">
+                          JSON được mã hóa trong DB. Cần env <code className="rounded bg-black/20 px-1">APP_SECRET_ENCRYPTION_KEY</code>.
+                        </p>
+                      </Field>
                     )}
                   </div>
 

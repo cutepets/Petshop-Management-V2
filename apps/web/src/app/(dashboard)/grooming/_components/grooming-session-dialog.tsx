@@ -19,6 +19,7 @@ import {
   Trash2,
   UserRound,
   X,
+  XCircle,
   RefreshCw,
   Coins,
 } from "lucide-react";
@@ -44,6 +45,7 @@ import {
 } from "./grooming-status";
 import { formatDateTime } from "@/lib/utils";
 import { CancelNotesModal } from "./cancel-notes-modal";
+import { canCancelGroomingSessionInDialog } from "./grooming-session-dialog.utils";
 import { settingsApi } from "@/lib/api/settings.api";
 import { printGroomingSession } from "@/lib/grooming-print";
 import { confirmDialog } from '@/components/ui/confirmation-provider'
@@ -385,7 +387,7 @@ export function GroomingSessionDialog({
 }: GroomingSessionDialogProps) {
   const isEditing = mode === "detail" && Boolean(session);
   const queryClient = useQueryClient();
-  const { hasPermission, hasAnyPermission } = useAuthorization();
+  const { hasPermission, hasAnyPermission, permissions } = useAuthorization();
   const activeBranchId = useAuthStore((s) => s.activeBranchId);
 
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -711,6 +713,38 @@ export function GroomingSessionDialog({
     },
   });
 
+  const cancelSessionMutation = useMutation({
+    mutationFn: async (notes: string) => {
+      if (!session) return null;
+      const existingNotes = (activeSession?.notes ?? watch("notes") ?? "").trim();
+      const cancelNote = notes.trim();
+      const combinedNotes = cancelNote
+        ? [`Lý do hủy: ${cancelNote}`, existingNotes].filter(Boolean).join("\n\n")
+        : existingNotes;
+
+      return groomingApi.updateSession({
+        id: session.id,
+        status: 'CANCELLED',
+        ...(combinedNotes ? { notes: combinedNotes } : {}),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["grooming-sessions"] });
+      if (session?.id) {
+        queryClient.invalidateQueries({ queryKey: ["grooming-session", session.id] });
+      }
+      if (isLinkedToOrder) {
+        queryClient.invalidateQueries({ queryKey: ["order"] });
+        queryClient.invalidateQueries({ queryKey: ["order-timeline"] });
+      }
+      toast.success("Đã hủy phiếu grooming");
+      setShowCancelModal(false);
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Không thể hủy phiếu grooming");
+    },
+  });
+
   const revertCancelMutation = useMutation({
     mutationFn: async () => {
       if (!session) return null;
@@ -739,6 +773,11 @@ export function GroomingSessionDialog({
     "grooming.complete",
     "grooming.cancel",
   ]);
+  const canCancelSession = canCancelGroomingSessionInDialog({
+    isEditing,
+    status: activeSession?.status,
+    permissions,
+  });
   const canDeleteSession = isEditing && hasPermission("grooming.cancel") && !isLinkedToOrder;
   const canReadOrders = hasAnyPermission(["order.read.all", "order.read.assigned"]);
 
@@ -1296,6 +1335,17 @@ export function GroomingSessionDialog({
                         Xóa
                       </button>
                     ) : null}
+                    {canCancelSession ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowCancelModal(true)}
+                        disabled={cancelSessionMutation.isPending}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-error/20 bg-error/10 px-4 text-sm font-semibold text-error transition-colors hover:bg-error/15"
+                      >
+                        <XCircle size={16} />
+                        Hủy phiếu
+                      </button>
+                    ) : null}
                     {isEditing && activeSession?.status === 'CANCELLED' && hasAnyPermission(['grooming.update']) ? (
                       <button
                         type="button"
@@ -1344,18 +1394,11 @@ export function GroomingSessionDialog({
 
       <CancelNotesModal
         isOpen={showCancelModal}
-        title="Lý do hủy"
+        session={activeSession ?? session ?? undefined}
+        title="Hủy phiếu SPA"
         placeholder="VD: Khách báo bận, Không liên lạc được..."
         onClose={() => setShowCancelModal(false)}
-        onConfirm={(notes) => {
-          setValue("status", "CANCELLED", { shouldDirty: true });
-          const existingNotes = watch("notes") || "";
-          const newNotes = [existingNotes, `Lý do hủy: ${notes}`]
-            .filter(Boolean)
-            .join("\n\n");
-          setValue("notes", newNotes, { shouldDirty: true });
-          setShowCancelModal(false);
-        }}
+        onConfirm={(notes) => cancelSessionMutation.mutate(notes)}
       />
     </>
   );

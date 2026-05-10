@@ -3,12 +3,39 @@ import { NotFoundException } from '@nestjs/common'
 import { DatabaseService } from '../../../../../database/database.service.js'
 import { resolveBranchIdentity } from '../../../../../common/utils/branch-identity.util.js'
 import { assertBranchAccess, resolveWritableBranchId, type BranchScopedUser } from '../../../../../common/utils/branch-scope.util.js'
+import { buildCancelledServiceOrderMutation } from '../../../../orders/application/order-cancelled-service.application.js'
 import { autoExportPaidServiceOnlyOrder } from '../../../../orders/application/order-service-auto-export.application.js'
 import { UpdateGroomingCommand } from './update-grooming.command.js'
 
 @CommandHandler(UpdateGroomingCommand)
 export class UpdateGroomingHandler implements ICommandHandler<UpdateGroomingCommand> {
     constructor(private readonly db: DatabaseService) { }
+
+    private async removeCancelledGroomingSessionFromOrder(tx: any, orderId: string, groomingSessionId: string) {
+        const order = await tx.order.findUnique({
+            where: { id: orderId },
+            include: { items: true },
+        })
+        if (!order) return
+
+        const cancelledItems = order.items.filter((item: any) => item.groomingSessionId === groomingSessionId)
+        if (cancelledItems.length === 0) return
+
+        await tx.orderItem.deleteMany({
+            where: { id: { in: cancelledItems.map((item: any) => item.id) } },
+        })
+
+        const mutation = buildCancelledServiceOrderMutation({
+            order,
+            items: order.items,
+            cancelledItemIds: cancelledItems.map((item: any) => item.id),
+        })
+
+        await tx.order.update({
+            where: { id: orderId },
+            data: mutation.data,
+        })
+    }
 
     async execute({ id, dto, actor, requestedBranchId }: UpdateGroomingCommand) {
         const user = actor as BranchScopedUser | undefined
@@ -57,22 +84,35 @@ export class UpdateGroomingHandler implements ICommandHandler<UpdateGroomingComm
             }
         }
 
-        const updated = await this.db.groomingSession.update({
-            where: { id: resolvedId },
-            data: dataToUpdate,
-            include: {
-                pet: {
-                    select: {
-                        id: true, petCode: true, name: true, species: true, breed: true,
-                        customer: { select: { id: true, fullName: true, phone: true } },
-                    },
+        const include = {
+            pet: {
+                select: {
+                    id: true, petCode: true, name: true, species: true, breed: true,
+                    customer: { select: { id: true, fullName: true, phone: true } },
                 },
-                staff: { select: { id: true, fullName: true, avatar: true } },
-                assignedStaff: { select: { id: true, fullName: true, avatar: true } },
-                order: { select: { id: true, orderNumber: true } },
-                branch: { select: { id: true, name: true, code: true } },
             },
-        })
+            staff: { select: { id: true, fullName: true, avatar: true } },
+            assignedStaff: { select: { id: true, fullName: true, avatar: true } },
+            order: { select: { id: true, orderNumber: true } },
+            branch: { select: { id: true, name: true, code: true } },
+        }
+
+        const shouldRemoveFromOrder = dto.status === 'CANCELLED' && session.status !== 'CANCELLED' && session.orderId
+        const updated = shouldRemoveFromOrder
+            ? await this.db.$transaction(async (tx) => {
+                const result = await tx.groomingSession.update({
+                    where: { id: resolvedId },
+                    data: dataToUpdate,
+                    include,
+                })
+                await this.removeCancelledGroomingSessionFromOrder(tx, session.orderId!, resolvedId)
+                return result
+            })
+            : await this.db.groomingSession.update({
+                where: { id: resolvedId },
+                data: dataToUpdate,
+                include,
+            })
 
         if (dto.status === 'RETURNED' && updated.order?.id) {
             await autoExportPaidServiceOnlyOrder(this.db as any, {

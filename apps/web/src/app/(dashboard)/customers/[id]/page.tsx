@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -41,6 +42,8 @@ const ymd = (d?: string) =>
   d ? new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
 
 // ── Stat Card ─────────────────────────────────────────────────────────────────
+const displayPoints = (points?: number | null) => Math.max(0, Number(points ?? 0) || 0)
+
 function StatCard({ label, value, sub, accent = false }: {
   label: string; value: string | number; sub?: string; accent?: boolean
 }) {
@@ -165,6 +168,7 @@ export default function CustomerDetailPage() {
 
   const customer = data.data as any
   const tier = TIER_CONFIG[customer?.tier] ?? TIER_CONFIG.BRONZE
+  const customerPoints = displayPoints(customer.points)
   const pointHistory = pointHistoryQuery.data?.data ?? []
   const parsedPointDelta = Number(pointDelta)
   const canSubmitPointAdjustment =
@@ -273,7 +277,7 @@ export default function CustomerDetailPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard label="Tổng chi tiêu" value={fmt(customer.totalSpent)} sub="Toàn thời gian" />
         <StatCard label="Chi tiêu 6 tháng" value={fmt(customer.periodSpent)} sub="Căn cứ xét hạng" />
-        <StatCard label="Điểm còn lại" value={`${customer.points ?? 0} điểm`} sub={`Đã dùng ${customer.pointsUsed ?? 0} điểm`} accent />
+        <StatCard label="Điểm còn lại" value={`${customerPoints} điểm`} sub={`Đã dùng ${customer.pointsUsed ?? 0} điểm`} accent />
         <StatCard label="Công nợ" value={fmt(customer.debt)} sub={`${customer.totalOrders ?? 0} đơn đã ghi nhận`} />
       </div>
 
@@ -384,7 +388,14 @@ export default function CustomerDetailPage() {
                     <tbody>
                       {customer.orders.map((o: any) => (
                         <tr key={o.id}>
-                          <td className="font-mono text-primary-500">{o.orderNumber}</td>
+                          <td>
+                            <Link
+                              href={`/orders/${o.id}`}
+                              className="font-mono text-primary-500 underline-offset-4 hover:underline"
+                            >
+                              {o.orderNumber}
+                            </Link>
+                          </td>
                           <td>{ymd(o.createdAt)}</td>
                           <td className="font-semibold text-foreground">{fmt(o.total)}</td>
                           <td>
@@ -413,7 +424,7 @@ export default function CustomerDetailPage() {
                     Lịch sử điểm
                   </h3>
                   <p className="text-sm text-foreground-muted mt-1">
-                    Số dư hiện tại: <span className="font-semibold text-accent-500">{customer.points ?? 0} điểm</span>
+                    Số dư hiện tại: <span className="font-semibold text-accent-500">{customerPoints} điểm</span>
                   </p>
                 </div>
                 {canAdjustPoints ? (
@@ -491,7 +502,7 @@ export default function CustomerDetailPage() {
               <div>
                 <h2 className="text-lg font-bold text-foreground">Sửa điểm khách hàng</h2>
                 <p className="text-sm text-foreground-muted mt-1">
-                  Số dư hiện tại: <span className="font-semibold text-accent-500">{customer.points ?? 0} điểm</span>
+                  Số dư hiện tại: <span className="font-semibold text-accent-500">{customerPoints} điểm</span>
                 </p>
               </div>
               <button

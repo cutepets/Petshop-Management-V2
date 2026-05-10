@@ -142,6 +142,12 @@ export class OrderCreateService {
                   productVariantId: item.productVariantId ?? null,
                   quantity: item.quantity,
                   subtotal: item.subtotal,
+                  unitPrice: item.unitPrice,
+                  discountItem: item.discountItem,
+                  promotionDiscount: item.promotionDiscount,
+                  promotionSnapshot: item.promotionSnapshot,
+                  promotionRedemptionId: item.promotionRedemptionId,
+                  isPromotionGift: item.isPromotionGift,
                 })),
               },
               normalizedItems,
@@ -284,7 +290,8 @@ export class OrderCreateService {
                   }
                 }
               },
-              incrementCustomerStats: (customerId, total) => this.paymentService.incrementCustomerStats(tx as any, customerId, total),
+              incrementCustomerStats: (customerId, total, items) =>
+                this.paymentService.incrementCustomerStats(tx as any, customerId, total, items),
               applyCompletedProductSalesDelta: ({ order }) =>
                 this.inventoryService.applyCompletedProductSalesDelta(tx as any, {
                   completedAt: order.completedAt ?? order.createdAt,

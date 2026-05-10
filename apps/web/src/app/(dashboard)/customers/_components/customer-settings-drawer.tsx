@@ -24,6 +24,7 @@ type LoyaltyConfigState = {
   loyaltyPointExpiryMonths: number
   loyaltyTierRetentionMonths: number
   loyaltyTierRules: LoyaltyTierRule[]
+  loyaltyExcludeDiscountedItems: boolean
 }
 
 type CustomerGroup = {
@@ -44,6 +45,7 @@ const DEFAULT_LOYALTY_CONFIG: LoyaltyConfigState = {
   loyaltyPointValue: 100,
   loyaltyPointExpiryMonths: 12,
   loyaltyTierRetentionMonths: 6,
+  loyaltyExcludeDiscountedItems: false,
   loyaltyTierRules: [
     { tier: 'BRONZE', minSpent: 0, discount: 0, benefit: 'Giá bán lẻ thông thường' },
     { tier: 'SILVER', minSpent: 2000000, discount: 3, benefit: 'Giảm 3% mỗi đơn, ưu tiên đặt lịch' },
@@ -74,6 +76,36 @@ function TierChip({ tier }: { tier: LoyaltyTierRule['tier'] }) {
   )
 }
 
+function toNonNegativeInteger(value: unknown) {
+  const normalized = Number(value)
+  return Number.isFinite(normalized) ? Math.max(0, Math.floor(normalized)) : 0
+}
+
+function parseMoneyInput(value: string) {
+  const digits = value.replace(/\D/g, '')
+  return digits ? Number(digits) : 0
+}
+
+function formatMoneyInput(value: number) {
+  return toNonNegativeInteger(value).toLocaleString('vi-VN')
+}
+
+function sanitizeLoyaltyConfig(config: LoyaltyConfigState): LoyaltyConfigState {
+  return {
+    ...config,
+    loyaltySpendPerPoint: toNonNegativeInteger(config.loyaltySpendPerPoint),
+    loyaltyPointValue: toNonNegativeInteger(config.loyaltyPointValue),
+    loyaltyPointExpiryMonths: toNonNegativeInteger(config.loyaltyPointExpiryMonths),
+    loyaltyTierRetentionMonths: toNonNegativeInteger(config.loyaltyTierRetentionMonths),
+    loyaltyExcludeDiscountedItems: Boolean(config.loyaltyExcludeDiscountedItems),
+    loyaltyTierRules: config.loyaltyTierRules.map((rule) => ({
+      ...rule,
+      minSpent: toNonNegativeInteger(rule.minSpent),
+      discount: toNonNegativeInteger(rule.discount),
+    })),
+  }
+}
+
 function parseLoyaltyConfig(configs: Record<string, any> | undefined): LoyaltyConfigState {
   if (!configs) return DEFAULT_LOYALTY_CONFIG
 
@@ -88,10 +120,11 @@ function parseLoyaltyConfig(configs: Record<string, any> | undefined): LoyaltyCo
   }
 
   return {
-    loyaltySpendPerPoint: Number(configs.loyaltySpendPerPoint ?? DEFAULT_LOYALTY_CONFIG.loyaltySpendPerPoint),
-    loyaltyPointValue: Number(configs.loyaltyPointValue ?? DEFAULT_LOYALTY_CONFIG.loyaltyPointValue),
-    loyaltyPointExpiryMonths: Number(configs.loyaltyPointExpiryMonths ?? DEFAULT_LOYALTY_CONFIG.loyaltyPointExpiryMonths),
-    loyaltyTierRetentionMonths: Number(configs.loyaltyTierRetentionMonths ?? DEFAULT_LOYALTY_CONFIG.loyaltyTierRetentionMonths),
+    loyaltySpendPerPoint: toNonNegativeInteger(configs.loyaltySpendPerPoint ?? DEFAULT_LOYALTY_CONFIG.loyaltySpendPerPoint),
+    loyaltyPointValue: toNonNegativeInteger(configs.loyaltyPointValue ?? DEFAULT_LOYALTY_CONFIG.loyaltyPointValue),
+    loyaltyPointExpiryMonths: toNonNegativeInteger(configs.loyaltyPointExpiryMonths ?? DEFAULT_LOYALTY_CONFIG.loyaltyPointExpiryMonths),
+    loyaltyTierRetentionMonths: toNonNegativeInteger(configs.loyaltyTierRetentionMonths ?? DEFAULT_LOYALTY_CONFIG.loyaltyTierRetentionMonths),
+    loyaltyExcludeDiscountedItems: Boolean(configs.loyaltyExcludeDiscountedItems ?? DEFAULT_LOYALTY_CONFIG.loyaltyExcludeDiscountedItems),
     loyaltyTierRules: parsedRules,
   }
 }
@@ -163,7 +196,7 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
 
   useEffect(() => {
     if (configs) {
-      setForm(parseLoyaltyConfig(configs))
+      setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs)))
     }
   }, [configs])
 
@@ -174,6 +207,7 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
         loyaltyPointValue: payload.loyaltyPointValue,
         loyaltyPointExpiryMonths: payload.loyaltyPointExpiryMonths,
         loyaltyTierRetentionMonths: payload.loyaltyTierRetentionMonths,
+        loyaltyExcludeDiscountedItems: payload.loyaltyExcludeDiscountedItems,
         loyaltyTierRules: JSON.stringify(payload.loyaltyTierRules),
       })
       return res.data
@@ -255,15 +289,15 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
   const topCustomers = topCustomersResult?.data ?? []
 
   const hasUnsavedConfig = useMemo(() => {
-    const original = parseLoyaltyConfig(configs)
-    return JSON.stringify(original) !== JSON.stringify(form)
+    const original = sanitizeLoyaltyConfig(parseLoyaltyConfig(configs))
+    return JSON.stringify(original) !== JSON.stringify(sanitizeLoyaltyConfig(form))
   }, [configs, form])
 
   const handleTierRuleChange = (tier: LoyaltyTierRule['tier'], key: keyof LoyaltyTierRule, value: string | number) => {
     setForm((current) => ({
       ...current,
       loyaltyTierRules: current.loyaltyTierRules.map((rule) =>
-        rule.tier === tier ? { ...rule, [key]: value } : rule
+        rule.tier === tier ? { ...rule, [key]: key === 'benefit' ? value : toNonNegativeInteger(value) } : rule
       ),
     }))
   }
@@ -524,7 +558,7 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
                       <>
                         <button
                           type="button"
-                          onClick={async () => { setForm(parseLoyaltyConfig(configs)); setEditLoyaltyMode(false) }}
+                          onClick={async () => { setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs))); setEditLoyaltyMode(false) }}
                           data-hotkey-esc
                           className="h-10 rounded-xl border border-border px-4 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground"
                         >
@@ -532,7 +566,7 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
                         </button>
                         <button
                           type="button"
-                          onClick={() => saveConfigMutation.mutate(form)}
+                          onClick={() => saveConfigMutation.mutate(sanitizeLoyaltyConfig(form))}
                           disabled={saveConfigMutation.isPending || isLoadingConfigs || !hasUnsavedConfig}
                           data-hotkey-enter
                           className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
@@ -560,18 +594,18 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
                       <label className="space-y-2">
                         <span className="text-sm text-foreground-muted">Số tiền / 1 điểm</span>
                         <input
-                          type="number"
-                          value={form.loyaltySpendPerPoint}
-                          onChange={(event) => setForm((current) => ({ ...current, loyaltySpendPerPoint: Number(event.target.value) }))}
+                          inputMode="numeric"
+                          value={formatMoneyInput(form.loyaltySpendPerPoint)}
+                          onChange={(event) => setForm((current) => ({ ...current, loyaltySpendPerPoint: parseMoneyInput(event.target.value) }))}
                           className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
                         />
                       </label>
                       <label className="space-y-2">
                         <span className="text-sm text-foreground-muted">1 điểm quy đổi</span>
                         <input
-                          type="number"
-                          value={form.loyaltyPointValue}
-                          onChange={(event) => setForm((current) => ({ ...current, loyaltyPointValue: Number(event.target.value) }))}
+                          inputMode="numeric"
+                          value={formatMoneyInput(form.loyaltyPointValue)}
+                          onChange={(event) => setForm((current) => ({ ...current, loyaltyPointValue: parseMoneyInput(event.target.value) }))}
                           className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
                         />
                       </label>
@@ -579,8 +613,9 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
                         <span className="text-sm text-foreground-muted">Điểm hết hạn (tháng)</span>
                         <input
                           type="number"
+                          min={0}
                           value={form.loyaltyPointExpiryMonths}
-                          onChange={(event) => setForm((current) => ({ ...current, loyaltyPointExpiryMonths: Number(event.target.value) }))}
+                          onChange={(event) => setForm((current) => ({ ...current, loyaltyPointExpiryMonths: toNonNegativeInteger(event.target.value) }))}
                           className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
                         />
                       </label>
@@ -588,12 +623,25 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
                         <span className="text-sm text-foreground-muted">Giữ hạng (tháng)</span>
                         <input
                           type="number"
+                          min={0}
                           value={form.loyaltyTierRetentionMonths}
-                          onChange={(event) => setForm((current) => ({ ...current, loyaltyTierRetentionMonths: Number(event.target.value) }))}
+                          onChange={(event) => setForm((current) => ({ ...current, loyaltyTierRetentionMonths: toNonNegativeInteger(event.target.value) }))}
                           className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
                         />
                       </label>
                     </div>
+
+                    <label className="mt-5 flex items-start gap-3 rounded-2xl border border-border/60 bg-background/60 p-4 text-sm text-foreground">
+                      <input
+                        type="checkbox"
+                        checked={form.loyaltyExcludeDiscountedItems}
+                        onChange={(event) => setForm((current) => ({ ...current, loyaltyExcludeDiscountedItems: event.target.checked }))}
+                        className="mt-1 h-4 w-4 rounded border-border bg-background text-primary-500"
+                      />
+                      <span>
+                        Không cộng điểm sản phẩm chiết khấu.
+                      </span>
+                    </label>
 
                     <div className="mt-8 overflow-hidden rounded-2xl border border-border/60">
                       <table className="w-full min-w-[900px]">
@@ -613,17 +661,18 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
                               </td>
                               <td className="px-5 py-3">
                                 <input
-                                  type="number"
-                                  value={rule.minSpent}
-                                  onChange={(event) => handleTierRuleChange(rule.tier, 'minSpent', Number(event.target.value))}
+                                  inputMode="numeric"
+                                  value={formatMoneyInput(rule.minSpent)}
+                                  onChange={(event) => handleTierRuleChange(rule.tier, 'minSpent', parseMoneyInput(event.target.value))}
                                   className="h-10 w-[200px] rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
                                 />
                               </td>
                               <td className="px-5 py-3">
                                 <input
                                   type="number"
+                                  min={0}
                                   value={rule.discount}
-                                  onChange={(event) => handleTierRuleChange(rule.tier, 'discount', Number(event.target.value))}
+                                  onChange={(event) => handleTierRuleChange(rule.tier, 'discount', event.target.value)}
                                   className="h-10 w-[120px] rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
                                 />
                               </td>

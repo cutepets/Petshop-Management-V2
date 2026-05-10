@@ -10,6 +10,12 @@ type CreateOrderPostActionOrder = {
     productVariantId?: string | null
     quantity: number
     subtotal: number
+    unitPrice?: number | null
+    discountItem?: number | null
+    promotionDiscount?: number | null
+    promotionSnapshot?: unknown
+    promotionRedemptionId?: string | null
+    isPromotionGift?: boolean | null
   }>
 }
 
@@ -33,7 +39,7 @@ type CreateOrderPostActionDeps = {
   syncHotelStay: (params: { item: any; orderItem: any; order: CreateOrderPostActionOrder; customerId?: string | null; branchId?: string | null }) => Promise<string | null>
   syncGroupedHotelStay: (params: { entries: Array<{ item: any; orderItem: any }>; order: CreateOrderPostActionOrder; customerId?: string | null; branchId?: string | null }) => Promise<string[] | void>
   recordInitialPayments: (params: { order: CreateOrderPostActionOrder; normalizedPayments: CreateOrderPostActionParams['normalizedPayments']; notes?: string | null; staffId: string; serviceTraceParts: string[] }) => Promise<void>
-  incrementCustomerStats: (customerId: string, total: number) => Promise<void>
+  incrementCustomerStats: (customerId: string, total: number, items: CreateOrderPostActionOrder['items']) => Promise<void>
   applyCompletedProductSalesDelta: (params: { order: CreateOrderPostActionOrder }) => Promise<void>
   createQuickStockExportTimeline: (params: { order: CreateOrderPostActionOrder; physicalItemCount: number; staffId: string }) => Promise<void>
 }
@@ -122,7 +128,7 @@ export async function applyCreateOrderPostActions(
   })
 
   if (params.customerId && params.orderType === 'QUICK' && params.paymentStatus === 'PAID') {
-    await deps.incrementCustomerStats(params.customerId, params.total)
+    await deps.incrementCustomerStats(params.customerId, params.total, params.order.items)
   }
 
   if (params.orderStatus === 'COMPLETED') {

@@ -526,7 +526,7 @@ export class CustomerService {
     return (this.db as any).$transaction(async (tx: any) => {
       const customer = await tx.customer.findUnique({ where: { id }, select: { id: true, points: true } })
       if (!customer) throw new NotFoundException('Không tìm thấy khách hàng')
-      const balanceBefore = Number(customer.points ?? 0)
+      const balanceBefore = Math.max(0, Number(customer.points ?? 0) || 0)
       const balanceAfter = balanceBefore + delta
       if (balanceAfter < 0) throw new BadRequestException('Số điểm không được âm')
 

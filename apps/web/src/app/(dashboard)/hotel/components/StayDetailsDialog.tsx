@@ -27,7 +27,7 @@ import { hotelApi, type HotelStay, type HotelStayHealthLog, type HotelStayOrderI
 import { settingsApi } from '@/lib/api/settings.api'
 import { printHotelStay } from '@/lib/hotel-print'
 import { formatCurrency } from '@/lib/utils'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { buildHotelStayCancelNotes, canCancelHotelStayInDialog } from './stay-details-dialog.utils'
 
 interface ChargeLine {
   id?: string
@@ -774,6 +774,102 @@ function HistorySection({
   )
 }
 
+function CancelStayNotesModal({
+  isOpen,
+  stay,
+  isPending,
+  onClose,
+  onConfirm,
+}: {
+  isOpen: boolean
+  stay: HotelStay | null
+  isPending?: boolean
+  onClose: () => void
+  onConfirm: (notes: string) => void
+}) {
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    if (isOpen) setNote('')
+  }, [isOpen])
+
+  if (!isOpen) return null
+
+  return (
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/35 p-4">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="cancel-stay-title"
+        className="w-full max-w-md overflow-hidden rounded-xl border border-border bg-background-secondary shadow-2xl"
+      >
+        <div className="flex items-start gap-4 p-5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-error/10 text-error ring-1 ring-error/20">
+            <AlertTriangle size={22} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="cancel-stay-title" className="text-base font-semibold text-foreground-base">
+                  Hủy phiếu lưu trú
+                </h2>
+                {stay?.petName ? (
+                  <p className="mt-1 text-xs text-foreground-muted">
+                    Thú cưng: <span className="font-semibold text-foreground-base">{stay.petName}</span>
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isPending}
+                className="rounded-lg p-1 text-foreground-muted transition-colors hover:bg-background-tertiary hover:text-foreground-base disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label="Đóng"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="space-y-3 border-t border-border px-5 py-4">
+          <label className="block text-xs font-bold text-foreground-secondary">
+            Lý do hủy <span className="font-normal text-foreground-muted">(tùy chọn)</span>
+          </label>
+          <textarea
+            autoFocus
+            rows={3}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="VD: Khách báo hủy, thú cưng bị bệnh..."
+            className="w-full resize-none rounded-xl border border-border bg-background-base px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
+          />
+          <p className="text-[11px] text-foreground-muted">
+            Phiếu sẽ chuyển sang trạng thái <span className="font-semibold text-error">Đã hủy</span>. Lý do sẽ được lưu vào ghi chú và lịch sử thao tác.
+          </p>
+        </div>
+        <div className="flex justify-end gap-3 border-t border-border bg-background-tertiary/50 px-5 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isPending}
+            className="rounded-lg border border-border bg-background-secondary px-4 py-2 text-sm font-semibold text-foreground-secondary transition-colors hover:bg-background-tertiary hover:text-foreground-base disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Quay lại
+          </button>
+          <button
+            type="button"
+            onClick={() => onConfirm(note)}
+            disabled={isPending}
+            className="inline-flex items-center gap-2 rounded-lg bg-error px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-error/90 focus:outline-none focus:ring-2 focus:ring-error/35 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isPending ? 'Đang hủy...' : 'Xác nhận hủy'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function StayDetailsDialog({
   stay: currentStay,
   actionSlotIndex,
@@ -784,7 +880,6 @@ export default function StayDetailsDialog({
   const { hasPermission, hasAnyPermission, hasRole } = useAuthorization()
   const canCheckout = hasPermission('hotel.checkout')
   const canCheckIn = hasAnyPermission(['hotel.create', 'hotel.checkin'])
-  const canCancel = hasPermission('hotel.cancel')
   const canUpdateHotel = hasPermission('hotel.update')
   const canReadOrders = hasAnyPermission(['order.read.all', 'order.read.assigned'])
   const stayId = currentStay?.id
@@ -796,6 +891,7 @@ export default function StayDetailsDialog({
   const [isEditingStayDates, setIsEditingStayDates] = useState(false)
   const [isEditingAccessories, setIsEditingAccessories] = useState(false)
   const [isAddingCareLog, setIsAddingCareLog] = useState(false)
+  const [showCancelModal, setShowCancelModal] = useState(false)
   const [editingStayNoteEntryId, setEditingStayNoteEntryId] = useState<string | null>(null)
   const [editingCareEntrySource, setEditingCareEntrySource] = useState<CareLogEntry['source'] | null>(null)
   const [careLogDeleteTarget, setCareLogDeleteTarget] = useState<CareLogEntry | null>(null)
@@ -951,7 +1047,7 @@ export default function StayDetailsDialog({
   )
   const canEditStayDates = Boolean(stay) && canUpdateHotel && hasRole(['SUPER_ADMIN', 'ADMIN']) && stay?.status !== 'CANCELLED'
   const canShowCheckIn = stay?.status === 'BOOKED' && actionSlotIndex != null
-  const canShowCancel = stay ? !['CHECKED_OUT', 'CANCELLED'].includes(stay.status) : false
+  const canShowCancel = canCancelHotelStayInDialog({ status: stay?.status, canUpdate: canUpdateHotel })
   const displayTotalDays = Number(currentPreview?.totalDays ?? 0) > 0
     ? Number(currentPreview?.totalDays)
     : calculateStayDurationDays(stay) ?? totalDays
@@ -1174,17 +1270,26 @@ export default function StayDetailsDialog({
     },
   })
 
-  const cancelMutation = useMutation({
-    mutationFn: (nextStayId: string) =>
-      hotelApi.updateStay(nextStayId, {
+  const cancelStayMutation = useMutation({
+    mutationFn: (notes: string) => {
+      if (!stay?.id) return Promise.resolve(null)
+      return hotelApi.updateStay(stay.id, {
         status: 'CANCELLED',
-      }),
-    onSuccess: () => {
+        notes: buildHotelStayCancelNotes(notes, stay.notes),
+      })
+    },
+    onSuccess: (updatedStay) => {
       queryClient.invalidateQueries({ queryKey: ['cages'] })
       queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline'] })
-      onClose()
+      if (updatedStay?.id) {
+        queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] })
+        queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', updatedStay.id] })
+      }
+      setShowCancelModal(false)
+      toast.success('Đã hủy phiếu lưu trú')
+    },
+    onError: () => {
+      toast.error('Không thể hủy phiếu lưu trú')
     },
   })
 
@@ -1730,15 +1835,11 @@ export default function StayDetailsDialog({
                   {stay && canShowCancel ? (
                     <button
                       type="button"
-                      onClick={async () => {
-                        if (await confirmDialog('Bạn có chắc muốn hủy phiếu lưu trú này?')) {
-                          cancelMutation.mutate(stay.id)
-                        }
-                      }}
-                      disabled={!canCancel || cancelMutation.isPending}
+                      onClick={() => setShowCancelModal(true)}
+                      disabled={cancelStayMutation.isPending}
                       className="inline-flex h-11 min-w-[110px] items-center justify-center rounded-xl px-4 text-sm font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {cancelMutation.isPending ? 'Đang hủy...' : 'Hủy phiếu'}
+                      {cancelStayMutation.isPending ? 'Đang hủy...' : 'Hủy phiếu'}
                     </button>
                   ) : null}
                   <button
@@ -1771,6 +1872,13 @@ export default function StayDetailsDialog({
               </div>
             </footer>
           </Tabs.Root>
+          <CancelStayNotesModal
+            isOpen={showCancelModal}
+            stay={stay}
+            isPending={cancelStayMutation.isPending}
+            onClose={() => setShowCancelModal(false)}
+            onConfirm={(notes) => cancelStayMutation.mutate(notes)}
+          />
           {careLogDeleteTarget ? (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 p-4">
               <div

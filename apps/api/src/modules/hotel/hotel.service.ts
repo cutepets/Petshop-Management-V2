@@ -969,7 +969,7 @@ export class HotelService {
             });
 
         if (!resolvedRate) {
-          throw new NotFoundException(`Khong tim thay gia hotel phu hop cho ngay ${dateKey}`);
+          throw new NotFoundException(`Không tìm thấy giá hotel phù hợp cho ngày ${dateKey}`);
         }
 
         const subtotal = this.roundCurrency(quantityDays * resolvedRate.unitPrice);
@@ -1041,7 +1041,7 @@ export class HotelService {
       (chargeLines[0]
         ? {
           id: chargeLines[0].weightBandId,
-          label: String((chargeLines[0].pricingSnapshot as any)?.weightBandLabel ?? 'Theo can nang'),
+          label: String((chargeLines[0].pricingSnapshot as any)?.weightBandLabel ?? 'Theo cân nặng'),
           minWeight: null,
           maxWeight: null,
           source: 'LEGACY' as const,
@@ -1362,7 +1362,7 @@ export class HotelService {
 
     if (statusTransition === 'CHECKED_IN') {
       if (!['BOOKED', 'CHECKED_IN'].includes(stay.status)) {
-        throw new BadRequestException('Khong the nhan phong cho stay da ket thuc');
+        throw new BadRequestException('Không thể nhận phòng cho stay đã kết thúc');
       }
       nextCheckIn = requestedCheckedInAt ?? new Date();
       updateData.checkIn = nextCheckIn;
@@ -1371,7 +1371,7 @@ export class HotelService {
 
     if (statusTransition === 'CANCELLED') {
       if (stay.status === 'CHECKED_OUT') {
-        throw new BadRequestException('Khong the huy stay da checkout');
+        throw new BadRequestException('Không thể hủy stay đã checkout');
       }
       updateData.cancelledAt = new Date();
     }
@@ -1393,7 +1393,7 @@ export class HotelService {
           await tx.hotelStayTimeline.create({
             data: {
               stayId: id,
-              action: noteContent ? 'Cap nhat ghi chu' : 'Cap nhat do di kem',
+              action: noteContent ? 'Cập nhật ghi chú' : 'Cập nhật đồ đi kèm',
               fromStatus: stay.status,
               toStatus: stay.status,
               note: noteContent,
@@ -1412,6 +1412,50 @@ export class HotelService {
         previousStatus: stay.status,
         nextStatus: updated.status,
         notesUpdated: true,
+      });
+
+      return this.mapStay(updated);
+    }
+
+    if (statusTransition === 'CANCELLED') {
+      const updated = await this.prisma.$transaction(async (tx) => {
+        await tx.hotelStay.update({
+          where: { id },
+          data: updateData,
+        });
+
+        if (stay.status !== 'CANCELLED' && stay.orderId) {
+          await this.removeCancelledHotelStayFromOrder(tx, stay.orderId, id);
+        }
+
+        if (user?.userId) {
+          await tx.hotelStayTimeline.create({
+            data: {
+              stayId: id,
+              action: 'Cập nhật trạng thái',
+              fromStatus: stay.status,
+              toStatus: data.status,
+              note: data.notes?.trim() || null,
+              performedBy: user.userId,
+            }
+          });
+        }
+
+        return tx.hotelStay.findUniqueOrThrow({
+          where: { id },
+          include: this.stayInclude,
+        });
+      });
+
+      await this.logStayActivity('HOTEL_STAY_CANCELLED', updated, user, {
+        previousStatus: stay.status,
+        nextStatus: updated.status,
+        note: data.notes?.trim() || null,
+        checkedInAt: updated.checkedInAt,
+        checkOutActual: updated.checkOutActual,
+        estimatedCheckOut: updated.estimatedCheckOut,
+        surcharge: updated.surcharge,
+        totalPrice: updated.totalPrice,
       });
 
       return this.mapStay(updated);
@@ -1465,7 +1509,7 @@ export class HotelService {
 
     if (statusTransition === 'CHECKED_OUT') {
       if (!['BOOKED', 'CHECKED_IN'].includes(stay.status)) {
-        throw new BadRequestException('Khong the checkout stay da ket thuc');
+        throw new BadRequestException('Không thể checkout stay đã kết thúc');
       }
       updateData.checkOut = finalCheckOut ?? new Date();
       updateData.checkOutActual = finalCheckOut ?? new Date();
@@ -1476,10 +1520,6 @@ export class HotelService {
         where: { id },
         data: updateData,
       });
-
-      if (statusTransition === 'CANCELLED' && stay.status !== 'CANCELLED' && stay.orderId) {
-        await this.removeCancelledHotelStayFromOrder(tx, stay.orderId, id);
-      }
 
       await this.replaceStayAdjustments(tx, id, data.adjustments);
 
@@ -1893,11 +1933,11 @@ export class HotelService {
 
     return {
       checkpoints: [
-        { key: 'created', label: 'Tao don', at: stay.createdAt, user: checkpointUsers.created },
-        { key: 'checked_in', label: 'Nhan phong', at: stay.checkedInAt ?? null, user: checkpointUsers.checkedIn },
-        { key: 'expected_checkout', label: 'Du kien tra', at: stay.estimatedCheckOut ?? null, user: null },
-        { key: 'checked_out', label: 'Da tra', at: stay.checkOutActual ?? null, user: checkpointUsers.checkedOut },
-        { key: 'cancelled', label: 'Da huy', at: stay.cancelledAt ?? null, user: checkpointUsers.cancelled },
+        { key: 'created', label: 'Tạo đơn', at: stay.createdAt, user: checkpointUsers.created },
+        { key: 'checked_in', label: 'Nhận phòng', at: stay.checkedInAt ?? null, user: checkpointUsers.checkedIn },
+        { key: 'expected_checkout', label: 'Dự kiến trả', at: stay.estimatedCheckOut ?? null, user: null },
+        { key: 'checked_out', label: 'Đã trả', at: stay.checkOutActual ?? null, user: checkpointUsers.checkedOut },
+        { key: 'cancelled', label: 'Đã hủy', at: stay.cancelledAt ?? null, user: checkpointUsers.cancelled },
       ],
       activities: activityLogs.map((entry) => ({
         id: entry.id,
@@ -1924,7 +1964,7 @@ export class HotelService {
         branchId: true,
       },
     });
-    if (!stay) throw new NotFoundException('Khong tim thay ky luu tru');
+    if (!stay) throw new NotFoundException('Không tìm thấy kỳ lưu trú');
     assertBranchAccess(stay.branchId, user);
 
     return this.prisma.hotelStayHealthLog.findMany({
@@ -1945,7 +1985,7 @@ export class HotelService {
 
   async createStayHealthLog(id: string, data: CreateHotelStayHealthLogDto, user?: BranchScopedUser) {
     if (!user?.userId) {
-      throw new BadRequestException('Khong xac dinh nhan vien ghi nhan suc khoe');
+      throw new BadRequestException('Không xác định nhân viên ghi nhận sức khỏe');
     }
 
     const stay = await this.prisma.hotelStay.findFirst({
@@ -1964,17 +2004,17 @@ export class HotelService {
         status: true,
       },
     });
-    if (!stay) throw new NotFoundException('Khong tim thay ky luu tru');
+    if (!stay) throw new NotFoundException('Không tìm thấy kỳ lưu trú');
     assertBranchAccess(stay.branchId, user);
 
     if (stay.status !== 'CHECKED_IN') {
-      throw new BadRequestException('Chi ghi nhan suc khoe khi thu cung dang o shop');
+      throw new BadRequestException('Chỉ ghi nhận sức khỏe khi thú cưng đang ở shop');
     }
 
     const content = data.content?.trim();
-    const condition = data.condition?.trim() || 'Theo doi';
+    const condition = data.condition?.trim() || 'Theo dõi';
     if (!content) {
-      throw new BadRequestException('Noi dung suc khoe la bat buoc');
+      throw new BadRequestException('Nội dung sức khỏe là bắt buộc');
     }
 
     const healthLog = await this.prisma.hotelStayHealthLog.create({
@@ -2011,7 +2051,7 @@ export class HotelService {
   async updateStayHealthLog(stayId: string, logId: string, data: CreateHotelStayHealthLogDto, user?: BranchScopedUser) {
     const content = data.content?.trim();
     if (!content) {
-      throw new BadRequestException('Noi dung suc khoe la bat buoc');
+      throw new BadRequestException('Nội dung sức khỏe là bắt buộc');
     }
 
     const existing = await this.prisma.hotelStayHealthLog.findFirst({
@@ -2020,14 +2060,14 @@ export class HotelService {
         stay: { select: { id: true, stayCode: true, branchId: true, petName: true } },
       },
     });
-    if (!existing) throw new NotFoundException('Khong tim thay ghi nhan suc khoe');
+    if (!existing) throw new NotFoundException('Không tìm thấy ghi nhận sức khỏe');
     assertBranchAccess(existing.stay.branchId, user);
 
     const healthLog = await this.prisma.hotelStayHealthLog.update({
       where: { id: logId },
       data: {
         content,
-        condition: data.condition?.trim() || existing.condition || 'Theo doi',
+        condition: data.condition?.trim() || existing.condition || 'Theo dõi',
         temperature: data.temperature ?? existing.temperature,
         weight: data.weight ?? existing.weight,
         appetite: data.appetite?.trim() || existing.appetite,
@@ -2059,7 +2099,7 @@ export class HotelService {
         stay: { select: { id: true, stayCode: true, branchId: true, petName: true } },
       },
     });
-    if (!existing) throw new NotFoundException('Khong tim thay ghi nhan suc khoe');
+    if (!existing) throw new NotFoundException('Không tìm thấy ghi nhận sức khỏe');
     assertBranchAccess(existing.stay.branchId, user);
 
     await this.prisma.hotelStayHealthLog.delete({ where: { id: logId } });
@@ -2072,12 +2112,12 @@ export class HotelService {
 
   async createStayNote(id: string, data: CreateHotelStayNoteDto, user?: BranchScopedUser) {
     if (!user?.userId) {
-      throw new BadRequestException('Khong xac dinh nhan vien cap nhat ghi chu');
+      throw new BadRequestException('Không xác định nhân viên cập nhật ghi chú');
     }
 
     const content = data.content?.trim();
     if (!content) {
-      throw new BadRequestException('Noi dung ghi chu la bat buoc');
+      throw new BadRequestException('Nội dung ghi chú là bắt buộc');
     }
 
     const stay = await this.prisma.hotelStay.findFirst({
@@ -2095,7 +2135,7 @@ export class HotelService {
         status: true,
       },
     });
-    if (!stay) throw new NotFoundException('Khong tim thay ky luu tru');
+    if (!stay) throw new NotFoundException('Không tìm thấy kỳ lưu trú');
     assertBranchAccess(stay.branchId, user);
 
     const timelineEntry = await this.prisma.$transaction(async (tx) => {
@@ -2107,7 +2147,7 @@ export class HotelService {
       return tx.hotelStayTimeline.create({
         data: {
           stayId: stay.id,
-          action: 'Cap nhat ghi chu suc khoe',
+          action: 'Cập nhật ghi chú sức khỏe',
           fromStatus: stay.status,
           toStatus: stay.status,
           note: content,

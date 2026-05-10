@@ -314,4 +314,38 @@ describe('CustomerService', () => {
     expect(db.customer.update).not.toHaveBeenCalled()
     expect(db.customerPointHistory.create).not.toHaveBeenCalled()
   })
+
+  it('normalizes legacy negative balances before manual point adjustments', async () => {
+    const db: any = {
+      customer: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'customer-1' }),
+        findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', points: -234 }),
+        update: jest.fn().mockResolvedValue({ id: 'customer-1', points: 10 }),
+      },
+      customerPointHistory: {
+        create: jest.fn().mockResolvedValue({ id: 'history-1' }),
+      },
+      $transaction: jest.fn(async (callback: any) => callback(db)),
+    }
+    const service = new CustomerService(db)
+
+    await service.adjustPoints(
+      'customer-1',
+      { delta: 10, reason: 'Bù điểm' },
+      { userId: 'admin-1', role: 'ADMIN', permissions: ['loyalty.manage'] } as any,
+    )
+
+    expect(db.customer.update).toHaveBeenCalledWith({
+      where: { id: 'customer-1' },
+      data: { points: 10 },
+    })
+    expect(db.customerPointHistory.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        balanceBefore: 0,
+        balanceAfter: 10,
+        delta: 10,
+      }),
+      include: { actor: { select: { id: true, fullName: true, username: true } } },
+    })
+  })
 })

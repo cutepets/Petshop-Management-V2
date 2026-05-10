@@ -32,6 +32,7 @@ export interface UpdateConfigDto {
   loyaltyPointExpiryMonths?: number
   loyaltyTierRetentionMonths?: number
   loyaltyTierRules?: string
+  loyaltyExcludeDiscountedItems?: boolean
   orderReturnWindowDays?: number
   storageProvider?: StorageProviderKind
   googleAuthEnabled?: boolean
@@ -1127,6 +1128,15 @@ export class SettingsService {
     return normalized
   }
 
+  private normalizeNonNegativeInteger(value: number | undefined, fieldLabel: string) {
+    if (value === undefined) return undefined
+    const normalized = Number(value)
+    if (!Number.isInteger(normalized) || normalized < 0) {
+      throw new BadRequestException(`${fieldLabel} phai la so nguyen khong am`)
+    }
+    return normalized
+  }
+
   private normalizeGoogleAuthAllowedDomain(value: string | null | undefined) {
     if (value === undefined) return undefined
     const raw = String(value ?? '').trim()
@@ -1230,11 +1240,12 @@ export class SettingsService {
     if (dto.taxRate !== undefined) data.taxRate = dto.taxRate
     if (dto.currency !== undefined) data.currency = dto.currency
     if (dto.timezone !== undefined) data.timezone = dto.timezone
-    if (dto.loyaltySpendPerPoint !== undefined) data.loyaltySpendPerPoint = dto.loyaltySpendPerPoint
-    if (dto.loyaltyPointValue !== undefined) data.loyaltyPointValue = dto.loyaltyPointValue
-    if (dto.loyaltyPointExpiryMonths !== undefined) data.loyaltyPointExpiryMonths = dto.loyaltyPointExpiryMonths
-    if (dto.loyaltyTierRetentionMonths !== undefined) data.loyaltyTierRetentionMonths = dto.loyaltyTierRetentionMonths
+    if (dto.loyaltySpendPerPoint !== undefined) data.loyaltySpendPerPoint = this.normalizeNonNegativeInteger(dto.loyaltySpendPerPoint, 'So tien / 1 diem')
+    if (dto.loyaltyPointValue !== undefined) data.loyaltyPointValue = this.normalizeNonNegativeInteger(dto.loyaltyPointValue, 'Gia tri quy doi diem')
+    if (dto.loyaltyPointExpiryMonths !== undefined) data.loyaltyPointExpiryMonths = this.normalizeNonNegativeInteger(dto.loyaltyPointExpiryMonths, 'Thoi han diem')
+    if (dto.loyaltyTierRetentionMonths !== undefined) data.loyaltyTierRetentionMonths = this.normalizeNonNegativeInteger(dto.loyaltyTierRetentionMonths, 'Thoi gian giu hang')
     if (dto.loyaltyTierRules !== undefined) data.loyaltyTierRules = dto.loyaltyTierRules
+    if (dto.loyaltyExcludeDiscountedItems !== undefined) data.loyaltyExcludeDiscountedItems = Boolean(dto.loyaltyExcludeDiscountedItems)
     if (dto.orderReturnWindowDays !== undefined) data.orderReturnWindowDays = this.normalizeOrderReturnWindowDays(dto.orderReturnWindowDays)
     if (dto.storageProvider !== undefined) data.storageProvider = this.normalizeStorageProvider(dto.storageProvider)
     if (dto.googleAuthEnabled !== undefined) data.googleAuthEnabled = Boolean(dto.googleAuthEnabled)

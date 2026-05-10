@@ -189,7 +189,7 @@ function buildTransferContentPreview(params: {
 }) {
   let prefix = sanitizeTransferToken(params.prefix, 5) || 'PET'
   let branchCode = sanitizeTransferToken(params.branchCode ?? '', 4) || 'CN'
-  const orderCode = sanitizeTransferToken(params.orderCode ?? '', 14) || 'MADON'
+  const orderCode = sanitizeTransferToken(params.orderCode ?? '', 14) || 'ORDER_CODE'
   const paymentAccountName = sanitizeTransferToken(params.paymentAccountName ?? '', 6) || 'TK'
 
   let base = `${prefix}${branchCode}${orderCode}`
