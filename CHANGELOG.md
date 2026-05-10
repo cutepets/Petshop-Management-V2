@@ -5,6 +5,28 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 
 ---
 
+## [2.6.0] - 2026-05-10
+
+### Added
+- **Loyalty System**: Thêm `order-loyalty.application.ts` — tính điểm thưởng, hỗ trợ flag `excludeDiscountedItems` qua migration `20260508000000_add_loyalty_exclude_discounted_items`
+- **Grooming utils**: Tách logic sang `grooming-board.utils.ts` và `grooming-session-dialog.utils.ts` kèm unit test
+- **Hotel utils**: Tách logic sang `stay-details-dialog.utils.ts` và `stay-list.utils.ts` kèm unit test
+
+### Changed
+- **Hotel service**: Refactor `hotel.service.ts` — cải thiện xử lý stay và validation logic
+- **Grooming handler**: Cập nhật `update-grooming.handler.ts` theo luồng CQRS chuẩn
+- **Customer module**: Nâng cao `customer.service.ts` — filter, CRM enrichment, phân loại khách hàng
+- **Orders**: Refactor `order-create`, `order-payment`, `order-return` services — chuẩn hóa luồng xử lý
+- **Shifts**: Cải thiện `shifts.service.ts` và `shifts.controller.ts` — quản lý ca làm việc chính xác hơn
+- **Settings**: Cập nhật `settings.service.ts` — đồng bộ cấu hình hệ thống
+- **POS Store**: Refactor `pos.store.ts` — tối ưu state management cho màn hình bán hàng
+
+### Fixed
+- Customer list và form modal cải thiện UX dark mode
+- Staff page layout và hiển thị thông tin
+
+---
+
 ## [2.5.4+3134072] - 2026-05-07
 
 ### Release
