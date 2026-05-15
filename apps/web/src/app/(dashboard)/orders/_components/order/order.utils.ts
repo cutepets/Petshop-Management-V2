@@ -38,7 +38,7 @@ export { parseDecimalInput } from '@/app/(dashboard)/_shared/payment/payment.uti
 export function createEmptyDraft(branchId?: string): OrderDraft {
   return {
     branchId,
-    customerName: 'Khach le',
+    customerName: 'Khách lẻ',
     discount: 0,
     shippingFee: 0,
     notes: '',
@@ -97,7 +97,7 @@ export function buildDraftFromOrder(order: any): OrderDraft {
   return {
     branchId: order.branchId ?? undefined,
     customerId: order.customer?.id ?? undefined,
-    customerName: order.customer?.name || order.customer?.fullName || order.customerName || 'Khach le',
+    customerName: order.customer?.name || order.customer?.fullName || order.customerName || 'Khách lẻ',
     discount: Number(order.discount) || 0,
     shippingFee: Number(order.shippingFee) || 0,
     notes: order.notes || '',

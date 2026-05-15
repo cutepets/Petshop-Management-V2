@@ -13,13 +13,13 @@ describe('bulk-delete utilities', () => {
 
   it('returns partial success with blocked reasons', async () => {
     const result = await runBulkDelete(['ok', 'missing'], async (id) => {
-      if (id === 'missing') throw new NotFoundException('Khong tim thay')
+      if (id === 'missing') throw new NotFoundException('Không tim thay')
     })
 
     expect(result).toEqual({
       success: true,
       deletedIds: ['ok'],
-      blocked: [{ id: 'missing', reason: 'Khong tim thay' }],
+      blocked: [{ id: 'missing', reason: 'Không tim thay' }],
     })
   })
 })

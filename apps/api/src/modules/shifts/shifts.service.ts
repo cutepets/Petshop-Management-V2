@@ -224,7 +224,7 @@ export class ShiftsService {
     })
 
     if (!shift) {
-      throw new NotFoundException('Khong tim thay ca')
+      throw new NotFoundException('Không tim thay ca')
     }
 
     return shift
@@ -326,7 +326,7 @@ export class ShiftsService {
   async getCurrentShift(staffId: string, user?: BranchScopedUser, requestedBranchId?: string | null) {
     const branchId = resolveWritableBranchId(user, requestedBranchId)
     if (!branchId) {
-      throw new BadRequestException('Vui long chon chi nhanh')
+      throw new BadRequestException('Vui long chon chi nhánh')
     }
 
     const openShift = await this.db.shiftSession.findFirst({
@@ -366,7 +366,7 @@ export class ShiftsService {
   async startShift(dto: StartShiftDto, staffId: string, user?: BranchScopedUser, requestedBranchId?: string | null) {
     const branchId = resolveWritableBranchId(user, dto.branchId ?? requestedBranchId)
     if (!branchId) {
-      throw new BadRequestException('Vui long chon chi nhanh')
+      throw new BadRequestException('Vui long chon chi nhánh')
     }
 
     const existingOpen = await this.db.shiftSession.findFirst({
@@ -375,7 +375,7 @@ export class ShiftsService {
     })
 
     if (existingOpen) {
-      throw new BadRequestException('Nhan vien dang co ca tien mat dang mo tai chi nhanh nay')
+      throw new BadRequestException('Nhân viên dang co ca tien mat dang mo tai chi nhánh nay')
     }
 
     const existingTodayUnapproved = await this.db.shiftSession.findFirst({
@@ -390,7 +390,7 @@ export class ShiftsService {
     })
 
     if (existingTodayUnapproved) {
-      throw new BadRequestException('Nhan vien da co ca trong ngay. Hay chot lai ca hien tai neu co phat sinh them')
+      throw new BadRequestException('Nhân viên da co ca trong ngay. Hay chot lai ca hiện tại neu co phat sinh them')
     }
 
     const branch = await this.db.branch.findUnique({
@@ -398,7 +398,7 @@ export class ShiftsService {
       select: { id: true, cashReserveTargetAmount: true },
     })
     if (!branch) {
-      throw new NotFoundException('Khong tim thay chi nhanh')
+      throw new NotFoundException('Không tim thay chi nhánh')
     }
 
     const reserveTargetAmount = toMoney(branch.cashReserveTargetAmount ?? DEFAULT_TARGET_RESERVE_AMOUNT)
@@ -430,12 +430,12 @@ export class ShiftsService {
     assertBranchAccess(shift.branchId, user)
 
     if (shift.staffId !== staffId && !canManageShift(user)) {
-      throw new ForbiddenException('Ban chi duoc chot ca cua minh')
+      throw new ForbiddenException('Ban chi được chot ca cua minh')
     }
 
     const now = new Date()
     if (shift.status === 'CLOSED' && (!shift.closedAt || !isSameLocalDay(new Date(shift.closedAt), now))) {
-      throw new BadRequestException('Chi duoc chot lai ca da dong trong cung ngay')
+      throw new BadRequestException('Chi được chot lai ca da dong trong cung ngay')
     }
 
     const summary = await this.buildShiftSummary(shift, now)
@@ -489,7 +489,7 @@ export class ShiftsService {
     const shift = await this.findShiftOrThrow(id)
     assertBranchAccess(shift.branchId, user)
     if (shift.staffId !== staffId && !canManageShift(user)) {
-      throw new ForbiddenException('Ban chi duoc xem ca cua minh')
+      throw new ForbiddenException('Ban chi được xem ca cua minh')
     }
     const shouldUseNow = shift.status === 'CLOSED' && shift.closedAt && shift.reviewStatus !== 'APPROVED' && isSameLocalDay(new Date(shift.closedAt), new Date())
     return { success: true, data: this.normalizeShift(shift, await this.buildShiftSummary(shift, shouldUseNow ? new Date() : undefined)) }
@@ -549,21 +549,21 @@ export class ShiftsService {
     const editsReview = hasManagerOnlyShiftFields(dto)
 
     if (shift.reviewStatus === 'APPROVED' && (editsCashBook || editsReview)) {
-      throw new BadRequestException('So ca da duyet khong duoc sua')
+      throw new BadRequestException('Sổ ca da duyet không được sua')
     }
 
     if (!isManager) {
       if (!isShiftStaff) {
-        throw new ForbiddenException('Ban chi duoc sua so ca cua minh')
+        throw new ForbiddenException('Ban chi được sua sổ ca cua minh')
       }
       if (!isShiftSameLocalDay(shift)) {
-        throw new BadRequestException('Nhan vien chi duoc sua so ca trong ngay lam viec')
+        throw new BadRequestException('Nhân viên chi được sua sổ ca trong ngay lam viec')
       }
       if (editsReview) {
-        throw new ForbiddenException('Nhan vien khong duoc cap nhat thong tin duyet so ca')
+        throw new ForbiddenException('Nhân viên không được cập nhật thông tin duyệt sổ ca')
       }
       if (!editsCashBook) {
-        throw new BadRequestException('Khong co thong tin so ca de cap nhat')
+        throw new BadRequestException('Không co thong tin sổ ca để cập nhật')
       }
     }
 

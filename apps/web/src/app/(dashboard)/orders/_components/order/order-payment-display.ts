@@ -30,7 +30,7 @@ function isVoucherLikePaymentLabel(label?: string | null) {
     /^hc\d{4,}$/i.test(raw) ||
     /^(pt|pc)[-_ ]?\d{3,}$/i.test(raw) ||
     normalized.includes('phieu coc') ||
-    normalized.includes('phieu thu') ||
+    normalized.includes('phiếu thu') ||
     normalized.includes('ma phieu') ||
     normalized.includes('voucher')
   )

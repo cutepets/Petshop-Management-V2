@@ -188,7 +188,7 @@ function normalizeBoolean(value: unknown) {
   const normalized = `${value}`.trim().toLowerCase()
   if (!normalized) return undefined
   if (['true', '1', 'yes', 'y', 'x', 'active', 'dang ban', 'co', 'có'].includes(normalized)) return true
-  if (['false', '0', 'no', 'n', 'inactive', 'ngung ban', 'khong', 'không'].includes(normalized)) return false
+  if (['false', '0', 'no', 'n', 'inactive', 'ngung ban', 'không', 'không'].includes(normalized)) return false
   return undefined
 }
 
@@ -542,41 +542,41 @@ export function analyzeProductExcelRows(
   for (const group of groups.values()) {
     const variantRows = group.rows.filter((row) => row.rowType === 'VARIANT')
     if (variantRows.length === 0) {
-      group.groupMessages.push('Moi nhom phai co it nhat 1 dong VARIANT.')
+      group.groupMessages.push('Moi nhom phải có ít nhất 1 dong VARIANT.')
     }
 
     for (const row of group.rows) {
       const rowMessages = group.rowMessages.get(row.rowNumber)!
 
       if (!PRODUCT_EXCEL_ROW_TYPES.includes(row.rowType)) {
-        rowMessages.push(`Loai dong khong hop le: ${row.rowType}.`)
+        rowMessages.push(`Loai dong không hợp lệ: ${row.rowType}.`)
       }
       if (!row.groupCode) {
-        rowMessages.push('Thieu Ma nhom SP.')
+        rowMessages.push('Thieu Mã nhóm SP.')
       }
       if (!row.sku) {
         rowMessages.push('Thieu SKU.')
       }
       if (row.rowType === 'CONVERSION') {
-        if (!row.sourceSku) rowMessages.push('Dong CONVERSION phai co SKU nguon quy doi.')
+        if (!row.sourceSku) rowMessages.push('Dong CONVERSION phải có SKU nguon quy đổi.')
         if (mode === 'create' || includedColumns.has('rowUnit')) {
-          if (!row.rowUnit) rowMessages.push('Dong CONVERSION phai co Don vi dong.')
+          if (!row.rowUnit) rowMessages.push('Dong CONVERSION phải có Đơn vị dong.')
         }
         if (mode === 'create' || includedColumns.has('conversionRate')) {
-          if (!row.conversionRate || row.conversionRate <= 0) rowMessages.push('Dong CONVERSION phai co Ty le quy doi lon hon 0.')
+          if (!row.conversionRate || row.conversionRate <= 0) rowMessages.push('Dong CONVERSION phải có Ty le quy đổi lon hon 0.')
         }
       }
       if (row.rowType !== 'CONVERSION' && row.sourceSku) {
-        rowMessages.push('Chi dong CONVERSION moi duoc co SKU nguon quy doi.')
+        rowMessages.push('Chi dong CONVERSION moi được co SKU nguon quy đổi.')
       }
       if ((mode === 'create' || includedColumns.has('conversionRate')) && row.rowType !== 'CONVERSION' && row.conversionRate !== undefined) {
-        rowMessages.push('Chi dong CONVERSION moi duoc co Ty le quy doi.')
+        rowMessages.push('Chi dong CONVERSION moi được co Ty le quy đổi.')
       }
       if ((row.attributeValue1 && !row.attributeName1) || (row.attributeValue2 && !row.attributeName2) || (row.attributeValue3 && !row.attributeName3)) {
-        rowMessages.push('Cac cot gia tri phan loai phai di kem ten phan loai tuong ung.')
+        rowMessages.push('Cac cot gia tri phan loai phải di kem ten phan loai tuong ung.')
       }
       if (row.lastCountShift && !/^(MON|TUE|WED|THU|FRI|SAT)_[ABCD]$/.test(row.lastCountShift)) {
-        rowMessages.push('Ca kiem gan nhat khong hop le.')
+        rowMessages.push('Ca kiem gan nhat không hợp lệ.')
       }
     }
 
@@ -584,7 +584,7 @@ export function analyzeProductExcelRows(
       const variantSkus = new Set(variantRows.map((row) => row.sku))
       for (const row of group.rows) {
         if (row.rowType === 'CONVERSION' && row.sourceSku && !variantSkus.has(row.sourceSku)) {
-          group.rowMessages.get(row.rowNumber)!.push(`SKU nguon quy doi ${row.sourceSku} khong ton tai trong cung nhom.`)
+          group.rowMessages.get(row.rowNumber)!.push(`SKU nguon quy đổi ${row.sourceSku} không tồn tại trong cung nhom.`)
         }
       }
     }
@@ -604,7 +604,7 @@ export function analyzeProductExcelRows(
       const hasBlank = group.rows.some((row) => row[field] === undefined)
 
       if (hasMismatch || (group.rows.length > 1 && hasBlank)) {
-        group.groupMessages.push(`Du lieu chung "${field}" phai lap lai va nhat quan tren moi dong cua cung Ma nhom SP.`)
+        group.groupMessages.push(`Dữ liệu chung "${field}" phải lap lai va nhat quan tren moi dong cua cung Mã nhóm SP.`)
       } else {
         group.commonValues[field] = definedValues[0] as never
       }
@@ -625,7 +625,7 @@ export function analyzeProductExcelRows(
       const firstValue = values[0]
       const hasMismatch = values.some((value) => value !== firstValue)
       if (hasMismatch) {
-        group.groupMessages.push(`Ten phan loai ${index + 1} phai nhat quan trong cung Ma nhom SP.`)
+        group.groupMessages.push(`Ten phan loai ${index + 1} phải nhat quan trong cung Mã nhóm SP.`)
       } else {
         group.attributeNames[index] = firstValue
       }
@@ -718,17 +718,17 @@ export function buildProductGuideSheetRows(priceBookNames: string[]) {
   const sampleConversionPrices = dynamicPriceHeaders.map((_, index) => Math.round(1800000 * (1 + index * 0.1)))
 
   const sampleHeader = [
-    'Ma nhom SP*',
+    'Mã nhóm SP*',
     'Loai dong*',
     'SKU*',
-    'SKU nguon quy doi',
-    'Ten san pham',
+    'SKU nguon quy đổi',
+    'Tên sản phẩm',
     'Ten phan loai 1',
     'Gia tri phan loai 1',
-    'Don vi dong',
-    'Ty le quy doi',
+    'Đơn vị dong',
+    'Ty le quy đổi',
     'Ma vach',
-    'Danh muc',
+    'Danh mục',
     'Thuong hieu',
     'Ten nhap',
     'Dang ban',
@@ -739,16 +739,16 @@ export function buildProductGuideSheetRows(priceBookNames: string[]) {
 
   return [
     ['NHAP/XUAT SAN PHAM - HUONG DAN'],
-    ['1. Sheet Products chua du lieu de sua va import lai.'],
-    ['2. He thong nhan dien theo ten dau de cot, khong theo thu tu cot.'],
-    ['3. Co the xoa bot cot khong can cap nhat trong che do update, nhung phai giu cac cot co dau * .'],
-    ['4. Moi dong tuong ung 1 SKU van hanh: VARIANT hoac CONVERSION.'],
-    ['5. Ma nhom SP dung de nhom nhieu SKU vao cung 1 san pham cha.'],
-    ['6. Dong CONVERSION phai co SKU nguon quy doi tro toi 1 dong VARIANT cung nhom.'],
-    ['7. Cot gia dong lay tu cai dat bang gia hien tai: ' + dynamicPriceHeaders.join(', ') + '.'],
-    ['8. Anh link tren dong se cap nhat anh cua SKU do; dong trong update se duoc bo qua.'],
+    ['1. Sheet Products chua dữ liệu de sua va import lai.'],
+    ['2. Hệ thống nhan dien theo ten dau de cot, không theo thu tu cot.'],
+    ['3. Co the xoa bot cot không cần cập nhật trong che do update, nhung phải giữ cac cot co dau * .'],
+    ['4. Moi dong tuong ung 1 SKU vận hành: VARIANT hoac CONVERSION.'],
+    ['5. Mã nhóm SP dung de nhom nhieu SKU vao cung 1 sản phẩm cha.'],
+    ['6. Dong CONVERSION phải có SKU nguon quy đổi tro toi 1 dong VARIANT cung nhom.'],
+    ['7. Cot gia dong lay tu cai dat bang gia hiện tại: ' + dynamicPriceHeaders.join(', ') + '.'],
+    ['8. Ảnh link trên dòng sẽ cập nhật ảnh của SKU đó; dòng trống update sẽ được bỏ qua.'],
     [],
-    ['Vi du nhom san pham'],
+    ['Vi du nhom sản phẩm'],
     sampleHeader,
     ['RC-DOG', 'VARIANT', 'RC-DOG-S', '', 'Royal Canin Mini Adult', 'Kich co', 'Size S', 'goi', '', '893RC003S', 'Thuc an', 'Royal Canin', 'RC Mini Adult', 'Co', 'https://example.com/rc-dog-s.jpg', 140000, ...sampleVariantPrices],
     ['RC-DOG', 'CONVERSION', 'RC-DOG-BOX', 'RC-DOG-S', 'Royal Canin Mini Adult', 'Kich co', 'Size S', 'thung', 6, '893RC003BOX', 'Thuc an', 'Royal Canin', 'RC Mini Adult', 'Co', 'https://example.com/rc-dog-box.jpg', 1500000, ...sampleConversionPrices],

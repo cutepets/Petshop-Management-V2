@@ -1149,7 +1149,7 @@ function BulkEditProductsModal({
                       setFormData((current) => ({ ...current, image }))
                       setEnabledFields((current) => ({ ...current, image: true }))
                     } catch (error: any) {
-                      toast.error(error?.message || 'Khong the tai anh')
+                      toast.error(error?.message || 'Không thể tải ảnh')
                     } finally {
                       event.target.value = ''
                     }

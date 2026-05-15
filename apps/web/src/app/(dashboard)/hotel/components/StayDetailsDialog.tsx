@@ -230,7 +230,7 @@ function getDisplayExtraServiceLines(stay: HotelStay | null): DisplayPriceLine[]
   if (extraOrderItems.length > 0) {
     return extraOrderItems.map((item) => ({
       id: item.id,
-      label: item.description || 'Dich vu phu',
+      label: item.description || 'Dịch vụ phụ',
       quantityDays: Number(item.quantity ?? 1),
       unitPrice: Number(item.unitPrice ?? 0),
       discount: Number(item.discountItem ?? 0),
@@ -240,7 +240,7 @@ function getDisplayExtraServiceLines(stay: HotelStay | null): DisplayPriceLine[]
 
   return getBreakdownExtraServiceLines(stay).map((line, index) => ({
     id: line.id ?? `${line.label ?? 'hotel-extra'}-${index}`,
-    label: String(line.label ?? 'Dich vu phu'),
+    label: String(line.label ?? 'Dịch vụ phụ'),
     quantityDays: Number(line.quantityDays ?? 1),
     unitPrice: Number(line.unitPrice ?? 0),
     discount: 0,
@@ -403,7 +403,7 @@ function getStayCareEntries(stay: HotelStay | null, healthLogs: HotelStayHealthL
   const noteEntries: CareLogEntry[] = timeline
     .filter((entry) => {
       const action = String(entry.action ?? '').toLowerCase()
-      return Boolean(entry.note?.trim()) && (action.includes('ghi chú') || action.includes('ghi chu') || action.includes('note'))
+      return Boolean(entry.note?.trim()) && (action.includes('ghi chú') || action.includes('ghi chú') || action.includes('note'))
     })
     .map((entry) => ({
       id: entry.id,

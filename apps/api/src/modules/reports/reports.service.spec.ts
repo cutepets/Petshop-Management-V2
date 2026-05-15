@@ -65,7 +65,7 @@ function createOverviewDbMock() {
     },
     transaction: {
       findMany: jest.fn().mockResolvedValue([
-        { id: 'tx-1', voucherNumber: 'PT001', type: 'INCOME', amount: 300_000, description: 'Thu ban hang', date: new Date('2026-04-30T08:00:00.000Z'), source: 'ORDER_PAYMENT', payerName: 'Khach A', branchName: 'Chi nhanh 1' },
+        { id: 'tx-1', voucherNumber: 'PT001', type: 'INCOME', amount: 300_000, description: 'Thu bán hàng', date: new Date('2026-04-30T08:00:00.000Z'), source: 'ORDER_PAYMENT', payerName: 'Khach A', branchName: 'Chi nhanh 1' },
       ]),
       count: jest.fn().mockResolvedValue(1),
       aggregate: jest
@@ -203,7 +203,7 @@ describe('ReportsService transaction edit rules', () => {
       {
         type: 'INCOME',
         amount: 150_000,
-        description: 'Thu lien ket don hang',
+        description: 'Thu lien ket đơn hàng',
         refType: 'ORDER',
         refNumber: 'DH260408001',
       },
@@ -239,7 +239,7 @@ describe('ReportsService transaction edit rules', () => {
       amount: 250_000,
       description: 'Thu bo sung',
       paymentMethod: 'BANK',
-      notes: 'Da cap nhat',
+      notes: 'Đã cập nhật',
     }, 'staff-1')
 
     expect(db.transaction.update).toHaveBeenCalledWith(
@@ -249,7 +249,7 @@ describe('ReportsService transaction edit rules', () => {
           amount: 250_000,
           description: 'Thu bo sung',
           paymentMethod: 'BANK',
-          notes: 'Da cap nhat',
+          notes: 'Đã cập nhật',
         }),
       }),
     )
@@ -288,12 +288,12 @@ describe('ReportsService transaction edit rules', () => {
       updatedAt: new Date(),
     }))
 
-    const result = await service.updateTransaction(existing.id, { notes: 'Chi sua ghi chu' }, 'staff-1')
+    const result = await service.updateTransaction(existing.id, { notes: 'Chi sua ghi chú' }, 'staff-1')
 
     expect(db.transaction.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          notes: 'Chi sua ghi chu',
+          notes: 'Chi sua ghi chú',
         }),
       }),
     )

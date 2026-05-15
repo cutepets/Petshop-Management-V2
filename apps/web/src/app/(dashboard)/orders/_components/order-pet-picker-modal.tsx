@@ -54,7 +54,7 @@ export function OrderPetPickerModal({
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-foreground">{pet.name}</div>
                   <div className="mt-1 text-xs text-foreground-muted">
-                    {[pet.species, pet.weight ? `${pet.weight} kg` : null].filter(Boolean).join(' • ') || 'Khong co thong tin'}
+                    {[pet.species, pet.weight ? `${pet.weight} kg` : null].filter(Boolean).join(' • ') || 'Không co thong tin'}
                   </div>
                 </div>
               </div>
@@ -62,7 +62,7 @@ export function OrderPetPickerModal({
           ))}
           {pets.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-sm text-foreground-muted sm:col-span-2">
-              Khach hang nay chua co thu cung de gan voi dich vu grooming.
+              Khách hàng này chưa có thú cưng de gan voi dịch vụ grooming.
             </div>
           ) : null}
         </div>

@@ -47,14 +47,14 @@ export class StockCountController {
 
   @Post('sessions')
   @Permissions('stock_count.create')
-  @ApiOperation({ summary: 'Tao phieu kiem kho tuan moi va sinh ca kiem theo lich san pham' })
+  @ApiOperation({ summary: 'Tạo phiếu kiểm kho tuan moi va sinh ca kiem theo lich sản phẩm' })
   createSession(@Req() req: AuthenticatedRequest, @Body() dto: CreateStockCountSessionDto) {
     return this.stockCountService.createSession(this.getStaffId(req), dto)
   }
 
   @Get('sessions')
   @Permissions('stock_count.read')
-  @ApiOperation({ summary: 'Danh sach phieu kiem kho' })
+  @ApiOperation({ summary: 'Danh sach phiếu kiểm kho' })
   findSessions(
     @Query('branchId') branchId: string,
     @Query('weekNumber') weekNumber?: number,
@@ -70,21 +70,21 @@ export class StockCountController {
 
   @Get('sessions/:id')
   @Permissions('stock_count.read')
-  @ApiOperation({ summary: 'Chi tiet phieu kiem kho' })
+  @ApiOperation({ summary: 'Chi tiet phiếu kiểm kho' })
   findSessionById(@Param('id') id: string) {
     return this.stockCountService.findSessionById(id)
   }
 
   @Post('sessions/:id/assign-shifts')
   @Permissions('stock_count.update')
-  @ApiOperation({ summary: 'Dong bo lai ca kiem theo lich san pham' })
+  @ApiOperation({ summary: 'Dong bo lai ca kiem theo lich sản phẩm' })
   assignShifts(@Param('id') id: string, @Body() dto: AssignShiftsDto) {
     return this.stockCountService.assignShiftsToProducts(id, dto)
   }
 
   @Post('sessions/:id/claim-random-shift')
   @Permissions('stock_count.count')
-  @ApiOperation({ summary: 'Nhan ngau nhien mot ca chua kiem theo ngay duoc chon' })
+  @ApiOperation({ summary: 'Nhan ngau nhien mot ca chua kiem theo ngay được chon' })
   claimRandomShift(
     @Param('id') id: string,
     @Req() req: AuthenticatedRequest,
@@ -113,14 +113,14 @@ export class StockCountController {
 
   @Post('shifts/:shiftId/complete')
   @Permissions('stock_count.count')
-  @ApiOperation({ summary: 'Hoan thanh ca kiem' })
+  @ApiOperation({ summary: 'Hoàn thành ca kiem' })
   completeShiftSession(@Param('shiftId') shiftId: string, @Req() req: AuthenticatedRequest) {
     return this.stockCountService.completeShiftSession(shiftId, this.getStaffId(req))
   }
 
   @Post('items/:id/count')
   @Permissions('stock_count.count')
-  @ApiOperation({ summary: 'Nhap so chenh lech cho san pham kiem kho' })
+  @ApiOperation({ summary: 'Nhập so chenh lech cho sản phẩm kiểm kho' })
   submitCountItem(
     @Param('id') id: string,
     @Req() req: AuthenticatedRequest,
@@ -131,14 +131,14 @@ export class StockCountController {
 
   @Post('sessions/:id/approve')
   @Permissions('stock_count.approve')
-  @ApiOperation({ summary: 'Duyet phieu kiem kho va ap chenhlech vao ton kho' })
+  @ApiOperation({ summary: 'Duyet phiếu kiểm kho va ap chenhlech vao tồn kho' })
   approveSession(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.stockCountService.approveSession(id, this.getStaffId(req))
   }
 
   @Post('sessions/:id/reject')
   @Permissions('stock_count.approve')
-  @ApiOperation({ summary: 'Tu choi phieu kiem kho' })
+  @ApiOperation({ summary: 'Tu choi phiếu kiểm kho' })
   rejectSession(
     @Param('id') id: string,
     @Req() req: AuthenticatedRequest,
@@ -149,7 +149,7 @@ export class StockCountController {
 
   @Get('progress/:branchId/:weekNumber/:year')
   @Permissions('stock_count.read')
-  @ApiOperation({ summary: 'Tien do kiem kho tuan theo chi nhanh' })
+  @ApiOperation({ summary: 'Tien do kiểm kho tuan theo chi nhánh' })
   getWeeklyProgress(
     @Param('branchId') branchId: string,
     @Param('weekNumber') weekNumber: number,

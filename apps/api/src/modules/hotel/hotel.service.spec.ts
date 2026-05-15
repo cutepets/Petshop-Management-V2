@@ -142,7 +142,7 @@ describe('HotelService', () => {
 
             const result = await service.updateStay(
                 'stay-1',
-                { status: 'CANCELLED', notes: 'Khach doi lich' } as any,
+                { status: 'CANCELLED', notes: 'Khách đổi lich' } as any,
                 { userId: 'staff-1', authorizedBranchIds: ['branch-1'] } as any,
             )
 
@@ -165,7 +165,7 @@ describe('HotelService', () => {
                 data: expect.objectContaining({
                     action: 'HOTEL_STAY_CANCELLED',
                     details: expect.objectContaining({
-                        note: 'Khach doi lich',
+                        note: 'Khách đổi lich',
                     }),
                 }),
             })

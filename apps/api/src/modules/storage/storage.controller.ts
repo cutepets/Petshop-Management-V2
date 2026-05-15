@@ -14,7 +14,7 @@ export class StorageController {
    * and allows <img> / <Image> tags to load without cookies.
    */
   @Get(':id/content')
-  @ApiOperation({ summary: 'Lay noi dung tep da luu tru (public)' })
+  @ApiOperation({ summary: 'Lay noi dung tep da lưu trú (public)' })
   async getAssetContent(
     @Param('id') id: string,
     @Res({ passthrough: true }) res: Response,

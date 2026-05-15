@@ -73,7 +73,7 @@ function parseBoolean(value: unknown) {
 
   const normalized = `${value}`.trim().toLowerCase()
   if (['true', '1', 'yes', 'y', 'x', 'dang ban', 'active', 'co'].includes(normalized)) return true
-  if (['false', '0', 'no', 'n', 'ngung ban', 'inactive', 'khong'].includes(normalized)) return false
+  if (['false', '0', 'no', 'n', 'ngung ban', 'inactive', 'không'].includes(normalized)) return false
   return undefined
 }
 
@@ -224,7 +224,7 @@ export async function parseProductExcel(file: File): Promise<ParsedProductExcelF
   }
 
   if (headerRowIndex === -1) {
-    throw new Error('Khong tim thay dong tieu de hop le. Hay dung file export/template cua he thong.')
+    throw new Error('Không tìm thấy dòng tiêu đề hợp lệ. Hãy dùng file export/template của hệ thống.')
   }
 
   const rows: ProductExcelRow[] = []

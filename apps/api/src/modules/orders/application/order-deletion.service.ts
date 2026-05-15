@@ -20,7 +20,7 @@ export class OrderDeletionService {
 
   private assertCanPermanentlyDeleteOrder(user?: AccessUser) {
     if (user?.role !== 'SUPER_ADMIN') {
-      throw new ForbiddenException('Chi SUPER_ADMIN moi duoc xoa vinh vien don hang');
+      throw new ForbiddenException('Chi SUPER_ADMIN moi được xoa vinh vien đơn hàng');
     }
   }
 
@@ -32,7 +32,7 @@ export class OrderDeletionService {
       where: { OR: [{ id }, { orderNumber: id }] },
       select: { id: true },
     });
-    if (!rootOrder) throw new NotFoundException('Khong tim thay don hang');
+    if (!rootOrder) throw new NotFoundException('Không tim thay đơn hàng');
 
     return this.prisma.$transaction(async (tx) => {
       const graph = await collectOrderDeleteGraph(tx as any, [rootOrder.id]);
@@ -43,7 +43,7 @@ export class OrderDeletionService {
 
       const orderIds = orders.map((order: any) => order.id);
       const orderNumbers = orders.map((order: any) => order.orderNumber).filter(Boolean);
-      if (orderIds.length === 0) throw new NotFoundException('Khong tim thay don hang');
+      if (orderIds.length === 0) throw new NotFoundException('Không tim thay đơn hàng');
 
       const [payments, transactions, paymentIntents, systemConfig] = await Promise.all([
         (tx as any).orderPayment.findMany({ where: { orderId: { in: orderIds } } }),

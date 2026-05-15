@@ -78,7 +78,7 @@ export class AuthService {
     role?: { code?: string | null; permissions?: unknown } | null
   }): Promise<LoginResponse> {
     if (user.status === 'LEAVING' || user.status === 'RESIGNED' || user.status === 'QUIT') {
-      throw new UnauthorizedException('Tai khoan da bi vo hieu hoa')
+      throw new UnauthorizedException('Tài khoản đã bị vô hiệu hóa')
     }
 
     const combinedRole = user.role?.code ?? ''
@@ -157,7 +157,7 @@ export class AuthService {
     })
 
     if (!user) {
-      throw new UnauthorizedException('Khong tim thay nguoi dung dang nhap Google')
+      throw new UnauthorizedException('Không tìm thấy người dùng đăng nhập Google')
     }
 
     return this.issueSessionForUser(user as any)

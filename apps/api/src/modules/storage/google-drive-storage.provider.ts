@@ -67,7 +67,7 @@ export class GoogleDriveStorageProvider {
 
     if (authMode === 'OAUTH') {
       if (!oauthClientId || !oauthClientSecret) {
-        throw new BadRequestException('Google OAuth client chua duoc cau hinh')
+        throw new BadRequestException('Google OAuth client chưa được cấu hình')
       }
       if (!oauthRefreshToken) {
         throw new BadRequestException('Google Drive OAuth chua ket noi. Vui long bam "Ket noi Google Drive" trong cai dat.')
@@ -89,14 +89,14 @@ export class GoogleDriveStorageProvider {
     }
 
     if (!serviceAccountJson) {
-      throw new BadRequestException('Google Drive service account chua duoc cau hinh')
+      throw new BadRequestException('Google Drive service account chưa được cấu hình')
     }
 
     let parsed: Record<string, unknown>
     try {
       parsed = JSON.parse(serviceAccountJson)
     } catch {
-      throw new BadRequestException('Google Drive service account JSON khong hop le')
+      throw new BadRequestException('Google Drive service account JSON không hợp lệ')
     }
 
     const clientEmail = String(parsed['client_email'] ?? config?.googleDriveClientEmail ?? '').trim()
@@ -161,7 +161,7 @@ export class GoogleDriveStorageProvider {
     const { drive, config } = await this.createDriveClient()
     const baseFolderId = this.resolveFolderId(config, input.category)
     if (!baseFolderId) {
-      throw new BadRequestException('Google Drive folder cho danh muc nay chua duoc cau hinh')
+      throw new BadRequestException('Google Drive folder cho danh mục nay chưa được cấu hình')
     }
 
     const folderId =
@@ -190,7 +190,7 @@ export class GoogleDriveStorageProvider {
         fields: 'id,name,mimeType,size',
       })
       if (!result.data.id) {
-        throw new BadRequestException('Google Drive khong tra ve fileId sau khi upload')
+        throw new BadRequestException('Google Drive không tra ve fileId sau khi upload')
       }
       fileId = result.data.id
       name = result.data.name ?? file.originalName
@@ -263,7 +263,7 @@ export class GoogleDriveStorageProvider {
     })
 
     if (!created.data.id) {
-      throw new BadRequestException(`Khong the tao thu muc Google Drive cho scope "${folderName}"`)
+      throw new BadRequestException(`Không the tao thu muc Google Drive cho scope "${folderName}"`)
     }
 
     return created.data.id

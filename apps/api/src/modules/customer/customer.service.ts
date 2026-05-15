@@ -520,7 +520,7 @@ export class CustomerService {
     await this.assertCustomerScope(id, user)
     const delta = Number(dto.delta)
     if (!Number.isInteger(delta) || delta === 0) {
-      throw new BadRequestException('delta phai la so nguyen khac 0')
+      throw new BadRequestException('delta phải là so nguyen khac 0')
     }
 
     return (this.db as any).$transaction(async (tx: any) => {

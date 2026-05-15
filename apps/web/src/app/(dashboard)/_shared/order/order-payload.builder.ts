@@ -31,7 +31,7 @@ export function buildOrderRequestPayload(
 ): CreateOrderPayload | UpdateOrderPayload {
   return {
     customerId: params.customerId || undefined,
-    customerName: params.customerName?.trim() || 'Khach le',
+    customerName: params.customerName?.trim() || 'Khách lẻ',
     branchId: params.branchId || undefined,
     items: params.items.map((item) => ({
       id: (item as any).orderItemId,

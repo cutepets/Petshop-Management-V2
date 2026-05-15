@@ -22,7 +22,7 @@ type BackupEnvelope = {
 function normalizePassword(password: string) {
   const normalized = String(password ?? '')
   if (normalized.length < 8) {
-    throw new BadRequestException('Mat khau backup phai co it nhat 8 ky tu')
+    throw new BadRequestException('Mat khau backup phải có ít nhất 8 ky tu')
   }
   return normalized
 }
@@ -33,12 +33,12 @@ function deriveKey(password: string, salt: Buffer) {
 
 function readEnvelope(fileBuffer: Buffer): BackupEnvelope {
   if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length <= HEADER_LENGTH) {
-    throw new BadRequestException('Tep backup khong hop le hoac bi hong')
+    throw new BadRequestException('Tep backup không hợp lệ hoac bi hong')
   }
 
   const magic = fileBuffer.subarray(0, MAGIC.length)
   if (!magic.equals(MAGIC)) {
-    throw new BadRequestException('Khong dung dinh dang file .appbak')
+    throw new BadRequestException('Không dung dinh dang file .appbak')
   }
 
   const formatVersion = fileBuffer.readUInt8(MAGIC.length)
@@ -80,7 +80,7 @@ export function decodeBackupArchive(fileBuffer: Buffer, password: string) {
   const envelope = readEnvelope(fileBuffer)
   if (envelope.formatVersion !== APP_BACKUP_FORMAT_VERSION) {
     throw new BadRequestException(
-      `Version file backup khong duoc ho tro (${envelope.formatVersion})`,
+      `Version file backup không được hỗ trợ (${envelope.formatVersion})`,
     )
   }
 
@@ -97,7 +97,7 @@ export function decodeBackupArchive(fileBuffer: Buffer, password: string) {
     const inflated = gunzipSync(decrypted)
     return JSON.parse(inflated.toString('utf8')) as BackupArchivePayload
   } catch {
-    throw new BadRequestException('Khong giai ma duoc file backup. Kiem tra lai mat khau')
+    throw new BadRequestException('Không giai ma được file backup. Kiem tra lai mật khẩu')
   }
 }
 

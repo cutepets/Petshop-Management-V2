@@ -89,7 +89,7 @@ export function buildHotelExtraCartItem(
   const details = mainHotelItem.hotelDetails;
   const petId = details?.petId ?? mainHotelItem.petId;
   const unitPrice = Number(service?.sellingPrice ?? service?.price ?? 0);
-  const label = appendSpeciesToServiceName(service?.name ?? 'Dich vu phu hotel', service);
+  const label = appendSpeciesToServiceName(service?.name ?? 'Dịch vụ phụ hotel', service);
 
   return {
     ...buildDirectServiceCartItem(service, petId, petName ?? mainHotelItem.petName),

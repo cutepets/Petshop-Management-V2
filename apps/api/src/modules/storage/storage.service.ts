@@ -267,7 +267,7 @@ export class StorageService {
       input.providerOverride === StorageProviderKind.GOOGLE_DRIVE &&
       config?.googleDriveEnabled !== true
     ) {
-      throw new BadRequestException('Google Drive chua duoc bat trong cau hinh he thong')
+      throw new BadRequestException('Google Drive chưa được bat trong cấu hình hệ thống')
     }
 
     const stored = useGoogleDrive
@@ -371,7 +371,7 @@ export class StorageService {
     })
 
     if (!asset) {
-      throw new NotFoundException('Khong tim thay file de khoi phuc')
+      throw new NotFoundException('Không tim thay file de khoi phuc')
     }
 
     return this.bindAssetReference({
@@ -416,7 +416,7 @@ export class StorageService {
   async deleteAssetByUrl(input: DeleteStoredAssetInput) {
     const normalizedUrl = String(input.url ?? '').trim()
     if (!normalizedUrl) {
-      throw new BadRequestException('Duong dan file khong hop le')
+      throw new BadRequestException('Đường dẫn file không hợp lệ')
     }
 
     const asset = await this.dbAny.storedAsset.findFirst({
@@ -440,7 +440,7 @@ export class StorageService {
         await unlink(this.resolveLocalAbsolutePath(asset.storageKey))
       } catch (error: any) {
         if (error?.code !== 'ENOENT') {
-          throw new BadRequestException('Khong the xoa file da upload')
+          throw new BadRequestException('Không the xoa file da upload')
         }
       }
     }
@@ -459,7 +459,7 @@ export class StorageService {
   async markAssetOrphaned(url: string) {
     const normalizedUrl = String(url ?? '').trim()
     if (!normalizedUrl) {
-      throw new BadRequestException('Duong dan file khong hop le')
+      throw new BadRequestException('Đường dẫn file không hợp lệ')
     }
 
     await this.dbAny.storedAssetReference.deleteMany({
@@ -484,7 +484,7 @@ export class StorageService {
       select: { url: true },
     })
     if (!asset) {
-      throw new NotFoundException('Khong tim thay file')
+      throw new NotFoundException('Không tim thay file')
     }
     return this.markAssetOrphaned(asset.url)
   }
@@ -494,7 +494,7 @@ export class StorageService {
       where: { id: assetId },
     })
     if (!asset) {
-      throw new NotFoundException('Khong tim thay file')
+      throw new NotFoundException('Không tim thay file')
     }
     return this.hardDeleteAsset(asset)
   }
@@ -857,12 +857,12 @@ export class StorageService {
     })
 
     if (!asset || asset.deletedAt) {
-      throw new NotFoundException('Khong tim thay tep')
+      throw new NotFoundException('Không tim thay tep')
     }
 
     if (asset.provider === StorageProviderKind.GOOGLE_DRIVE) {
       if (!asset.googleFileId) {
-        throw new NotFoundException('Khong tim thay tep tren Google Drive')
+        throw new NotFoundException('Không tim thay tep tren Google Drive')
       }
 
       const stream = await this.googleDriveStorageProvider.downloadFile(asset.googleFileId)
@@ -870,7 +870,7 @@ export class StorageService {
     }
 
     if (!asset.storageKey) {
-      throw new NotFoundException('Khong tim thay tep luu tru cuc bo')
+      throw new NotFoundException('Không tim thay tep lưu trú cuc bo')
     }
 
     return {

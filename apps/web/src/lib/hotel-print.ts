@@ -130,7 +130,7 @@ function applyTemplateVars(template: string, data: HotelPrintData): string {
     '{{branchName}}': data.branchName ?? stay.branch?.name ?? '',
     '{{receiptCode}}': receiptCode,
     '{{stayCode}}': receiptCode,
-    '{{customerName}}': stay.customer?.fullName ?? stay.pet?.customer?.fullName ?? 'Khach le',
+    '{{customerName}}': stay.customer?.fullName ?? stay.pet?.customer?.fullName ?? 'Khách lẻ',
     '{{customerPhone}}': stay.customer?.phone ?? stay.pet?.customer?.phone ?? '-',
     '{{petName}}': stay.petName || stay.pet?.name || '-',
     '{{petCode}}': stay.pet?.petCode ?? stay.petId ?? '-',
@@ -236,7 +236,7 @@ function buildFallbackHtml(data: HotelPrintData, paperSize: PaperSize) {
   ${data.shopPhone ? `<div class="text-center mb-3 border-b border-dashed border-gray-400 pb-2">DT: ${escapeHtml(data.shopPhone)}</div>` : ''}
   <div class="text-center font-bold text-lg mb-2">PHIEU LUU CHUONG (HOTEL)</div>
   <div class="mb-1"><strong>Ma phieu:</strong> ${escapeHtml(stay.stayCode ?? stay.id.slice(0, 8).toUpperCase())}</div>
-  <div class="mb-1"><strong>Khach hang:</strong> ${escapeHtml(stay.customer?.fullName ?? stay.pet?.customer?.fullName ?? 'Khach le')}</div>
+  <div class="mb-1"><strong>Khách hàng:</strong> ${escapeHtml(stay.customer?.fullName ?? stay.pet?.customer?.fullName ?? 'Khách lẻ')}</div>
   <div class="mb-2"><strong>Thu cung:</strong> ${escapeHtml(stay.petName || stay.pet?.name || '-')} (${escapeHtml(stay.pet?.breed ?? stay.pet?.species ?? '-')})</div>
   <div class="border-t border-b border-dashed border-gray-400 py-2 mb-3">
     <div class="flex justify-between mb-1"><span>Check-in:</span><span>${escapeHtml(dt(stay.checkIn))}</span></div>
@@ -248,7 +248,7 @@ function buildFallbackHtml(data: HotelPrintData, paperSize: PaperSize) {
     <tbody>${buildRoomsHtml(stay, chargeLines)}</tbody>
   </table>
   <div class="border-t border-dashed border-gray-400 mt-2 pt-2 mb-4 flex justify-between font-bold text-lg">
-    <span>Tong phai thu:</span>
+    <span>Tong phải thu:</span>
     <span>${escapeHtml(vnd(finalAmount))}</span>
   </div>
 </div>`

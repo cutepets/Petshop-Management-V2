@@ -57,7 +57,7 @@ describe('CrmExcelService', () => {
         fullName: 'Nguyen Van A',
         phone: '0901000001',
         email: null,
-        address: 'Ha Noi',
+        address: 'Hà Nội',
         dateOfBirth: new Date('1990-01-02T00:00:00.000Z'),
         tier: 'BRONZE',
         points: 120,
@@ -132,7 +132,7 @@ describe('CrmExcelService', () => {
         createdAt: new Date('2026-04-01T00:00:00.000Z'),
         updatedAt: new Date('2026-04-02T00:00:00.000Z'),
         group: { name: 'VIP' },
-        branch: { name: 'Ha Noi' },
+        branch: { name: 'Hà Nội' },
         pets: [{ name: 'Milu' }],
         _count: { pets: 1, orders: 2, hotelStays: 0 },
       },
@@ -217,7 +217,7 @@ describe('CrmExcelService', () => {
       customers.addRow(['', 'Tran Thi B', '0902000002', 123456])
       const pets = workbook.addWorksheet('Pet')
       pets.addRow(['petCode', 'ownerCustomerCode', 'name', 'species'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new CrmExcelService(db).previewImport({ buffer, user: actor })
@@ -240,14 +240,14 @@ describe('CrmExcelService', () => {
         points: 20,
       },
     ])
-    db.branch.findMany.mockResolvedValue([{ id: 'branch-1', name: 'Ha Noi' }])
+    db.branch.findMany.mockResolvedValue([{ id: 'branch-1', name: 'Hà Nội' }])
 
     const buffer = await workbookBuffer((workbook) => {
       const customers = workbook.addWorksheet('KhachHang')
       customers.addRow(['customerCode', 'fullName', 'phone', 'dateOfBirth', 'points', 'debt', 'branchName', 'isSupplier', 'supplierCode'])
-      customers.addRow(['KH000001', 'Nguyen Van A', '0901000001', new Date('1990-01-02T00:00:00.000Z'), 150, 25000, 'Ha Noi', 'true', 'NCC0001'])
+      customers.addRow(['KH000001', 'Nguyen Van A', '0901000001', new Date('1990-01-02T00:00:00.000Z'), 150, 25000, 'Hà Nội', 'true', 'NCC0001'])
       workbook.addWorksheet('Pet').addRow(['petCode', 'ownerCustomerCode', 'name', 'species'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new CrmExcelService(db).previewImport({ buffer, user: actor })
@@ -272,7 +272,7 @@ describe('CrmExcelService', () => {
       customers.addRow(['customerCode', 'fullName', 'phone', 'points', 'branchName'])
       customers.addRow(['', 'Tran Thi B', '0902000002', -1, 'Missing Branch'])
       workbook.addWorksheet('Pet').addRow(['petCode', 'ownerCustomerCode', 'name', 'species'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new CrmExcelService(db).previewImport({ buffer, user: actor })
@@ -292,7 +292,7 @@ describe('CrmExcelService', () => {
       const pets = workbook.addWorksheet('Pet')
       pets.addRow(['petCode', 'ownerCustomerCode', 'name', 'species'])
       pets.addRow(['', 'KH999999', 'Milu', 'Cho'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new CrmExcelService(db).previewImport({ buffer, user: actor })
@@ -328,7 +328,7 @@ describe('CrmExcelService', () => {
       const pets = workbook.addWorksheet('Pet')
       pets.addRow(['petCode', 'ownerCustomerCode', 'name', 'species'])
       pets.addRow(['', 'KH000001', 'Milu', 'Cho'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new CrmExcelService(db).applyImport({ buffer, user: actor })
@@ -358,7 +358,7 @@ describe('CrmExcelService', () => {
       customers.addRow(['', 'Nguyen Van A', '0901000001'])
       customers.addRow(['', 'Tran Thi B', '0901000002'])
       workbook.addWorksheet('Pet').addRow(['petCode', 'ownerCustomerCode', 'name', 'species'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new CrmExcelService(db).applyImport({ buffer, user: actor })
@@ -388,7 +388,7 @@ describe('CrmExcelService', () => {
       customers.addRow(['customerCode', 'fullName', 'phone', 'points'])
       customers.addRow(['KH000001', 'Nguyen Van A', '0901000001', 150])
       workbook.addWorksheet('Pet').addRow(['petCode', 'ownerCustomerCode', 'name', 'species'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new CrmExcelService(db).applyImport({ buffer, user: actor })
@@ -421,7 +421,7 @@ describe('CrmExcelService', () => {
       const pets = workbook.addWorksheet('Pet')
       pets.addRow(['petCode', 'name'])
       pets.addRow(['PET000001', 'Milu Updated'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new CrmExcelService(db).applyImport({ buffer, user: actor })

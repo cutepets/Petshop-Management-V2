@@ -53,8 +53,8 @@ export class OrderLifecycleService {
     });
     if (order) this.assertOrderScope(order, user);
 
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
-    if (order.status === 'COMPLETED') throw new BadRequestException('Don hang da hoan thanh');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
+    if (order.status === 'COMPLETED') throw new BadRequestException('Đơn hàng đã hoàn thành');
 
     if (!dto.forceComplete) {
       const { groomingSessions, hotelStays } = await loadOrderServiceReadiness(this.prisma as any, order.items);
@@ -131,7 +131,7 @@ export class OrderLifecycleService {
           paymentMethod: refundPaymentAccount.paymentMethod ?? dto.refundMethod ?? 'CASH',
           paymentAccountId: refundPaymentAccount.paymentAccountId,
           paymentAccountLabel: dto.refundPaymentAccountLabel?.trim() || refundPaymentAccount.paymentAccountLabel,
-          description: `Hoan tien du don hang ${order.orderNumber}`,
+          description: `Hoan tien du đơn hàng ${order.orderNumber}`,
           note: dto.settlementNote ?? null,
           source: 'ORDER_ADJUSTMENT',
           staffId,
@@ -196,7 +196,7 @@ export class OrderLifecycleService {
       include: { items: true },
     });
     if (order) this.assertOrderScope(order, user);
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     assertOrderCanCancel(order);
 
     return this.prisma.$transaction(async (tx) => {

@@ -172,52 +172,52 @@ export class OrderItemService {
       if (item.productVariantId) {
         const variant = productVariantMap.get(item.productVariantId);
         if (!variant) {
-          throw new BadRequestException(`Bien the san pham cua ${itemLabel} khong ton tai`);
+          throw new BadRequestException(`Biến thể sản phẩm cua ${itemLabel} không tồn tại`);
         }
 
         if (!productId) {
           productId = variant.productId;
         } else if (productId !== variant.productId) {
-          throw new BadRequestException(`San pham va bien the cua ${itemLabel} khong khop nhau`);
+          throw new BadRequestException(`Sản phẩm va biến thể cua ${itemLabel} không khớp nhau`);
         }
       }
 
       if (item.serviceVariantId) {
         const variant = serviceVariantMap.get(item.serviceVariantId);
         if (!variant) {
-          throw new BadRequestException(`Bien the dich vu cua ${itemLabel} khong ton tai`);
+          throw new BadRequestException(`Biến thể dịch vụ cua ${itemLabel} không tồn tại`);
         }
 
         if (!serviceId) {
           serviceId = variant.serviceId;
         } else if (serviceId !== variant.serviceId) {
-          throw new BadRequestException(`Dich vu va bien the cua ${itemLabel} khong khop nhau`);
+          throw new BadRequestException(`Dịch vụ và biến thể cua ${itemLabel} không khớp nhau`);
         }
       }
 
       if (productId && !productSet.has(productId)) {
-        throw new BadRequestException(`San pham cua ${itemLabel} khong ton tai hoac da bi xoa`);
+        throw new BadRequestException(`Sản phẩm cua ${itemLabel} không tồn tại hoặc đã bị xóa`);
       }
 
       if (serviceId && !serviceSet.has(serviceId)) {
-        throw new BadRequestException(`Dich vu cua ${itemLabel} khong ton tai hoac da bi xoa`);
+        throw new BadRequestException(`Dịch vụ của ${itemLabel} không tồn tại hoặc đã bị xóa`);
       }
 
       if (item.type === 'product' && !productId && !item.isTemp) {
-        throw new BadRequestException(`Muc ${itemLabel} dang la san pham nhung thieu productId`);
+        throw new BadRequestException(`Muc ${itemLabel} dang la sản phẩm nhung thieu productId`);
       }
 
       const quantity = Number(item.quantity);
       if (!Number.isFinite(quantity) || quantity <= 0) {
-        throw new BadRequestException(`So luong cua ${itemLabel} khong hop le`);
+        throw new BadRequestException(`Số lượng cua ${itemLabel} không hợp lệ`);
       }
 
       if ((item.type === 'product' || productId) && !Number.isInteger(quantity)) {
-        throw new BadRequestException(`So luong san pham cua ${itemLabel} phai la so nguyen`);
+        throw new BadRequestException(`Số lượng sản phẩm cua ${itemLabel} phải là so nguyen`);
       }
 
       if (item.type === 'service' && !serviceId) {
-        throw new BadRequestException(`Muc ${itemLabel} dang la dich vu nhung thieu serviceId`);
+        throw new BadRequestException(`Muc ${itemLabel} dang la dịch vụ nhung thieu serviceId`);
       }
 
       const normalizedItem = { ...item } as T;

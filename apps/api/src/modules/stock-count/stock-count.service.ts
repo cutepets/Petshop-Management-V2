@@ -619,14 +619,14 @@ export class StockCountService {
         for (const item of shift.items) {
           const productId = item.productId ?? item.variant?.productId
           if (!productId) {
-            throw new BadRequestException('Item kiem kho dang thieu productId de dieu chinh ton')
+            throw new BadRequestException('Item kiểm kho đang thiếu productId để điều chỉnh tồn')
           }
 
           const movement = await resolveInventoryLedgerMovement(tx, {
             productId,
             productVariantId: item.productVariantId ?? null,
             quantity: 1,
-            quantityLabel: 'SKU kiem kho',
+            quantityLabel: 'SKU kiểm kho',
           })
           const sourceKey = getInventorySourceKey(productId, movement.sourceVariantId)
           const existingLabel = countedSourceKeys.get(sourceKey)
@@ -634,7 +634,7 @@ export class StockCountService {
 
           if (existingLabel) {
             throw new BadRequestException(
-              `Nguon ton ${currentLabel} dang duoc kiem trung voi ${existingLabel} trong cung phieu kiem`,
+              `Nguon ton ${currentLabel} dang được kiem trung voi ${existingLabel} trong cung phieu kiem`,
             )
           }
 
@@ -658,7 +658,7 @@ export class StockCountService {
             productId,
             productVariantId: item.productVariantId ?? null,
             quantity: variance,
-            quantityLabel: 'Chenh lech kiem kho',
+            quantityLabel: 'Chenh lech kiểm kho',
           })
           const effectiveVariantId = movement.sourceVariantId
           const effectiveVariance = movement.sourceQuantity
@@ -719,7 +719,7 @@ export class StockCountService {
               actionQuantity: movement.actionQuantity,
               sourceQuantity: movement.sourceQuantity,
               conversionRate: movement.conversionRate,
-              reason: `Dieu chinh tu kiem kho tuan ${session.weekNumber}/${session.year} - ${this.getShiftLabel(
+              reason: `Dieu chinh tu kiểm kho tuan ${session.weekNumber}/${session.year} - ${this.getShiftLabel(
                 shift.shift as ShiftKey,
               )}`,
               referenceId: session.id,
@@ -1236,7 +1236,7 @@ export class StockCountService {
     product?: { name?: string | null } | null
     variant?: { name?: string | null; variantLabel?: string | null; unitLabel?: string | null; sku?: string | null } | null
   }) {
-    const productName = item.product?.name ?? 'San pham'
+    const productName = item.product?.name ?? 'Sản phẩm'
     if (!item.variant) return productName
     return resolveProductVariantLabels(productName, item.variant).displayName || productName
   }

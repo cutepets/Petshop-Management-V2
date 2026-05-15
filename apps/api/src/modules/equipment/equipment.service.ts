@@ -87,7 +87,7 @@ export class EquipmentService {
 
   private ensureValidCode(code: string) {
     if (!EQUIPMENT_CODE_RE.test(code)) {
-      throw new BadRequestException('Ma thiet bi khong hop le')
+      throw new BadRequestException('Ma thiết bị không hợp lệ')
     }
   }
 
@@ -96,7 +96,7 @@ export class EquipmentService {
     if (value === null) return null
     const date = value instanceof Date ? value : new Date(value)
     if (Number.isNaN(date.getTime())) {
-      throw new BadRequestException('Gia tri ngay khong hop le')
+      throw new BadRequestException('Gia tri ngay không hợp lệ')
     }
     return date
   }
@@ -108,7 +108,7 @@ export class EquipmentService {
     } as any)
 
     if (!category || category.isActive === false) {
-      throw new BadRequestException('Loai thiet bi khong hop le')
+      throw new BadRequestException('Loai thiết bị không hợp lệ')
     }
 
     return category
@@ -121,7 +121,7 @@ export class EquipmentService {
     } as any)
 
     if (!locationPreset || locationPreset.isActive === false) {
-      throw new BadRequestException('Vi tri thiet bi khong hop le')
+      throw new BadRequestException('Vị trí thiết bị không hợp lệ')
     }
 
     return locationPreset
@@ -146,9 +146,9 @@ export class EquipmentService {
   }
 
   private buildHistorySummary(action: string, equipment: { code: string; name?: string | null }) {
-    if (action === 'CREATED') return `Tao thiet bi ${equipment.code}`
-    if (action === 'ARCHIVED') return `Luu tru thiet bi ${equipment.code}`
-    return `Cap nhat thiet bi ${equipment.code}`
+    if (action === 'CREATED') return `Tao thiết bị ${equipment.code}`
+    if (action === 'ARCHIVED') return `Luu tru thiết bị ${equipment.code}`
+    return `Cập nhật thiết bị ${equipment.code}`
   }
 
   private buildEquipmentWhere(query: FindEquipmentDto, user?: AccessUser) {
@@ -295,7 +295,7 @@ export class EquipmentService {
     } as any)
 
     if (!equipment) {
-      throw new NotFoundException('Khong tim thay thiet bi')
+      throw new NotFoundException('Không tim thay thiết bị')
     }
 
     assertBranchAccess(equipment.branchId, user as BranchScopedUser | undefined)
@@ -310,7 +310,7 @@ export class EquipmentService {
     } as any)
 
     if (!equipment) {
-      throw new NotFoundException('Khong tim thay thiet bi')
+      throw new NotFoundException('Không tim thay thiết bị')
     }
 
     assertBranchAccess(equipment.branchId, user as BranchScopedUser | undefined)
@@ -347,10 +347,10 @@ export class EquipmentService {
     ])
 
     if (existing) {
-      throw new ConflictException('Ma thiet bi da ton tai')
+      throw new ConflictException('Ma thiết bị da tồn tại')
     }
     if (locationPreset && locationPreset.branchId !== branchId) {
-      throw new BadRequestException('Vi tri phai thuoc cung chi nhanh voi thiet bi')
+      throw new BadRequestException('Vị trí phải thuoc cung chi nhánh voi thiết bị')
     }
 
     const createData = {
@@ -415,7 +415,7 @@ export class EquipmentService {
     } as any)
 
     if (!existing) {
-      throw new NotFoundException('Khong tim thay thiet bi')
+      throw new NotFoundException('Không tim thay thiết bị')
     }
     assertBranchAccess(existing.branchId, user as BranchScopedUser | undefined)
 
@@ -433,7 +433,7 @@ export class EquipmentService {
     ])
 
     if (locationPreset && locationPreset.branchId !== branchId) {
-      throw new BadRequestException('Vi tri phai thuoc cung chi nhanh voi thiet bi')
+      throw new BadRequestException('Vị trí phải thuoc cung chi nhánh voi thiết bị')
     }
 
     const updateData = {
@@ -496,7 +496,7 @@ export class EquipmentService {
     } as any)
 
     if (!existing) {
-      throw new NotFoundException('Khong tim thay thiet bi')
+      throw new NotFoundException('Không tim thay thiết bị')
     }
     assertBranchAccess(existing.branchId, user as BranchScopedUser | undefined)
 
@@ -632,7 +632,7 @@ export class EquipmentService {
     } as any)
 
     if (!existing) {
-      throw new NotFoundException('Khong tim thay vi tri thiet bi')
+      throw new NotFoundException('Không tim thay vị trí thiết bị')
     }
     assertBranchAccess(existing.branchId, user as BranchScopedUser | undefined)
 

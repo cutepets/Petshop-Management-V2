@@ -113,7 +113,7 @@ export function QrPaymentModal({
               </div>
             ) : (
               <div className="flex h-72 items-center justify-center rounded-2xl border border-dashed border-sky-200 bg-white text-sm text-gray-500">
-                Khong tao duoc hinh QR
+                Không tạo được hình QR
               </div>
             )}
           </div>

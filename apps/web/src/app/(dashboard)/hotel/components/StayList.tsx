@@ -187,11 +187,11 @@ export default function StayList({
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['stays'] })
       clearSelection()
-      if (result.deletedIds.length > 0) toast.success(`Da xoa ${result.deletedIds.length} luot luu tru`)
-      if (result.blocked.length > 0) toast.error(`${result.blocked.length} luot luu tru khong the xoa`)
+      if (result.deletedIds.length > 0) toast.success(`Da xoa ${result.deletedIds.length} luot lưu trú`)
+      if (result.blocked.length > 0) toast.error(`${result.blocked.length} luot lưu trú không the xoa`)
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Khong the xoa hang loat luu tru')
+      toast.error(error?.response?.data?.message || 'Không the xoa hàng loạt lưu trú')
     },
   })
 
@@ -471,7 +471,7 @@ export default function StayList({
                   <button
                     type="button"
                     onClick={async () => {
-                      if (await confirmDialog(`Xoa ${selectedStayIds.length} luot luu tru da chon?`)) {
+                      if (await confirmDialog(`Xóa ${selectedStayIds.length} luot lưu trú da chon?`)) {
                         bulkDeleteMutation.mutate(selectedStayIds)
                       }
                     }}
@@ -483,7 +483,7 @@ export default function StayList({
                     <Trash2 size={13} />
                   </button>
                 ) : (
-                  <span className="text-sm text-foreground-muted">Chon thao tac hang loat</span>
+                  <span className="text-sm text-foreground-muted">Chon thao tác hàng loạt</span>
                 )}
               </DataListBulkBar>
             ) : undefined

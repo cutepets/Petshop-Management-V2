@@ -539,7 +539,7 @@ export function StaffList({
                   </button>
                 </>
               ) : (
-                <span className="text-sm text-foreground-muted">Chon thao tac hang loat</span>
+                <span className="text-sm text-foreground-muted">Chon thao tác hàng loạt</span>
               )}
             </DataListBulkBar>
           ) : undefined

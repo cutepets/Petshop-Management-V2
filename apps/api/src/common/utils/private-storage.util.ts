@@ -11,7 +11,7 @@ export function sanitizeStorageSegment(value: string | undefined | null) {
 export function resolvePrivateStorageKey(storageKey: string, rootDir = PRIVATE_STORAGE_ROOT) {
   const normalizedKey = String(storageKey ?? '').replaceAll('\\', '/').trim()
   if (!normalizedKey || normalizedKey.startsWith('/') || normalizedKey.includes('../')) {
-    throw new BadRequestException('Duong dan file khong hop le')
+    throw new BadRequestException('Đường dẫn file không hợp lệ')
   }
 
   const absoluteRoot = resolve(process.cwd(), rootDir)
@@ -23,7 +23,7 @@ export function resolvePrivateStorageKey(storageKey: string, rootDir = PRIVATE_S
     relativePath.includes(`..${sep}`) ||
     resolve(absolutePath) === absoluteRoot
   ) {
-    throw new BadRequestException('Duong dan file khong hop le')
+    throw new BadRequestException('Đường dẫn file không hợp lệ')
   }
 
   return {

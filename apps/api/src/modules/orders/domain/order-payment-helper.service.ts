@@ -68,7 +68,7 @@ export class OrderPaymentHelperService {
     const transferContent = `${base}${paymentAccountName.slice(0, remaining)}`.slice(0, 25);
 
     if (!transferContent) {
-      throw new BadRequestException('Khong the tao noi dung chuyen khoan cho QR');
+      throw new BadRequestException('Không the tao noi dung chuyển khoản cho QR');
     }
 
     return transferContent;

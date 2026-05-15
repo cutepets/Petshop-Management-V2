@@ -117,7 +117,7 @@ export class ReportsController {
 
   @Get('service-revenue')
   @Permissions('report.sales')
-  @ApiOperation({ summary: 'Bao cao doanh thu SPA va Hotel theo snapshot don hang' })
+  @ApiOperation({ summary: 'Bao cao doanh thu SPA va Hotel theo snapshot đơn hàng' })
   getServiceRevenue(
     @Query('dateFrom') dateFrom: string,
     @Query('dateTo') dateTo: string,
@@ -128,7 +128,7 @@ export class ReportsController {
 
   @Get('purchases/summary')
   @Permissions('report.purchase', 'report.debt')
-  @ApiOperation({ summary: 'Bao cao tong hop mua hang theo nha cung cap' })
+  @ApiOperation({ summary: 'Bao cao tong hop mua hang theo nhà cung cấp' })
   getPurchaseSummary(
     @Query('dateFrom') dateFrom: string,
     @Query('dateTo') dateTo: string,
@@ -139,14 +139,14 @@ export class ReportsController {
 
   @Get('inventory/health')
   @Permissions('report.inventory')
-  @ApiOperation({ summary: 'Bao cao suc khoe ton kho va hang sap thieu' })
+  @ApiOperation({ summary: 'Bao cao suc khoe tồn kho va hang sap thieu' })
   getInventoryHealth(@Req() req: AuthenticatedRequest) {
     return this.reportsService.getInventoryHealth(req.user, getRequestedBranchId(req))
   }
 
   @Get('debts/summary')
   @Permissions('report.debt')
-  @ApiOperation({ summary: 'Bao cao tong hop cong no khach hang va nha cung cap' })
+  @ApiOperation({ summary: 'Bao cao tong hop công nợ khách hàng va nhà cung cấp' })
   getDebtSummary(
     @Query('limit') limit: string,
     @Query('dateFrom') dateFrom: string,
@@ -180,7 +180,7 @@ export class ReportsController {
         const mime = (file.mimetype || '').toLowerCase()
 
         if (!DOCUMENT_UPLOAD_MIME_TYPES.has(mime) || !DOCUMENT_UPLOAD_EXTENSIONS.has(extension)) {
-          cb(new BadRequestException('Loai tep dinh kem khong hop le') as any, false)
+          cb(new BadRequestException('Loai tep dinh kem không hợp lệ') as any, false)
           return
         }
 
@@ -230,14 +230,14 @@ export class ReportsController {
   @Post('transactions/bulk-delete')
   @UseGuards(SuperAdminGuard)
   @Permissions('report.cashbook')
-  @ApiOperation({ summary: 'Xoa hang loat phieu thu chi (chi SUPER_ADMIN)' })
+  @ApiOperation({ summary: 'Xóa hàng loạt phiếu thu chi (chi SUPER_ADMIN)' })
   bulkRemoveTransactions(@Body() body: { ids?: string[] }, @Req() req: AuthenticatedRequest) {
     return this.reportsService.bulkRemoveTransactions(body.ids, req.user)
   }
 
   @Patch('transactions/bulk-update')
   @Permissions('report.cashbook')
-  @ApiOperation({ summary: 'Cap nhat hang loat phieu thu chi' })
+  @ApiOperation({ summary: 'Cập nhật hàng loạt phiếu thu chi' })
   bulkUpdateTransactions(@Body() body: { ids?: string[]; updates?: BulkUpdateTransactionDto }, @Req() req: AuthenticatedRequest) {
     return this.reportsService.bulkUpdateTransactions(body.ids, body.updates ?? {}, req.user)
   }

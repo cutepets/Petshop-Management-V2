@@ -50,7 +50,7 @@ export class OrderCreateService {
     const { items, payments = [], discount = 0, shippingFee = 0 } = data;
 
     if (!items || items.length === 0) {
-      throw new BadRequestException('Don hang phai co it nhat 1 san pham');
+      throw new BadRequestException('Đơn hàng phải có ít nhất 1 sản phẩm');
     }
 
     const hotelConfirmedItems = applyHotelCheckInConfirmationToItems(items as any[], data.hotelCheckInConfirmation as any);
@@ -166,7 +166,7 @@ export class OrderCreateService {
                 const product = await tx.product.findUnique({
                   where: { id: item.productId },
                 });
-                if (!product) throw new BadRequestException(`San pham ${item.productId} khong ton tai`);
+                if (!product) throw new BadRequestException(`Sản phẩm ${item.productId} không tồn tại`);
 
                 if (orderStatus === 'COMPLETED') {
                   await this.inventoryService.deductProductBranchStock(tx as any, {
@@ -176,7 +176,7 @@ export class OrderCreateService {
                     quantity: item.quantity,
                     orderId: order.id,
                     staffId,
-                    reason: `Ban hang don ${order.orderNumber}`,
+                    reason: `Bán hàng đơn ${order.orderNumber}`,
                   });
 
                   await tx.orderItem.update({
@@ -219,7 +219,7 @@ export class OrderCreateService {
                 const pointPaymentTotal = normalizedPayments.filter((payment) => payment.method === 'POINTS').reduce((sum, payment) => sum + payment.amount, 0);
                 if (pointPaymentTotal > 0) {
                   if (!data.customerId) {
-                    throw new BadRequestException('Phai thiet lap khach hang de thanh toan bang diem');
+                    throw new BadRequestException('Phải thiet lap khách hàng de thanh toán bang diem');
                   }
                   const customer = await (tx as any).customer.findUnique({
                     where: { id: data.customerId },
@@ -230,7 +230,7 @@ export class OrderCreateService {
                   const pointRedemptionRate = Number(sysConfig?.loyaltyPointValue ?? 1) || 1;
                   const pointsToDeduct = Math.ceil(pointPaymentTotal / pointRedemptionRate);
                   if (!customer || customer.points < pointsToDeduct) {
-                    throw new BadRequestException('Khach hang khong du diem de thanh toan');
+                    throw new BadRequestException('Khách hàng không du diem de thanh toán');
                   }
                   await (tx as any).customer.update({
                     where: { id: customer.id },
@@ -267,7 +267,7 @@ export class OrderCreateService {
                         paymentMethod: payment.method,
                         paymentAccountId: payment.paymentAccountId ?? null,
                         paymentAccountLabel: payment.paymentAccountLabel ?? null,
-                        description: `Thu tu don hang ${order.orderNumber} - ${label}`,
+                        description: `Thu từ đơn hàng ${order.orderNumber} - ${label}`,
                         note: payment.note ?? notes ?? null,
                         source: 'ORDER_PAYMENT',
                         staffId,
@@ -310,7 +310,7 @@ export class OrderCreateService {
                     action: 'STOCK_EXPORTED',
                     fromStatus: null,
                     toStatus: 'COMPLETED',
-                    note: `Xuat kho ${physicalItemCount} san pham`,
+                    note: `Xuất kho ${physicalItemCount} sản phẩm`,
                     performedBy: staffId,
                     metadata: { source: 'POS_CREATE' },
                     createdAt: order.completedAt ?? new Date(),
@@ -350,7 +350,7 @@ export class OrderCreateService {
                   paymentMethod,
                   paymentAccountId: data.hotelCheckInConfirmation.paymentAccountId,
                   paymentAccountLabel: data.hotelCheckInConfirmation.paymentAccountLabel,
-                  notes: `Coc tao dich vu ${order.orderNumber}`,
+                  notes: `Coc tao dịch vụ ${order.orderNumber}`,
                   createdBy: staffId,
                 },
                 tx as any,
@@ -434,6 +434,6 @@ export class OrderCreateService {
       }
     }
 
-    throw new BadRequestException('Khong the tao ma don hang moi');
+    throw new BadRequestException('Không the tao ma đơn hàng moi');
   }
 }

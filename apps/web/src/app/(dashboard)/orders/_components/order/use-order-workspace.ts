@@ -373,7 +373,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
       if (_petId) {
         const mainHotelItem = isExtraService(entry) ? findMainHotelItemForPet(draft.items, _petId) : null
         if (isExtraService(entry) && !mainHotelItem) {
-          toast.error('Dich vu phu hotel phai di kem dich vu luu tru chinh.')
+          toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.')
           return
         }
         const cartItem = mainHotelItem
@@ -391,7 +391,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         return
       }
       if (isExtraService(entry)) {
-        toast.error('Dich vu phu hotel phai di kem dich vu luu tru chinh.')
+        toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.')
         return
       }
       setHotelServiceDraft(entry)

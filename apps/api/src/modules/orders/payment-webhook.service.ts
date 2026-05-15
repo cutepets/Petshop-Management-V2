@@ -188,11 +188,11 @@ export class PaymentWebhookService {
     })
 
     if (!bankTransaction) {
-      throw new NotFoundException('Khong tim thay giao dich ngan hang')
+      throw new NotFoundException('Không tim thay giao dich ngan hang')
     }
 
     if (!bankTransaction.isTest) {
-      throw new ConflictException('Chi duoc xoa du lieu test webhook')
+      throw new ConflictException('Chi được xoa dữ liệu test webhook')
     }
 
     await (this.prisma as any).bankTransaction.delete({
@@ -201,7 +201,7 @@ export class PaymentWebhookService {
 
     return {
       success: true,
-      message: 'Da xoa du lieu test webhook',
+      message: 'Da xoa dữ liệu test webhook',
     }
   }
 

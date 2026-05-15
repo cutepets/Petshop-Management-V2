@@ -49,7 +49,7 @@ function normalizeManualReferenceType(refType?: string | null): ManualReferenceT
     return normalized as ManualReferenceType
   }
 
-  throw new BadRequestException('refType khong hop le')
+  throw new BadRequestException('refType không hợp lệ')
 }
 
 async function resolveManualReference(
@@ -71,7 +71,7 @@ async function resolveManualReference(
 
   if (!rawRefId && !rawRefNumber) {
     throw new BadRequestException(
-      refType === 'ORDER' ? 'Vui long nhap ma don hang de lien ket' : 'Vui long nhap ma phieu nhap de lien ket',
+      refType === 'ORDER' ? 'Vui long nhap ma đơn hàng de lien ket' : 'Vui long nhap ma phiếu nhập de lien ket',
     )
   }
 
@@ -85,7 +85,7 @@ async function resolveManualReference(
     })
 
     if (!order) {
-      throw new NotFoundException('Khong tim thay don hang de lien ket')
+      throw new NotFoundException('Không tim thay đơn hàng de lien ket')
     }
 
     assertBranchAccess(order.branchId, params.user)
@@ -101,7 +101,7 @@ async function resolveManualReference(
   })
 
   if (!receipt) {
-    throw new NotFoundException('Khong tim thay phieu nhap de lien ket')
+    throw new NotFoundException('Không tim thay phiếu nhập de lien ket')
   }
 
   assertBranchAccess(receipt.branchId, params.user)
@@ -133,7 +133,7 @@ async function resolvePaymentAccount(db: any, paymentMethod?: string | null, pay
   })
 
   if (!account || account.isActive !== true) {
-    throw new BadRequestException('Phuong thuc thanh toan khong hop le hoac da ngung hoat dong')
+    throw new BadRequestException('Phương thức thanh toán không hợp lệ hoac da ngung hoat dong')
   }
 
   const paymentAccountLabel =
@@ -159,15 +159,15 @@ export async function createManualFinanceTransaction(
   if (!dto.type) throw new BadRequestException('Thieu loai giao dich')
   if (!dto.description?.trim()) throw new BadRequestException('Mo ta giao dich la bat buoc')
   if (!Number.isFinite(Number(dto.amount)) || Number(dto.amount) <= 0) {
-    throw new BadRequestException('So tien phai lon hon 0')
+    throw new BadRequestException('So tien phải lon hon 0')
   }
   if (dto.refType && !(MANUAL_REFERENCE_TYPES as readonly string[]).includes(dto.refType)) {
-    throw new BadRequestException('Phieu tao thu cong chi ho tro refType MANUAL')
+    throw new BadRequestException('Phiếu tạo thủ công chỉ hỗ trợ refType MANUAL')
   }
 
   const txDate = dto.date ? new Date(dto.date) : new Date()
   if (Number.isNaN(txDate.getTime())) {
-    throw new BadRequestException('Ngay giao dich khong hop le')
+    throw new BadRequestException('Ngay giao dich không hợp lệ')
   }
 
   const manualReference = await resolveManualReference(db, {
@@ -186,7 +186,7 @@ export async function createManualFinanceTransaction(
     : null
 
   if (writableBranchId && !branch) {
-    throw new NotFoundException('Khong tim thay chi nhanh')
+    throw new NotFoundException('Không tim thay chi nhánh')
   }
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -231,7 +231,7 @@ export async function createManualFinanceTransaction(
     }
   }
 
-  throw new Error('Khong the tao so chung tu duy nhat, vui long thu lai')
+  throw new Error('Không the tao so chung tu duy nhat, vui long thu lai')
 }
 
 export async function updateFinanceTransaction(
@@ -244,7 +244,7 @@ export async function updateFinanceTransaction(
 ) {
   const existing = await db.transaction.findUnique({ where: { id } as any })
   if (!existing) {
-    throw new NotFoundException('Khong tim thay phieu thu/chi')
+    throw new NotFoundException('Không tim thay phiếu thu/chi')
   }
 
   assertBranchAccess(existing.branchId, user)
@@ -257,18 +257,18 @@ export async function updateFinanceTransaction(
     changedKeys.some((key) => !(NOTE_ONLY_FIELDS as readonly string[]).includes(key))
 
   if (hasRestrictedChange) {
-    throw new ForbiddenException(capability.lockReason ?? 'Phieu nay chi duoc cap nhat ghi chu')
+    throw new ForbiddenException(capability.lockReason ?? 'Phiếu này chỉ được cập nhật ghi chú')
   }
 
   if (dto.amount !== undefined && (!Number.isFinite(Number(dto.amount)) || Number(dto.amount) <= 0)) {
-    throw new BadRequestException('So tien phai lon hon 0')
+    throw new BadRequestException('So tien phải lon hon 0')
   }
 
   let txDate: Date | undefined
   if (dto.date !== undefined) {
     txDate = new Date(dto.date)
     if (Number.isNaN(txDate.getTime())) {
-      throw new BadRequestException('Ngay giao dich khong hop le')
+      throw new BadRequestException('Ngay giao dich không hợp lệ')
     }
   }
 
@@ -288,7 +288,7 @@ export async function updateFinanceTransaction(
     : null
 
   if (writableBranchId && !branch) {
-    throw new NotFoundException('Khong tim thay chi nhanh')
+    throw new NotFoundException('Không tim thay chi nhánh')
   }
 
   const manualReference = shouldUpdateManualReference
@@ -353,14 +353,14 @@ export async function removeFinanceTransaction(
 ) {
   const existing = await db.transaction.findUnique({ where: { id } as any })
   if (!existing) {
-    throw new NotFoundException('Khong tim thay phieu thu/chi')
+    throw new NotFoundException('Không tim thay phiếu thu/chi')
   }
 
   assertBranchAccess(existing.branchId, user)
   const capability = deps.getTransactionCapability(existing)
   if (!capability.canDelete) {
-    throw new ForbiddenException(capability.lockReason ?? 'Phieu nay khong the xoa')
+    throw new ForbiddenException(capability.lockReason ?? 'Phieu nay không the xoa')
   }
   await db.transaction.delete({ where: { id } as any })
-  return { success: true, message: 'Da xoa phieu thu/chi thu cong' }
+  return { success: true, message: 'Da xoa phiếu thu/chi thu cong' }
 }

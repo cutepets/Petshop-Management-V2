@@ -274,7 +274,7 @@ export class StaffService {
       const user = await this.findByIdWithClient(tx, id)
 
       if (user.username === 'superadmin') {
-        throw new ConflictException('Khong the xoa tai khoan Super Admin goc')
+        throw new ConflictException('Không the xoa tài khoản Super Admin goc')
       }
 
       await tx.user.update({
@@ -342,7 +342,7 @@ export class StaffService {
     if ('employmentType' in dto) data.employmentType = dto.employmentType as EmploymentType
 
     if (Object.keys(data).length === 0) {
-      throw new BadRequestException('Khong co thong tin can cap nhat')
+      throw new BadRequestException('Không co thong tin cần cập nhật')
     }
 
     const result = await this.db.user.updateMany({
@@ -360,7 +360,7 @@ export class StaffService {
       },
       select: { id: true, username: true },
     })
-    if (!user) throw new NotFoundException('Khong tim thay nhan vien')
+    if (!user) throw new NotFoundException('Không tim thay nhân viên')
     return user
   }
 

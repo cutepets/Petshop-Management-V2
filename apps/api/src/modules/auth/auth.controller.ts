@@ -125,7 +125,7 @@ export class AuthController {
 
   private decodeGoogleState(rawState: string | undefined): GoogleStatePayload {
     if (!rawState) {
-      throw new UnauthorizedException('Google state khong hop le')
+      throw new UnauthorizedException('Google state không hợp lệ')
     }
 
     try {
@@ -142,7 +142,7 @@ export class AuthController {
         redirect,
       }
     } catch {
-      throw new UnauthorizedException('Google state khong hop le')
+      throw new UnauthorizedException('Google state không hợp lệ')
     }
   }
 
@@ -172,13 +172,13 @@ export class AuthController {
   private validateGooglePopupRequest(req: Request) {
     const requestedWith = String(req.headers['x-requested-with'] ?? '').trim().toLowerCase()
     if (requestedWith !== 'xmlhttprequest') {
-      throw new UnauthorizedException('Google popup request khong hop le')
+      throw new UnauthorizedException('Google popup request không hợp lệ')
     }
 
     const origin = String(req.headers.origin ?? '').trim()
     const allowedOrigin = new URL(this.googleAuthService.getWebAppBaseUrl()).origin
     if (!origin || origin !== allowedOrigin) {
-      throw new UnauthorizedException('Google popup origin khong hop le')
+      throw new UnauthorizedException('Google popup origin không hợp lệ')
     }
   }
 
@@ -193,9 +193,9 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Dang nhap he thong' })
-  @ApiResponse({ status: 200, description: 'Dang nhap thanh cong' })
-  @ApiResponse({ status: 401, description: 'Sai tai khoan hoac mat khau' })
+  @ApiOperation({ summary: 'Đăng nhập hệ thống' })
+  @ApiResponse({ status: 200, description: 'Đăng nhập thành công' })
+  @ApiResponse({ status: 401, description: 'Sai tài khoản hoac mật khẩu' })
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const auth = await this.authService.login(dto)
     this.setAuthCookies(res, auth)
@@ -206,7 +206,7 @@ export class AuthController {
   }
 
   @Get('google/status')
-  @ApiOperation({ summary: 'Lay trang thai cau hinh dang nhap Google' })
+  @ApiOperation({ summary: 'Lấy trạng thái cấu hình đăng nhập Google' })
   async googleStatus() {
     const config = await this.googleAuthService.getPublicConfig()
     return {
@@ -216,7 +216,7 @@ export class AuthController {
   }
 
   @Get('google')
-  @ApiOperation({ summary: 'Bat dau dang nhap bang Google' })
+  @ApiOperation({ summary: 'Bắt đầu đăng nhập bằng Google' })
   async googleLogin(
     @Query('redirect') redirect: string | undefined,
     @Res() res: Response,
@@ -235,7 +235,7 @@ export class AuthController {
   @Get('google/link')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Bat dau lien ket tai khoan Google cho user hien tai' })
+  @ApiOperation({ summary: 'Bat dau lien ket tài khoản Google cho user hiện tại' })
   async googleLink(
     @Query('redirect') redirect: string | undefined,
     @Res() res: Response,
@@ -290,7 +290,7 @@ export class AuthController {
   @Get('google/link/callback')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Google callback de lien ket tai khoan hien tai' })
+  @ApiOperation({ summary: 'Google callback de lien ket tài khoản hiện tại' })
   async googleLinkCallback(
     @Query('code') code: string | undefined,
     @Query('state') state: string | undefined,
@@ -329,7 +329,7 @@ export class AuthController {
 
   @Post('google/code')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Dang nhap Google popup code flow' })
+  @ApiOperation({ summary: 'Đăng nhập Google popup code flow' })
   async googleCodeLogin(
     @Body() body: GoogleCodeBody,
     @Req() req: Request,
@@ -379,7 +379,7 @@ export class AuthController {
   ) {
     const refreshToken = dto.refreshToken ?? getCookieValue(req, 'refresh_token')
     if (!refreshToken) {
-      throw new UnauthorizedException('Refresh token khong hop le')
+      throw new UnauthorizedException('Refresh token không hợp lệ')
     }
 
     const auth = await this.authService.refreshTokens(refreshToken)
@@ -408,7 +408,7 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Lay thong tin nguoi dung hien tai' })
+  @ApiOperation({ summary: 'Lay thong tin nguoi dung hiện tại' })
   getMe(@Req() req: AuthenticatedRequest) {
     return this.authService.getMe(req.user.userId)
   }
@@ -430,7 +430,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Luu chi nhanh mac dinh POS' })
+  @ApiOperation({ summary: 'Luu chi nhánh mac dinh POS' })
   async updateDefaultBranch(
     @Req() req: AuthenticatedRequest,
     @Body() body: { branchId: string | null },

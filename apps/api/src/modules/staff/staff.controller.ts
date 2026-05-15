@@ -66,7 +66,7 @@ export class StaffController {
   @Post('bulk-delete')
   @UseGuards(SuperAdminGuard)
   @Permissions('staff.deactivate')
-  @ApiOperation({ summary: 'Xoa vinh vien hang loat nhan vien (chi SUPER_ADMIN)' })
+  @ApiOperation({ summary: 'Xóa vĩnh viễn hàng loạt nhân viên (chi SUPER_ADMIN)' })
   bulkHardDelete(@Body() body: { ids?: string[] }) {
     return this.staffService.bulkHardDelete(body.ids)
   }
@@ -74,31 +74,31 @@ export class StaffController {
   @Patch('bulk-update')
   @UseGuards(SuperAdminGuard)
   @Permissions('staff.update')
-  @ApiOperation({ summary: 'Cap nhat hang loat chi nhanh, gio lam, luong va loai hinh' })
+  @ApiOperation({ summary: 'Cập nhật hàng loạt chi nhánh, giờ làm, luong va loại hình' })
   bulkUpdate(@Body() body: { ids?: string[]; updates?: BulkUpdateStaffDto }) {
     return this.staffService.bulkUpdate(body.ids, body.updates ?? {})
   }
 
   @Get('me')
-  @ApiOperation({ summary: 'Lay ho so nhan vien cua nguoi dung hien tai' })
+  @ApiOperation({ summary: 'Lay ho so nhân viên cua nguoi dung hiện tại' })
   findSelf(@Req() req: Request & { user?: { userId?: string } }) {
     return this.staffService.findById(req.user!.userId!)
   }
 
   @Patch('me')
-  @ApiOperation({ summary: 'Nhan vien tu cap nhat avatar, mat khau va tai khoan nhan luong' })
+  @ApiOperation({ summary: 'Nhân viên tự cập nhật avatar, mật khẩu va tài khoản nhan luong' })
   updateSelf(@Req() req: Request & { user?: { userId?: string } }, @Body() dto: UpdateSelfStaffDto) {
     return this.staffService.updateSelf(req.user!.userId!, dto)
   }
 
   @Get('me/documents')
-  @ApiOperation({ summary: 'Lay tai lieu cua nguoi dung hien tai' })
+  @ApiOperation({ summary: 'Lay tài liệu cua nguoi dung hiện tại' })
   getSelfDocuments(@Req() req: Request & { user?: { userId?: string } }) {
     return this.staffService.getDocuments(req.user!.userId!)
   }
 
   @Get('me/performance')
-  @ApiOperation({ summary: 'Lay chi so hieu suat cua nguoi dung hien tai' })
+  @ApiOperation({ summary: 'Lay chi so hieu suat cua nguoi dung hiện tại' })
   getSelfPerformance(
     @Req() req: Request & { user?: { userId?: string } },
     @Query('month') month?: string,
@@ -112,13 +112,13 @@ export class StaffController {
   }
 
   @Get('me/branch-roles')
-  @ApiOperation({ summary: 'Lay vai tro theo chi nhanh cua nguoi dung hien tai' })
+  @ApiOperation({ summary: 'Lay vai tro theo chi nhánh cua nguoi dung hiện tại' })
   getSelfBranchRoles(@Req() req: Request & { user?: { userId?: string } }) {
     return this.staffService.getBranchRoles(req.user!.userId!)
   }
 
   @Get('me/activity-logs')
-  @ApiOperation({ summary: 'Lay lich su hoat dong cua nguoi dung hien tai' })
+  @ApiOperation({ summary: 'Lay lịch sử hoat dong cua nguoi dung hiện tại' })
   getSelfActivityLogs(@Req() req: Request & { user?: { userId?: string } }, @Query('limit') limit?: string) {
     return this.staffService.getActivityLogs(req.user!.userId!, limit ? Number(limit) : undefined)
   }
@@ -268,7 +268,7 @@ export class StaffController {
 
   @Get(':id/activity-logs')
   @Permissions('staff.read')
-  @ApiOperation({ summary: 'Lay lich su hoat dong cua nhan vien' })
+  @ApiOperation({ summary: 'Lay lịch sử hoat dong cua nhân viên' })
   getActivityLogs(@Param('id') id: string, @Query('limit') limit?: string) {
     return this.staffService.getActivityLogs(id, limit ? Number(limit) : undefined)
   }
@@ -328,7 +328,7 @@ export class StaffController {
   @Delete(':id')
   @UseGuards(SuperAdminGuard)
   @Permissions('staff.deactivate')
-  @ApiOperation({ summary: 'Xoa vinh vien nhan vien (chi SUPER_ADMIN)' })
+  @ApiOperation({ summary: 'Xóa vĩnh viễn nhân viên (chi SUPER_ADMIN)' })
   deactivate(@Param('id') id: string) {
     return this.staffService.hardDelete(id)
   }

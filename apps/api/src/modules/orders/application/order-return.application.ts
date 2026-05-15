@@ -218,7 +218,7 @@ export function buildExchangeOrderData(params: {
   const customerName = params.sourceOrder.customer?.fullName
     ?? params.sourceOrder.customer?.name
     ?? params.sourceOrder.customerName
-    ?? 'Khach le'
+    ?? 'Khách lẻ'
 
   const subtotal = Math.max(0, Number(params.subtotal ?? 0))
   const total = subtotal

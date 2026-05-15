@@ -41,14 +41,14 @@ export type InventoryLedgerMovement = {
 
 function assertFiniteQuantity(quantity: number) {
   if (!Number.isFinite(quantity) || quantity === 0) {
-    throw new BadRequestException('So luong ton kho khong hop le')
+    throw new BadRequestException('Số lượng tồn kho không hợp lệ')
   }
 }
 
 function toInventoryIntegerQuantity(value: number, context: string) {
   const rounded = Math.round(value)
   if (Math.abs(value - rounded) > 1e-9) {
-    throw new BadRequestException(`${context} phai quy doi ra so nguyen theo don vi goc`)
+    throw new BadRequestException(`${context} phải quy đổi ra so nguyen theo don vi goc`)
   }
   return rounded
 }
@@ -102,8 +102,8 @@ export function findSourceVariantForAction(
   const skuLabel = actionVariant.sku ? ` (${actionVariant.sku})` : ''
   throw new BadRequestException(
     sourceVariants.length === 0
-      ? `SKU quy doi ${actionVariant.name ?? actionVariant.id}${skuLabel} chua co SKU goc cung nhom`
-      : `SKU quy doi ${actionVariant.name ?? actionVariant.id}${skuLabel} co nhieu SKU goc cung nhom`,
+      ? `SKU quy đổi ${actionVariant.name ?? actionVariant.id}${skuLabel} chua co SKU goc cung nhom`
+      : `SKU quy đổi ${actionVariant.name ?? actionVariant.id}${skuLabel} co nhieu SKU goc cung nhom`,
   )
 }
 
@@ -141,7 +141,7 @@ export async function resolveInventoryLedgerMovement(
   })
 
   if (!product) {
-    throw new BadRequestException('Khong tim thay san pham de quy doi ton kho')
+    throw new BadRequestException('Không tim thay sản phẩm để quy đổi tồn kho')
   }
 
   const actionVariantId = params.productVariantId?.trim() || null
@@ -150,11 +150,11 @@ export async function resolveInventoryLedgerMovement(
     : null
 
   if (actionVariantId && !actionVariant) {
-    throw new BadRequestException('SKU thao tac khong thuoc san pham nay')
+    throw new BadRequestException('SKU thao tác không thuoc sản phẩm nay')
   }
 
   if (actionVariant && !isActiveVariant(actionVariant)) {
-    throw new BadRequestException('SKU thao tac da ngung hoat dong hoac da bi xoa')
+    throw new BadRequestException('SKU thao tác da ngung hoat dong hoac đã bị xoa')
   }
 
   if (!actionVariant) {
@@ -163,7 +163,7 @@ export async function resolveInventoryLedgerMovement(
       actionVariantId: null,
       sourceVariantId: null,
       actionQuantity: params.quantity,
-      sourceQuantity: toInventoryIntegerQuantity(params.quantity, params.quantityLabel ?? 'So luong'),
+      sourceQuantity: toInventoryIntegerQuantity(params.quantity, params.quantityLabel ?? 'Số lượng'),
       conversionRate: null,
     }
   }
@@ -174,7 +174,7 @@ export async function resolveInventoryLedgerMovement(
       actionVariantId,
       sourceVariantId: actionVariant.id,
       actionQuantity: params.quantity,
-      sourceQuantity: toInventoryIntegerQuantity(params.quantity, params.quantityLabel ?? 'So luong'),
+      sourceQuantity: toInventoryIntegerQuantity(params.quantity, params.quantityLabel ?? 'Số lượng'),
       conversionRate: null,
     }
   }
@@ -188,7 +188,7 @@ export async function resolveInventoryLedgerMovement(
     actionVariantId,
     sourceVariantId: sourceVariant?.id ?? null,
     actionQuantity: params.quantity,
-    sourceQuantity: toInventoryIntegerQuantity(sourceQuantityRaw, params.quantityLabel ?? 'So luong quy doi'),
+    sourceQuantity: toInventoryIntegerQuantity(sourceQuantityRaw, params.quantityLabel ?? 'Số lượng quy đổi'),
     conversionRate,
   }
 }

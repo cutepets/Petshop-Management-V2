@@ -71,7 +71,7 @@ function buildOrderPrintHtml(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'p
   <div class="info-grid">
     <div class="info-block">
       <label>Khách hàng</label>
-      <span>${payload.customerName || 'Khach le'}</span>
+      <span>${payload.customerName || 'Khách lẻ'}</span>
     </div>
     <div class="info-block">
       <label>Điện thoại</label>
@@ -125,7 +125,7 @@ function openPrintWindow(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'pdf')
 
   if (!printDocument || !printWindow) {
     iframe.remove()
-    toast.error('Khong the tao noi dung in hoa don.')
+    toast.error('Không the tao noi dung in hoa don.')
     return
   }
 

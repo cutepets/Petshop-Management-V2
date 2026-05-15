@@ -47,7 +47,7 @@ const CHANGELOG: ChangeLogEntry[] = [
     date: '2026-05-02',
     changes: [
       'Dong goi ban rollout dua tren commit 6f56572.',
-      'Cap nhat metadata release de API tra ve dung version va build co the gan voi commit deploy.',
+      'Cập nhật metadata release để API trả về đúng version và build có thể gắn với commit deploy.',
     ],
   },
   {
@@ -55,15 +55,15 @@ const CHANGELOG: ChangeLogEntry[] = [
     date: '2026-05-02',
     changes: [
       'Dong goi ban rollout dua tren commit 191488b.',
-      'Cap nhat metadata release de API tra ve dung version va build co the gan voi commit deploy.',
+      'Cập nhật metadata release để API trả về đúng version và build có thể gắn với commit deploy.',
     ],
   },
   {
     version: '2.5.1',
     date: '2026-05-01',
     changes: [
-      'Map lai he thong, CODEMAPS va gioi thieu trong Settings.',
-      'Cap nhat tai lieu van hanh Docker Compose production va luong deploy VPS.',
+      'Map lai hệ thống, CODEMAPS va gioi thieu trong Settings.',
+      'Cập nhật tài liệu vận hành Docker Compose production và luồng deploy VPS.',
       'Chuan bi dong goi Docker production cho API/Web va deploy qua VPS script.',
     ],
   },
@@ -71,7 +71,7 @@ const CHANGELOG: ChangeLogEntry[] = [
     version: '2.5.0',
     date: '2026-04-25',
     changes: [
-      'Them Hotel module, backup/restore theo module va inventory da chi nhanh.',
+      'Them Hotel module, backup/restore theo module va inventory da chi nhánh.',
       'Chuan hoa deploy.sh, Dockerfile production va build context tren VPS.',
       'Bo sung migration order return window va remove hotel daycare combo.',
     ],

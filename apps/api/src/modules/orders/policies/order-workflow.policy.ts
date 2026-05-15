@@ -24,11 +24,11 @@ type SettleOrderState = {
 
 export function assertOrderCanCreatePaymentIntent(order: OrderPaymentIntentState) {
   if (order.status === 'CANCELLED') {
-    throw new BadRequestException('Khong the tao QR cho don hang da huy')
+    throw new BadRequestException('Không the tao QR cho đơn hàng đã hủy')
   }
 
   if (order.paymentStatus === 'PAID' || order.paymentStatus === 'COMPLETED') {
-    throw new BadRequestException('Don hang da duoc thanh toan day du')
+    throw new BadRequestException('Đơn hàng đã được thanh toán day du')
   }
 }
 
@@ -39,20 +39,20 @@ export function resolveRequestedPaymentIntentAmount(
   const remainingAmount = calculateOrderRemainingAmount(order.total, order.paidAmount)
 
   if (remainingAmount <= 0) {
-    throw new BadRequestException('Don hang khong con so tien de tao QR')
+    throw new BadRequestException('Đơn hàng không con so tien de tao QR')
   }
 
   const amount = requestedAmount !== undefined ? Number(requestedAmount) : remainingAmount
   if (!Number.isFinite(amount) || amount <= 0) {
-    throw new BadRequestException('So tien tao QR khong hop le')
+    throw new BadRequestException('So tien tao QR không hợp lệ')
   }
 
   if (!Number.isInteger(amount)) {
-    throw new BadRequestException('So tien QR phai la so nguyen VND')
+    throw new BadRequestException('So tien QR phải là so nguyen VND')
   }
 
   if (amount > remainingAmount) {
-    throw new BadRequestException('So tien QR khong duoc vuot qua cong no con lai')
+    throw new BadRequestException('So tien QR không được vuot qua công nợ con lai')
   }
 
   return amount

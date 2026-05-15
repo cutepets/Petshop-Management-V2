@@ -74,7 +74,7 @@ test('keeps base unit when updating the active unit label', async () => {
       {
         id: 'tab-unit',
         title: 'Don 1',
-        customerName: 'Khach le',
+        customerName: 'Khách lẻ',
         cart: [
           {
             id: 'line-unit',
@@ -147,7 +147,7 @@ test('repairs stale conversion base unit from the matching true variant when swi
       {
         id: 'tab-variant',
         title: 'Don 1',
-        customerName: 'Khach le',
+        customerName: 'Khách lẻ',
         customerPricing: null,
         cart: [
           {

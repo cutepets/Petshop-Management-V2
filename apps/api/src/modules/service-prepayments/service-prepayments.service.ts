@@ -98,7 +98,7 @@ export class ServicePrepaymentsService {
           voucherNumber: code,
           type: 'INCOME',
           amount: input.amount,
-          description: `Thu coc dich vu ${input.serviceType} ${code}`,
+          description: `Thu coc dịch vụ ${input.serviceType} ${code}`,
           paymentMethod: input.paymentMethod,
           paymentAccountId: input.paymentAccountId ?? null,
           paymentAccountLabel: input.paymentAccountLabel ?? null,

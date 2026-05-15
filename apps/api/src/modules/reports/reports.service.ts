@@ -236,7 +236,7 @@ export class ReportsService {
       return normalized as (typeof MANUAL_REFERENCE_TYPES)[number]
     }
 
-    throw new BadRequestException('refType khong hop le')
+    throw new BadRequestException('refType không hợp lệ')
   }
 
   private async resolveManualReference(params: {
@@ -259,7 +259,7 @@ export class ReportsService {
 
     if (!rawRefId && !rawRefNumber) {
       throw new BadRequestException(
-        refType === 'ORDER' ? 'Vui long nhap ma don hang de lien ket' : 'Vui long nhap ma phieu nhap de lien ket',
+        refType === 'ORDER' ? 'Vui long nhap ma đơn hàng de lien ket' : 'Vui long nhap ma phiếu nhập de lien ket',
       )
     }
 
@@ -273,7 +273,7 @@ export class ReportsService {
       })
 
       if (!order) {
-        throw new NotFoundException('Khong tim thay don hang de lien ket')
+        throw new NotFoundException('Không tim thay đơn hàng de lien ket')
       }
 
       assertBranchAccess(order.branchId, params.user)
@@ -294,7 +294,7 @@ export class ReportsService {
     })
 
     if (!receipt) {
-      throw new NotFoundException('Khong tim thay phieu nhap de lien ket')
+      throw new NotFoundException('Không tim thay phiếu nhập de lien ket')
     }
 
     assertBranchAccess(receipt.branchId, params.user)
@@ -331,7 +331,7 @@ export class ReportsService {
     })
 
     if (!account || account.isActive !== true) {
-      throw new BadRequestException('Phuong thuc thanh toan khong hop le hoac da ngung hoat dong')
+      throw new BadRequestException('Phương thức thanh toán không hợp lệ hoac da ngung hoat dong')
     }
 
     const paymentAccountLabel =
@@ -378,15 +378,15 @@ export class ReportsService {
     const to = dateTo?.trim() ? endOfDay(dateTo) : null
 
     if (from && Number.isNaN(from.getTime())) {
-      throw new BadRequestException('dateFrom khong hop le')
+      throw new BadRequestException('dateFrom không hợp lệ')
     }
 
     if (to && Number.isNaN(to.getTime())) {
-      throw new BadRequestException('dateTo khong hop le')
+      throw new BadRequestException('dateTo không hợp lệ')
     }
 
     if (from && to && from.getTime() > to.getTime()) {
-      throw new BadRequestException('dateFrom khong duoc lon hon dateTo')
+      throw new BadRequestException('dateFrom không được lon hon dateTo')
     }
 
     return { from, to }
@@ -444,7 +444,7 @@ export class ReportsService {
         : score >= 70
           ? 'Quan he giao dich tot, theo doi dinh ky.'
           : score >= 55
-            ? 'Can theo doi them ve cong no va tan suat giao dich.'
+            ? 'Can theo doi them ve công nợ va tan suat giao dich.'
             : 'Bien dong cao, can ra soat dieu kien hop tac.'
 
     return {

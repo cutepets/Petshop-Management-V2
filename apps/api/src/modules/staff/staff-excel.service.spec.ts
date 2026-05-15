@@ -17,10 +17,10 @@ function makeDb(overrides: Record<string, any> = {}) {
       findFirst: jest.fn().mockResolvedValue(null),
     },
     role: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'role-1', name: 'Thu ngan' }]),
+      findMany: jest.fn().mockResolvedValue([{ id: 'role-1', name: 'Thu ngân' }]),
     },
     branch: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'branch-1', name: 'Ha Noi' }]),
+      findMany: jest.fn().mockResolvedValue([{ id: 'branch-1', name: 'Hà Nội' }]),
     },
     $transaction: jest.fn(async (callback: any) => callback(db)),
     ...overrides,
@@ -70,11 +70,11 @@ describe('StaffExcelService', () => {
         fullName: 'Nguyen Van A',
         phone: '0901000001',
         email: 'a@example.com',
-        role: { name: 'Thu ngan' },
+        role: { name: 'Thu ngân' },
         status: 'WORKING',
         gender: null,
         employmentType: 'FULL_TIME',
-        branch: { name: 'Ha Noi' },
+        branch: { name: 'Hà Nội' },
         authorizedBranches: [],
         dob: null,
         identityCode: null,
@@ -118,9 +118,9 @@ describe('StaffExcelService', () => {
     const buffer = await workbookBuffer((workbook) => {
       const sheet = workbook.addWorksheet('NhanVien')
       sheet.addRow(['id', 'username', 'fullName', 'phone', 'roleName', 'branchName'])
-      sheet.addRow(['staff-1', '', 'Nguyen Van A', '', 'Thu ngan', 'Ha Noi'])
-      sheet.addRow(['', 'tranthib', 'Tran Thi B', '0902000002', 'Thu ngan', 'Ha Noi'])
-      workbook.addWorksheet('HuongDan').addRow(['Huong dan'])
+      sheet.addRow(['staff-1', '', 'Nguyen Van A', '', 'Thu ngân', 'Hà Nội'])
+      sheet.addRow(['', 'tranthib', 'Tran Thi B', '0902000002', 'Thu ngân', 'Hà Nội'])
+      workbook.addWorksheet('HuongDan').addRow(['Hướng dẫn'])
     })
 
     const result = await new StaffExcelService(db).previewImport({ buffer, user: actor })
@@ -181,7 +181,7 @@ describe('StaffExcelService', () => {
         sheet: 'NhanVien',
         row: 2,
         column: 'phone',
-        message: 'phone 0901234567 da ton tai',
+        message: 'phone 0901234567 da tồn tại',
       }),
     ]))
   })

@@ -145,7 +145,7 @@ export function usePosCart() {
       if (isExtraService(item)) {
         const mainHotelItem = findMainHotelItemForPet(cart, resolvedPetId);
         if (!mainHotelItem) {
-          toast.error('Dich vu phu hotel phai di kem dich vu luu tru chinh.');
+          toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
           return;
         }
         const cartItem = buildHotelExtraCartItem(
@@ -155,13 +155,13 @@ export function usePosCart() {
         );
         store.addItem(cartItem);
         flashItem(cartItem.id);
-        toast.success('Da them dich vu phu hotel vao gio');
+        toast.success('Da them dịch vụ phu hotel vao gio');
         return;
       }
       const cartItem = buildHotelMainDraftCartItem(item, resolvedPetId);
       store.addItem(cartItem);
       flashItem(cartItem.id);
-      toast.success('Da them dich vu vao gio');
+      toast.success('Da them dịch vụ vao gio');
       return;
     }
 
@@ -169,7 +169,7 @@ export function usePosCart() {
       const cartItem = buildGroomingCartItem(item, item.petId ?? item.petSnapshot?.id ?? activePetId);
       store.addItem(cartItem);
       flashItem(cartItem.id);
-      toast.success('Da them dich vu vao gio');
+      toast.success('Da them dịch vụ vao gio');
       return;
     }
 
@@ -177,7 +177,7 @@ export function usePosCart() {
       const cartItem = buildDirectServiceCartItem(item, item.petId ?? item.petSnapshot?.id ?? activePetId);
       store.addItem(cartItem);
       flashItem(cartItem.id);
-      toast.success('Da them dich vu vao gio');
+      toast.success('Da them dịch vụ vao gio');
       return;
     }
 
@@ -201,7 +201,7 @@ export function usePosCart() {
     );
 
     if (isDuplicate) {
-      toast.warning(`Dich vu "${service.name}" da co trong gio hang.`);
+      toast.warning(`Dịch vụ "${service.name}" da co trong gio hang.`);
       return;
     }
 
@@ -210,7 +210,7 @@ export function usePosCart() {
         ? findMainHotelItemForPet(cart, petId)
         : null;
       if (isExtraService(service) && !mainHotelItem) {
-        toast.error('Dich vu phu hotel phai di kem dich vu luu tru chinh.');
+        toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
         return;
       }
       const cartItem = mainHotelItem
@@ -223,7 +223,7 @@ export function usePosCart() {
         : buildHotelMainDraftCartItem(service, petId, petName);
       if (petName) cartItem.itemNotes = `Thu cung: ${petName}`;
       store.addItem(cartItem as any);
-      toast.success('Da them dich vu luu chuong vao gio');
+      toast.success('Da them dịch vụ luu chuong vao gio');
       return;
     }
 
@@ -232,11 +232,11 @@ export function usePosCart() {
     if (replaceableMainSpaItem) {
       store.removeItem(replaceableMainSpaItem.id);
       store.addItem(cartItem);
-      toast.success('Da doi dich vu spa trong gio');
+      toast.success('Đã đổi dịch vụ spa trong gio');
       return;
     }
     store.addItem(cartItem);
-    toast.success('Da them dich vu vao gio');
+    toast.success('Da them dịch vụ vao gio');
   }, [store]);
 
   const navigateRowUp = useCallback(() => {

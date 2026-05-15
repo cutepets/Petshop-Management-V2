@@ -80,14 +80,14 @@ export class InventoryController {
   @Post('products/bulk-delete')
   @UseGuards(SuperAdminGuard)
   @Permissions('product.delete')
-  @ApiOperation({ summary: 'Xoa hang loat san pham (chi SUPER_ADMIN)' })
+  @ApiOperation({ summary: 'Xóa hàng loạt sản phẩm (chi SUPER_ADMIN)' })
   bulkRemoveProducts(@Body() body: { ids?: string[] }) {
     return this.inventoryService.bulkRemoveProducts(body.ids)
   }
 
   @Patch('products/bulk-update')
   @Permissions('product.update')
-  @ApiOperation({ summary: 'Cap nhat hang loat san pham' })
+  @ApiOperation({ summary: 'Cập nhật hàng loạt sản phẩm' })
   bulkUpdateProducts(@Body() body: { ids?: string[]; updates?: BulkUpdateProductDto }) {
     return this.inventoryService.bulkUpdateProducts(body.ids, body.updates ?? {})
   }
@@ -172,7 +172,7 @@ export class InventoryController {
   @Post('services/bulk-delete')
   @UseGuards(SuperAdminGuard)
   @Permissions('service.delete')
-  @ApiOperation({ summary: 'Xoa hang loat dich vu (chi SUPER_ADMIN)' })
+  @ApiOperation({ summary: 'Xóa hàng loạt dịch vụ (chi SUPER_ADMIN)' })
   bulkRemoveServices(@Body() body: { ids?: string[] }) {
     return this.inventoryService.bulkRemoveServices(body.ids)
   }

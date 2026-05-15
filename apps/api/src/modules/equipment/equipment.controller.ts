@@ -56,7 +56,7 @@ export class EquipmentController {
 
   @Get()
   @Permissions('equipment.read')
-  @ApiOperation({ summary: 'Danh sach trang thiet bi' })
+  @ApiOperation({ summary: 'Danh sach trang thiết bị' })
   findAll(@Query() query: FindEquipmentDto, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.findAll(
       {
@@ -69,21 +69,21 @@ export class EquipmentController {
 
   @Get('next-code')
   @Permissions('equipment.create')
-  @ApiOperation({ summary: 'Goi y ma thiet bi tiep theo' })
+  @ApiOperation({ summary: 'Goi y ma thiết bị tiep theo' })
   suggestNextCode() {
     return this.equipmentService.suggestNextCode()
   }
 
   @Get('code/:code')
   @Permissions('equipment.read')
-  @ApiOperation({ summary: 'Chi tiet thiet bi theo ma' })
+  @ApiOperation({ summary: 'Chi tiet thiết bị theo ma' })
   findByCode(@Param('code') code: string, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.findByCode(code, req.user)
   }
 
   @Post()
   @Permissions('equipment.create')
-  @ApiOperation({ summary: 'Tao thiet bi' })
+  @ApiOperation({ summary: 'Tao thiết bị' })
   create(@Body() dto: CreateEquipmentDto, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.createEquipment(
       {
@@ -96,63 +96,63 @@ export class EquipmentController {
 
   @Patch(':id')
   @Permissions('equipment.update')
-  @ApiOperation({ summary: 'Cap nhat thiet bi' })
+  @ApiOperation({ summary: 'Cập nhật thiết bị' })
   update(@Param('id') id: string, @Body() dto: UpdateEquipmentDto, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.updateEquipment(id, dto, req.user)
   }
 
   @Post(':id/archive')
   @Permissions('equipment.archive')
-  @ApiOperation({ summary: 'Luu tru thiet bi' })
+  @ApiOperation({ summary: 'Luu tru thiết bị' })
   archive(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.archiveEquipment(id, req.user)
   }
 
   @Get(':id/history')
   @Permissions('equipment.read')
-  @ApiOperation({ summary: 'Lich su cap nhat thiet bi' })
+  @ApiOperation({ summary: 'Lịch sử cập nhật thiết bị' })
   getHistory(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.getHistory(id, req.user)
   }
 
   @Post('scan/resolve')
   @Permissions('equipment.scan', 'equipment.read', 'equipment.create')
-  @ApiOperation({ summary: 'Resolve ma QR thiet bi' })
+  @ApiOperation({ summary: 'Resolve ma QR thiết bị' })
   resolveScan(@Body() dto: ResolveEquipmentScanDto, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.resolveScan(dto, req.user)
   }
 
   @Get('categories/list')
   @Permissions('equipment.read', 'equipment.create', 'equipment.config')
-  @ApiOperation({ summary: 'Danh muc loai thiet bi' })
+  @ApiOperation({ summary: 'Danh mục loai thiết bị' })
   getCategories() {
     return this.equipmentService.getCategories()
   }
 
   @Post('categories')
   @Permissions('equipment.config')
-  @ApiOperation({ summary: 'Tao loai thiet bi' })
+  @ApiOperation({ summary: 'Tao loai thiết bị' })
   createCategory(@Body() dto: CreateEquipmentCategoryDto) {
     return this.equipmentService.createCategory(dto)
   }
 
   @Patch('categories/:id')
   @Permissions('equipment.config')
-  @ApiOperation({ summary: 'Cap nhat loai thiet bi' })
+  @ApiOperation({ summary: 'Cập nhật loại thiết bị' })
   updateCategory(@Param('id') id: string, @Body() dto: UpdateEquipmentCategoryDto) {
     return this.equipmentService.updateCategory(id, dto)
   }
 
   @Get('locations/list')
   @Permissions('equipment.read', 'equipment.create', 'equipment.config')
-  @ApiOperation({ summary: 'Preset vi tri theo chi nhanh' })
+  @ApiOperation({ summary: 'Preset vị trí theo chi nhánh' })
   getLocations(@Query('branchId') branchId: string | undefined, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.getLocations(branchId ?? getRequestedBranchId(req), req.user)
   }
 
   @Post('locations')
   @Permissions('equipment.config')
-  @ApiOperation({ summary: 'Tao preset vi tri thiet bi' })
+  @ApiOperation({ summary: 'Tao preset vị trí thiết bị' })
   createLocation(@Body() dto: CreateEquipmentLocationPresetDto, @Req() req: AuthenticatedRequest) {
     return this.equipmentService.createLocation(
       {
@@ -165,7 +165,7 @@ export class EquipmentController {
 
   @Patch('locations/:id')
   @Permissions('equipment.config')
-  @ApiOperation({ summary: 'Cap nhat preset vi tri thiet bi' })
+  @ApiOperation({ summary: 'Cập nhật preset vị trí thiết bị' })
   updateLocation(
     @Param('id') id: string,
     @Body() dto: UpdateEquipmentLocationPresetDto,
@@ -183,7 +183,7 @@ export class EquipmentController {
 
   @Post('upload-image')
   @Permissions('equipment.create', 'equipment.update')
-  @ApiOperation({ summary: 'Upload anh thiet bi' })
+  @ApiOperation({ summary: 'Upload anh thiết bị' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileInterceptor(
@@ -203,7 +203,7 @@ export class EquipmentController {
     @Body('displayName') displayName?: string,
   ) {
     if (!file) {
-      return { success: false, message: 'Khong tim thay file anh' }
+      return { success: false, message: 'Không tim thay file anh' }
     }
 
     const asset = await this.storageService.uploadAsset({

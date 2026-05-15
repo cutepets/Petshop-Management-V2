@@ -49,7 +49,7 @@ describe('backup.format', () => {
     )
 
     expect(() => decodeBackupArchive(archive, 'wrong-password')).toThrow(
-      'Khong giai ma duoc file backup. Kiem tra lai mat khau',
+      'Không giai ma được file backup. Kiem tra lai mật khẩu',
     )
   })
 })

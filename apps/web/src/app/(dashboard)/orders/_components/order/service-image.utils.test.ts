@@ -48,15 +48,15 @@ test('keeps the direct cart item image before using service lookup images', () =
 
 test('resolves suggested hotel service image by label when configured in the service image map', () => {
   const imageMap = new Map([
-    ['hotel luu tru', '/uploads/spa/hotel.jpg'],
+    ['hotel lưu trú', '/uploads/spa/hotel.jpg'],
   ])
 
   const image = resolveCartServiceImage(
     {
       type: 'hotel',
       suggestionKind: 'HOTEL',
-      name: 'Hotel luu tru',
-      description: 'Hotel luu tru',
+      name: 'Hotel lưu trú',
+      description: 'Hotel lưu trú',
     },
     imageMap,
   )

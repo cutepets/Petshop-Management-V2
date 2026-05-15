@@ -167,7 +167,7 @@ describe('order-finance.application', () => {
         generateVoucherNumber: jest.fn().mockResolvedValue('PT-003'),
         buildServiceTraceTags: jest.fn().mockReturnValue('POS_ORDER,HOTEL_STAY:1'),
         mergeTransactionNotes: jest.fn().mockImplementation((note) => note ?? null),
-        getPaymentLabel: jest.fn().mockReturnValue('Coc dich vu'),
+        getPaymentLabel: jest.fn().mockReturnValue('Coc dịch vụ'),
       },
       {
         order: {
@@ -188,7 +188,7 @@ describe('order-finance.application', () => {
         ],
         staffId: 'staff-1',
         traceParts: ['HOTEL_STAY:1'],
-        defaultNote: 'ghi chu mac dinh',
+        defaultNote: 'ghi chú mac dinh',
       },
     )
 

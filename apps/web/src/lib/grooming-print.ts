@@ -9,7 +9,7 @@ const STATUS_LABELS: Record<string, string> = {
   BOOKED: 'Da dat lich',
   PENDING: 'Cho xu ly',
   IN_PROGRESS: 'Dang thuc hien',
-  COMPLETED: 'Hoan thanh',
+  COMPLETED: 'Hoàn thành',
   CANCELLED: 'Da huy',
 }
 
@@ -87,7 +87,7 @@ function buildServicesHtml(session: GroomingSession, snapshot: Record<string, an
     snapshot.mainService?.packageCode ??
     snapshot.packageCode ??
     session.packageCode ??
-    'Dich vu Grooming'
+    'Dịch vụ Grooming'
 
   const mainRow = `
     <tr>
@@ -106,7 +106,7 @@ function buildServicesHtml(session: GroomingSession, snapshot: Record<string, an
       return `
     <tr>
       <td style="padding:4px 0;vertical-align:top">
-        <div>${escapeHtml(service.name || 'Dich vu phu')}</div>
+        <div>${escapeHtml(service.name || 'Dịch vụ phụ')}</div>
         <div style="font-size:11px;color:#555">x ${quantity}</div>
       </td>
       <td style="padding:4px 0;text-align:right;vertical-align:top">${escapeHtml(vnd(lineTotal))}</td>
@@ -123,7 +123,7 @@ function buildExtraItemsHtml(session: GroomingSession, snapshot: Record<string, 
       const quantity = Math.max(1, toSafeNumber(service.quantity, 1))
       const unitPrice = toSafeNumber(service.price)
       const lineTotal = toSafeNumber(service.total, unitPrice * quantity - toSafeNumber(service.discountItem))
-      return `<tr><td>${escapeHtml(service.name || 'Dich vu phu')}</td><td style="text-align:center">${quantity}</td><td style="text-align:right">${escapeHtml(vnd(unitPrice))}</td><td style="text-align:right">${escapeHtml(vnd(lineTotal))}</td></tr>`
+      return `<tr><td>${escapeHtml(service.name || 'Dịch vụ phụ')}</td><td style="text-align:center">${quantity}</td><td style="text-align:right">${escapeHtml(vnd(unitPrice))}</td><td style="text-align:right">${escapeHtml(vnd(lineTotal))}</td></tr>`
     })
     .join('')
 }
@@ -170,7 +170,7 @@ function applyTemplateVars(template: string, data: GroomingPrintData): string {
     '{{petSpecies}}': session.pet?.species ?? '-',
     '{{petBreed}}': session.pet?.breed ?? session.pet?.species ?? '-',
     '{{petWeight}}': formatWeight(petWeight),
-    '{{customerName}}': session.pet?.customer?.fullName ?? 'Khach le',
+    '{{customerName}}': session.pet?.customer?.fullName ?? 'Khách lẻ',
     '{{customerPhone}}': session.pet?.customer?.phone ?? '-',
     '{{staffNames}}': getStaffNames(session),
     '{{packageCode}}': session.packageCode ?? snapshot.packageCode ?? '-',
@@ -270,14 +270,14 @@ function buildFallbackHtml(data: GroomingPrintData, paperSize: PaperSize): strin
   ${data.shopPhone ? `<div class="text-center mb-3 border-b border-dashed border-gray-400 pb-2">DT: ${escapeHtml(data.shopPhone)}</div>` : ''}
   <div class="text-center font-bold text-lg mb-2">PHIEU DICH VU SPA</div>
   <div class="mb-1"><strong>Ma phieu:</strong> ${escapeHtml(session.sessionCode ?? session.id.slice(0, 8).toUpperCase())}</div>
-  <div class="mb-1"><strong>Khach hang:</strong> ${escapeHtml(session.pet?.customer?.fullName ?? 'Khach le')}</div>
+  <div class="mb-1"><strong>Khách hàng:</strong> ${escapeHtml(session.pet?.customer?.fullName ?? 'Khách lẻ')}</div>
   <div class="mb-2"><strong>Thu cung:</strong> ${escapeHtml(session.petName)} (${escapeHtml(session.pet?.breed ?? session.pet?.species ?? '-')})</div>
   <table class="w-full mb-3 text-sm">
-    <thead><tr class="border-b border-dashed border-gray-400"><th class="text-left py-1">Dich vu</th><th class="text-right py-1 w-20">TTien</th></tr></thead>
+    <thead><tr class="border-b border-dashed border-gray-400"><th class="text-left py-1">Dịch vụ</th><th class="text-right py-1 w-20">TTien</th></tr></thead>
     <tbody>${buildServicesHtml(session, snapshot)}</tbody>
   </table>
   <div class="border-t border-dashed border-gray-400 mt-2 pt-2 mb-4 flex justify-between font-bold text-lg">
-    <span>Thanh toan:</span>
+    <span>Thanh toán:</span>
     <span>${escapeHtml(vnd(toSafeNumber(snapshot.totalPrice, toSafeNumber(snapshot.totalAmount, session.price ?? 0))))}</span>
   </div>
 </div>`

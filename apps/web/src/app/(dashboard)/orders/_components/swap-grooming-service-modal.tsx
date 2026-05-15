@@ -128,13 +128,13 @@ export function SwapGroomingServiceModal({
     const swapMutation = useMutation({
         mutationFn: async () => {
             if (!selectedCandidate) {
-                throw new Error('Vui long chon goi dich vu muon doi')
+                throw new Error('Vui long chon goi dịch vụ muon doi')
             }
 
             const selectedRefundMethod = visiblePaymentMethods.find((method) => method.id === refundPaymentMethodId)
 
             if (overpaidAmount > 0 && !selectedRefundMethod) {
-                throw new Error('Vui long chon phuong thuc hoan tien')
+                throw new Error('Vui long chon phương thức hoan tien')
             }
 
             return orderApi.swapGroomingService(orderId, itemId, {
@@ -146,7 +146,7 @@ export function SwapGroomingServiceModal({
             })
         },
         onSuccess: (updatedOrder) => {
-            toast.success('Da doi goi SPA')
+            toast.success('Đã đổi gói SPA')
             queryClient.setQueriesData({ predicate: (query) => query.queryKey[0] === 'order' }, (previous) => {
                 if (!previous || typeof previous !== 'object') return previous
                 const cachedOrder = previous as Record<string, any>
@@ -173,7 +173,7 @@ export function SwapGroomingServiceModal({
             onClose()
         },
         onError: (error: any) => {
-            const message = error?.response?.data?.message ?? error?.message ?? 'Khong the doi goi SPA'
+            const message = error?.response?.data?.message ?? error?.message ?? 'Không the đổi gói SPA'
             toast.error(message)
         },
     })
@@ -194,7 +194,7 @@ export function SwapGroomingServiceModal({
                             <ArrowLeftRight size={18} />
                         </div>
                         <div>
-                            <h2 className="text-lg font-semibold text-foreground">Doi goi dich vu SPA</h2>
+                            <h2 className="text-lg font-semibold text-foreground">Doi goi dịch vụ SPA</h2>
                             <p className="text-sm text-foreground-muted">
                                 {petName || pet?.name || 'Thu cung'} · {itemDescription}
                             </p>
@@ -214,13 +214,13 @@ export function SwapGroomingServiceModal({
                     <div className="space-y-4">
                         <div className="rounded-2xl border border-border bg-background-secondary/40 p-4">
                             <div className="mb-3 text-xs font-semibold uppercase tracking-[0.24em] text-foreground-muted">
-                                Goi hien tai
+                                Goi hiện tại
                             </div>
                             <div className="flex items-start justify-between gap-4">
                                 <div>
                                     <div className="text-lg font-semibold text-foreground">{itemDescription}</div>
                                     <div className="mt-1 text-sm text-foreground-muted">
-                                        {packageCode ? `Ma goi: ${packageCode}` : 'Khong co packageCode'}
+                                        {packageCode ? `Ma goi: ${packageCode}` : 'Không co packageCode'}
                                     </div>
                                 </div>
                                 <div className="text-right">
@@ -237,15 +237,15 @@ export function SwapGroomingServiceModal({
                             {petLoading || suggestionsLoading ? (
                                 <div className="flex items-center justify-center rounded-2xl border border-border bg-background-secondary/30 px-4 py-10 text-foreground-muted">
                                     <Loader2 size={18} className="mr-2 animate-spin" />
-                                    Dang tai bang gia SPA...
+                                    Đang tải bang gia SPA...
                                 </div>
                             ) : !petId ? (
                                 <div className="rounded-2xl border border-amber-500/20 bg-amber-500/8 px-4 py-3 text-sm text-amber-600">
-                                    Khong xac dinh duoc thu cung cua dong SPA nay.
+                                    Không xac dinh được thu cung cua dong SPA nay.
                                 </div>
                             ) : candidates.length === 0 ? (
                                 <div className="rounded-2xl border border-border bg-background-secondary/30 px-4 py-6 text-sm text-foreground-muted">
-                                    Khong tim thay goi SPA chinh phu hop de doi.
+                                    Không tim thay goi SPA chinh phu hop de doi.
                                 </div>
                             ) : (
                                 <div className="space-y-2">
@@ -275,7 +275,7 @@ export function SwapGroomingServiceModal({
                                                             <span className="truncate text-sm font-semibold text-foreground">{entry.name}</span>
                                                         </div>
                                                         <div className="mt-1 text-xs text-foreground-muted">
-                                                            {entry.weightBandLabel || entry.pricingSnapshot?.weightBandLabel || 'Khong gioi han hang can'}
+                                                            {entry.weightBandLabel || entry.pricingSnapshot?.weightBandLabel || 'Không gioi han hang can'}
                                                         </div>
                                                         {entry.reason && (
                                                             <div className="mt-1 text-xs text-foreground-muted">{entry.reason}</div>
@@ -301,11 +301,11 @@ export function SwapGroomingServiceModal({
                             </div>
                             <div className="mt-4 space-y-2 text-sm">
                                 <div className="flex items-center justify-between text-foreground-muted">
-                                    <span>Dich vu hien tai</span>
+                                    <span>Dịch vụ hiện tại</span>
                                     <span>{money(currentLineTotal)}</span>
                                 </div>
                                 <div className="flex items-center justify-between text-foreground-muted">
-                                    <span>Dich vu moi</span>
+                                    <span>Dịch vụ moi</span>
                                     <span>{selectedCandidate ? money(selectedLineTotal) : '--'}</span>
                                 </div>
                                 <div className="flex items-center justify-between text-foreground-muted">
@@ -324,7 +324,7 @@ export function SwapGroomingServiceModal({
                                 </div>
                             </div>
                             <div className="mt-3 rounded-xl bg-background px-3 py-2 text-xs text-foreground-muted">
-                                Gia va chiet khau se khoa o phieu SPA. Neu can sua so tien, thao tac tai don POS.
+                                Gia va chiet khau se khoa o phieu SPA. Neu can sua so tien, thao tác tai don POS.
                             </div>
                         </div>
 
@@ -332,7 +332,7 @@ export function SwapGroomingServiceModal({
                             <div className="rounded-2xl border border-amber-500/25 bg-amber-500/8 p-4">
                                 <div className="text-sm font-semibold text-amber-700">Can hoan tien chenh lech</div>
                                 <div className="mt-1 text-xs text-amber-600">
-                                    Don se du {money(overpaidAmount)} sau khi doi goi. Chon phuong thuc hoan tien de tiep tuc.
+                                    Don se du {money(overpaidAmount)} sau khi đổi gói. Chon phương thức hoan tien de tiep tuc.
                                 </div>
                                 <div className="mt-3 space-y-2">
                                     {visiblePaymentMethods.map((method) => (
@@ -366,7 +366,7 @@ export function SwapGroomingServiceModal({
                                 value={note}
                                 onChange={(event) => setNote(event.target.value)}
                                 rows={4}
-                                placeholder="Ghi chu ly do doi goi neu can..."
+                                placeholder="Ghi chu ly do đổi gói neu can..."
                                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
                             />
                         </div>
@@ -389,7 +389,7 @@ export function SwapGroomingServiceModal({
                         className="inline-flex items-center gap-2 rounded-2xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(6,182,212,0.28)] transition-colors hover:bg-primary-600 disabled:opacity-60"
                     >
                         {swapMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <ArrowLeftRight size={16} />}
-                        Xac nhan doi
+                        Xác nhận doi
                     </button>
                 </div>
             </div>

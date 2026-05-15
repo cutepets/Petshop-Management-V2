@@ -121,10 +121,10 @@ export function TabGeneral() {
 
     const message = params.get('message') || ''
     if (driveStatus === 'success') {
-      toast.success('Da ket noi Google Drive thanh cong')
+      toast.success('Da ket noi Google Drive thành công')
       queryClient.invalidateQueries({ queryKey: ['settings', 'configs'] })
     } else if (driveStatus === 'error') {
-      toast.error(`Google Drive: ${message || 'Khong ket noi duoc tai khoan Google'}`)
+      toast.error(`Google Drive: ${message || 'Không kết nối được tài khoản Google'}`)
     }
 
     params.delete('google_drive')

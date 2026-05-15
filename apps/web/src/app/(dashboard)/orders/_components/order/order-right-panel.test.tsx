@@ -154,14 +154,14 @@ test('renders legacy exchange notes with Vietnamese accents in detail mode', () 
       paymentStatus="PAID"
       amountPaid={50_000}
       remainingAmount={0}
-      notes="Don doi hang tu #DH260507002. Credit duoc ap dung: 50.000d"
+      notes="Đơn đổi hàng từ #DH260507002. Credit được ap dung: 50.000d"
       onNotesChange={() => undefined}
       timeline={[
         {
           id: 'timeline-1',
           action: 'CREATED',
           createdAt: '2026-05-07T04:12:00.000Z',
-          note: 'Don doi hang tu #DH260507002. Credit 50.000d da duoc ap dung.',
+          note: 'Đơn đổi hàng từ #DH260507002. Credit 50.000d đã được ap dung.',
           performedByUser: { fullName: 'Super Admin' },
         },
       ]}
@@ -176,5 +176,5 @@ test('renders legacy exchange notes with Vietnamese accents in detail mode', () 
   assert.match(markup, /Đơn đổi hàng từ #DH260507002\. Credit được áp dụng: 50\.000đ/)
   assert.match(markup, /Đơn đổi hàng từ #DH260507002\. Credit 50\.000đ đã được áp dụng\./)
   assert.doesNotMatch(markup, /Don doi hang/)
-  assert.doesNotMatch(markup, /duoc ap dung/)
+  assert.doesNotMatch(markup, /được ap dung/)
 })

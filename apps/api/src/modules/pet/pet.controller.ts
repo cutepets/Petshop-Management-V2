@@ -277,7 +277,7 @@ export class PetController {
       throw new BadRequestException('Can it nhat 1 anh so tiem')
     }
     if (files.length > 3) {
-      throw new BadRequestException('Chi duoc tai len toi da 3 anh so tiem')
+      throw new BadRequestException('Chi được tai len toi da 3 anh so tiem')
     }
 
     const existingPet = await this.queryBus.execute(new FindPetQuery(id, req.user))
@@ -357,7 +357,7 @@ export class PetController {
       : []
 
     if (photoUrls.length > 3) {
-      throw new BadRequestException('Chi duoc luu toi da 3 anh so tiem')
+      throw new BadRequestException('Chi được luu toi da 3 anh so tiem')
     }
 
     const existingPet = await this.queryBus.execute(new FindPetQuery(id, req.user))

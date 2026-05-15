@@ -61,7 +61,7 @@ export async function exportCompletedOrderItems(
       quantity: item.quantity,
       orderId: params.orderId,
       staffId: params.staffId,
-      reason: `Hoan thanh don ${params.orderNumber}`,
+      reason: `Hoàn thành don ${params.orderNumber}`,
     });
     await tx.orderItem.update({
       where: { id: item.id },

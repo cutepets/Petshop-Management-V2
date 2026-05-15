@@ -380,7 +380,7 @@ describe('OrderCreateService', () => {
       ]),
       buildOrderItemData: jest.fn().mockReturnValue({
         type: 'hotel',
-        description: 'Hotel luu tru',
+        description: 'Hotel lưu trú',
         quantity: 1,
         unitPrice: 60_000,
         subtotal: 60_000,
@@ -431,7 +431,7 @@ describe('OrderCreateService', () => {
         items: [
           {
             type: 'hotel',
-            description: 'Hotel luu tru',
+            description: 'Hotel lưu trú',
             quantity: 1,
             unitPrice: 60_000,
             serviceId: 'service-1',
@@ -443,7 +443,7 @@ describe('OrderCreateService', () => {
           },
           {
             type: 'hotel',
-            description: 'Hotel luu tru pet 2',
+            description: 'Hotel lưu trú pet 2',
             quantity: 1,
             unitPrice: 60_000,
             serviceId: 'service-1',

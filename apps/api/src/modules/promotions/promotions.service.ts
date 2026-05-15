@@ -48,13 +48,13 @@ export class PromotionsService {
       where: { id },
       include: { schedules: true, voucherBatches: true, voucherCodes: true, assets: true },
     })
-    if (!promotion) throw new NotFoundException('Khong tim thay chuong trinh khuyen mai')
+    if (!promotion) throw new NotFoundException('Không tim thay chuong trinh khuyen mai')
     return { success: true, data: promotion }
   }
 
   async create(dto: CreatePromotionDto, staffId?: string | null) {
     const code = normalizeCode(dto.code)
-    if (!code) throw new BadRequestException('Ma khuyen mai khong hop le')
+    if (!code) throw new BadRequestException('Ma khuyen mai không hợp lệ')
     const created = await (this.db as any).promotion.create({
       data: {
         code,
@@ -216,6 +216,6 @@ export class PromotionsService {
 
   private async assertPromotionExists(id: string) {
     const promotion = await (this.db as any).promotion.findUnique({ where: { id }, select: { id: true } })
-    if (!promotion) throw new NotFoundException('Khong tim thay chuong trinh khuyen mai')
+    if (!promotion) throw new NotFoundException('Không tim thay chuong trinh khuyen mai')
   }
 }

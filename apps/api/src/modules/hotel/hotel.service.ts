@@ -836,7 +836,7 @@ export class HotelService {
 
     const pricingEnd = params.checkOut ?? this.toDefaultPricingEnd(params.checkIn);
     if (pricingEnd <= params.checkIn) {
-      throw new BadRequestException('Ngay check-out phai sau check-in');
+      throw new BadRequestException('Ngay check-out phải sau check-in');
     }
 
     const configuredBand = await this.findConfiguredWeightBand(params.species, weight);
@@ -1900,7 +1900,7 @@ export class HotelService {
         createdBy: { select: { id: true, fullName: true, username: true } },
       },
     });
-    if (!stay) throw new NotFoundException('Khong tim thay ky luu tru');
+    if (!stay) throw new NotFoundException('Không tim thay ky lưu trú');
     id = stay.id; // Resolve to internal UUID
     assertBranchAccess(stay.branchId, user);
 

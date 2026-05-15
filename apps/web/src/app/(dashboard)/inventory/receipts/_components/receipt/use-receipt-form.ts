@@ -928,7 +928,7 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
       setExtraCosts(Array.isArray(parsed.extraCosts) ? parsed.extraCosts : [])
       setShowExtraCosts(Boolean(parsed.showExtraCosts))
       setSplitDuplicateLines(Boolean(parsed.splitDuplicateLines))
-      toast.success('Da khoi phuc phieu nhap tam luu tren may nay.')
+      toast.success('Da khoi phuc phiếu nhập tam luu tren may nay.')
       setIsLocalDraftHydrated(true)
       return
       // eslint-disable-next-line no-unreachable
@@ -983,7 +983,7 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
 
       if (!warnedLocalDraftQuotaRef.current) {
         warnedLocalDraftQuotaRef.current = true
-        toast.error('Khong the luu nhap tam tren may nay vi bo nho trinh duyet da day.')
+        toast.error('Không thể lưu nhập tạm tren may nay vi bộ nhớ trình duyệt đã đầy.')
       }
       console.warn('Failed to save local receipt draft', error)
     }

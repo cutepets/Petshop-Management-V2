@@ -158,7 +158,7 @@ export class OrderPaymentIntentService {
     });
 
     if (!paymentIntent) {
-      throw new NotFoundException('Khong tim thay payment intent');
+      throw new NotFoundException('Không tim thay payment intent');
     }
 
     return this.mapPaymentIntentView(paymentIntent);
@@ -178,7 +178,7 @@ export class OrderPaymentIntentService {
     });
 
     if (order) this.assertOrderScope(order, user);
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
 
     const paymentIntents = await this.prisma.paymentIntent.findMany({
       where: { orderId: order.id },
@@ -234,7 +234,7 @@ export class OrderPaymentIntentService {
     });
 
     if (!paymentIntent) {
-      throw new NotFoundException('Khong tim thay payment intent');
+      throw new NotFoundException('Không tim thay payment intent');
     }
 
     if (paymentIntent.order) {
@@ -260,7 +260,7 @@ export class OrderPaymentIntentService {
     });
 
     if (order) this.assertOrderScope(order, user);
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     assertOrderCanCreatePaymentIntent(order);
     const requestedAmount = resolveRequestedPaymentIntentAmount(order, dto.amount);
 
@@ -290,15 +290,15 @@ export class OrderPaymentIntentService {
     });
 
     if (!paymentMethod || paymentMethod.type !== 'BANK') {
-      throw new BadRequestException('Phuong thuc thanh toan khong hop le cho QR chuyen khoan');
+      throw new BadRequestException('Phương thức thanh toán không hợp lệ cho QR chuyển khoản');
     }
 
     if (!paymentMethod.qrEnabled || paymentMethod.qrProvider !== 'VIETQR') {
-      throw new BadRequestException('Phuong thuc nay chua bat VietQR');
+      throw new BadRequestException('Phương thức nay chua bat VietQR');
     }
 
     if (!paymentMethod.qrBankBin || !paymentMethod.accountNumber || !paymentMethod.accountHolder) {
-      throw new BadRequestException('Phuong thuc thanh toan thieu cau hinh QR bat buoc');
+      throw new BadRequestException('Phương thức thanh toán thieu cấu hình QR bat buoc');
     }
 
     if (
@@ -307,7 +307,7 @@ export class OrderPaymentIntentService {
         amount: requestedAmount,
       })
     ) {
-      throw new BadRequestException('Phuong thuc thanh toan hien khong du dieu kien ap dung cho don hang nay');
+      throw new BadRequestException('Phương thức thanh toán hien không du dieu kien ap dung cho đơn hàng nay');
     }
 
     const branch = await resolveBranchIdentity(this.prisma as any, order.branchId ?? null);
@@ -406,7 +406,7 @@ export class OrderPaymentIntentService {
       });
 
       if (!paymentIntent || !paymentIntent.order) {
-        throw new NotFoundException('Khong tim thay payment intent hop le de doi soat');
+        throw new NotFoundException('Không tim thay payment intent hợp lệ de doi soat');
       }
 
       if (paymentIntent.status === 'PAID') {
@@ -414,15 +414,15 @@ export class OrderPaymentIntentService {
       }
 
       if (paymentIntent.status !== 'PENDING') {
-        throw new BadRequestException('Payment intent khong con hop le de doi soat');
+        throw new BadRequestException('Payment intent không con hợp lệ de doi soat');
       }
 
       if (!paymentIntent.paymentMethod.isActive || paymentIntent.paymentMethod.type !== 'BANK') {
-        throw new BadRequestException('Phuong thuc thanh toan cua QR da ngung hoat dong hoac khong hop le');
+        throw new BadRequestException('Phương thức thanh toán cua QR da ngung hoat dong hoac không hợp lệ');
       }
 
       if (paymentIntent.order.status === 'CANCELLED') {
-        throw new BadRequestException('Don hang da huy, khong the auto confirm thanh toan');
+        throw new BadRequestException('Đơn hàng đã hủy, không the auto confirm thanh toán');
       }
 
       const markPaid = await tx.paymentIntent.updateMany({

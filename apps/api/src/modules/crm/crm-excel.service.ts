@@ -131,7 +131,7 @@ function booleanValue(value: unknown) {
   if (typeof value === 'number') return value !== 0
   const normalized = String(value).trim().toLowerCase()
   if (['true', '1', 'yes', 'y', 'co', 'active', 'dang hoat dong'].includes(normalized)) return true
-  if (['false', '0', 'no', 'n', 'khong', 'inactive', 'ngung hoat dong'].includes(normalized)) return false
+  if (['false', '0', 'no', 'n', 'không', 'inactive', 'ngung hoat dong'].includes(normalized)) return false
   return undefined
 }
 

@@ -115,7 +115,7 @@ describe('OrdersService facade', () => {
     const user = { userId: 'u1', role: 'MANAGER' } as any;
 
     await service.completeOrder('order-1', { forceComplete: true } as any, 'staff-1', user);
-    await service.cancelOrder('order-1', { reason: 'Khach doi y' } as any, 'staff-1', user);
+    await service.cancelOrder('order-1', { reason: 'Khách đổi y' } as any, 'staff-1', user);
     await service.refundOrder('order-1', { status: 'PARTIALLY_REFUNDED', reason: 'Loi SP' } as any, 'staff-1', user);
     await service.removeOrderItem('order-1', 'item-1', user);
     await service.createReturnRequest('order-1', { type: 'PARTIAL', items: [] } as any, 'staff-1', user);
@@ -130,7 +130,7 @@ describe('OrdersService facade', () => {
     await service.getTimeline('order-1');
 
     expect(lifecycle.completeOrder).toHaveBeenCalledWith('order-1', { forceComplete: true }, 'staff-1', user);
-    expect(lifecycle.cancelOrder).toHaveBeenCalledWith('order-1', { reason: 'Khach doi y' }, 'staff-1', user);
+    expect(lifecycle.cancelOrder).toHaveBeenCalledWith('order-1', { reason: 'Khách đổi y' }, 'staff-1', user);
     expect(returns.refundOrder).toHaveBeenCalled();
     expect(returns.removeOrderItem).toHaveBeenCalledWith('order-1', 'item-1', user);
     expect(returns.createReturnRequest).toHaveBeenCalled();

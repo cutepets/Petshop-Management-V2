@@ -20,7 +20,7 @@ const crmExcelUploadOptions = {
   ]),
   allowedExtensions: new Set(['.xlsx', '.xls']),
   maxFileSize: MAX_CRM_EXCEL_SIZE,
-  errorMessage: 'Chi ho tro file Excel (.xlsx). Kich thuoc toi da 10MB.',
+  errorMessage: 'Chi hỗ trợ file Excel (.xlsx). Kich thuoc toi da 10MB.',
 }
 
 function scopeValue(scope?: string): CrmExcelScope {

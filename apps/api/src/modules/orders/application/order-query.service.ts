@@ -77,7 +77,7 @@ export class OrderQueryService {
       },
     });
 
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     return order;
   }
 
@@ -198,7 +198,7 @@ export class OrderQueryService {
         transactions: true,
       },
     });
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     this.assertOrderScope(order, user);
 
     const groomingSessionIds = order.items

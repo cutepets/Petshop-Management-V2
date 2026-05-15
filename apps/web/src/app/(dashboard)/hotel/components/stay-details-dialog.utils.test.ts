@@ -14,7 +14,7 @@ test('hides cancel action for completed hotel stays', () => {
 
 test('prefixes hotel cancellation reason before existing notes', () => {
   assert.equal(
-    buildHotelStayCancelNotes('Khach doi lich', 'Cho an hat mem'),
-    'Lý do hủy: Khach doi lich\n\nCho an hat mem',
+    buildHotelStayCancelNotes('Khách đổi lich', 'Cho ăn hạt mềm'),
+    'Lý do hủy: Khách đổi lich\n\nCho an hạt mềm',
   )
 })

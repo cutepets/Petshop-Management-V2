@@ -117,7 +117,7 @@ export class OrderInventoryService {
       productId: params.productId,
       productVariantId: params.productVariantId,
       quantity: params.quantity,
-      quantityLabel: 'So luong hoan ton',
+      quantityLabel: 'Số lượng hoan ton',
     });
     const effectiveVariantId = movement.sourceVariantId;
     const effectiveQuantity = movement.sourceQuantity;
@@ -205,7 +205,7 @@ export class OrderInventoryService {
       productId: params.productId,
       productVariantId: params.productVariantId,
       quantity: params.quantity,
-      quantityLabel: 'So luong xuat ton',
+      quantityLabel: 'Số lượng xuat ton',
     });
     const effectiveVariantId = movement.sourceVariantId;
     const effectiveQuantity = movement.sourceQuantity;
@@ -269,12 +269,12 @@ export class OrderInventoryService {
     }
 
     if (!branchStock) {
-      throw new BadRequestException(`San pham ${productDisplayLabel} chua co ton kho tai chi nhanh ${branch.name}`);
+      throw new BadRequestException(`Sản phẩm ${productDisplayLabel} chua co tồn kho tai chi nhánh ${branch.name}`);
     }
 
     if (branchStock.stock < effectiveQuantity) {
       throw new BadRequestException(
-        `Ton kho khong du cho san pham ${productDisplayLabel} tai chi nhanh ${branch.name}. Con ${branchStock.stock}, can ${effectiveQuantity} (${params.quantity} x ${movement.conversionRate ?? 1}).`,
+        `Ton kho không du cho sản phẩm ${productDisplayLabel} tai chi nhánh ${branch.name}. Con ${branchStock.stock}, can ${effectiveQuantity} (${params.quantity} x ${movement.conversionRate ?? 1}).`,
       );
     }
 

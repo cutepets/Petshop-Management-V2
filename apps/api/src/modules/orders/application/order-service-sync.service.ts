@@ -66,7 +66,7 @@ export class OrderServiceSyncService {
       if (params.existingSessionId) {
         const session = await tx.groomingSession.findUnique({ where: { id: params.existingSessionId } });
         if (session && !['PENDING', 'IN_PROGRESS', 'CANCELLED'].includes(session.status)) {
-          throw new BadRequestException(`Phien spa ${session.sessionCode ?? session.id} da hoan thanh, khong the bo khoi don dang giao dich.`);
+          throw new BadRequestException(`Phiên spa ${session.sessionCode ?? session.id} đã hoàn thành, không the bo khoi don dang giao dich.`);
         }
         const siblingCount = await tx.orderItem.count({
           where: { groomingSessionId: params.existingSessionId, id: { not: params.orderItemId } },
@@ -143,7 +143,7 @@ export class OrderServiceSyncService {
     if (targetSessionId) {
       const current = await tx.groomingSession.findUnique({ where: { id: targetSessionId } });
       if (current && current.status === 'CANCELLED') {
-        throw new BadRequestException(`Phien spa ${current.sessionCode ?? current.id} da bi huy, khong the cap nhat lai tu POS.`);
+        throw new BadRequestException(`Phiên spa ${current.sessionCode ?? current.id} đã bị hủy, không the cập nhật lai tu POS.`);
       }
 
       if (!isExtraItem) {
@@ -213,7 +213,7 @@ export class OrderServiceSyncService {
       if (params.existingStayId) {
         const stay = await tx.hotelStay.findUnique({ where: { id: params.existingStayId } });
         if (stay && !['BOOKED', 'CANCELLED'].includes(stay.status)) {
-          throw new BadRequestException(`Luot luu tru ${stay.stayCode ?? stay.id} da bat dau, khong the bo khoi don dang giao dich.`);
+          throw new BadRequestException(`Lượt lưu trú ${stay.stayCode ?? stay.id} da bat dau, không the bo khoi don dang giao dich.`);
         }
         await tx.hotelStay.update({
           where: { id: params.existingStayId },
@@ -263,7 +263,7 @@ export class OrderServiceSyncService {
     if (params.existingStayId) {
       const current = await tx.hotelStay.findUnique({ where: { id: params.existingStayId } });
       if (current && !['BOOKED', 'CHECKED_IN'].includes(current.status)) {
-        throw new BadRequestException(`Luot luu tru ${current.id} da checkout hoac huy, khong the cap nhat lai tu POS.`);
+        throw new BadRequestException(`Lượt lưu trú ${current.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`);
       }
 
       await tx.hotelStay.update({
@@ -346,7 +346,7 @@ export class OrderServiceSyncService {
     });
 
     if (overlap && overlap.id !== first.orderItem.hotelStayId) {
-      throw new BadRequestException(`Thu cung da co luot luu tru dang hieu luc (${overlap.stayCode ?? overlap.id}).`);
+      throw new BadRequestException(`Thu cung da co luot lưu trú dang hieu luc (${overlap.stayCode ?? overlap.id}).`);
     }
 
     const stay = await tx.hotelStay.create({

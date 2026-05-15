@@ -94,7 +94,7 @@ export async function reverseOrderStockTransactions(tx: any, orderIds: string[])
     const quantity = Math.abs(Number(movement.sourceQuantity ?? movement.quantity ?? movement.actionQuantity ?? 0));
     if (!Number.isFinite(quantity) || quantity <= 0) continue;
     if (!movement.branchId) {
-      throw new BadRequestException('Khong the dao ton kho cua giao dich thieu chi nhanh');
+      throw new BadRequestException('Không the dao tồn kho cua giao dich thieu chi nhánh');
     }
 
     const productVariantId = movement.sourceProductVariantId ?? movement.productVariantId ?? null;
@@ -145,7 +145,7 @@ export async function reverseOrderStockTransactions(tx: any, orderIds: string[])
       }
     } else {
       if (!branchStock || Number(branchStock.stock ?? 0) < quantity) {
-        throw new BadRequestException('Ton kho khong du de dao giao dich nhap kho cua don hang');
+        throw new BadRequestException('Ton kho không du de dao giao dich nhap kho cua đơn hàng');
       }
       await (tx as any).branchStock.update({
         where: { id: branchStock.id },

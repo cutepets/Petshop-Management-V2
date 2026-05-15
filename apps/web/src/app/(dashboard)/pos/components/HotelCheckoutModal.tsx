@@ -153,11 +153,11 @@ export function HotelCheckoutModal({
             </label>
             {!customerId ? (
               <div className="rounded-lg bg-warning/10 p-3 text-sm text-warning">
-                Vui long chon khach hang o man hinh chinh truoc khi checkout.
+                Vui lòng chọn khách hàng o man hinh chinh trước khi checkout.
               </div>
             ) : pets.length === 0 ? (
               <div className="rounded-lg bg-background-tertiary p-3 text-sm text-foreground-muted">
-                Khach hang nay chua co thu cung tren he thong.
+                Khách hàng này chưa có thú cưng tren hệ thống.
               </div>
             ) : (
               <select
@@ -168,7 +168,7 @@ export function HotelCheckoutModal({
                 <option value="">-- Chon thu cung dang gui --</option>
                 {(pets as any[]).map((pet) => (
                   <option key={pet.id} value={pet.id}>
-                    {pet.name} ({pet.species || 'Khong ro'} - {pet.weight ?? '?'}kg)
+                    {pet.name} ({pet.species || 'Không rõ'} - {pet.weight ?? '?'}kg)
                   </option>
                 ))}
               </select>
@@ -183,13 +183,13 @@ export function HotelCheckoutModal({
 
           {selectedPet && !canPriceCheckout && selectedPetProfile ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
-              Thu cung nay dang thieu species hoac can nang, khong the preview gia checkout.
+              Thu cung nay dang thieu species hoac can nang, không the preview gia checkout.
             </div>
           ) : null}
 
           {selectedPet && !activeStaysQuery.isLoading && !activeStay ? (
             <div className="mt-2 rounded-lg bg-background-tertiary p-3 text-center text-sm text-foreground-muted">
-              Khong tim thay thong tin luu chuong cho thu cung nay.
+              Không tìm thấy thông tin lưu chuồng cho thu cung nay.
             </div>
           ) : null}
 

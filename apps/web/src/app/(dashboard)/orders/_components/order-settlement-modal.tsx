@@ -164,14 +164,14 @@ export function OrderSettlementModal({
 
   const confirmLabel =
     needsOverpaymentAction && overpaymentAction === 'REFUND'
-      ? 'Hoan tat va hoan tien'
+      ? 'Hoàn tất va hoan tien'
       : needsOverpaymentAction && overpaymentAction === 'KEEP_CREDIT'
-        ? 'Hoan tat va giu credit'
+        ? 'Hoàn tất va giu credit'
         : outstandingAmount > 0
-          ? 'Thu them va hoan tat'
-          : 'Hoan tat don'
+          ? 'Thu them va hoàn tất'
+          : 'Hoàn tất don'
 
-  const networkErrorMessage = (error as any)?.response?.data?.message ?? (error as any)?.message ?? 'Khong tai duoc cau hinh thanh toan'
+  const networkErrorMessage = (error as any)?.response?.data?.message ?? (error as any)?.message ?? 'Không tai được cấu hình thanh toán'
 
   return (
     <div
@@ -187,7 +187,7 @@ export function OrderSettlementModal({
               Quyet toan cuoi
             </p>
             <h2 className="mt-2 text-xl font-bold text-foreground">
-              {orderNumber ? `Don ${orderNumber}` : 'Hoan tat don hang'}
+              {orderNumber ? `Don ${orderNumber}` : 'Hoàn tất đơn hàng'}
             </h2>
             <p className="mt-1 text-sm text-foreground-muted">
               Thu du tien, xu ly tien du neu co va chot don theo dung nghiep vu.
@@ -243,9 +243,9 @@ export function OrderSettlementModal({
             {outstandingAmount > 0 ? (
               <div className="space-y-4 rounded-2xl border border-border bg-card/80 p-4">
                 <div>
-                  <p className="text-sm font-semibold text-foreground">Thu them truoc khi hoan tat</p>
+                  <p className="text-sm font-semibold text-foreground">Thu them truoc khi hoàn tất</p>
                   <p className="mt-1 text-xs text-foreground-muted">
-                    Chon truc tiep phuong thuc hien thi trong cau hinh Thanh toan.
+                    Chon truc tiep phương thức hien thi trong cấu hình Thanh toán.
                   </p>
                 </div>
 
@@ -276,7 +276,7 @@ export function OrderSettlementModal({
 
                 {paymentOptions.length === 0 && !isError ? (
                   <div className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
-                    Khong co phuong thuc thanh toan nao dang hien cho chi nhanh hoac so tien nay.
+                    Không co phương thức thanh toán nao dang hien cho chi nhánh hoac so tien nay.
                   </div>
                 ) : null}
 
@@ -302,7 +302,7 @@ export function OrderSettlementModal({
 
                 {isUnderpaid ? (
                   <p className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
-                    Can thu it nhat {formatCurrency(outstandingAmount)} de hoan tat don.
+                    Can thu it nhat {formatCurrency(outstandingAmount)} de hoàn tất don.
                   </p>
                 ) : null}
               </div>
@@ -314,7 +314,7 @@ export function OrderSettlementModal({
                 <p className="mt-1 text-xs text-foreground-muted">
                   {existingOverpaidAmount > 0
                     ? 'Chon cach xu ly phan du truoc khi chot don.'
-                    : 'Co the hoan tat ngay neu toan bo dich vu da hoan thanh.'}
+                    : 'Có thể hoàn tất ngay nếu toàn bộ dịch vụ đã hoàn thành.'}
                 </p>
               </div>
             )}
@@ -388,18 +388,18 @@ export function OrderSettlementModal({
                     !canKeepCredit && 'cursor-not-allowed opacity-50',
                   )}
                 >
-                  <p className="text-sm font-semibold">Giu vao cong no am</p>
+                  <p className="text-sm font-semibold">Giu vao công nợ am</p>
                   <p className="mt-1 text-xs">
                     {canKeepCredit
                       ? 'Giu tien du tren ho so khach de tru cho lan sau.'
-                      : 'Can co khach hang gan voi don moi dung duoc lua chon nay.'}
+                      : 'Can co khách hàng gan voi don moi dung được lua chon nay.'}
                   </p>
                 </button>
 
                 {overpaymentAction === 'REFUND' ? (
                   <div className="space-y-2">
                     <span className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                      Phuong thuc hoan tien
+                      Phương thức hoan tien
                     </span>
                     <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                       {paymentOptions.map((method) => {
@@ -430,15 +430,15 @@ export function OrderSettlementModal({
               </div>
             ) : (
               <div className="rounded-2xl border border-success/20 bg-success/10 p-4">
-                <p className="text-sm font-semibold text-success">Khong co tien du can xu ly</p>
+                <p className="text-sm font-semibold text-success">Không co tien du can xu ly</p>
                 <p className="mt-1 text-xs text-success/80">
-                  He thong se hoan tat don ngay sau khi thu du va kiem tra dieu kien backend.
+                  Hệ thống se hoàn tất don ngay sau khi thu du va kiem tra dieu kien backend.
                 </p>
               </div>
             )}
 
             <div className="rounded-2xl border border-border bg-background-secondary/70 p-4 text-sm text-foreground-muted">
-              Backend se tu chan neu phien spa chua hoan tat, hotel chua checkout hoac so tien thu them van chua du.
+              Backend se tu chan neu phiên spa chua hoàn tất, hotel chua checkout hoac so tien thu them van chua du.
             </div>
           </section>
         </div>

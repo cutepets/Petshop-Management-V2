@@ -97,7 +97,7 @@ export class StockController {
 
   @Patch('receipts/bulk-update')
   @Permissions('stock_receipt.update')
-  @ApiOperation({ summary: 'Cap nhat hang loat phieu nhap' })
+  @ApiOperation({ summary: 'Cập nhật hàng loạt phiếu nhập' })
   bulkUpdateReceipts(@Body() body: { ids?: string[]; updates?: BulkUpdateReceiptDto }) {
     return this.stockService.bulkUpdateReceipts(body.ids, body.updates ?? {})
   }
@@ -105,7 +105,7 @@ export class StockController {
   @Post('receipts/bulk-delete')
   @UseGuards(SuperAdminGuard)
   @Permissions('stock_receipt.cancel')
-  @ApiOperation({ summary: 'Xoa hang loat phieu nhap (chi SUPER_ADMIN)' })
+  @ApiOperation({ summary: 'Xóa hàng loạt phiếu nhập (chi SUPER_ADMIN)' })
   bulkDeleteReceipts(@Body() body: { ids?: string[] }) {
     return this.stockService.bulkDeleteReceipts(body.ids)
   }
@@ -194,14 +194,14 @@ export class StockController {
 
   @Get('products')
   @Permissions('stock_receipt.read')
-  @ApiOperation({ summary: 'Danh sach ton kho tong hop' })
+  @ApiOperation({ summary: 'Danh sach tồn kho tong hop' })
   findInventoryProducts(@Query() query: FindStockProductsDto) {
     return this.stockService.findInventoryProducts(query)
   }
 
   @Patch('products/bulk-update')
   @Permissions('stock_receipt.update')
-  @ApiOperation({ summary: 'Cap nhat hang loat ton kho' })
+  @ApiOperation({ summary: 'Cập nhật hàng loạt tồn kho' })
   bulkUpdateStockProducts(@Body() body: { ids?: string[]; updates?: BulkUpdateStockProductDto }) {
     return this.stockService.bulkUpdateStockProducts(body.ids, body.updates ?? {})
   }
@@ -236,7 +236,7 @@ export class StockController {
 
   @Patch('suppliers/bulk-update')
   @Permissions('supplier.update')
-  @ApiOperation({ summary: 'Cap nhat hang loat nha cung cap' })
+  @ApiOperation({ summary: 'Cập nhật hàng loạt nhà cung cấp' })
   bulkUpdateSuppliers(@Body() body: { ids?: string[]; updates?: BulkUpdateSupplierDto }): Promise<any> {
     return this.stockService.bulkUpdateSuppliers(body.ids, body.updates ?? {})
   }
@@ -244,7 +244,7 @@ export class StockController {
   @Post('suppliers/bulk-delete')
   @UseGuards(SuperAdminGuard)
   @Permissions('supplier.delete')
-  @ApiOperation({ summary: 'Xoa hang loat nha cung cap (chi SUPER_ADMIN)' })
+  @ApiOperation({ summary: 'Xóa hàng loạt nhà cung cấp (chi SUPER_ADMIN)' })
   bulkDeleteSuppliers(@Body() body: { ids?: string[] }): Promise<any> {
     return this.stockService.bulkDeleteSuppliers(body.ids)
   }

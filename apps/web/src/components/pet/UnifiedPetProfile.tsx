@@ -364,7 +364,7 @@ export function UnifiedPetProfile({
       await petQuery.refetch();
     } catch (error) {
       console.error(error);
-      toast.error(error instanceof Error ? error.message : 'Khong the xoa anh so tiem');
+      toast.error(error instanceof Error ? error.message : 'Không thể xóa ảnh sổ tiêm');
     } finally {
       setIsSavingBookPhotos(false);
     }

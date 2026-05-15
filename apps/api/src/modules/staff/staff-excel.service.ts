@@ -235,10 +235,10 @@ export class StaffExcelService {
     const sheet = workbook.addWorksheet(GUIDE_SHEET)
     sheet.addRows([
       ['Cot', 'Ghi chu'],
-      ['id', 'De trong khi tao moi. Neu co id trung he thong se cap nhat nhan vien do.'],
-      ['username*, fullName*', 'Bat buoc khi tao moi. Tai khoan tao moi se dung mat khau mac dinh.'],
-      ['roleName, branchName', 'Nhap bang ten hien thi tren he thong.'],
-      ['authorizedBranchNames', 'Nhieu chi nhanh cach nhau bang dau phay.'],
+      ['id', 'Để trống khi tạo mới. Nếu có id trùng hệ thống sẽ cập nhật nhân viên do.'],
+      ['username*, fullName*', 'Bat buoc khi tạo mới. Tài khoản tạo mới se dung mật khẩu mac dinh.'],
+      ['roleName, branchName', 'Nhập bang ten hien thi tren hệ thống.'],
+      ['authorizedBranchNames', 'Nhieu chi nhánh cach nhau bang dau phay.'],
       ['status', [...STAFF_STATUSES].join(', ')],
       ['employmentType', [...EMPLOYMENT_TYPES].join(', ')],
     ])
@@ -279,7 +279,7 @@ export class StaffExcelService {
       const normalized = normalizeHeader(cell.value)
       const key = byHeader.get(normalized)
       if (key) indexByKey.set(key, colNumber)
-      else if (normalized) warnings.push({ sheet: sheet.name, row: 1, column: String(cell.value), message: 'Cot khong duoc ho tro va se bi bo qua' })
+      else if (normalized) warnings.push({ sheet: sheet.name, row: 1, column: String(cell.value), message: 'Cot không được hỗ trợ va se bi bỏ qua' })
     })
 
     const rows: Array<{ row: number; values: Record<string, unknown>; presentKeys: Set<string> }> = []
@@ -294,7 +294,7 @@ export class StaffExcelService {
       rows.push({ row: rowNumber, values, presentKeys: new Set(indexByKey.keys()) })
     })
     if (indexByKey.size === 0 && sheet.rowCount > 0) {
-      errors.push({ sheet: sheet.name, row: 1, message: 'Khong tim thay dong tieu de hop le' })
+      errors.push({ sheet: sheet.name, row: 1, message: 'Không tìm thấy dòng tiêu đề hợp lệ' })
     }
     return rows
   }
@@ -369,17 +369,17 @@ export class StaffExcelService {
       if (username) seenUsernames.add(username)
       if (phone) seenPhones.add(phone)
 
-      if (id && !existingById) errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'id', message: `Khong tim thay nhan vien id ${id}` })
-      if (action === 'create' && !username) errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'username', message: 'username bat buoc khi tao moi' })
-      if (action === 'create' && !text(row.values.fullName)) errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'fullName', message: 'fullName bat buoc khi tao moi' })
+      if (id && !existingById) errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'id', message: `Không tim thay nhân viên id ${id}` })
+      if (action === 'create' && !username) errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'username', message: 'username bat buoc khi tạo mới' })
+      if (action === 'create' && !text(row.values.fullName)) errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'fullName', message: 'fullName bat buoc khi tạo mới' })
 
       const existingUsername = username ? existing.byUsername.get(username) : null
       const existingPhone = phone ? existing.byPhone.get(phone) : null
       if (existingUsername && (!existingById || existingUsername.id !== existingById.id)) {
-        errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'username', message: `username ${username} da ton tai` })
+        errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'username', message: `username ${username} da tồn tại` })
       }
       if (existingPhone && (!existingById || existingPhone.id !== existingById.id)) {
-        errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'phone', message: `phone ${phone} da ton tai` })
+        errors.push({ sheet: STAFF_SHEET, row: row.row, column: 'phone', message: `phone ${phone} da tồn tại` })
       }
 
       const data: Record<string, unknown> = {}
@@ -409,32 +409,32 @@ export class StaffExcelService {
     if (rawText === undefined) return undefined
     if (key === 'baseSalary' || key === 'spaCommissionRate') {
       const value = numberValue(raw)
-      if (value === undefined) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `${key} khong phai la so hop le` })
+      if (value === undefined) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `${key} không phải là so hợp lệ` })
       return value
     }
     if (key === 'dob' || key === 'joinDate') {
       const value = dateValue(raw)
-      if (value === undefined) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `${key} khong phai ngay hop le` })
+      if (value === undefined) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `${key} không phải ngay hợp lệ` })
       return value
     }
     if (key === 'shiftStart' || key === 'shiftEnd') {
       const value = timeValue(raw)
-      if (value === undefined) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `${key} khong phai gio hop le` })
+      if (value === undefined) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `${key} không phải gio hợp lệ` })
       return value
     }
     if (key === 'status') {
       const value = rawText.toUpperCase()
-      if (!STAFF_STATUSES.has(value as StaffStatus)) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `status khong hop le: ${value}` })
+      if (!STAFF_STATUSES.has(value as StaffStatus)) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `status không hợp lệ: ${value}` })
       return value
     }
     if (key === 'employmentType') {
       const value = rawText.toUpperCase()
-      if (!EMPLOYMENT_TYPES.has(value as EmploymentType)) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `employmentType khong hop le: ${value}` })
+      if (!EMPLOYMENT_TYPES.has(value as EmploymentType)) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `employmentType không hợp lệ: ${value}` })
       return value
     }
     if (key === 'gender') {
       const value = rawText.toUpperCase()
-      if (!GENDERS.has(value)) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `gender khong hop le: ${value}` })
+      if (!GENDERS.has(value)) errors.push({ sheet: STAFF_SHEET, row, column: key, message: `gender không hợp lệ: ${value}` })
       return value
     }
     return rawText
@@ -468,11 +468,11 @@ export class StaffExcelService {
   ) {
     const key = normalizeHeader(name)
     if (lookup.duplicates.has(key)) {
-      errors.push({ sheet: STAFF_SHEET, row, column, message: `Ten ${name} bi trung trong he thong` })
+      errors.push({ sheet: STAFF_SHEET, row, column, message: `Ten ${name} bi trung trong hệ thống` })
       return undefined
     }
     const id = lookup.byName.get(key)
-    if (!id) errors.push({ sheet: STAFF_SHEET, row, column, message: `Khong tim thay ${name}` })
+    if (!id) errors.push({ sheet: STAFF_SHEET, row, column, message: `Không tim thay ${name}` })
     return id
   }
 
@@ -481,10 +481,10 @@ export class StaffExcelService {
     const canCreate = this.isAdmin(user) || hasAnyPermission(permissions, ['staff.create'])
     const canUpdate = this.isAdmin(user) || hasAnyPermission(permissions, ['staff.update'])
     if (payload.rows.some((row) => row.action === 'create') && !canCreate) {
-      errors.push({ sheet: STAFF_SHEET, message: 'Khong co quyen them moi nhan vien' })
+      errors.push({ sheet: STAFF_SHEET, message: 'Không có quyền them moi nhân viên' })
     }
     if (payload.rows.some((row) => row.action === 'update') && !canUpdate) {
-      errors.push({ sheet: STAFF_SHEET, message: 'Khong co quyen cap nhat nhan vien' })
+      errors.push({ sheet: STAFF_SHEET, message: 'Không có quyền cập nhật nhân viên' })
     }
   }
 

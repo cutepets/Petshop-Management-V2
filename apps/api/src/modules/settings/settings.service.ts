@@ -179,7 +179,7 @@ const DEFAULT_TEMPLATES = [
   </div>
   
   <div class="text-center mb-1 text-xs">Cảm ơn quý khách và hẹn gặp lại!</div>
-  <div class="text-center text-xs text-gray-500 italic">Wifi: Nhap pass wifi</div>
+  <div class="text-center text-xs text-gray-500 italic">Wifi: Nhập pass wifi</div>
 </div>`,
   },
   {
@@ -464,13 +464,13 @@ export class SettingsService {
       return normalized
     }
 
-    throw new BadRequestException('Loai danh muc so quy khong hop le')
+    throw new BadRequestException('Loai danh mục sổ quỹ không hợp lệ')
   }
 
   private normalizeCashbookCategoryName(name?: string | null) {
     const normalized = String(name ?? '').trim()
     if (!normalized) {
-      throw new BadRequestException('Ten danh muc khong duoc de trong')
+      throw new BadRequestException('Ten danh mục không được de trong')
     }
 
     return normalized
@@ -479,7 +479,7 @@ export class SettingsService {
   private normalizeBankTransferText(value: string | null | undefined, label: string) {
     const normalized = String(value ?? '').trim()
     if (!normalized) {
-      throw new BadRequestException(`${label} khong duoc de trong`)
+      throw new BadRequestException(`${label} không được de trong`)
     }
 
     return normalized
@@ -488,7 +488,7 @@ export class SettingsService {
   private normalizeBankTransferAccountNumber(value: string | null | undefined) {
     const normalized = String(value ?? '').replace(/\s+/g, '')
     if (!/^\d{6,25}$/.test(normalized)) {
-      throw new BadRequestException('So tai khoan khong hop le')
+      throw new BadRequestException('So tài khoản không hợp lệ')
     }
 
     return normalized
@@ -503,7 +503,7 @@ export class SettingsService {
     if (value === undefined || value === null) return undefined
     const normalized = Math.round(Number(value))
     if (!Number.isFinite(normalized) || normalized < 0) {
-      throw new BadRequestException('Muc ton ket khong hop le')
+      throw new BadRequestException('Mức tồn ket không hợp lệ')
     }
 
     return normalized
@@ -515,13 +515,13 @@ export class SettingsService {
       return normalized
     }
 
-    throw new BadRequestException('Loai thanh toan khong hop le')
+    throw new BadRequestException('Loai thanh toán không hợp lệ')
   }
 
   private normalizePaymentMethodName(name?: string | null) {
     const normalized = String(name ?? '').trim()
     if (!normalized) {
-      throw new BadRequestException('Ten phuong thuc thanh toan khong duoc de trong')
+      throw new BadRequestException('Ten phương thức thanh toán không được de trong')
     }
 
     return normalized
@@ -545,14 +545,14 @@ export class SettingsService {
       return normalized as PaymentMethodColorKey
     }
 
-    throw new BadRequestException('Mau phuong thuc thanh toan khong hop le')
+    throw new BadRequestException('Mau phương thức thanh toán không hợp lệ')
   }
 
   private normalizeOptionalAmount(value?: number | null) {
     if (value === undefined || value === null) return null
     const normalized = Number(value)
     if (!Number.isFinite(normalized) || normalized < 0) {
-      throw new BadRequestException('Dieu kien so tien khong hop le')
+      throw new BadRequestException('Dieu kien so tien không hợp lệ')
     }
 
     return normalized
@@ -562,7 +562,7 @@ export class SettingsService {
     const normalized = String(value ?? '').trim()
     if (!normalized) return null
     if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(normalized)) {
-      throw new BadRequestException(`${label} khong hop le`)
+      throw new BadRequestException(`${label} không hợp lệ`)
     }
 
     return normalized
@@ -578,7 +578,7 @@ export class SettingsService {
     ).sort((left, right) => left - right)
 
     if ((values ?? []).length > 0 && normalized.length === 0) {
-      throw new BadRequestException('Ngay ap dung khong hop le')
+      throw new BadRequestException('Ngay ap dung không hợp lệ')
     }
 
     return normalized
@@ -605,13 +605,13 @@ export class SettingsService {
       return 'VIETQR'
     }
 
-    throw new BadRequestException('Nha cung cap QR khong hop le')
+    throw new BadRequestException('Nhà cung cấp QR không hợp lệ')
   }
 
   private normalizePaymentQrBankBin(value?: string | null) {
     const normalized = String(value ?? '').trim()
     if (!/^\d{6}$/.test(normalized)) {
-      throw new BadRequestException('Ma BIN ngan hang phai gom 6 chu so')
+      throw new BadRequestException('Ma BIN ngan hang phải gom 6 chu so')
     }
 
     return normalized
@@ -621,7 +621,7 @@ export class SettingsService {
     const normalized = String(value ?? '').trim()
     if (!normalized) return 'compact2'
     if (normalized.length > 40) {
-      throw new BadRequestException('Mau QR khong hop le')
+      throw new BadRequestException('Mau QR không hợp lệ')
     }
 
     return normalized
@@ -634,7 +634,7 @@ export class SettingsService {
       .replace(/\s+/g, '-')
 
     if (!/^[A-Z0-9_-]{2,24}$/.test(normalized)) {
-      throw new BadRequestException('Tien to noi dung chuyen khoan phai tu 2-24 ky tu A-Z, 0-9, gach ngang hoac gach duoi')
+      throw new BadRequestException('Tien to noi dung chuyển khoản phải tu 2-24 ky tu A-Z, 0-9, gach ngang hoac gach duoi')
     }
 
     return normalized
@@ -643,7 +643,7 @@ export class SettingsService {
   private normalizeWebhookSecretName(value?: string | null) {
     const normalized = String(value ?? '').trim()
     if (normalized.length < 2 || normalized.length > 80) {
-      throw new BadRequestException('Ten key webhook phai tu 2-80 ky tu')
+      throw new BadRequestException('Ten key webhook phải tu 2-80 ky tu')
     }
 
     return normalized
@@ -656,7 +656,7 @@ export class SettingsService {
       .replace(/\s+/g, '-')
 
     if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(normalized)) {
-      throw new BadRequestException('Provider webhook phai tu 2-40 ky tu a-z, 0-9, gach ngang hoac gach duoi')
+      throw new BadRequestException('Provider webhook phải tu 2-40 ky tu a-z, 0-9, gach ngang hoac gach duoi')
     }
 
     return normalized
@@ -698,7 +698,7 @@ export class SettingsService {
     const isSystem = Boolean(current?.isSystem)
 
     if (minAmount !== null && maxAmount !== null && minAmount > maxAmount) {
-      throw new BadRequestException('So tien toi thieu khong duoc lon hon so tien toi da')
+      throw new BadRequestException('So tien toi thieu không được lon hon so tien toi da')
     }
 
     const bankName = type === 'BANK'
@@ -733,11 +733,11 @@ export class SettingsService {
       : null
 
     if (qrEnabled && accountNumber && accountNumber.length > 19) {
-      throw new BadRequestException('So tai khoan bat QR noi bo khong duoc vuot qua 19 chu so theo chuan VietQR')
+      throw new BadRequestException('So tài khoản bat QR noi bo không được vuot qua 19 chu so theo chuan VietQR')
     }
 
     if (isSystem && type !== 'CASH') {
-      throw new BadRequestException('Phuong thuc he thong khong duoc doi loai')
+      throw new BadRequestException('Phương thức hệ thống không được doi loai')
     }
 
     return {
@@ -823,7 +823,7 @@ export class SettingsService {
     })
 
     if (duplicated) {
-      throw new ConflictException('Ten phuong thuc thanh toan da ton tai')
+      throw new ConflictException('Ten phương thức thanh toán da tồn tại')
     }
   }
 
@@ -840,7 +840,7 @@ export class SettingsService {
     })
 
     if (duplicated) {
-      throw new ConflictException('So tai khoan da ton tai')
+      throw new ConflictException('So tài khoản da tồn tại')
     }
   }
 
@@ -858,7 +858,7 @@ export class SettingsService {
     })
 
     if (duplicated) {
-      throw new ConflictException('Tien to noi dung chuyen khoan da ton tai')
+      throw new ConflictException('Tien to noi dung chuyển khoản da tồn tại')
     }
   }
 
@@ -948,14 +948,14 @@ export class SettingsService {
       JSON.parse(value)
       return value
     } catch {
-      throw new BadRequestException('Du lieu JSON khong hop le')
+      throw new BadRequestException('Dữ liệu JSON không hợp lệ')
     }
   }
 
   private normalizeStorageProvider(value: StorageProviderKind | undefined) {
     if (value === undefined) return undefined
     if (!Object.values(StorageProviderKind).includes(value)) {
-      throw new BadRequestException('Storage provider khong hop le')
+      throw new BadRequestException('Storage provider không hợp lệ')
     }
     return value
   }
@@ -963,7 +963,7 @@ export class SettingsService {
   private normalizeGoogleDriveAuthMode(value: UpdateConfigDto['googleDriveAuthMode']) {
     if (value === undefined) return undefined
     if (value !== 'SERVICE_ACCOUNT' && value !== 'OAUTH') {
-      throw new BadRequestException('Google Drive auth mode khong hop le')
+      throw new BadRequestException('Google Drive auth mode không hợp lệ')
     }
     return value
   }
@@ -1019,7 +1019,7 @@ export class SettingsService {
       ''
 
     if (!clientId || !clientSecret) {
-      throw new BadRequestException('Google OAuth client chua duoc cau hinh')
+      throw new BadRequestException('Google OAuth client chưa được cấu hình')
     }
 
     return {
@@ -1050,19 +1050,19 @@ export class SettingsService {
   async connectGoogleDriveOAuthWithCode(code: string) {
     const normalizedCode = String(code ?? '').trim()
     if (!normalizedCode) {
-      throw new BadRequestException('Google Drive OAuth code khong hop le')
+      throw new BadRequestException('Google Drive OAuth code không hợp lệ')
     }
 
     const { client, config } = await this.createGoogleDriveOAuthClient()
     const { tokens } = await client.getToken(normalizedCode)
     const refreshToken = String(tokens.refresh_token ?? '').trim()
     if (!refreshToken) {
-      throw new BadRequestException('Google khong tra ve refresh_token. Hay revoke quyen app trong Google Account roi bam ket noi lai.')
+      throw new BadRequestException('Google không tra ve refresh_token. Hay revoke quyen app trong Google Account roi bam ket noi lai.')
     }
 
     const idToken = String(tokens.id_token ?? '').trim()
     if (!idToken) {
-      throw new BadRequestException('Google Drive OAuth khong tra ve ID token hop le')
+      throw new BadRequestException('Google Drive OAuth không tra ve ID token hợp lệ')
     }
 
     const ticket = await client.verifyIdToken({
@@ -1072,7 +1072,7 @@ export class SettingsService {
     const payload = ticket.getPayload()
     const email = String(payload?.email ?? '').trim().toLowerCase()
     if (!email || payload?.email_verified !== true) {
-      throw new BadRequestException('Tai khoan Google Drive khong hop le')
+      throw new BadRequestException('Tài khoản Google Drive không hợp lệ')
     }
 
     const existing = await (this.db as any).systemConfig.findFirst({
@@ -1123,7 +1123,7 @@ export class SettingsService {
     if (value === undefined) return undefined
     const normalized = Number(value)
     if (!Number.isInteger(normalized) || normalized < 0) {
-      throw new BadRequestException('Thoi han doi/tra phai la so ngay nguyen khong am')
+      throw new BadRequestException('Thoi han doi/tra phải là so ngay nguyen không am')
     }
     return normalized
   }
@@ -1132,7 +1132,7 @@ export class SettingsService {
     if (value === undefined) return undefined
     const normalized = Number(value)
     if (!Number.isInteger(normalized) || normalized < 0) {
-      throw new BadRequestException(`${fieldLabel} phai la so nguyen khong am`)
+      throw new BadRequestException(`${fieldLabel} phải là so nguyen không am`)
     }
     return normalized
   }
@@ -1146,13 +1146,13 @@ export class SettingsService {
       const parsed = new URL(raw)
       const hasPath = parsed.pathname && parsed.pathname !== '/'
       if (hasPath || parsed.search || parsed.hash) {
-        throw new BadRequestException('Allowed Google domain chi duoc la domain, khong kem path/query')
+        throw new BadRequestException('Allowed Google domain chi được la domain, không kem path/query')
       }
       return parsed.hostname.toLowerCase()
     }
 
     if (raw.includes('/') || raw.includes('@') || /\s/.test(raw)) {
-      throw new BadRequestException('Allowed Google domain khong hop le')
+      throw new BadRequestException('Allowed Google domain không hợp lệ')
     }
 
     return raw.toLowerCase()
@@ -1171,7 +1171,7 @@ export class SettingsService {
     try {
       parsed = JSON.parse(value)
     } catch {
-      throw new BadRequestException('Google Drive service account JSON khong hop le')
+      throw new BadRequestException('Google Drive service account JSON không hợp lệ')
     }
 
     const clientEmail = String(parsed['client_email'] ?? '').trim()
@@ -1241,7 +1241,7 @@ export class SettingsService {
     if (dto.currency !== undefined) data.currency = dto.currency
     if (dto.timezone !== undefined) data.timezone = dto.timezone
     if (dto.loyaltySpendPerPoint !== undefined) data.loyaltySpendPerPoint = this.normalizeNonNegativeInteger(dto.loyaltySpendPerPoint, 'So tien / 1 diem')
-    if (dto.loyaltyPointValue !== undefined) data.loyaltyPointValue = this.normalizeNonNegativeInteger(dto.loyaltyPointValue, 'Gia tri quy doi diem')
+    if (dto.loyaltyPointValue !== undefined) data.loyaltyPointValue = this.normalizeNonNegativeInteger(dto.loyaltyPointValue, 'Gia tri quy đổi diem')
     if (dto.loyaltyPointExpiryMonths !== undefined) data.loyaltyPointExpiryMonths = this.normalizeNonNegativeInteger(dto.loyaltyPointExpiryMonths, 'Thoi han diem')
     if (dto.loyaltyTierRetentionMonths !== undefined) data.loyaltyTierRetentionMonths = this.normalizeNonNegativeInteger(dto.loyaltyTierRetentionMonths, 'Thoi gian giu hang')
     if (dto.loyaltyTierRules !== undefined) data.loyaltyTierRules = dto.loyaltyTierRules
@@ -1455,7 +1455,7 @@ export class SettingsService {
     })
 
     if (existing) {
-      throw new ConflictException('Ten key webhook da ton tai trong provider nay')
+      throw new ConflictException('Ten key webhook da tồn tại trong provider nay')
     }
 
     const secret = this.generateWebhookSecret()
@@ -1491,7 +1491,7 @@ export class SettingsService {
     })
 
     if (!current) {
-      throw new NotFoundException('Khong tim thay key webhook')
+      throw new NotFoundException('Không tim thay key webhook')
     }
 
     await (this.db as any).paymentWebhookSecret.delete({
@@ -1533,7 +1533,7 @@ export class SettingsService {
     `
 
     if (existing.length > 0) {
-      throw new ConflictException('Danh muc so quy da ton tai')
+      throw new ConflictException('Danh mục sổ quỹ da tồn tại')
     }
 
     const lastItem = await this.db.$queryRaw<Array<{ sortOrder: number }>>`
@@ -1561,7 +1561,7 @@ export class SettingsService {
       WHERE id = ${id}
       LIMIT 1
     `
-    if (!current) throw new NotFoundException('Khong tim thay danh muc so quy')
+    if (!current) throw new NotFoundException('Không tim thay danh mục sổ quỹ')
 
     const nextName = dto.name !== undefined ? this.normalizeCashbookCategoryName(dto.name) : current.name
 
@@ -1576,7 +1576,7 @@ export class SettingsService {
       `
 
       if (duplicated.length > 0) {
-        throw new ConflictException('Danh muc so quy da ton tai')
+        throw new ConflictException('Danh mục sổ quỹ da tồn tại')
       }
     }
 
@@ -1601,13 +1601,13 @@ export class SettingsService {
       WHERE id = ${id}
       LIMIT 1
     `
-    if (!current) throw new NotFoundException('Khong tim thay danh muc so quy')
+    if (!current) throw new NotFoundException('Không tim thay danh mục sổ quỹ')
 
     await this.db.$executeRaw`
       DELETE FROM cashbook_categories
       WHERE id = ${id}
     `
-    return { success: true, message: 'Xoa danh muc so quy thanh cong' }
+    return { success: true, message: 'Xóa danh mục sổ quỹ thành công' }
   }
 
   async findAllPaymentMethods() {
@@ -1674,7 +1674,7 @@ export class SettingsService {
 
     const current = await this.db.paymentMethod.findUnique({ where: { id } })
     if (!current) {
-      throw new NotFoundException('Khong tim thay phuong thuc thanh toan')
+      throw new NotFoundException('Không tim thay phương thức thanh toán')
     }
 
     const payload = this.normalizePaymentMethodPayload(dto, current)
@@ -1724,11 +1724,11 @@ export class SettingsService {
 
     const current = await this.db.paymentMethod.findUnique({ where: { id } })
     if (!current) {
-      throw new NotFoundException('Khong tim thay phuong thuc thanh toan')
+      throw new NotFoundException('Không tim thay phương thức thanh toán')
     }
 
     if (current.isSystem) {
-      throw new BadRequestException('Khong the xoa phuong thuc he thong')
+      throw new BadRequestException('Không the xoa phương thức hệ thống')
     }
 
     await this.db.paymentMethod.delete({ where: { id } })
@@ -1747,7 +1747,7 @@ export class SettingsService {
       }
     }
 
-    return { success: true, message: 'Xoa phuong thuc thanh toan thanh cong' }
+    return { success: true, message: 'Xóa phương thức thanh toán thành công' }
   }
 
   async findAllBankTransferAccounts() {

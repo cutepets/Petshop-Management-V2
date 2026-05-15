@@ -13,7 +13,7 @@ describe('ServicePrepaymentsService', () => {
   it('creates a hotel prepayment transaction and stores an open balance', async () => {
     const tx = {
       branch: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'HN', name: 'Ha Noi' }),
+        findUnique: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'HN', name: 'Hà Nội' }),
       },
       customer: {
         findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', fullName: 'Alice' }),
@@ -49,7 +49,7 @@ describe('ServicePrepaymentsService', () => {
       amount: 250_000,
       paymentMethod: 'CASH',
       paymentAccountId: 'cashbox-1',
-      paymentAccountLabel: 'Quay thu ngan',
+      paymentAccountLabel: 'Quay thu ngân',
       notes: 'Thu coc truoc POS',
       createdBy: 'staff-1',
     })
@@ -75,7 +75,7 @@ describe('ServicePrepaymentsService', () => {
         amount: 250_000,
         paymentMethod: 'CASH',
         paymentAccountId: 'cashbox-1',
-        paymentAccountLabel: 'Quay thu ngan',
+        paymentAccountLabel: 'Quay thu ngân',
         source: 'SERVICE_PREPAYMENT',
         refType: 'SERVICE_PREPAYMENT',
         refId: 'prepay-1',

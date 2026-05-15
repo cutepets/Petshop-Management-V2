@@ -113,7 +113,7 @@ async function ensureBranch() {
   })
 
   if (!branch) {
-    throw new Error('Khong tim thay chi nhanh nao. Hay seed he thong truoc.')
+    throw new Error('Không tìm thấy chi nhánh nào. Hãy seed hệ thống trước.')
   }
 
   return branch
@@ -132,7 +132,7 @@ async function ensureSupplier() {
       phone: '0909000999',
       email: 'inventory.analytics.demo@petcare.local',
       address: 'Kho demo analytics',
-      notes: 'Supplier phuc vu seed du lieu inventory analytics',
+      notes: 'Supplier phuc vu seed dữ liệu inventory analytics',
       isActive: true,
     } as any,
   })

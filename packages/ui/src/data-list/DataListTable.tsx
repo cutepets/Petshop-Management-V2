@@ -40,7 +40,7 @@ function inferColumnAlign(col: ColDef): ColDef['align'] {
 
   const token = normalizeColumnToken(`${col.id} ${col.label}`)
   const looksLikeMoney = /(amount|price|cost|debt|salary|spent|paid|total|revenue|commission|discount|fee)/.test(token)
-    || /(gia|tien|luong|no|cong no|chi tieu|doanh thu|hoa hong|tong tien|thanh tien)/.test(token)
+    || /(gia|tien|luong|no|công nợ|chi tieu|doanh thu|hoa hong|tong tien|thanh tien)/.test(token)
 
   return looksLikeMoney ? 'right' : undefined
 }
@@ -49,8 +49,8 @@ export function DataListTable({
   columns,
   isLoading = false,
   isEmpty = false,
-  emptyText = 'Khong co du lieu phu hop.',
-  loadingText = 'Dang tai du lieu...',
+  emptyText = 'Không có dữ liệu phù hợp.',
+  loadingText = 'Đang tải dữ liệu...',
   bulkBar,
   allSelected = false,
   onSelectAll,

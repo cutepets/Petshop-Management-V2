@@ -171,7 +171,7 @@ export function VariantTable({
           {generatedVariants.length === 0 ? (
             <tr>
               <td colSpan={priceBooks.length + 7} className="py-8 text-center text-foreground-muted text-sm">
-                Chua co phien ban nao duoc tao
+                Chua co phien ban nao được tao
               </td>
             </tr>
           ) : null}

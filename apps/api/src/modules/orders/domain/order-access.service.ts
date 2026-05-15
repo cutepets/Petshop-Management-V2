@@ -27,7 +27,7 @@ export class OrderAccessService {
 
     const branchIds = this.getAuthorizedBranchIds(user);
     if (!order.branchId || !branchIds.includes(order.branchId)) {
-      throw new ForbiddenException('Ban khong duoc truy cap du lieu thuoc chi nhanh duoc phan quyen');
+      throw new ForbiddenException('Ban không được truy cap dữ liệu thuoc chi nhánh được phan quyen');
     }
   }
 }

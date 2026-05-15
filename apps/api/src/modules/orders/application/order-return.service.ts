@@ -78,7 +78,7 @@ export class OrderReturnService {
 
     if (params.action === 'KEEP_CREDIT') {
       if (!params.order.customerId) {
-        throw new BadRequestException('Can co khach hang de bu tru cong no');
+        throw new BadRequestException('Can co khách hàng de bu tru công nợ');
       }
       await this.paymentService.updateCustomerDebt(tx, params.order.customerId, -amount);
       return;
@@ -122,7 +122,7 @@ export class OrderReturnService {
     void staffId;
     return this.prisma.order.findUnique({ where: { id } }).then(async (order) => {
       if (order) this.assertOrderScope(order, user);
-      if (!order) throw new NotFoundException('Khong tim thay don hang');
+      if (!order) throw new NotFoundException('Không tim thay đơn hàng');
 
       return this.prisma.$transaction(async (tx) => {
         return tx.order.update({
@@ -143,11 +143,11 @@ export class OrderReturnService {
       include: { items: true },
     });
     if (order) this.assertOrderScope(order, user);
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
-    if (order.status === 'COMPLETED') throw new BadRequestException('Khong the sua don da hoan thanh');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
+    if (order.status === 'COMPLETED') throw new BadRequestException('Không the sua don đã hoàn thành');
 
     const item = order.items.find((entry) => entry.id === itemId);
-    if (!item) throw new NotFoundException('Khong tim thay item trong don');
+    if (!item) throw new NotFoundException('Không tim thay item trong don');
 
     return this.prisma.$transaction(async (tx) => {
       if (item.groomingSessionId) {
@@ -201,16 +201,16 @@ export class OrderReturnService {
       where: { OR: [{ id: orderId }, { orderNumber: orderId }] },
       include: { items: true, customer: true, branch: true },
     });
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     this.assertOrderScope(order, user);
     orderId = order.id;
 
     if (!['COMPLETED', 'PARTIALLY_REFUNDED'].includes(order.status)) {
-      throw new BadRequestException('Chi co the doi/tra hang cho don da hoan thanh');
+      throw new BadRequestException('Chi co the doi/tra hang cho don đã hoàn thành');
     }
 
     if (!dto.items || dto.items.length === 0) {
-      throw new BadRequestException('Phai chon it nhat mot san pham doi/tra');
+      throw new BadRequestException('Phải chon it nhat mot sản phẩm doi/tra');
     }
 
     const now = new Date();
@@ -223,7 +223,7 @@ export class OrderReturnService {
       windowDays: returnWindowDays,
       now,
     })) {
-      throw new BadRequestException(`Don hang da qua thoi han doi/tra ${returnWindowDays} ngay`);
+      throw new BadRequestException(`Đơn hàng da qua thoi han doi/tra ${returnWindowDays} ngay`);
     }
 
     const approvedReturnRequests = await (this.prisma as any).orderReturnRequest.findMany({
@@ -238,15 +238,15 @@ export class OrderReturnService {
 
     for (const reqItem of dto.items) {
       if (!isReturnAction(reqItem.action)) {
-        throw new BadRequestException('Hanh dong doi/tra khong hop le');
+        throw new BadRequestException('Hanh dong doi/tra không hợp lệ');
       }
       if (!orderItemMap.has(reqItem.orderItemId)) {
-        throw new BadRequestException(`San pham ${reqItem.orderItemId} khong thuoc don nay`);
+        throw new BadRequestException(`Sản phẩm ${reqItem.orderItemId} không thuoc don nay`);
       }
       const orderItem = orderItemMap.get(reqItem.orderItemId) as any;
       const returnableQuantity = getReturnableQuantity(orderItem, returnedQuantityByItemId);
       if (reqItem.quantity > returnableQuantity) {
-        throw new BadRequestException(`So luong tra khong the vuot qua so luong da mua (${orderItem.quantity})`);
+        throw new BadRequestException(`Số lượng tra không the vuot qua so luong da mua (${orderItem.quantity})`);
       }
     }
 
@@ -262,12 +262,12 @@ export class OrderReturnService {
     const hasReturn = dto.items.some((item) => item.action === 'RETURN');
     const exchangeItems = Array.isArray(dto.exchangeItems) ? dto.exchangeItems : [];
     if (!hasExchange && exchangeItems.length > 0) {
-      throw new BadRequestException('Chi duoc chon san pham doi moi khi co hang doi');
+      throw new BadRequestException('Chi được chon sản phẩm doi moi khi co hang doi');
     }
     try {
       validateExchangeOrderItems(exchangeItems);
     } catch (error: any) {
-      throw new BadRequestException(error?.message || 'San pham doi moi khong hop le');
+      throw new BadRequestException(error?.message || 'Sản phẩm doi moi không hợp lệ');
     }
 
     const refundAmount = resolveReturnRefundAmount({
@@ -384,7 +384,7 @@ export class OrderReturnService {
               : {}),
             orderNumber: exchangeOrderNumber,
             customerId: order.customerId,
-            customerName: (order.customer as any)?.fullName ?? (order.customer as any)?.name ?? (order as any).customerName ?? 'Khach le',
+            customerName: (order.customer as any)?.fullName ?? (order.customer as any)?.name ?? (order as any).customerName ?? 'Khách lẻ',
             staffId,
             branchId: order.branchId ?? null,
             status: 'PENDING',

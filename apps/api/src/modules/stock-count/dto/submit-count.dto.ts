@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 export class SubmitCountItemDto {
   @ApiProperty({
     description:
-      'So chenh lech so voi he thong. Khop nhap 0, thieu nhap so am, thua nhap so duong',
+      'So chenh lech so voi hệ thống. Khop nhap 0, thieu nhap so am, thua nhap so duong',
   })
   @IsInt()
   variance!: number

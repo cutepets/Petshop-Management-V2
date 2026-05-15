@@ -53,7 +53,7 @@ export class BootstrapService implements OnModuleInit {
         })
         if (existingRoot) return
 
-        this.logger.warn('Khong tim thay tai khoan superadmin goc - kich hoat bootstrap SuperAdmin...')
+        this.logger.warn('Không tim thay tài khoản superadmin goc - kich hoat bootstrap SuperAdmin...')
         const configuredPassword = process.env['BOOTSTRAP_ADMIN_PASSWORD']?.trim()
         if (process.env['NODE_ENV'] === 'production' && !configuredPassword) {
             throw new Error('Missing required environment variable: BOOTSTRAP_ADMIN_PASSWORD')

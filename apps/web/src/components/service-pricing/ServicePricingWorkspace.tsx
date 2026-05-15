@@ -213,14 +213,14 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
       const nextState = fillEmptyGroomingSkus(bandDrafts, spaServiceColumns, spaDrafts, flatRateDrafts, species)
       setSpaDrafts(nextState.spaDrafts)
       setFlatRateDrafts(nextState.flatRateDrafts)
-      toast.success(nextState.filledCount > 0 ? `Da set SKU tu dong cho ${nextState.filledCount} o trong.` : 'Khong co o SKU trong nao can set.')
+      toast.success(nextState.filledCount > 0 ? `Đã set SKU tự động cho ${nextState.filledCount} o trong.` : 'Không có ô SKU trống nào cần set.')
       return
     }
 
     const nextState = fillEmptyHotelSkus(bandDrafts, hotelDrafts, hotelExtraServiceDrafts)
     setHotelDrafts(nextState.hotelDrafts)
     setHotelExtraServiceDrafts(nextState.hotelExtraServiceDrafts)
-    toast.success(nextState.filledCount > 0 ? `Da set SKU tu dong cho ${nextState.filledCount} o trong.` : 'Khong co o SKU trong nao can set.')
+    toast.success(nextState.filledCount > 0 ? `Đã set SKU tự động cho ${nextState.filledCount} o trong.` : 'Không có ô SKU trống nào cần set.')
   }
 
   const createHolidayMutation = useMutation({
@@ -355,7 +355,7 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
   const saveGroomingMatrix = async () => {
     if (!ensureCanManagePricing()) return
     if (bandDrafts.length === 0) {
-      toast.error('Bang gia Grooming dang khong co hang can nao. Hay tao hang can truoc khi luu.')
+      toast.error('Bang gia Grooming đang không có hàng cân nào. Hãy tạo hàng cân trước khi lưu.')
       return
     }
 
@@ -481,7 +481,7 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
         .filter((draft) => draft.price > 0)
 
       if (rules.length === 0 && flatRateRules.length === 0) {
-        toast.error('Bang gia Grooming khong co dong gia nao hop le de luu.')
+        toast.error('Bang gia Grooming không có dòng giá nào hợp lệ để lưu.')
         return false
       }
 

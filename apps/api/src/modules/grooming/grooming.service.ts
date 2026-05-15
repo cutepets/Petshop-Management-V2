@@ -446,7 +446,7 @@ export class GroomingService {
       },
     })
 
-    if (!session) throw new NotFoundException('Khong tim thay phien grooming')
+    if (!session) throw new NotFoundException('Không tim thay phien grooming')
     assertBranchAccess(session.branchId, user)
     return {
       success: true,
@@ -505,7 +505,7 @@ export class GroomingService {
       include,
     })
 
-    if (!session) throw new NotFoundException('Khong tim thay phien grooming')
+    if (!session) throw new NotFoundException('Không tim thay phien grooming')
     assertBranchAccess(session.branchId, user)
     return {
       success: true,
@@ -527,7 +527,7 @@ export class GroomingService {
         ],
       },
     })
-    if (!session) throw new NotFoundException('Khong tim thay phien grooming')
+    if (!session) throw new NotFoundException('Không tim thay phien grooming')
     id = session.id; // Resolve to internal UUID
     assertBranchAccess(session.branchId, user)
 
@@ -647,7 +647,7 @@ export class GroomingService {
         ],
       },
     })
-    if (!session) throw new NotFoundException('Khong tim thay phien grooming')
+    if (!session) throw new NotFoundException('Không tim thay phien grooming')
     id = session.id; // Resolve to internal UUID
     assertBranchAccess(session.branchId, user)
 

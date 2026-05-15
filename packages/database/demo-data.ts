@@ -83,7 +83,7 @@ async function main() {
         phone: '0999888777',
         email: 'supplier@demo.com',
         address: '456 KCN Demo, Dong Nai',
-        notes: 'Nha cung cap demo theo workflow moi',
+        notes: 'Nhà cung cấp demo theo workflow moi',
         monthTarget: 8000000,
         yearTarget: 96000000,
         isActive: true,
@@ -211,7 +211,7 @@ async function main() {
       type: 'EXPENSE',
       amount: 300000,
       description: `Tam ung NCC ${supplier.name}`,
-      category: 'Nhap hang',
+      category: 'Nhập hang',
       paymentMethod: 'BANK',
       branchId: branch.id,
       branchName: branch.name,
@@ -245,7 +245,7 @@ async function main() {
       totalReceivedAmount: 1400000,
       totalReturnedAmount: 0,
       paidAmount: 900000,
-      notes: 'Nhap hang demo theo workflow moi',
+      notes: 'Nhập hang demo theo workflow moi',
       receivedAt,
       completedAt: receivedAt,
       createdAt: new Date('2026-04-06T11:00:00+07:00'),
@@ -280,7 +280,7 @@ async function main() {
       receiveNumber: procurementNumber('RN', receivedAt, 1),
       receiptId: receipt.id,
       branchId: branch.id,
-      notes: `Nhap kho cho ${receipt.receiptNumber}`,
+      notes: `Nhập kho cho ${receipt.receiptNumber}`,
       receivedAt,
       totalQuantity: 70,
       totalAmount: 1400000,
@@ -330,8 +330,8 @@ async function main() {
 
   await prisma.stockTransaction.createMany({
     data: [
-      { productId: product1.id, type: 'IN', quantity: 50, reason: `Nhap kho tu ${receipt.receiptNumber}`, referenceId: receipt.id, createdAt: receivedAt },
-      { productId: product2.id, type: 'IN', quantity: 20, reason: `Nhap kho tu ${receipt.receiptNumber}`, referenceId: receipt.id, createdAt: receivedAt },
+      { productId: product1.id, type: 'IN', quantity: 50, reason: `Nhập kho tu ${receipt.receiptNumber}`, referenceId: receipt.id, createdAt: receivedAt },
+      { productId: product2.id, type: 'IN', quantity: 20, reason: `Nhập kho tu ${receipt.receiptNumber}`, referenceId: receipt.id, createdAt: receivedAt },
     ] as any[],
   })
 
@@ -346,7 +346,7 @@ async function main() {
       appliedAmount: 900000,
       unappliedAmount: 0,
       paymentMethod: 'CASH',
-      notes: `Thanh toan mot phan cho ${receipt.receiptNumber}`,
+      notes: `Thanh toán một phần cho ${receipt.receiptNumber}`,
       paidAt: new Date('2026-04-06T15:00:00+07:00'),
     } as any,
   })
@@ -362,8 +362,8 @@ async function main() {
       voucherNumber: voucher('EXPENSE', new Date('2026-04-06T15:00:00+07:00'), 2),
       type: 'EXPENSE',
       amount: 900000,
-      description: `Thanh toan NCC cho ${receipt.receiptNumber}`,
-      category: 'Nhap hang',
+      description: `Thanh toán NCC cho ${receipt.receiptNumber}`,
+      category: 'Nhập hang',
       paymentMethod: 'CASH',
       branchId: branch.id,
       branchName: branch.name,

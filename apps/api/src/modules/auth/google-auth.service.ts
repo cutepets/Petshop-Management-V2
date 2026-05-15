@@ -46,13 +46,13 @@ function normalizeAllowedDomain(value: string | null | undefined) {
     const parsed = new URL(raw)
     const hasPath = parsed.pathname && parsed.pathname !== '/'
     if (hasPath || parsed.search || parsed.hash) {
-      throw new BadRequestException('Allowed Google domain chi duoc la domain, khong kem path/query')
+      throw new BadRequestException('Allowed Google domain chi được la domain, không kem path/query')
     }
     return normalizeHost(parsed.hostname)
   }
 
   if (raw.includes('/') || raw.includes('@') || /\s/.test(raw)) {
-    throw new BadRequestException('Allowed Google domain khong hop le')
+    throw new BadRequestException('Allowed Google domain không hợp lệ')
   }
 
   return normalizeHost(raw)
@@ -125,7 +125,7 @@ export class GoogleAuthService {
       )
 
     if (!enabled || !clientId || !clientSecret) {
-      throw new BadRequestException('Dang nhap Google chua duoc cau hinh')
+      throw new BadRequestException('Đăng nhập Google chưa được cấu hình')
     }
 
     return {
@@ -214,7 +214,7 @@ export class GoogleAuthService {
     const idToken = String(tokens.id_token ?? '').trim()
 
     if (!idToken) {
-      throw new UnauthorizedException('Google login khong tra ve ID token hop le')
+      throw new UnauthorizedException('Google login không tra ve ID token hợp lệ')
     }
 
     const ticket = await client.verifyIdToken({
@@ -229,7 +229,7 @@ export class GoogleAuthService {
     const hostedDomain = String(payload?.hd ?? '').trim().toLowerCase()
 
     if (!googleId || !email || !emailVerified) {
-      throw new UnauthorizedException('Tai khoan Google khong hop le de dang nhap')
+      throw new UnauthorizedException('Tài khoản Google không hợp lệ để đăng nhập')
     }
 
     if (config.allowedDomain) {
@@ -238,7 +238,7 @@ export class GoogleAuthService {
         domain.toLowerCase() !== config.allowedDomain.toLowerCase() &&
         hostedDomain !== config.allowedDomain.toLowerCase()
       ) {
-        throw new UnauthorizedException('Tai khoan Google khong thuoc domain duoc phep')
+        throw new UnauthorizedException('Tài khoản Google không thuoc domain được phep')
       }
     }
 
@@ -266,7 +266,7 @@ export class GoogleAuthService {
     })
 
     if (!user) {
-      throw new UnauthorizedException('Tai khoan Google chua duoc lien ket voi nguoi dung nay')
+      throw new UnauthorizedException('Tài khoản Google chưa được lien ket voi nguoi dung nay')
     }
 
     await this.db.user.update({
@@ -304,7 +304,7 @@ export class GoogleAuthService {
     })
 
     if (existingUser) {
-      throw new UnauthorizedException('Tai khoan Google da duoc lien ket voi nguoi dung khac')
+      throw new UnauthorizedException('Tài khoản Google đã được lien ket voi nguoi dung khac')
     }
 
     return this.db.user.update({

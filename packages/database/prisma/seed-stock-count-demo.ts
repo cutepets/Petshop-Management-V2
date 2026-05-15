@@ -313,7 +313,7 @@ async function markShiftStarted(
       data: {
         variance,
         countedQuantity: Math.max(0, item.systemQuantity + variance),
-        notes: variance === 0 ? 'Khop he thong' : 'Demo kiem dang do doi chieu',
+        notes: variance === 0 ? 'Khop hệ thống' : 'Demo kiem dang do doi chieu',
       },
     })
     countedItems += 1
@@ -353,7 +353,7 @@ async function markShiftSubmitted(
       data: {
         variance,
         countedQuantity: Math.max(0, item.systemQuantity + variance),
-        notes: variance === 0 ? 'Khop he thong' : 'Demo cho manager doi chieu',
+        notes: variance === 0 ? 'Khop hệ thống' : 'Demo cho manager doi chieu',
       },
     })
   }
@@ -371,7 +371,7 @@ async function markShiftSubmitted(
       completedAt,
       countedItems: shift.items.length,
       status: 'SUBMITTED',
-      notes: 'Demo ca da nop cho quan ly duyet',
+      notes: 'Demo ca da nop cho quản lý duyet',
     } as any,
   })
 }

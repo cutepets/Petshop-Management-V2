@@ -1,0 +1,172 @@
+openapi: 3.1.0
+info:
+  title: Sapo POS - VietQR Integration API
+  description: Tài liệu đặc tả 2 API phục vụ việc lấy mã QR VietQR và polling trạng thái chuyển khoản thành công từ giao diện POS Sapo.
+  version: 1.0.0
+servers:
+  - url: https://{store_domain}.mysapogo.com
+    description: Sapo Store Domain
+    variables:
+      store_domain:
+        default: cutepets-pk
+        description: Tên miền của cửa hàng Sapo
+
+paths:
+  /admin/orders/pos.json:
+    post:
+      summary: Tạo hóa đơn POS & Khởi tạo mã QR
+      description: API tạo hóa đơn từ màn hình POS. Khi chọn phương thức thanh toán chuyển khoản VietQR, hệ thống sẽ trả về order_id và payment_id để gọi tiếp API lấy mã QR.
+      operationId: createPosOrder
+      tags:
+        - Đơn hàng
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order:
+                  type: object
+                  properties:
+                    status:
+                      type: string
+                      example: "fulfilled"
+                    tax_treatment:
+                      type: string
+                      example: "exclusive"
+                    assignee_id:
+                      type: integer
+                      example: 67536
+                    source_id:
+                      type: integer
+                      example: 363729
+                    channel:
+                      type: string
+                      example: "POS"
+                    location_id:
+                      type: integer
+                      example: 54943
+                    order_line_items:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          quantity:
+                            type: integer
+                          price:
+                            type: number
+                          note:
+                            type: string
+                    prepayments:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          payment_method_id:
+                            type: integer
+                            example: 3651010
+                            description: ID của phương thức thanh toán (ví dụ BIDV VietQR)
+                          payment_method_name:
+                            type: string
+                            example: "BIDV VietQR"
+                          amount:
+                            type: number
+                          paid_amount:
+                            type: number
+                          operation_system:
+                            type: string
+                            example: "web"
+      responses:
+        '200':
+          description: Tạo đơn hàng thành công, trả về order_id và danh sách prepayments.
+  /admin/orders/{order_id}/prepayments/{payment_id}/qr_code.json:
+    get:
+      summary: Lấy dữ liệu mã QR chuyển khoản (VietQR)
+      description: API được gọi sau khi tạo đơn hàng và chọn phương thức thanh toán chuyển khoản để lấy thông tin mã QR.
+      operationId: getQrCodeData
+      tags:
+        - Thanh toán
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID của đơn hàng POS vừa tạo
+        - name: payment_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID của khoản thanh toán (prepayment)
+      responses:
+        '200':
+          description: Thành công. Trả về thông tin VietQR.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  qr_url:
+                    type: string
+                    description: Link ảnh mã QR hoặc chuỗi dữ liệu VietQR
+                  bank_account:
+                    type: string
+                    description: Số tài khoản thụ hưởng
+                  bank_name:
+                    type: string
+                    description: Tên ngân hàng thụ hưởng
+                  amount:
+                    type: number
+                    description: Số tiền cần thanh toán
+                  transfer_content:
+                    type: string
+                    description: Nội dung chuyển khoản
+
+  /admin/orders/{order_id}/prepayments/{payment_id}.json:
+    get:
+      summary: Kiểm tra trạng thái thanh toán (Polling)
+      description: Trình duyệt liên tục gọi (polling) API này để đợi trạng thái thanh toán chuyển từ "pending" sang "success".
+      operationId: pollPaymentStatus
+      tags:
+        - Thanh toán
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID của đơn hàng POS
+        - name: payment_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID của khoản thanh toán (prepayment)
+        - name: check_cancel_order
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+          description: Tham số báo cho server kiểm tra trạng thái hủy đơn.
+      responses:
+        '200':
+          description: Thành công. Trả về trạng thái hiện tại của giao dịch.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prepayment:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status:
+                        type: string
+                        enum: [pending, completed, failed, cancelled]
+                        description: Trạng thái của khoản thanh toán.
+                      amount:
+                        type: number

@@ -162,7 +162,7 @@ export class BackupService {
     strategy: string,
   ) {
     if (strategy !== 'replace_selected') {
-      throw new BadRequestException('Chien luoc restore khong duoc ho tro')
+      throw new BadRequestException('Chien luoc restore không được hỗ trợ')
     }
 
     const archive = decodeBackupArchive(fileBuffer, password)
@@ -173,7 +173,7 @@ export class BackupService {
 
     for (const moduleId of validatedRequested) {
       if (!availableModuleIds.has(moduleId)) {
-        throw new BadRequestException(`File backup khong chua module ${moduleId}`)
+        throw new BadRequestException(`File backup không chua module ${moduleId}`)
       }
     }
 
@@ -184,7 +184,7 @@ export class BackupService {
         .map((item) => `${item.moduleId} -> ${item.blockedBy.join(', ')}`)
         .join('; ')
       throw new BadRequestException(
-        `Khong the restore voi tap module hien tai. Can chon them cac module phu thuoc nguoc: ${blockerMessage}`,
+        `Không the restore voi tap module hiện tại. Can chon them cac module phu thuoc nguoc: ${blockerMessage}`,
       )
     }
 
@@ -203,7 +203,7 @@ export class BackupService {
 
     if (incompatibleModules.length > 0) {
       throw new BadRequestException(
-        `Module khong tuong thich de restore: ${incompatibleModules.join(', ')}`,
+        `Module không tuong thich de restore: ${incompatibleModules.join(', ')}`,
       )
     }
 
@@ -220,7 +220,7 @@ export class BackupService {
         const definition = this.requireDefinition(moduleId)
         const payload = archive.modules[moduleId]
         if (!payload) {
-          throw new BadRequestException(`Thieu du lieu cho module ${moduleId}`)
+          throw new BadRequestException(`Thieu dữ liệu cho module ${moduleId}`)
         }
 
         await definition.restore(tx as any, payload.moduleVersion, payload.datasets)
@@ -237,7 +237,7 @@ export class BackupService {
           ? this.buildWarnings(archive.manifest)
           : [
             ...this.buildWarnings(archive.manifest),
-            'Schema fingerprint khac voi app hien tai; du lieu da restore dua tren tuong thich version cua module.',
+            'Schema fingerprint khac voi app hiện tại; dữ liệu da restore dua tren tuong thich version cua module.',
           ],
       },
     }
@@ -279,10 +279,10 @@ export class BackupService {
   async purgeAllDataWithSuperAdminPassword(userId: string | null, superAdminPassword: string) {
     const password = String(superAdminPassword ?? '')
     if (!userId) {
-      throw new ForbiddenException('Chi SUPER_ADMIN moi duoc xoa toan bo du lieu')
+      throw new ForbiddenException('Chi SUPER_ADMIN moi được xoa toan bo dữ liệu')
     }
     if (!password) {
-      throw new BadRequestException('Can nhap mat khau Super Admin')
+      throw new BadRequestException('Can nhap mật khẩu Super Admin')
     }
 
     const user = await this.db.user.findUnique({
@@ -300,12 +300,12 @@ export class BackupService {
     })
     const roleCode = user?.role?.code ?? user?.legacyRole
     if (!user || roleCode !== 'SUPER_ADMIN') {
-      throw new ForbiddenException('Chi SUPER_ADMIN moi duoc xoa toan bo du lieu')
+      throw new ForbiddenException('Chi SUPER_ADMIN moi được xoa toan bo dữ liệu')
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash)
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Mat khau Super Admin khong chinh xac')
+      throw new UnauthorizedException('Mat khau Super Admin không chinh xac')
     }
 
     return this.purgeModules(getBackupCatalogEntries().map((entry) => entry.moduleId))
@@ -314,7 +314,7 @@ export class BackupService {
   private requireDefinition(moduleId: string) {
     const definition = getBackupModuleDefinition(moduleId)
     if (!definition) {
-      throw new BadRequestException(`Module ${moduleId} khong duoc ho tro`)
+      throw new BadRequestException(`Module ${moduleId} không được hỗ trợ`)
     }
     return definition
   }
@@ -417,7 +417,7 @@ export class BackupService {
           ? null
           : catalog
             ? `Version ${moduleEntry.moduleVersion} chua co adapter import`
-            : 'Module nay khong con duoc ho tro trong app hien tai',
+            : 'Module nay không con được hỗ trợ trong app hiện tại',
       }
     })
   }
@@ -426,12 +426,12 @@ export class BackupService {
     const warnings: string[] = []
     if (manifest.keepsFileRefs) {
       warnings.push(
-        'Backup giu URL/path tham chieu file, nhung khong bao gom file nhi phan anh hoac tai lieu.',
+        'Backup giu URL/path tham chieu file, nhung không bao gom file nhi phan anh hoac tài liệu.',
       )
     }
     if (manifest.containsSecrets) {
       warnings.push(
-        'File backup co chua cau hinh nhay cam. Chi chia se file khi da bao ve mat khau.',
+        'File backup co chua cấu hình nhay cam. Chi chia se file khi da bao ve mật khẩu.',
       )
     }
     return warnings
@@ -519,7 +519,7 @@ export class BackupService {
       return createHash('sha256').update(content, 'utf8').digest('hex')
     }
 
-    throw new BadRequestException('Khong doc duoc schema de tao fingerprint backup')
+    throw new BadRequestException('Không doc được schema de tao fingerprint backup')
   }
 
   private buildBackupFileName() {
@@ -539,15 +539,15 @@ export class BackupService {
 
   private assertArchiveShape(archive: BackupArchivePayload) {
     if (!archive || typeof archive !== 'object') {
-      throw new BadRequestException('Noi dung backup khong hop le')
+      throw new BadRequestException('Noi dung backup không hợp lệ')
     }
 
     if (!archive.manifest || !Array.isArray(archive.manifest.modules)) {
-      throw new BadRequestException('Manifest backup khong hop le')
+      throw new BadRequestException('Manifest backup không hợp lệ')
     }
 
     if (!archive.modules || typeof archive.modules !== 'object') {
-      throw new BadRequestException('Du lieu module trong backup khong hop le')
+      throw new BadRequestException('Dữ liệu module trong backup không hợp lệ')
     }
   }
 }

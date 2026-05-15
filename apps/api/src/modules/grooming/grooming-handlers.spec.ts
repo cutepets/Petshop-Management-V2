@@ -52,7 +52,7 @@ const mockPet = {
     customer: { id: 'cust-1', fullName: 'Nguyen Van A', branchId: 'branch-1' },
 }
 
-const mockBranch = { id: 'branch-1', code: 'HN01', name: 'Ha Noi 01' }
+const mockBranch = { id: 'branch-1', code: 'HN01', name: 'Hà Nội 01' }
 const mockPriceRule = { id: 'rule-1', packageCode: 'SPA_BASIC', species: null, price: 150000, durationMinutes: 60, minWeight: null, maxWeight: null, weightBandId: null }
 const mockOrder = {
     id: 'order-1',

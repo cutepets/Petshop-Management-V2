@@ -4,10 +4,10 @@ import { exportAoaToExcel, importExcelToAoa } from '@/lib/excel'
 export async function downloadReceiptTemplate() {
   const headerRows = [
     ['PHIEU NHAP HANG - MAU NHAP LIEU'],
-    ['* Luu y: Khong thay doi ten cot. Dien chinh xac Ma SP (SKU).'],
+    ['* Luu y: Không thay đổi tên cột. Điền chính xác Mã SP (SKU).'],
     [],
   ]
-  const colHeaders = ['Ma SP (SKU)', 'So luong', 'Don gia nhap', 'Giam gia']
+  const colHeaders = ['Mã SP (SKU)', 'Số lượng', 'Don gia nhap', 'Giam gia']
   const sampleRows = [
     ['SP001', 10, 50000, 0],
     ['SP002', 5, 120000, 10000],
@@ -48,7 +48,7 @@ export async function parseReceiptExcel(file: File): Promise<ParsedExcelRow[]> {
     if (!row) continue
     const rowStrings = row.map((cell) => normalizeHeader(cell))
 
-    skuColIdx = rowStrings.findIndex((value) => value.includes('sku') || value.includes('ma sp') || value.includes('ma san pham'))
+    skuColIdx = rowStrings.findIndex((value) => value.includes('sku') || value.includes('ma sp') || value.includes('ma sản phẩm'))
     if (skuColIdx !== -1) {
       headerRowIdx = i
       qtyColIdx = rowStrings.findIndex((value) => value.includes('so luong') || value.includes('quantity') || value === 'sl')
@@ -59,7 +59,7 @@ export async function parseReceiptExcel(file: File): Promise<ParsedExcelRow[]> {
   }
 
   if (headerRowIdx === -1) {
-    throw new Error('Khong tim thay dong tieu de chua "Ma SP (SKU)". Vui long su dung file mau.')
+    throw new Error('Không tìm thấy dòng tiêu đề chua "Mã SP (SKU)". Vui lòng sử dụng file mẫu.')
   }
 
   for (let i = headerRowIdx + 1; i < aoa.length; i++) {
@@ -134,13 +134,13 @@ export async function exportReceiptToExcel({
 
   const headerRows: Array<Array<string | number | null>> = [
     ['PHIEU NHAP HANG'],
-    ['Ma phieu:', receiptCode, '', 'Nha cung cap:', supplierName],
+    ['Ma phieu:', receiptCode, '', 'Nhà cung cấp:', supplierName],
     ['Ngay tao:', formattedDate, '', 'Chi nhanh:', branchName],
     ['Trang thai:', statusLabel],
     [],
   ]
 
-  const baseHeaders = ['#', 'Ma SP (SKU)', 'Ten san pham', 'Phien ban', 'Don vi', 'So luong']
+  const baseHeaders = ['#', 'Mã SP (SKU)', 'Tên sản phẩm', 'Phiên bản', 'Đơn vị', 'Số lượng']
   const colHeaders = includeCosts
     ? [...baseHeaders, 'Don gia nhap', 'Giam gia', 'Thanh tien']
     : baseHeaders
@@ -175,7 +175,7 @@ export async function exportReceiptToExcel({
 
   await exportAoaToExcel(
     wsData,
-    'Phieu nhap',
+    'Phiếu nhập',
     fileName,
     includeCosts ? [8, 14, 36, 16, 10, 10, 16, 14, 16] : [8, 14, 36, 16, 10, 10],
   )

@@ -106,7 +106,7 @@ const customerGroups = [
 
 const supplierSeeds = [
   { key: 'SUP1', name: 'Royal Pet Trading', phone: '0919000101', email: 'royal@petcare.local', address: 'Kho A, Thủ Đức, TP HCM', monthTarget: 18_000_000, yearTarget: 210_000_000, notes: 'Đối tác chiến lược cho nhóm thức ăn chó.', debt: 0, creditBalance: 0 },
-  { key: 'SUP2', name: 'Bio Groom Viet Nam', phone: '0919000102', email: 'bio@petcare.local', address: 'Kho B, Dĩ An, Bình Dương', monthTarget: 12_000_000, yearTarget: 150_000_000, notes: 'Chuyên hàng grooming, shampoo và chăm sóc lông.', debt: 0, creditBalance: 0 },
+  { key: 'SUP2', name: 'Bio Groom Việt Nam', phone: '0919000102', email: 'bio@petcare.local', address: 'Kho B, Dĩ An, Bình Dương', monthTarget: 12_000_000, yearTarget: 150_000_000, notes: 'Chuyên hàng grooming, shampoo và chăm sóc lông.', debt: 0, creditBalance: 0 },
   { key: 'SUP3', name: 'PetStyle Accessory', phone: '0919000103', email: 'style@petcare.local', address: 'Kho C, Gò Vấp, TP HCM', monthTarget: 14_000_000, yearTarget: 170_000_000, notes: 'Nguồn phụ kiện chủ lực cho chuỗi cửa hàng.', debt: 0, creditBalance: 0 },
   { key: 'SUP4', name: 'Vet Plus Pharma', phone: '0919000104', email: 'vet@petcare.local', address: 'Kho D, Biên Hòa, Đồng Nai', monthTarget: 10_000_000, yearTarget: 120_000_000, notes: 'NCC thuốc và bổ trợ sức khỏe cho thú cưng.', debt: 0, creditBalance: 0 },
   { key: 'SUP5', name: 'Natural Cat Litter', phone: '0919000105', email: 'litter@petcare.local', address: 'Kho E, Hóc Môn, TP HCM', monthTarget: 8_000_000, yearTarget: 95_000_000, notes: 'Tập trung cát vệ sinh và xịt khử mùi.', debt: 0, creditBalance: 0 },

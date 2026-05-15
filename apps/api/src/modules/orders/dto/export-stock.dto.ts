@@ -7,7 +7,7 @@ export class ExportStockDto {
   @IsString()
   note?: string;
 
-  @ApiPropertyOptional({ description: 'Xac nhan tu dong cap nhat grooming/hotel da tra khi xuat kho' })
+  @ApiPropertyOptional({ description: 'Xác nhận tự động cập nhật grooming/hotel đã trả khi xuất kho' })
   @IsOptional()
   @IsBoolean()
   confirmServiceReturn?: boolean;

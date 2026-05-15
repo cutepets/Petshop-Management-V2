@@ -75,7 +75,7 @@ export class PublicSettingsController {
   constructor(private readonly settingsService: SettingsService) {}
 
   @Get('public/branding')
-  @ApiOperation({ summary: 'Lay branding cong khai cho metadata va man dang nhap' })
+  @ApiOperation({ summary: 'Lấy branding công khai cho metadata và màn đăng nhập' })
   getPublicBranding() {
     return this.settingsService.getPublicBranding()
   }
@@ -226,7 +226,7 @@ export class SettingsController {
 
   @Get('settings/google-drive/oauth/start')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Bat dau ket noi Google Drive bang tai khoan Google' })
+  @ApiOperation({ summary: 'Bat dau ket noi Google Drive bang tài khoản Google' })
   async startGoogleDriveOAuth(@Res() res: Response) {
     try {
       const nonce = randomUUID()
@@ -326,7 +326,7 @@ export class SettingsController {
     @Body() dto: InspectBackupDto,
   ) {
     if (!file) {
-      throw new BadRequestException('Khong tim thay file backup')
+      throw new BadRequestException('Không tim thay file backup')
     }
 
     if (!String(file.originalname ?? '').toLowerCase().endsWith(APP_BACKUP_EXTENSION)) {
@@ -338,7 +338,7 @@ export class SettingsController {
 
   @Post('settings/backups/restore')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Khoi phuc du lieu tu file backup .appbak' })
+  @ApiOperation({ summary: 'Khoi phuc dữ liệu tu file backup .appbak' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -351,7 +351,7 @@ export class SettingsController {
     @Body() dto: RestoreBackupDto,
   ) {
     if (!file) {
-      throw new BadRequestException('Khong tim thay file backup')
+      throw new BadRequestException('Không tim thay file backup')
     }
 
     if (!String(file.originalname ?? '').toLowerCase().endsWith(APP_BACKUP_EXTENSION)) {
@@ -389,28 +389,28 @@ export class SettingsController {
 
   @Get('settings/cashbook-categories')
   @Permissions('report.cashbook')
-  @ApiOperation({ summary: 'Danh sach danh muc so quy' })
+  @ApiOperation({ summary: 'Danh sach danh mục sổ quỹ' })
   findAllCashbookCategories(@Query('type') type?: string) {
     return this.settingsService.findAllCashbookCategories(type)
   }
 
   @Post('settings/cashbook-categories')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Tao danh muc so quy' })
+  @ApiOperation({ summary: 'Tao danh mục sổ quỹ' })
   createCashbookCategory(@Body() dto: CreateCashbookCategoryDto) {
     return this.settingsService.createCashbookCategory(dto)
   }
 
   @Put('settings/cashbook-categories/:id')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Cap nhat danh muc so quy' })
+  @ApiOperation({ summary: 'Cập nhật danh mục sổ quỹ' })
   updateCashbookCategory(@Param('id') id: string, @Body() dto: UpdateCashbookCategoryDto) {
     return this.settingsService.updateCashbookCategory(id, dto)
   }
 
   @Delete('settings/cashbook-categories/:id')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Xoa danh muc so quy' })
+  @ApiOperation({ summary: 'Xóa danh mục sổ quỹ' })
   removeCashbookCategory(@Param('id') id: string) {
     return this.settingsService.removeCashbookCategory(id)
   }
@@ -426,7 +426,7 @@ export class SettingsController {
     'order.pay',
     'sales_channel.pos',
   )
-  @ApiOperation({ summary: 'Danh sach phuong thuc thanh toan' })
+  @ApiOperation({ summary: 'Danh sach phương thức thanh toán' })
   findAllPaymentMethods() {
     return this.settingsService.findAllPaymentMethods()
   }
@@ -441,35 +441,35 @@ export class SettingsController {
     'order.pay',
     'sales_channel.pos',
   )
-  @ApiOperation({ summary: 'Cau hinh hanh vi thanh toan' })
+  @ApiOperation({ summary: 'Cấu hình hành vi thanh toán' })
   getPaymentOptions() {
     return this.settingsService.getPaymentOptions()
   }
 
   @Put('settings/payment-options')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Cap nhat cau hinh hanh vi thanh toan' })
+  @ApiOperation({ summary: 'Cập nhật cấu hình hành vi thanh toán' })
   updatePaymentOptions(@Body() dto: UpdatePaymentOptionsDto) {
     return this.settingsService.updatePaymentOptions(dto)
   }
 
   @Get('settings/payment-webhook-secrets')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Danh sach key webhook chuyen khoan' })
+  @ApiOperation({ summary: 'Danh sach key webhook chuyển khoản' })
   findAllPaymentWebhookSecrets() {
     return this.settingsService.findAllPaymentWebhookSecrets()
   }
 
   @Post('settings/payment-webhook-secrets')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Tao key webhook chuyen khoan' })
+  @ApiOperation({ summary: 'Tao key webhook chuyển khoản' })
   createPaymentWebhookSecret(@Body() dto: CreatePaymentWebhookSecretDto) {
     return this.settingsService.createPaymentWebhookSecret(dto)
   }
 
   @Delete('settings/payment-webhook-secrets/:id')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Thu hoi key webhook chuyen khoan' })
+  @ApiOperation({ summary: 'Thu hoi key webhook chuyển khoản' })
   removePaymentWebhookSecret(@Param('id') id: string) {
     return this.settingsService.removePaymentWebhookSecret(id)
   }
@@ -502,28 +502,28 @@ export class SettingsController {
 
   @Delete('settings/bank-transactions/:id')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Xoa du lieu test webhook trong hang doi giao dich ngan hang' })
+  @ApiOperation({ summary: 'Xóa dữ liệu test webhook trong hàng đợi giao dịch ngân hàng' })
   removeBankTransaction(@Param('id') id: string) {
     return this.paymentWebhookService.removeTestBankTransaction(id)
   }
 
   @Post('settings/payment-methods')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Tao phuong thuc thanh toan' })
+  @ApiOperation({ summary: 'Tao phương thức thanh toán' })
   createPaymentMethod(@Body() dto: CreatePaymentMethodDto) {
     return this.settingsService.createPaymentMethod(dto)
   }
 
   @Put('settings/payment-methods/:id')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Cap nhat phuong thuc thanh toan' })
+  @ApiOperation({ summary: 'Cập nhật phương thức thanh toán' })
   updatePaymentMethod(@Param('id') id: string, @Body() dto: UpdatePaymentMethodDto) {
     return this.settingsService.updatePaymentMethod(id, dto)
   }
 
   @Delete('settings/payment-methods/:id')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Xoa phuong thuc thanh toan' })
+  @ApiOperation({ summary: 'Xóa phương thức thanh toán' })
   removePaymentMethod(@Param('id') id: string) {
     return this.settingsService.removePaymentMethod(id)
   }
@@ -539,28 +539,28 @@ export class SettingsController {
     'order.pay',
     'sales_channel.pos',
   )
-  @ApiOperation({ summary: 'Danh sach tai khoan chuyen khoan' })
+  @ApiOperation({ summary: 'Danh sach tài khoản chuyển khoản' })
   findAllBankTransferAccounts() {
     return this.settingsService.findAllBankTransferAccounts()
   }
 
   @Post('settings/bank-transfer-accounts')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Tao tai khoan chuyen khoan' })
+  @ApiOperation({ summary: 'Tao tài khoản chuyển khoản' })
   createBankTransferAccount(@Body() dto: CreateBankTransferAccountDto) {
     return this.settingsService.createBankTransferAccount(dto)
   }
 
   @Put('settings/bank-transfer-accounts/:id')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Cap nhat tai khoan chuyen khoan' })
+  @ApiOperation({ summary: 'Cập nhật tài khoản chuyển khoản' })
   updateBankTransferAccount(@Param('id') id: string, @Body() dto: UpdateBankTransferAccountDto) {
     return this.settingsService.updateBankTransferAccount(id, dto)
   }
 
   @Delete('settings/bank-transfer-accounts/:id')
   @Permissions('settings.payment.manage')
-  @ApiOperation({ summary: 'Xoa tai khoan chuyen khoan' })
+  @ApiOperation({ summary: 'Xóa tài khoản chuyển khoản' })
   removeBankTransferAccount(@Param('id') id: string) {
     return this.settingsService.removeBankTransferAccount(id)
   }
@@ -775,7 +775,7 @@ export class SettingsController {
 
   @Post('settings/storage/assets/scan')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Quet va dong bo reference file dang duoc su dung' })
+  @ApiOperation({ summary: 'Quet va dong bo reference file dang được su dung' })
   scanStorageAssets(@Body('dryRun') dryRun?: boolean) {
     return this.storageService.scanAssetReferences({ dryRun: Boolean(dryRun) })
   }
@@ -789,21 +789,21 @@ export class SettingsController {
 
   @Post('settings/storage/assets/bulk-delete')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Xoa vinh vien nhieu file upload theo ID' })
+  @ApiOperation({ summary: 'Xóa vĩnh viễn nhiều file upload theo ID' })
   bulkDeleteStorageAssets(@Body('ids') ids?: string[]) {
     return this.storageService.bulkDeleteAssets(Array.isArray(ids) ? ids : [])
   }
 
   @Post('settings/storage/assets/orphan')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Danh dau file khong con ket noi' })
+  @ApiOperation({ summary: 'Danh dau file không con ket noi' })
   markStorageAssetOrphaned(@Body('url') url: string) {
     return this.storageService.markAssetOrphaned(url)
   }
 
   @Post('settings/storage/assets/:id/orphan')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Danh dau file khong con ket noi theo ID' })
+  @ApiOperation({ summary: 'Danh dau file không con ket noi theo ID' })
   markStorageAssetOrphanedById(@Param('id') id: string) {
     return this.storageService.markAssetOrphanedById(id)
   }
@@ -824,14 +824,14 @@ export class SettingsController {
 
   @Delete('settings/storage/assets')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Xoa vinh vien file upload' })
+  @ApiOperation({ summary: 'Xóa vĩnh viễn file upload' })
   deleteStorageAsset(@Body('url') url: string) {
     return this.storageService.deleteAssetByUrl({ url })
   }
 
   @Delete('settings/storage/assets/:id')
   @Permissions('settings.app.update')
-  @ApiOperation({ summary: 'Xoa vinh vien file upload theo ID' })
+  @ApiOperation({ summary: 'Xóa vĩnh viễn file upload theo ID' })
   deleteStorageAssetById(@Param('id') id: string) {
     return this.storageService.deleteAssetById(id)
   }
@@ -872,7 +872,7 @@ export class SettingsController {
   }
 
   @Get('settings/about')
-  @ApiOperation({ summary: 'Thong tin phien ban he thong' })
+  @ApiOperation({ summary: 'Thong tin phien ban hệ thống' })
   getAbout() {
     const meta = this.backupService.getAppMetadata()
     return {
@@ -893,7 +893,7 @@ export class SettingsController {
   @Delete('settings/purge')
   @UseGuards(RolesGuard)
   @Roles('SUPER_ADMIN')
-  @ApiOperation({ summary: 'Xoa toan bo du lieu he thong sau khi xac thuc mat khau SUPER_ADMIN' })
+  @ApiOperation({ summary: 'Xóa toàn bộ dữ liệu hệ thống sau khi xác thực mật khẩu SUPER_ADMIN' })
   async purgeData(
     @Body() dto: { superAdminPassword: string },
     @Req() req: Request & { user?: { userId?: string } },

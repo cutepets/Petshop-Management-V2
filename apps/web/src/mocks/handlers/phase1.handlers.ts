@@ -93,7 +93,7 @@ function procurementMockTime(daysOffset = 0, hour = 9, minute = 0) {
 const procurementDemoSuppliers: any[] = [
   { id: 'sup-demo-1', name: 'Royal Demo Supplier', phone: '0988111222', email: 'royal.demo@petcare.local', address: 'Quan 1, TP HCM', notes: 'NCC demo thuc an va grooming', monthTarget: 18000000, yearTarget: 210000000, debt: 0, creditBalance: 300000, createdAt: procurementMockTime(-10, 8, 30) },
   { id: 'sup-demo-2', name: 'Accessory Demo Supplier', phone: '0988333444', email: 'accessory.demo@petcare.local', address: 'VSIP 1, Binh Duong', notes: 'NCC demo phu kien va don chot thieu', monthTarget: 12000000, yearTarget: 145000000, debt: 0, creditBalance: 0, createdAt: procurementMockTime(-9, 9, 15) },
-  { id: 'sup-demo-3', name: 'Bio Groom Viet Nam', phone: '0919000102', email: 'bio@petcare.local', address: 'Di An, Binh Duong', notes: 'NCC grooming standard', monthTarget: 9000000, yearTarget: 108000000, debt: 0, creditBalance: 0, createdAt: procurementMockTime(-8, 10, 0) },
+  { id: 'sup-demo-3', name: 'Bio Groom Việt Nam', phone: '0919000102', email: 'bio@petcare.local', address: 'Di An, Binh Duong', notes: 'NCC grooming standard', monthTarget: 9000000, yearTarget: 108000000, debt: 0, creditBalance: 0, createdAt: procurementMockTime(-8, 10, 0) },
   { id: 'sup-demo-4', name: 'Natural Cat Litter', phone: '0919000105', email: 'litter@petcare.local', address: 'Hoc Mon, TP HCM', notes: 'NCC cat ve sinh', monthTarget: 8000000, yearTarget: 96000000, debt: 0, creditBalance: 0, createdAt: procurementMockTime(-7, 10, 45) },
 ]
 
@@ -120,7 +120,7 @@ const procurementDemoReceipts: any[] = [
     paymentStatus: 'PAID',
     supplierId: 'sup-demo-1',
     branchId: 'br-1',
-    notes: 'Nhap du hai dot, thanh toan xong',
+    notes: 'Nhập đủ hai đợt, thanh toán xong',
     createdAt: procurementMockTime(-5, 9, 0),
     receivedAt: procurementMockTime(-4, 14, 30),
     completedAt: procurementMockTime(-4, 14, 30),
@@ -129,8 +129,8 @@ const procurementDemoReceipts: any[] = [
       { id: 'proc-rcpt-1-item-2', productId: 'prod-3', quantity: 20, receivedQuantity: 20, returnedQuantity: 0, closedQuantity: 0, unitCost: 60000 },
     ],
     paymentAllocations: [
-      { id: 'proc-rcpt-1-pay-1', amount: 2000000, payment: { id: 'sp-alloc-1', paymentNumber: 'SP20260402001', paidAt: procurementMockTime(-4, 15, 0), paymentMethod: 'BANK', notes: 'Thanh toan dot 1' } },
-      { id: 'proc-rcpt-1-pay-2', amount: 2400000, payment: { id: 'sp-alloc-2', paymentNumber: 'SP20260403001', paidAt: procurementMockTime(-3, 11, 15), paymentMethod: 'CASH', notes: 'Thanh toan dot 2' } },
+      { id: 'proc-rcpt-1-pay-1', amount: 2000000, payment: { id: 'sp-alloc-1', paymentNumber: 'SP20260402001', paidAt: procurementMockTime(-4, 15, 0), paymentMethod: 'BANK', notes: 'Thanh toán đợt 1' } },
+      { id: 'proc-rcpt-1-pay-2', amount: 2400000, payment: { id: 'sp-alloc-2', paymentNumber: 'SP20260403001', paidAt: procurementMockTime(-3, 11, 15), paymentMethod: 'CASH', notes: 'Thanh toán đợt 2' } },
     ],
     receiveEvents: [
       {
@@ -176,7 +176,7 @@ const procurementDemoReceipts: any[] = [
       { id: 'proc-rcpt-2-item-2', productId: 'prod-3', quantity: 12, receivedQuantity: 8, returnedQuantity: 0, closedQuantity: 0, unitCost: 60000 },
     ],
     paymentAllocations: [
-      { id: 'proc-rcpt-2-pay-1', amount: 400000, payment: { id: 'sp-alloc-3', paymentNumber: 'SP20260404001', paidAt: procurementMockTime(-2, 16, 0), paymentMethod: 'BANK', notes: 'Thanh toan mot phan sau dot nhap 1' } },
+      { id: 'proc-rcpt-2-pay-1', amount: 400000, payment: { id: 'sp-alloc-3', paymentNumber: 'SP20260404001', paidAt: procurementMockTime(-2, 16, 0), paymentMethod: 'BANK', notes: 'Thanh toán một phần sau đợt nhập 1' } },
     ],
     receiveEvents: [
       {
@@ -202,7 +202,7 @@ const procurementDemoReceipts: any[] = [
     paymentStatus: 'PARTIAL',
     supplierId: 'sup-demo-2',
     branchId: 'br-2',
-    notes: 'NCC giao thieu, da doi chieu va chot',
+    notes: 'NCC giao thieu, đã đổi chieu va chot',
     createdAt: procurementMockTime(-2, 9, 20),
     receivedAt: procurementMockTime(-1, 11, 45),
     completedAt: procurementMockTime(0, 9, 15),
@@ -212,7 +212,7 @@ const procurementDemoReceipts: any[] = [
       { id: 'proc-rcpt-3-item-2', productId: 'prod-1', quantity: 4, receivedQuantity: 2, returnedQuantity: 0, closedQuantity: 2, unitCost: 320000 },
     ],
     paymentAllocations: [
-      { id: 'proc-rcpt-3-pay-1', amount: 600000, payment: { id: 'sp-alloc-4', paymentNumber: 'SP20260405001', paidAt: procurementMockTime(0, 10, 30), paymentMethod: 'BANK', notes: 'Thanh toan sau doi chieu chot thieu' } },
+      { id: 'proc-rcpt-3-pay-1', amount: 600000, payment: { id: 'sp-alloc-4', paymentNumber: 'SP20260405001', paidAt: procurementMockTime(0, 10, 30), paymentMethod: 'BANK', notes: 'Thanh toán sau đối chiếu chốt thiếu' } },
     ],
     receiveEvents: [
       {
@@ -584,7 +584,7 @@ export const stockHandlers = [
         receivedAt: new Date().toISOString(),
         totalQuantity: (receipt.items ?? []).reduce((sum: number, item: any) => sum + Number(item.quantity ?? 0), 0),
         totalAmount: (receipt.items ?? []).reduce((sum: number, item: any) => sum + Number(item.quantity ?? 0) * Number(item.unitCost ?? 0), 0),
-        notes: 'Nhan du hang tu thao tac nhanh',
+        notes: 'Nhận đủ hàng từ thao tác nhanh',
         items: [],
       },
     ]
@@ -606,7 +606,7 @@ export const stockHandlers = [
           paymentNumber: `SP${Date.now()}`,
           paidAt: new Date().toISOString(),
           paymentMethod: 'BANK',
-          notes: 'Thanh toan nhanh mock',
+          notes: 'Thanh toán nhanh mock',
         },
       },
     ]
@@ -662,7 +662,7 @@ export const stockHandlers = [
         unappliedAmount: creditAmount,
         paidAt: new Date().toISOString(),
         paymentMethod: body.paymentMethod ?? 'BANK',
-        notes: body.notes ?? 'Thanh toan du de giu credit',
+        notes: body.notes ?? 'Thanh toán đủ để giữ credit',
       })
     }
 

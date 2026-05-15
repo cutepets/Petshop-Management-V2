@@ -21,7 +21,7 @@ export function buildOrderPaymentUpdate(params: {
   payments: OrderPaymentEntry[]
 }) {
   const acceptedPayments = params.payments.filter((payment) => payment.amount > 0)
-  assertHasPositivePayments(acceptedPayments, 'So tien thanh toan phai lon hon 0')
+  assertHasPositivePayments(acceptedPayments, 'So tien thanh toán phải lon hon 0')
 
   const newPaidThisTime = acceptedPayments.reduce((sum, payment) => sum + payment.amount, 0)
   const totalPaid = params.order.paidAmount + newPaidThisTime

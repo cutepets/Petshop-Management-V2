@@ -84,7 +84,7 @@ describe('finance transaction mutation application', () => {
       {
         type: 'INCOME',
         amount: 150_000,
-        description: 'Thu lien ket don hang',
+        description: 'Thu lien ket đơn hàng',
         refType: 'ORDER',
         refNumber: 'DH260408001',
       },

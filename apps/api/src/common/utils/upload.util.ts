@@ -149,12 +149,12 @@ export function validateUploadedFile(
 export function resolveUploadedFilePath(url: string, options: UploadedFilePathOptions) {
   const normalizedUrl = String(url ?? '').trim()
   if (!normalizedUrl.startsWith(options.publicPrefix)) {
-    throw new BadRequestException('Duong dan file khong hop le')
+    throw new BadRequestException('Đường dẫn file không hợp lệ')
   }
 
   const relativePath = normalizedUrl.slice(options.publicPrefix.length).replaceAll('\\', '/').trim()
   if (!relativePath) {
-    throw new BadRequestException('Duong dan file khong hop le')
+    throw new BadRequestException('Đường dẫn file không hợp lệ')
   }
 
   const absoluteRoot = resolve(process.cwd(), options.rootDir)
@@ -166,7 +166,7 @@ export function resolveUploadedFilePath(url: string, options: UploadedFilePathOp
     normalizedRelativePath.includes(`..${sep}`) ||
     resolve(absolutePath) === absoluteRoot
   ) {
-    throw new BadRequestException('Duong dan file khong hop le')
+    throw new BadRequestException('Đường dẫn file không hợp lệ')
   }
 
   return {
@@ -182,7 +182,7 @@ export async function deleteUploadedFile(url: string, options: UploadedFilePathO
     await unlink(absolutePath)
   } catch (error: any) {
     if (error?.code !== 'ENOENT') {
-      throw new BadRequestException('Khong the xoa file da upload')
+      throw new BadRequestException('Không the xoa file da upload')
     }
   }
 }

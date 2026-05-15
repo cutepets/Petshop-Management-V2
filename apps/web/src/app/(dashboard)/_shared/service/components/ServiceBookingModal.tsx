@@ -98,7 +98,7 @@ export function ServiceBookingModal({
       return;
     }
     if (!hasValidRange) {
-      toast.error('Ngay tra phai lon hon ngay nhan');
+      toast.error('Ngay tra phải lon hon ngay nhan');
       return;
     }
 
@@ -122,7 +122,7 @@ export function ServiceBookingModal({
         <div className="flex items-center justify-between border-b border-border p-4">
           <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
             <Calendar size={18} className="text-primary-500" />
-            Dat lich hotel: {service.name}
+            Đặt lịch hotel: {service.name}
           </h2>
           <button onClick={onClose} className="rounded-lg p-1 text-foreground-muted hover:bg-background-tertiary">
             <X size={20} />
@@ -137,18 +137,18 @@ export function ServiceBookingModal({
               </label>
               {!customerId ? (
                 <div className="rounded-lg bg-warning/10 p-3 text-sm text-warning">
-                  Vui long chon khach hang truoc khi chon thu cung.
+                  Vui lòng chọn khách hàng trước khi chọn thú cưng.
                 </div>
               ) : pets.length === 0 ? (
                 <div className="rounded-lg bg-background-tertiary p-3 text-sm text-foreground-muted">
-                  Khach hang nay chua co thu cung tren he thong.
+                  Khách hàng này chưa có thú cưng tren hệ thống.
                 </div>
               ) : (
                 <select className="form-input" value={selectedPet} onChange={(event) => setSelectedPet(event.target.value)}>
                   <option value="">-- Chon thu cung --</option>
                   {(pets as PetProfile[]).map((pet) => (
                     <option key={pet.id} value={pet.id}>
-                      {pet.name} ({pet.species || 'Khong ro'} - {pet.weight ?? '?'}kg)
+                      {pet.name} ({pet.species || 'Không rõ'} - {pet.weight ?? '?'}kg)
                     </option>
                   ))}
                 </select>
@@ -181,7 +181,7 @@ export function ServiceBookingModal({
 
           {selectedPetProfile && !hasValidRange && checkIn && checkOut ? (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-600">
-              Ngay tra phai lon hon ngay nhan.
+              Ngay tra phải lon hon ngay nhan.
             </div>
           ) : null}
 

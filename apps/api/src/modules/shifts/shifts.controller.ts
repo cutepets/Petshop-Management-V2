@@ -37,7 +37,7 @@ export class ShiftsController {
 
   @Get('current')
   @Permissions('order.pay', 'report.cashbook')
-  @ApiOperation({ summary: 'Ca POS hien tai cua nhan vien tai chi nhanh' })
+  @ApiOperation({ summary: 'Ca POS hiện tại cua nhân viên tai chi nhánh' })
   getCurrent(@Req() req: AuthenticatedRequest) {
     return this.shiftsService.getCurrentShift(this.getStaffId(req), req.user, getRequestedBranchId(req))
   }

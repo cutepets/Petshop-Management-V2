@@ -51,7 +51,7 @@ function inferPaymentMethodFromLabel(label?: string | null) {
     normalized.includes('zalo')
   ) return 'EWALLET'
   if (normalized.includes('ket hop') || normalized.includes('kết hợp') || normalized.includes('mixed')) return 'MIXED'
-  if (normalized.includes('cong no') || normalized.includes('công nợ') || normalized.includes('credit')) return 'ORDER_CREDIT'
+  if (normalized.includes('công nợ') || normalized.includes('công nợ') || normalized.includes('credit')) return 'ORDER_CREDIT'
   return 'BANK'
 }
 
@@ -100,7 +100,7 @@ function isVoucherLikePaymentLabel(label?: string | null) {
     /^hc\d{4,}$/i.test(raw) ||
     /^(pt|pc)[-_ ]?\d{3,}$/i.test(raw) ||
     normalized.includes('phieu coc') ||
-    normalized.includes('phieu thu') ||
+    normalized.includes('phiếu thu') ||
     normalized.includes('ma phieu') ||
     normalized.includes('voucher')
   )
@@ -181,14 +181,14 @@ function normalizeSearchText(value?: string | null) {
 function formatLegacyExchangeText(value?: string | null) {
   return String(value ?? '')
     .replace(/\bDon doi hang tu\b/gi, 'Đơn đổi hàng từ')
-    .replace(/\bCredit duoc ap dung\b/gi, 'Credit được áp dụng')
-    .replace(/\bda duoc ap dung\b/gi, 'đã được áp dụng')
+    .replace(/\bCredit được ap dung\b/gi, 'Credit được áp dụng')
+    .replace(/\bda được ap dung\b/gi, 'đã được áp dụng')
     .replace(/\bXuat kho don doi\b/gi, 'Xuất kho đơn đổi')
     .replace(/(\d[\d.]*)d\b/g, '$1đ')
 }
 
 function shouldHideHistoryPart(part: string) {
-  return normalizeSearchText(part).startsWith('xuat kho luc')
+  return normalizeSearchText(part).startsWith('xuất kho lúc')
 }
 
 function getHistoryActionLabel(entry: any) {

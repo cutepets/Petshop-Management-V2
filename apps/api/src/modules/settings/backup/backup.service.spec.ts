@@ -150,7 +150,7 @@ describe('BackupService', () => {
 
     await expect(
       service.purgeAllDataWithSuperAdminPassword('super-admin-1', 'wrong-password'),
-    ).rejects.toThrow('Mat khau Super Admin khong chinh xac')
+    ).rejects.toThrow('Mat khau Super Admin không chinh xac')
 
     expect(service.purgeModules).not.toHaveBeenCalled()
   })

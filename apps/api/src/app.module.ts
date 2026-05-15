@@ -29,6 +29,7 @@ import { StorageModule } from './modules/storage/storage.module.js'
 import { CrmExcelModule } from './modules/crm/crm-excel.module.js'
 import { PromotionsModule } from './modules/promotions/promotions.module.js'
 import { ServicePrepaymentsModule } from './modules/service-prepayments/service-prepayments.module.js'
+import { SapoModule } from './modules/sapo/sapo.module.js';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { ServicePrepaymentsModule } from './modules/service-prepayments/service-
     LeaveModule,
     PayrollModule,
     EquipmentModule,
+    SapoModule,
   ],
   controllers: [HealthController],
   providers: [

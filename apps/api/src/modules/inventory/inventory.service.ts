@@ -773,7 +773,7 @@ export class InventoryService {
     for (const group of groups) {
       if (matchedPriceBooks.unknown.length > 0) {
         group.groupMessages.push(
-          `Khong tim thay bang gia cho cac cot: ${matchedPriceBooks.unknown.join(', ')}.`,
+          `Không tim thay bang gia cho cac cot: ${matchedPriceBooks.unknown.join(', ')}.`,
         )
       }
 
@@ -789,17 +789,17 @@ export class InventoryService {
       }
 
       if (!primaryVariantRow) {
-        group.groupMessages.push('Moi nhom phai co it nhat 1 dong VARIANT.')
+        group.groupMessages.push('Moi nhom phải có ít nhất 1 dong VARIANT.')
         continue
       }
 
       if (body.mode === 'create') {
         if (!group.commonValues.productName)
-          group.groupMessages.push('Thieu ten san pham trong nhom.')
+          group.groupMessages.push('Thieu ten sản phẩm trong nhom.')
         if (!primaryVariantRow.rowUnit)
-          group.groupMessages.push('Thieu Don vi dong cho dong VARIANT chinh.')
+          group.groupMessages.push('Thieu Đơn vị dong cho dong VARIANT chinh.')
         if (productsByGroupCode.has(group.groupCode)) {
-          group.groupMessages.push(`Ma nhom SP ${group.groupCode} da ton tai trong he thong.`)
+          group.groupMessages.push(`Mã nhóm SP ${group.groupCode} da tồn tại trong hệ thống.`)
         }
 
         const localVariantSkus = new Set(
@@ -809,20 +809,20 @@ export class InventoryService {
         for (const row of group.rows) {
           const rowMessages = group.rowMessages.get(row.rowNumber)!
           if (productsBySku.has(row.sku) || variantsBySku.has(row.sku)) {
-            rowMessages.push(`SKU ${row.sku} da ton tai trong he thong.`)
+            rowMessages.push(`SKU ${row.sku} da tồn tại trong hệ thống.`)
           }
           if (
             row.rowType === 'CONVERSION' &&
             row.sourceSku &&
             !localVariantSkus.has(row.sourceSku)
           ) {
-            rowMessages.push(`SKU nguon quy doi ${row.sourceSku} khong ton tai trong cung nhom.`)
+            rowMessages.push(`SKU nguon quy đổi ${row.sourceSku} không tồn tại trong cung nhom.`)
           }
         }
       } else {
         const existingProduct = productsByGroupCode.get(group.groupCode)
         if (!existingProduct) {
-          group.groupMessages.push(`Khong tim thay san pham theo Ma nhom SP ${group.groupCode}.`)
+          group.groupMessages.push(`Không tim thay sản phẩm theo Mã nhóm SP ${group.groupCode}.`)
         }
 
         const existingGroupVariantSkus = new Set(
@@ -842,7 +842,7 @@ export class InventoryService {
             row.sku === existingProduct.sku
 
           if (!existingVariant && !isLegacyBaseVariant) {
-            rowMessages.push(`Khong tim thay SKU ${row.sku} de cap nhat.`)
+            rowMessages.push(`Không tim thay SKU ${row.sku} để cập nhật.`)
             continue
           }
           if (
@@ -850,7 +850,7 @@ export class InventoryService {
             existingProduct &&
             existingVariant.productId !== existingProduct.id
           ) {
-            rowMessages.push(`SKU ${row.sku} khong thuoc Ma nhom SP ${group.groupCode}.`)
+            rowMessages.push(`SKU ${row.sku} không thuoc Mã nhóm SP ${group.groupCode}.`)
           }
           if (
             row.rowType === 'CONVERSION' &&
@@ -858,14 +858,14 @@ export class InventoryService {
             !existingGroupVariantSkus.has(row.sourceSku)
           ) {
             rowMessages.push(
-              `SKU nguon quy doi ${row.sourceSku} khong thuoc Ma nhom SP ${group.groupCode}.`,
+              `SKU nguon quy đổi ${row.sourceSku} không thuoc Mã nhóm SP ${group.groupCode}.`,
             )
           }
         }
       }
 
       if (attrs.length > 3) {
-        group.groupMessages.push('V1 chi ho tro toi da 3 cap phan loai.')
+        group.groupMessages.push('V1 chi hỗ trợ toi da 3 cap phan loai.')
       }
     }
 
@@ -1158,8 +1158,8 @@ export class InventoryService {
       data: analysis.preview,
       message:
         executableGroups.length > 0
-          ? `Da xu ly ${executableGroups.length} nhom san pham.`
-          : 'Khong co nhom san pham hop le de xu ly.',
+          ? `Da xu ly ${executableGroups.length} nhom sản phẩm.`
+          : 'Không co nhom sản phẩm hợp lệ de xu ly.',
     }
   }
   async findProductById(id: string) {
@@ -1184,7 +1184,7 @@ export class InventoryService {
           OR: [{ groupCode: nextGroupCode }, { sku: nextGroupCode }],
         },
       })
-      if (exists) throw new ConflictException('Ma nhom san pham da ton tai')
+      if (exists) throw new ConflictException('Ma nhom sản phẩm da tồn tại')
     }
     const productData: any = {
       ...dto,
@@ -1222,7 +1222,7 @@ export class InventoryService {
           OR: [{ groupCode: nextGroupCode }, { sku: nextGroupCode }],
         },
       })
-      if (exists) throw new ConflictException('Ma nhom san pham da ton tai')
+      if (exists) throw new ConflictException('Ma nhom sản phẩm da tồn tại')
     }
     const payload: any = { ...dto }
     if (nextGroupCode !== undefined) {

@@ -17,6 +17,7 @@ import { AppModule } from './app.module.js'
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn', 'log'],
+    rawBody: true,
   })
 
   app.set('trust proxy', process.env['TRUST_PROXY'] ?? 'loopback, linklocal, uniquelocal')
@@ -94,7 +95,7 @@ async function bootstrap() {
     try {
       const config = new DocumentBuilder()
         .setTitle('Petshop Service API')
-        .setDescription('API cho hệ thống quan ly cửa hàng')
+        .setDescription('API cho hệ thống quản lý cửa hàng')
         .setVersion('2.0')
         .addBearerAuth()
         .build()

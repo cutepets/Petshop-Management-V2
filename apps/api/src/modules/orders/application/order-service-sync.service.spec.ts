@@ -155,7 +155,7 @@ describe('OrderServiceSyncService', () => {
         {
           orderItem: { id: 'item-extra' },
           item: {
-            description: 'Dich vu phu',
+            description: 'Dịch vụ phụ',
             quantity: 1,
             unitPrice: 20_000,
             discountItem: 0,
@@ -172,7 +172,7 @@ describe('OrderServiceSyncService', () => {
           },
         },
       ],
-    })).rejects.toThrow('Dich vu phu hotel phai di kem dich vu luu tru chinh.');
+    })).rejects.toThrow('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
     expect(tx.hotelStay.create).not.toHaveBeenCalled();
   });
 
@@ -203,7 +203,7 @@ describe('OrderServiceSyncService', () => {
         {
           orderItem: { id: 'item-main' },
           item: {
-            description: 'Hotel luu tru - Meo',
+            description: 'Hotel lưu trú - Meo',
             quantity: 2,
             unitPrice: 70_000,
             discountItem: 0,
@@ -247,7 +247,7 @@ describe('OrderServiceSyncService', () => {
         totalPrice: 200_000,
         pricingSnapshot: expect.objectContaining({
           chargeLines: [
-            expect.objectContaining({ label: 'Hotel luu tru - Meo', subtotal: 140_000 }),
+            expect.objectContaining({ label: 'Hotel lưu trú - Meo', subtotal: 140_000 }),
           ],
           extraServices: [
             expect.objectContaining({ label: 'Don ve sinh dem', quantityDays: 3, subtotal: 60_000 }),
@@ -256,7 +256,7 @@ describe('OrderServiceSyncService', () => {
         breakdownSnapshot: expect.objectContaining({
           totalPrice: 200_000,
           chargeLines: [
-            expect.objectContaining({ label: 'Hotel luu tru - Meo', subtotal: 140_000 }),
+            expect.objectContaining({ label: 'Hotel lưu trú - Meo', subtotal: 140_000 }),
           ],
           extraServices: [
             expect.objectContaining({ label: 'Don ve sinh dem', quantityDays: 3, subtotal: 60_000 }),
@@ -293,7 +293,7 @@ describe('OrderServiceSyncService', () => {
         {
           orderItem: { id: 'item-1' },
           item: {
-            description: 'Hotel luu tru - Meo',
+            description: 'Hotel lưu trú - Meo',
             quantity: 1,
             unitPrice: 70_000,
             discountItem: 0,
@@ -354,7 +354,7 @@ describe('OrderServiceSyncService', () => {
         {
           orderItem: { id: 'item-1' },
           item: {
-            description: 'Hotel luu tru - Meo',
+            description: 'Hotel lưu trú - Meo',
             quantity: 1,
             unitPrice: 70_000,
             discountItem: 0,

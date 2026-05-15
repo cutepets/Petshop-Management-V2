@@ -152,19 +152,19 @@ export class OrderUpdateService {
     });
     if (order) this.assertOrderScope(order, user);
 
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     id = order.id;
 
     if (['COMPLETED', 'CANCELLED'].includes(order.status)) {
-      throw new BadRequestException('Khong the sua don da hoan tat hoac da huy');
+      throw new BadRequestException('Không the sua don da hoàn tất hoac đã hủy');
     }
     if (!data.items?.length) {
-      throw new BadRequestException('Don hang phai co it nhat 1 san pham hoac dich vu');
+      throw new BadRequestException('Đơn hàng phải có ít nhất 1 sản phẩm hoac dịch vụ');
     }
 
     for (const item of data.items) {
       if (item.groomingDetails && item.hotelDetails) {
-        throw new BadRequestException(`Item "${item.description}" khong the vua la spa vua la hotel`);
+        throw new BadRequestException(`Item "${item.description}" không the vua la spa vua la hotel`);
       }
     }
 
@@ -321,7 +321,7 @@ export class OrderUpdateService {
             },
           });
           if (currentStay && !['BOOKED', 'CHECKED_IN'].includes(currentStay.status)) {
-            throw new BadRequestException(`Luot luu tru ${currentStay.id} da checkout hoac huy, khong the cap nhat lai tu POS.`);
+            throw new BadRequestException(`Lượt lưu trú ${currentStay.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`);
           }
           if (currentStay?.status === 'CHECKED_IN') {
             await this.syncCheckedInStayOrderItems(tx as any, id, currentStay, groupItems);
@@ -389,7 +389,7 @@ export class OrderUpdateService {
             },
           });
           if (currentStay && !['BOOKED', 'CHECKED_IN'].includes(currentStay.status)) {
-            throw new BadRequestException(`Luot luu tru ${currentStay.id} da checkout hoac huy, khong the cap nhat lai tu POS.`);
+            throw new BadRequestException(`Lượt lưu trú ${currentStay.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`);
           }
           await tx.hotelStay.update({
             where: { id: stayId },
@@ -411,7 +411,7 @@ export class OrderUpdateService {
             select: { id: true, stayCode: true },
           });
           if (overlap) {
-            throw new BadRequestException(`Thu cung da co luot luu tru dang hieu luc (${overlap.stayCode ?? overlap.id}).`);
+            throw new BadRequestException(`Thu cung da co luot lưu trú dang hieu luc (${overlap.stayCode ?? overlap.id}).`);
           }
 
           const stayCode = await this.numberingService.generateHotelStayCode(tx as any, order.createdAt, branch.code);
@@ -484,7 +484,7 @@ export class OrderUpdateService {
               paymentMethod,
               paymentAccountId: data.hotelCheckInConfirmation.paymentAccountId,
               paymentAccountLabel: data.hotelCheckInConfirmation.paymentAccountLabel,
-              notes: `Coc cap nhat don ${order.orderNumber}`,
+              notes: `Cọc cập nhật đơn ${order.orderNumber}`,
               createdBy: staffId,
             },
             tx as any,

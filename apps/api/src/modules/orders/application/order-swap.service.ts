@@ -81,26 +81,26 @@ export class OrderSwapService {
       include: { items: true },
     });
     if (order) this.assertOrderScope(order, user);
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
-    if (order.status === 'CANCELLED') throw new BadRequestException('Don hang da bi huy');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
+    if (order.status === 'CANCELLED') throw new BadRequestException('Đơn hàng đã bị hủy');
 
     const item = order.items.find((entry) => entry.id === itemId);
-    if (!item) throw new NotFoundException('Khong tim thay dong hang');
+    if (!item) throw new NotFoundException('Không tim thay dong hang');
     const isTempItem = (item as any).isTemp === true || (item.type === 'product' && !item.productId && !item.productVariantId);
-    if (!isTempItem) throw new BadRequestException('Dong hang nay khong phai san pham tam');
+    if (!isTempItem) throw new BadRequestException('Dong hang nay không phải sản phẩm tam');
 
     const realVariant = await this.prisma.productVariant.findUnique({
       where: { id: dto.realProductVariantId },
       include: { product: true },
     });
-    if (!realVariant) throw new NotFoundException('Khong tim thay bien the san pham');
+    if (!realVariant) throw new NotFoundException('Không tim thay biến thể sản phẩm');
     if (realVariant.productId !== dto.realProductId) {
-      throw new BadRequestException('productId va productVariantId khong khop');
+      throw new BadRequestException('productId va productVariantId không khop');
     }
 
     if (Math.abs(realVariant.price - item.unitPrice) > 0.01) {
       throw new BadRequestException(
-        `Gia san pham that (${realVariant.price.toLocaleString('vi-VN')}d) phai bang gia san pham tam (${item.unitPrice.toLocaleString('vi-VN')}d)`,
+        `Gia sản phẩm that (${realVariant.price.toLocaleString('vi-VN')}d) phải bang gia sản phẩm tam (${item.unitPrice.toLocaleString('vi-VN')}d)`,
       );
     }
 
@@ -138,7 +138,7 @@ export class OrderSwapService {
       action: 'ITEM_SWAPPED',
       note:
         `Doi SP tam "${oldLabel}" -> "${newDescription}"` +
-        (order.stockExportedAt ? ` (da tru kho ${item.quantity} x ${newDescription})` : ' (chua xuat kho - se tru khi xuat)'),
+        (order.stockExportedAt ? ` (da tru kho ${item.quantity} x ${newDescription})` : ' (chua xuất kho - se tru khi xuat)'),
       performedBy: staffId,
     });
 
@@ -156,33 +156,33 @@ export class OrderSwapService {
       where: { OR: [{ id: orderId }, { orderNumber: orderId }] },
       include: { items: true, customer: true },
     });
-    if (!order) throw new NotFoundException('Khong tim thay don hang');
+    if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     this.assertOrderScope(order, user);
     orderId = order.id;
 
     if (['COMPLETED', 'CANCELLED'].includes(order.status)) {
-      throw new BadRequestException('Khong the doi goi SPA cho don da hoan tat hoac da huy');
+      throw new BadRequestException('Không the đổi gói SPA cho don da hoàn tất hoac đã hủy');
     }
     if (['PARTIALLY_REFUNDED', 'FULLY_REFUNDED'].includes(String(order.paymentStatus ?? ''))) {
-      throw new BadRequestException('Khong the doi goi SPA cho don da phat sinh hoan tien');
+      throw new BadRequestException('Không the đổi gói SPA cho don da phat sinh hoan tien');
     }
 
     const item = order.items.find((entry: any) => entry.id === itemId);
-    if (!item) throw new NotFoundException('Khong tim thay dong dich vu');
+    if (!item) throw new NotFoundException('Không tim thay dong dịch vụ');
     if (item.type !== 'grooming') {
-      throw new BadRequestException('Chi ho tro doi cho dong dich vu SPA');
+      throw new BadRequestException('Chi hỗ trợ doi cho dong dịch vụ SPA');
     }
     if (this.orderItemService.getGroomingOrderItemRole(item) === 'EXTRA') {
-      throw new BadRequestException('Chi duoc doi dich vu chinh, khong doi dich vu khac');
+      throw new BadRequestException('Chi được doi dịch vụ chinh, không doi dịch vụ khac');
     }
     if (!item.groomingSessionId) {
-      throw new BadRequestException('Dong dich vu nay chua lien ket voi phieu SPA');
+      throw new BadRequestException('Dong dịch vụ nay chua lien ket voi phieu SPA');
     }
 
     const currentSnapshot = this.orderItemService.getGroomingOrderItemSnapshot(item);
     const currentPricingRuleId = String(currentSnapshot.pricingRuleId ?? currentSnapshot.pricingSnapshot?.pricingRuleId ?? '').trim();
     if (!currentPricingRuleId) {
-      throw new BadRequestException('Dong SPA hien tai thieu metadata bang gia, chua ho tro doi goi');
+      throw new BadRequestException('Dong SPA hiện tại thieu metadata bang gia, chua hỗ trợ đổi gói');
     }
 
     const targetPricingRuleId = String(dto.targetPricingRuleId ?? '').trim();
@@ -190,7 +190,7 @@ export class OrderSwapService {
       throw new BadRequestException('Thieu goi SPA muon doi den');
     }
     if (targetPricingRuleId === currentPricingRuleId) {
-      throw new BadRequestException('Goi SPA moi trung voi goi hien tai');
+      throw new BadRequestException('Goi SPA moi trung voi goi hiện tại');
     }
 
     const linkedSession = await this.prisma.groomingSession.findUnique({
@@ -203,15 +203,15 @@ export class OrderSwapService {
       },
     });
     if (!linkedSession) {
-      throw new NotFoundException('Khong tim thay phieu SPA lien ket');
+      throw new NotFoundException('Không tim thay phieu SPA lien ket');
     }
     if (['COMPLETED', 'CANCELLED'].includes(linkedSession.status)) {
-      throw new BadRequestException('Phieu SPA da hoan thanh hoac da huy, khong the doi goi');
+      throw new BadRequestException('Phieu SPA đã hoàn thành hoac đã hủy, không the đổi gói');
     }
 
     const petId = String(item.petId ?? currentSnapshot.petId ?? currentSnapshot.pricingSnapshot?.petId ?? '').trim();
     if (!petId) {
-      throw new BadRequestException('Khong xac dinh duoc thu cung cua dong SPA');
+      throw new BadRequestException('Không xac dinh được thu cung cua dong SPA');
     }
 
     const pet = await this.prisma.pet.findUnique({
@@ -219,7 +219,7 @@ export class OrderSwapService {
       select: { id: true, name: true, species: true, weight: true },
     });
     if (!pet) {
-      throw new NotFoundException('Khong tim thay thu cung');
+      throw new NotFoundException('Không tim thay thu cung');
     }
 
     const targetRule = await this.prisma.spaPriceRule.findUnique({
@@ -227,23 +227,23 @@ export class OrderSwapService {
       include: { weightBand: true },
     });
     if (!targetRule || targetRule.isActive !== true) {
-      throw new BadRequestException('Bang gia SPA dich den khong hop le hoac da ngung ap dung');
+      throw new BadRequestException('Bang gia SPA dich den không hợp lệ hoac da ngung ap dung');
     }
     if (!targetRule.weightBandId || !targetRule.weightBand) {
-      throw new BadRequestException('Chi ho tro doi sang goi SPA chinh theo hang can');
+      throw new BadRequestException('Chi hỗ trợ doi sang goi SPA chinh theo hang can');
     }
 
     const weightAtBooking = Number(currentSnapshot.weightAtBooking ?? pet.weight ?? Number.NaN);
     if (!Number.isFinite(weightAtBooking)) {
-      throw new BadRequestException('Thu cung chua co can nang de doi goi SPA');
+      throw new BadRequestException('Thu cung chua co can nang de đổi gói SPA');
     }
 
     const ruleSpecies = targetRule.species ?? targetRule.weightBand.species ?? null;
     if (!isSpaRuleSpeciesMatch(pet.species, ruleSpecies)) {
-      throw new BadRequestException('Goi SPA moi khong phu hop loai thu cung');
+      throw new BadRequestException('Goi SPA moi không phu hop loai thu cung');
     }
     if (!isWeightInRange(weightAtBooking, targetRule.weightBand.minWeight, targetRule.weightBand.maxWeight)) {
-      throw new BadRequestException('Goi SPA moi khong phu hop hang can cua thu cung');
+      throw new BadRequestException('Goi SPA moi không phu hop hang can cua thu cung');
     }
 
     const packageLabel = normalizeSpaPackageCode(targetRule.packageCode);
@@ -289,7 +289,7 @@ export class OrderSwapService {
         : null;
 
       if (overpaidAmount > 0 && !refundPaymentAccount?.paymentMethod) {
-        throw new BadRequestException('Khong xac dinh duoc phuong thuc hoan tien');
+        throw new BadRequestException('Không xac dinh được phương thức hoan tien');
       }
 
       const sku = targetRule.sku ?? getSpaPricingSku(targetRule.packageCode, packageLabel, targetRule.weightBand?.label);
@@ -343,7 +343,7 @@ export class OrderSwapService {
         data: {
           timeline: {
             create: {
-              action: 'Doi goi dich vu theo don',
+              action: 'Doi goi dịch vụ theo don',
               fromStatus: linkedSession.status,
               toStatus: linkedSession.status,
               note:
@@ -370,7 +370,7 @@ export class OrderSwapService {
           paymentMethod: refundPaymentAccount?.paymentMethod ?? dto.refundMethod ?? 'CASH',
           paymentAccountId: refundPaymentAccount?.paymentAccountId ?? null,
           paymentAccountLabel: dto.refundPaymentAccountLabel?.trim() || refundPaymentAccount?.paymentAccountLabel || null,
-          description: `Hoan tien chenh lech doi goi SPA ${order.orderNumber}`,
+          description: `Hoan tien chenh lech đổi gói SPA ${order.orderNumber}`,
           note: dto.note?.trim() || `Doi goi ${item.description} -> ${packageLabel}`,
           source: 'ORDER_ADJUSTMENT',
           staffId,

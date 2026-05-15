@@ -42,7 +42,7 @@ export function buildGroupedHotelStayPlan(entries: GroupedHotelEntry[]) {
   const extraGroupItems = sortedGroupItems.filter(isHotelExtraEntry);
   const first = mainGroupItems[0];
   if (!first?.item.hotelDetails) {
-    throw new BadRequestException('Dich vu phu hotel phai di kem dich vu luu tru chinh.');
+    throw new BadRequestException('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
   }
 
   const firstDetails = first.item.hotelDetails;

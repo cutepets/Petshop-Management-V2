@@ -373,7 +373,7 @@ describe('StaffService bulk operations', () => {
     }
     const service = new StaffService(db as any)
 
-    await expect(service.hardDelete('root-1')).rejects.toThrow('Khong the xoa tai khoan Super Admin goc')
+    await expect(service.hardDelete('root-1')).rejects.toThrow('Không the xoa tài khoản Super Admin goc')
   })
 
   it('bulk updates only branch, shift, salary, and employment type fields', async () => {

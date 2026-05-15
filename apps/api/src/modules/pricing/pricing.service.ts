@@ -464,7 +464,7 @@ export class PricingService implements OnModuleInit {
     }
 
     if (minWeight !== null && maxWeight !== null && maxWeight <= minWeight) {
-      throw new BadRequestException('Can nang toi da phai lon hon can nang toi thieu')
+      throw new BadRequestException('Can nang toi da phải lon hon can nang toi thieu')
     }
 
     return { minWeight, maxWeight }
@@ -494,7 +494,7 @@ export class PricingService implements OnModuleInit {
     }
 
     if (minWeight !== null && maxWeight !== null && maxWeight <= minWeight) {
-      throw new BadRequestException('Can nang toi da phai lon hon can nang toi thieu')
+      throw new BadRequestException('Can nang toi da phải lon hon can nang toi thieu')
     }
 
     return { minWeight, maxWeight }
@@ -510,11 +510,11 @@ export class PricingService implements OnModuleInit {
         .map((item) => {
           const normalizedItem = item && typeof item === 'object' ? item as Record<string, unknown> : {}
           const { minWeight, maxWeight } = this.normalizeHotelExtraServiceWeightRange(normalizedItem)
-          const price = this.normalizeNumber(normalizedItem.price, 'Gia dich vu khac')
+          const price = this.normalizeNumber(normalizedItem.price, 'Gia dịch vụ khac')
           return {
             sku: this.normalizeOptionalText(typeof normalizedItem.sku === 'string' ? normalizedItem.sku : null),
             imageUrl: this.normalizeOptionalUrl(normalizedItem.imageUrl),
-            name: this.normalizeText(typeof normalizedItem.name === 'string' ? normalizedItem.name : '', 'Ten dich vu khac'),
+            name: this.normalizeText(typeof normalizedItem.name === 'string' ? normalizedItem.name : '', 'Ten dịch vụ khac'),
             minWeight,
             maxWeight,
             price,
@@ -661,7 +661,7 @@ export class PricingService implements OnModuleInit {
         const weightBand = await this.assertWeightBandScope(rule.weightBandId, 'GROOMING')
         const normalizedSpecies = ruleSpecies ?? weightBand.species ?? null
         if (!normalizedSpecies) {
-          throw new BadRequestException('Bang gia Grooming theo hang can phai luu rieng cho tung loai thu cung')
+          throw new BadRequestException('Bang gia Grooming theo hang can phải luu rieng cho tung loai thu cung')
         }
         normalizedRules.push({
           id: rule.id,
@@ -695,7 +695,7 @@ export class PricingService implements OnModuleInit {
     }
 
     if (normalizedRules.length === 0) {
-      throw new BadRequestException('Can nhap it nhat mot dong gia Grooming truoc khi luu')
+      throw new BadRequestException('Can nhap it nhat mot dòng giá Grooming truoc khi luu')
     }
 
     return this.db.$transaction(async (tx) => {
@@ -842,7 +842,7 @@ export class PricingService implements OnModuleInit {
         const year = Math.floor(this.normalizeNumber(rule.year, 'Năm', 2000))
         const normalizedSpecies = this.normalizeSpecies(rule.species)
         if (!normalizedSpecies) {
-          throw new BadRequestException('Bang gia Hotel phai luu rieng cho tung loai thu cung')
+          throw new BadRequestException('Bang gia Hotel phải luu rieng cho tung loai thu cung')
         }
         const normalizedDayType = this.normalizeDayType(rule.dayType) ?? 'REGULAR'
         const data = {
@@ -901,10 +901,10 @@ export class PricingService implements OnModuleInit {
       const { minWeight, maxWeight } = this.normalizeHotelExtraServiceWeightRange(service)
       return {
         sku: this.normalizeOptionalText(service.sku),
-        name: this.normalizeText(service.name, 'Ten dich vu khac'),
+        name: this.normalizeText(service.name, 'Ten dịch vụ khac'),
         minWeight,
         maxWeight,
-        price: this.normalizeNumber(service.price, 'Gia dich vu khac'),
+        price: this.normalizeNumber(service.price, 'Gia dịch vụ khac'),
         imageUrl: this.normalizeOptionalText(service.imageUrl),
       }
     })
@@ -913,7 +913,7 @@ export class PricingService implements OnModuleInit {
     for (const service of services) {
       const key = `${service.name.trim().toLowerCase()}:${service.minWeight ?? 'NULL'}:${service.maxWeight ?? 'INF'}`
       if (duplicateKeys.has(key)) {
-        throw new BadRequestException('Dich vu khac Hotel dang bi trung ten va khoang can')
+        throw new BadRequestException('Dịch vụ khác Hotel đang bị trùng tên và khoảng cân')
       }
       duplicateKeys.add(key)
     }

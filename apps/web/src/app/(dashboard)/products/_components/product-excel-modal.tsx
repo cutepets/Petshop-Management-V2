@@ -46,13 +46,13 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
     },
     onError: (error: any) => {
       setPreview(null)
-      toast.error(error?.response?.data?.message || 'Khong the preview file Excel.')
+      toast.error(error?.response?.data?.message || 'Không thể preview file Excel.')
     },
   })
 
   const commitMutation = useMutation({
     mutationFn: async () => {
-      if (!parsedFile) throw new Error('Chua co du lieu de nhap.')
+      if (!parsedFile) throw new Error('Chua co dữ liệu de nhap.')
       return inventoryApi.commitProductImport({
         mode,
         rows: parsedFile.rows,
@@ -61,13 +61,13 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
       })
     },
     onSuccess: (result) => {
-      toast.success(result?.message || 'Da nhap Excel san pham thanh cong.')
+      toast.success(result?.message || 'Đã nhập Excel sản phẩm thành công.')
       resetState()
       onSuccess()
       onClose()
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || error?.message || 'Khong the nhap Excel san pham.')
+      toast.error(error?.response?.data?.message || error?.message || 'Không thể nhập Excel sản phẩm.')
     },
   })
 
@@ -98,7 +98,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
     if (nextFile.rows.length === 0) {
       setParsedFile(null)
       setPreview(null)
-      throw new Error('File Excel khong co du lieu hop le.')
+      throw new Error('File Excel không có dữ liệu hợp lệ.')
     }
 
     setParsedFile(nextFile)
@@ -110,7 +110,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
     try {
       await processFile(file)
     } catch (error: any) {
-      toast.error(error?.message || 'Khong the doc file Excel.')
+      toast.error(error?.message || 'Không thể đọc file Excel.')
     }
   }
 
@@ -121,10 +121,10 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
           <div>
             <div className="flex items-center gap-2 text-lg font-bold text-foreground">
               <FileSpreadsheet size={18} className="text-primary-500" />
-              Nhap san pham tu Excel
+              Nhập sản phẩm từ Excel
             </div>
             <p className="mt-1 text-sm text-foreground-muted">
-              Import nhan dien theo ten cot. Co the giu lai cot bat buoc va cot can cap nhat de file gon hon.
+              Import nhan dien theo ten cot. Co the giu lai cot bat buoc va cot cần cập nhật de file gon hon.
             </p>
           </div>
           <button
@@ -202,10 +202,10 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                   <UploadCloud size={24} />
                 </div>
                 <div className="mt-4 text-sm font-semibold text-foreground">Bam chon file hoac keo tha vao day</div>
-                <div className="mt-1 text-xs text-foreground-muted">Chi ho tro dinh dang `.xlsx`</div>
+                <div className="mt-1 text-xs text-foreground-muted">Chi hỗ trợ dinh dang `.xlsx`</div>
                 {fileName ? (
                   <div className="mt-4 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground">
-                    File hien tai: <span className="font-semibold">{fileName}</span>
+                    File hiện tại: <span className="font-semibold">{fileName}</span>
                   </div>
                 ) : null}
                 <button
@@ -222,10 +222,10 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
               <div className="flex items-start gap-3">
                 <AlertCircle size={18} className="mt-0.5 shrink-0 text-primary-500" />
                 <div className="space-y-1 text-xs leading-5 text-foreground-muted">
-                  <p>Moi dong la 1 SKU van hanh: VARIANT hoac CONVERSION.</p>
-                  <p>CONVERSION phai co SKU nguon quy doi tro ve 1 VARIANT cung Ma nhom SP.</p>
-                  <p>Cot gia dong duoc nhan dien theo ten bang gia hien co trong cai dat.</p>
-                  <p>Trong mode update, co the xoa bot cot khong can cap nhat nhung phai giu Ma nhom SP, Loai dong va SKU.</p>
+                  <p>Moi dong la 1 SKU vận hành: VARIANT hoac CONVERSION.</p>
+                  <p>CONVERSION phải có SKU nguon quy đổi tro ve 1 VARIANT cung Mã nhóm SP.</p>
+                  <p>Cot gia dong được nhan dien theo ten bang gia hien co trong cai dat.</p>
+                  <p>Trong mode update, có thể xóa bớt cột không cần cập nhật nhung phải giữ Mã nhóm SP, Loai dong va SKU.</p>
                 </div>
               </div>
             </div>
@@ -260,7 +260,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                 <div className="space-y-4">
                   {preview.groups.some((group) => !group.valid) ? (
                     <div className="rounded-2xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-500">
-                      Co nhom du lieu khong hop le. Cac nhom nay se bi bo qua khi xac nhan.
+                      Có nhóm dữ liệu không hợp lệ. Các nhóm này sẽ bị bỏ qua khi xác nhận.
                     </div>
                   ) : null}
 
@@ -269,7 +269,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                       <thead className="bg-background">
                         <tr className="text-left text-xs uppercase tracking-[0.16em] text-foreground-muted">
                           <th className="px-4 py-3">Dong</th>
-                          <th className="px-4 py-3">Ma nhom SP</th>
+                          <th className="px-4 py-3">Mã nhóm SP</th>
                           <th className="px-4 py-3">SKU</th>
                           <th className="px-4 py-3">Loai</th>
                           <th className="px-4 py-3">Ket qua</th>
@@ -310,7 +310,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                 </div>
               ) : (
                 <div className="flex h-full min-h-[260px] items-center justify-center text-center text-sm text-foreground-muted">
-                  Chua co preview. Hay chon file Excel de he thong phan tich truoc khi nhap.
+                  Chua co preview. Hay chon file Excel de hệ thống phan tich truoc khi nhap.
                 </div>
               )}
             </div>
@@ -323,7 +323,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
             onClick={resetState}
             className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-background-secondary"
           >
-            Xoa file hien tai
+            Xóa file hiện tại
           </button>
           <div className="flex items-center gap-3">
             <button
@@ -342,7 +342,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
               disabled={!preview?.canCommit || commitMutation.isPending || previewMutation.isPending}
               className="inline-flex h-10 items-center justify-center rounded-xl bg-primary-500 px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {commitMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : 'Xac nhan nhap'}
+              {commitMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : 'Xác nhận nhap'}
             </button>
           </div>
         </div>

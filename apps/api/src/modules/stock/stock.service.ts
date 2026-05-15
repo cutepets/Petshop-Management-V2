@@ -580,7 +580,7 @@ export class StockService {
       }
     }
 
-    throw new Error('Khong the tao so chung tu duy nhat cho phieu thu chi')
+    throw new Error('Không the tao so chung tu duy nhat cho phiếu thu chi')
   }
 
   private async adjustBranchStock(
@@ -602,7 +602,7 @@ export class StockService {
       productId: params.productId,
       productVariantId: params.productVariantId,
       quantity: params.quantityDelta,
-      quantityLabel: 'So luong xuat nhap ton',
+      quantityLabel: 'Số lượng xuat nhap ton',
     })
     const effectiveVariantId = movement.sourceVariantId
     const effectiveQuantityDelta = movement.sourceQuantity
@@ -1366,7 +1366,7 @@ export class StockService {
       where: { id },
       select: { id: true, supplierId: true },
     })
-    if (!receipt) throw new NotFoundException('Khong tim thay phieu nhap')
+    if (!receipt) throw new NotFoundException('Không tim thay phiếu nhập')
 
     await this.db.$transaction(async (tx) => {
       const returns = await (tx as any).supplierReturn.findMany({
@@ -2279,7 +2279,7 @@ export class StockService {
               name: product.name,
               variantName: variantLabel ?? null,
               unitLabel: unitLabel ?? null,
-              displayName: displayName || `${product.name} - ${variant?.sku ?? 'Phien ban'}`,
+              displayName: displayName || `${product.name} - ${variant?.sku ?? 'Phiên bản'}`,
               sku: variant.sku || product.sku,
               image: variant.image || product.image,
               unit: product.unit,
@@ -2603,9 +2603,9 @@ export class StockService {
             productVariantId: item.productVariantId ?? null,
             sku: item.productVariant?.sku || item.product?.sku || null,
             name:
-              buildProductVariantName(item.product?.name ?? 'San pham', variantLabel, unitLabel) ||
+              buildProductVariantName(item.product?.name ?? 'Sản phẩm', variantLabel, unitLabel) ||
               item.product?.name ||
-              'San pham',
+              'Sản phẩm',
             unit: item.product?.unit || 'cái',
             totalQty: quantity,
             lastUnitPrice: toNumber(item.unitPrice),
@@ -2815,7 +2815,7 @@ export class StockService {
 
   async hardDeleteSupplier(id: string): Promise<any> {
     const supplier = await this.db.supplier.findUnique({ where: { id }, select: { id: true } })
-    if (!supplier) throw new NotFoundException('Khong tim thay nha cung cap')
+    if (!supplier) throw new NotFoundException('Không tim thay nhà cung cấp')
 
     const receipts = await this.db.stockReceipt.findMany({ where: { supplierId: id }, select: { id: true } })
     for (const receipt of receipts) {
@@ -2856,7 +2856,7 @@ export class StockService {
     const hasLastCountShift = Object.prototype.hasOwnProperty.call(payload, 'lastCountShift')
 
     if (!hasMinStock && !hasLastCountShift) {
-      throw new BadRequestException('Vui long chon truong ton kho can cap nhat')
+      throw new BadRequestException('Vui long chon truong tồn kho cần cập nhật')
     }
 
     await this.db.$transaction(async (tx) => {
