@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
+import { DatabaseService } from '../../database/database.service.js';
 
 @Injectable()
 export class SapoService {
@@ -10,11 +11,82 @@ export class SapoService {
   private readonly apiKey: string | undefined;
   private readonly locationId: number;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly db: DatabaseService,
+  ) {
     this.sapoDomain = this.configService.get<string>('SAPO_DOMAIN', 'cutepets-pk.mysapogo.com');
     this.accessToken = this.configService.get<string>('SAPO_ACCESS_TOKEN');
     this.apiKey = this.configService.get<string>('SAPO_API_KEY');
     this.locationId = this.configService.get<number>('SAPO_LOCATION_ID', 54943);
+  }
+
+  async listLocations() {
+    const response = await this.fetchAdminJson('/locations.json')
+    return response.locations ?? []
+  }
+
+  async listProducts() {
+    const response = await this.fetchAdminJson('/products.json')
+    return response.products ?? []
+  }
+
+  async listOrders(params: { createdAtMin?: string; createdAtMax?: string; limit?: number } = {}) {
+    const query = new URLSearchParams()
+    query.set('limit', String(params.limit ?? 250))
+    if (params.createdAtMin) query.set('created_at_min', params.createdAtMin)
+    if (params.createdAtMax) query.set('created_at_max', params.createdAtMax)
+
+    const response = await this.fetchAdminJson(`/orders.json?${query.toString()}`)
+    return response.orders ?? []
+  }
+
+  async getProduct(productId: string | number) {
+    const response = await this.fetchAdminJson(`/products/${productId}.json`)
+    return response.product
+  }
+
+  async getOrder(orderId: string | number) {
+    const response = await this.fetchAdminJson(`/orders/${orderId}.json`)
+    return response.order
+  }
+
+  async fetchAdminJson(path: string) {
+    const runtimeConfig = await this.getRuntimeSapoConfig()
+    if (!runtimeConfig.accessToken) {
+      throw new Error('SAPO_ACCESS_TOKEN is not configured')
+    }
+
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`
+    const response = await fetch(`https://${runtimeConfig.domain}/admin${normalizedPath}`, {
+      headers: {
+        'X-Sapo-Access-Token': runtimeConfig.accessToken,
+        Accept: 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      throw new Error(`Sapo API Error ${response.status}: ${errorText}`)
+    }
+
+    return response.json() as Promise<any>
+  }
+
+  private async getRuntimeSapoConfig() {
+    const connection = await (this.db as any)['externalConnection']?.findFirst?.({
+      where: { provider: 'SAPO', isActive: true },
+      orderBy: { updatedAt: 'desc' },
+    })
+
+    return {
+      domain: this.normalizeSapoDomain(connection?.tenantDomain ?? this.sapoDomain),
+      accessToken: connection?.accessTokenEnc ?? this.accessToken,
+    }
+  }
+
+  private normalizeSapoDomain(value: string) {
+    return value.replace(/^https?:\/\//, '').replace(/\/+$/, '')
   }
 
   /**

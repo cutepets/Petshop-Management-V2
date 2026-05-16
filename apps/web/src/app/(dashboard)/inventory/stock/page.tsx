@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 import { StockList } from './_components/stock-list'
+import { SapoManagedBanner } from '@/components/sapo/SapoManagedBanner'
 
 export const metadata: Metadata = {
   title: 'Tồn kho',
@@ -14,6 +15,7 @@ function StockFallback() {
 export default function StockPage() {
   return (
     <Suspense fallback={<StockFallback />}>
+      <SapoManagedBanner surface="stock" />
       <StockList />
     </Suspense>
   )

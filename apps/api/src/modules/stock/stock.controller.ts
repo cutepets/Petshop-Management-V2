@@ -35,6 +35,7 @@ import {
   StockService,
   UpdateSupplierDto,
 } from './stock.service.js'
+import { SapoModePolicyService } from '../sapo/sapo-mode-policy.service.js'
 
 interface AuthenticatedRequest extends Request {
   user?: JwtPayload
@@ -45,7 +46,10 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(JwtGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class StockController {
-  constructor(private readonly stockService: StockService) { }
+  constructor(
+    private readonly stockService: StockService,
+    private readonly sapoModePolicy: SapoModePolicyService,
+  ) { }
 
   private getStaffId(req: AuthenticatedRequest): string {
     const staffId = req.user?.userId
@@ -84,21 +88,24 @@ export class StockController {
   @Post('receipts')
   @Permissions('stock_receipt.create')
   @ApiOperation({ summary: 'Tạo phiếu nhập mới' })
-  createReceipt(@Body() dto: CreateReceiptDto) {
+  async createReceipt(@Body() dto: CreateReceiptDto) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.createReceipt(dto)
   }
 
   @Put('receipts/:id')
   @Permissions('stock_receipt.update')
   @ApiOperation({ summary: 'Cập nhật phiếu nhập nháp' })
-  updateReceipt(@Param('id') id: string, @Body() dto: Partial<CreateReceiptDto>) {
+  async updateReceipt(@Param('id') id: string, @Body() dto: Partial<CreateReceiptDto>) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.updateReceipt(id, dto)
   }
 
   @Patch('receipts/bulk-update')
   @Permissions('stock_receipt.update')
   @ApiOperation({ summary: 'Cập nhật hàng loạt phiếu nhập' })
-  bulkUpdateReceipts(@Body() body: { ids?: string[]; updates?: BulkUpdateReceiptDto }) {
+  async bulkUpdateReceipts(@Body() body: { ids?: string[]; updates?: BulkUpdateReceiptDto }) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.bulkUpdateReceipts(body.ids, body.updates ?? {})
   }
 
@@ -106,7 +113,8 @@ export class StockController {
   @UseGuards(SuperAdminGuard)
   @Permissions('stock_receipt.cancel')
   @ApiOperation({ summary: 'Xóa hàng loạt phiếu nhập (chi SUPER_ADMIN)' })
-  bulkDeleteReceipts(@Body() body: { ids?: string[] }) {
+  async bulkDeleteReceipts(@Body() body: { ids?: string[] }) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.bulkDeleteReceipts(body.ids)
   }
 
@@ -134,35 +142,40 @@ export class StockController {
   @Patch('receipts/:id/cancel')
   @Permissions('stock_receipt.cancel')
   @ApiOperation({ summary: 'Hủy phiếu nhập' })
-  cancelReceipt(@Param('id') id: string) {
+  async cancelReceipt(@Param('id') id: string) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.cancelReceipt(id)
   }
 
   @Patch('receipts/:id/receive')
   @Permissions('stock_receipt.receive')
   @ApiOperation({ summary: 'Nhận hàng vào kho' })
-  receiveReceipt(@Param('id') id: string, @Body() dto: ReceiveReceiptDto, @Req() req: AuthenticatedRequest) {
+  async receiveReceipt(@Param('id') id: string, @Body() dto: ReceiveReceiptDto, @Req() req: AuthenticatedRequest) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.receiveReceipt(id, dto, this.getStaffId(req))
   }
 
   @Post('receipts/:id/receivings')
   @Permissions('stock_receipt.receive')
   @ApiOperation({ summary: 'Ghi nhận một đợt nhập hàng cho phiếu nhập' })
-  createReceiptReceiving(@Param('id') id: string, @Body() dto: ReceiveReceiptDto, @Req() req: AuthenticatedRequest) {
+  async createReceiptReceiving(@Param('id') id: string, @Body() dto: ReceiveReceiptDto, @Req() req: AuthenticatedRequest) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.receiveReceipt(id, dto, this.getStaffId(req))
   }
 
   @Post('receipts/:id/close')
   @Permissions('stock_receipt.update')
   @ApiOperation({ summary: 'Chốt thiếu phiếu nhập' })
-  closeReceipt(@Param('id') id: string, @Body() dto: CloseReceiptDto) {
+  async closeReceipt(@Param('id') id: string, @Body() dto: CloseReceiptDto) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.shortCloseReceipt(id, dto)
   }
 
   @Post('receipts/:id/returns')
   @Permissions('stock_receipt.return')
   @ApiOperation({ summary: 'Trả hàng cho nhà cung cấp' })
-  returnReceipt(@Param('id') id: string, @Body() body: CreateReturnReceiptDto, @Req() req: AuthenticatedRequest) {
+  async returnReceipt(@Param('id') id: string, @Body() body: CreateReturnReceiptDto, @Req() req: AuthenticatedRequest) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.returnReceipt(id, body, this.getStaffId(req))
   }
 
@@ -202,7 +215,8 @@ export class StockController {
   @Patch('products/bulk-update')
   @Permissions('stock_receipt.update')
   @ApiOperation({ summary: 'Cập nhật hàng loạt tồn kho' })
-  bulkUpdateStockProducts(@Body() body: { ids?: string[]; updates?: BulkUpdateStockProductDto }) {
+  async bulkUpdateStockProducts(@Body() body: { ids?: string[]; updates?: BulkUpdateStockProductDto }) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.stockService.bulkUpdateStockProducts(body.ids, body.updates ?? {})
   }
 

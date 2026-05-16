@@ -28,6 +28,7 @@ import {
 } from './inventory.service'
 import type { ProductExportRequest, ProductImportRequest } from './product-excel.js'
 import { QueueService } from '../queue/queue.service'
+import { SapoModePolicyService } from '../sapo/sapo-mode-policy.service.js'
 
 @ApiTags('Inventory')
 @Controller('inventory')
@@ -37,6 +38,7 @@ export class InventoryController {
   constructor(
     private readonly inventoryService: InventoryService,
     private readonly queueService: QueueService,
+    private readonly sapoModePolicy: SapoModePolicyService,
   ) {}
 
   @Get('products')
@@ -73,7 +75,8 @@ export class InventoryController {
   @Post('products/import/commit')
   @Permissions('product.create', 'product.update')
   @ApiOperation({ summary: 'Thực thi import Excel sản phẩm' })
-  commitProductImport(@Body() body: ProductImportRequest) {
+  async commitProductImport(@Body() body: ProductImportRequest) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.commitProductImport(body)
   }
 
@@ -81,14 +84,16 @@ export class InventoryController {
   @UseGuards(SuperAdminGuard)
   @Permissions('product.delete')
   @ApiOperation({ summary: 'Xóa hàng loạt sản phẩm (chi SUPER_ADMIN)' })
-  bulkRemoveProducts(@Body() body: { ids?: string[] }) {
+  async bulkRemoveProducts(@Body() body: { ids?: string[] }) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.bulkRemoveProducts(body.ids)
   }
 
   @Patch('products/bulk-update')
   @Permissions('product.update')
   @ApiOperation({ summary: 'Cập nhật hàng loạt sản phẩm' })
-  bulkUpdateProducts(@Body() body: { ids?: string[]; updates?: BulkUpdateProductDto }) {
+  async bulkUpdateProducts(@Body() body: { ids?: string[]; updates?: BulkUpdateProductDto }) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.bulkUpdateProducts(body.ids, body.updates ?? {})
   }
 
@@ -102,49 +107,56 @@ export class InventoryController {
   @Post('products')
   @Permissions('product.create')
   @ApiOperation({ summary: 'Tạo sản phẩm mới' })
-  createProduct(@Body() dto: CreateProductDto) {
+  async createProduct(@Body() dto: CreateProductDto) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.createProduct(dto)
   }
 
   @Put('products/:id')
   @Permissions('product.update')
   @ApiOperation({ summary: 'Cập nhật sản phẩm' })
-  updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto) {
+  async updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.updateProduct(id, dto)
   }
 
   @Delete('products/:id')
   @Permissions('product.delete')
   @ApiOperation({ summary: 'Xóa sản phẩm' })
-  removeProduct(@Param('id') id: string) {
+  async removeProduct(@Param('id') id: string) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.removeProduct(id)
   }
 
   @Post('products/:id/restore')
   @Permissions('product.update')
   @ApiOperation({ summary: 'Khôi phục sản phẩm' })
-  restoreProduct(@Param('id') id: string) {
+  async restoreProduct(@Param('id') id: string) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.restoreProduct(id)
   }
 
   @Post('products/:id/variants/batch')
   @Permissions('product.update')
   @ApiOperation({ summary: 'Tạo nhiều phiên bản sản phẩm' })
-  batchCreateVariants(@Param('id') id: string, @Body() body: { variants: CreateVariantDto[] }) {
+  async batchCreateVariants(@Param('id') id: string, @Body() body: { variants: CreateVariantDto[] }) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.batchCreateVariants(id, body.variants)
   }
 
   @Put('products/variants/:vid')
   @Permissions('product.update')
   @ApiOperation({ summary: 'Cập nhật phiên bản sản phẩm' })
-  updateVariant(@Param('vid') vid: string, @Body() dto: Partial<CreateVariantDto>) {
+  async updateVariant(@Param('vid') vid: string, @Body() dto: Partial<CreateVariantDto>) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.updateVariant(vid, dto)
   }
 
   @Delete('products/variants/:vid')
   @Permissions('product.update')
   @ApiOperation({ summary: 'Xóa phiên bản sản phẩm' })
-  removeVariant(@Param('vid') vid: string) {
+  async removeVariant(@Param('vid') vid: string) {
+    await this.sapoModePolicy.assertLocalCatalogWriteAllowed()
     return this.inventoryService.removeVariant(vid)
   }
 

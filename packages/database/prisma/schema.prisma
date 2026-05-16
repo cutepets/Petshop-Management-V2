@@ -17,6 +17,79 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model ExternalConnection {
+  id             String   @id @default(cuid())
+  provider       String
+  tenantDomain   String
+  accessTokenEnc String?
+  refreshTokenEnc String?
+  scopes         String?
+  mode           String   @default("INDEPENDENT")
+  isActive       Boolean  @default(true)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([provider, tenantDomain])
+  @@index([provider, isActive])
+  @@map("external_connections")
+}
+
+model ExternalEntityMap {
+  id         String   @id @default(cuid())
+  provider   String
+  entityType String
+  externalId String
+  localId    String
+  confidence Float    @default(1)
+  syncStatus String   @default("SYNCED")
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([provider, entityType, externalId])
+  @@index([provider, entityType, localId])
+  @@index([syncStatus])
+  @@map("external_entity_maps")
+}
+
+model ExternalSyncEvent {
+  id              String    @id @default(cuid())
+  provider        String
+  externalEventId String
+  topic           String
+  payloadHash     String
+  payload         Json
+  status          String    @default("RECEIVED")
+  errorMessage    String?
+  receivedAt      DateTime  @default(now())
+  processedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([provider, externalEventId])
+  @@index([provider, topic])
+  @@index([status, receivedAt])
+  @@map("external_sync_events")
+}
+
+model ExternalSyncConflict {
+  id         String    @id @default(cuid())
+  provider   String
+  entityType String
+  externalId String
+  reason     String
+  details    Json?
+  status     String    @default("OPEN")
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([provider, entityType, externalId])
+  @@index([status])
+  @@map("external_sync_conflicts")
+}
+
 
 model Branch {
   id                    String                 @id @default(cuid())

@@ -16,6 +16,7 @@ import {
   Moon,
   Package,
   Palette,
+  PlugZap,
   Printer,
   Save,
   Settings,
@@ -38,6 +39,7 @@ import { TabPrintTemplates } from './components/TabPrintTemplates'
 import { TabModules } from './components/TabModules'
 import { TabAbout } from './components/TabAbout'
 import { TabStorageAssets } from './components/TabStorageAssets'
+import { TabSapoIntegration } from './components/TabSapoIntegration'
 
 type SettingsTabConfig = {
   id: string
@@ -121,6 +123,7 @@ const SETTINGS_TABS: SettingsTabConfig[] = [
     anyPermissions: ['settings.audit_log.read'],
   },
   { id: 'modules', label: 'Module', icon: Package, superAdminOnly: true },
+  { id: 'sapo', label: 'Sapo', icon: PlugZap, superAdminOnly: true },
   { id: 'about', label: 'Giới thiệu', icon: Info },
 ]
 
@@ -193,6 +196,8 @@ export default function SettingsPage() {
         return <TabHistory />
       case 'modules':
         return <TabModules />
+      case 'sapo':
+        return <TabSapoIntegration />
       case 'about':
         return <TabAbout />
       case 'theme':
