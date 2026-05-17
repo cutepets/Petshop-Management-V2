@@ -59,6 +59,7 @@ export interface CanonicalLocation {
 
 export interface CanonicalOrder {
   externalId: string
+  externalLocationId: string | null
   orderNumber: string
   customerName: string
   customerExternalId: string | null

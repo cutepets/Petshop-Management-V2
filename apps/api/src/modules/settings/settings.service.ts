@@ -13,6 +13,7 @@ export interface CreateBranchDto {
   phone?: string
   isActive?: boolean
   cashReserveTargetAmount?: number
+  sapoLocationId?: string | null
 }
 
 export interface UpdateBranchDto extends Partial<CreateBranchDto> { }
@@ -1841,10 +1842,28 @@ export class SettingsService {
 
   async findAllBranches() {
     const branches = await this.db.branch.findMany({ orderBy: { createdAt: 'desc' } })
-    return { success: true, data: branches }
+    const maps = await (this.db as any).externalEntityMap.findMany({
+      where: {
+        provider: 'SAPO',
+        entityType: 'LOCATION',
+        localId: { in: branches.map((branch) => branch.id) },
+      },
+    })
+    const sapoLocationByBranchId = new Map<string, string>(
+      maps.map((map: { localId: string; externalId: string }) => [map.localId, map.externalId]),
+    )
+
+    return {
+      success: true,
+      data: branches.map((branch) => ({
+        ...branch,
+        sapoLocationId: sapoLocationByBranchId.get(branch.id) ?? null,
+      })),
+    }
   }
 
   async createBranch(dto: CreateBranchDto) {
+    const { sapoLocationId, ...branchDto } = dto
     const code = dto.code
       ? await this.ensureUniqueBranchCode(dto.code)
       : await this.suggestUniqueBranchCode(dto.name)
@@ -1852,27 +1871,76 @@ export class SettingsService {
 
     const branch = await this.db.branch.create({
       data: {
-        ...dto,
+        ...branchDto,
         code,
         ...(cashReserveTargetAmount !== undefined ? { cashReserveTargetAmount } : {}),
       } as any,
     })
-    return { success: true, data: branch }
+    if ('sapoLocationId' in dto) {
+      await this.syncSapoLocationMap(branch.id, sapoLocationId)
+    }
+    return { success: true, data: { ...branch, sapoLocationId: this.normalizeSapoLocationId(sapoLocationId) } }
   }
 
   async updateBranch(id: string, dto: UpdateBranchDto) {
     const branch = await this.db.branch.findUnique({ where: { id } })
     if (!branch) throw new NotFoundException('Không tìm thấy chi nhánh')
     const cashReserveTargetAmount = this.normalizeBranchCashReserveTargetAmount(dto.cashReserveTargetAmount)
+    const { sapoLocationId, ...branchDto } = dto
     const updated = await this.db.branch.update({
       where: { id },
       data: {
-        ...dto,
+        ...branchDto,
         ...(dto.code ? { code: await this.ensureUniqueBranchCode(dto.code, id) } : {}),
         ...(cashReserveTargetAmount !== undefined ? { cashReserveTargetAmount } : {}),
       } as any,
     })
-    return { success: true, data: updated }
+    if ('sapoLocationId' in dto) {
+      await this.syncSapoLocationMap(id, sapoLocationId)
+    }
+    return { success: true, data: { ...updated, sapoLocationId: this.normalizeSapoLocationId(sapoLocationId) } }
+  }
+
+  private normalizeSapoLocationId(value: unknown) {
+    const normalized = String(value ?? '').trim()
+    return normalized || null
+  }
+
+  private async syncSapoLocationMap(branchId: string, sapoLocationId: unknown) {
+    const externalId = this.normalizeSapoLocationId(sapoLocationId)
+    if (!externalId) {
+      await (this.db as any).externalEntityMap.deleteMany({
+        where: {
+          provider: 'SAPO',
+          entityType: 'LOCATION',
+          localId: branchId,
+        },
+      })
+      return
+    }
+
+    await (this.db as any).externalEntityMap.upsert({
+      where: {
+        provider_entityType_externalId: {
+          provider: 'SAPO',
+          entityType: 'LOCATION',
+          externalId,
+        },
+      },
+      create: {
+        provider: 'SAPO',
+        entityType: 'LOCATION',
+        externalId,
+        localId: branchId,
+        confidence: 1,
+        syncStatus: 'SYNCED',
+      },
+      update: {
+        localId: branchId,
+        confidence: 1,
+        syncStatus: 'SYNCED',
+      },
+    })
   }
 
   async removeBranch(id: string) {

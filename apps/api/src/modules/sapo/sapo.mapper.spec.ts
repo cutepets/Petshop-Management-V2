@@ -159,4 +159,18 @@ describe('SapoToCanonicalMapper', () => {
       }),
     ])
   })
+
+  it('keeps Sapo order location id for branch mapping', () => {
+    const mapped = SapoToCanonicalMapper.orderToCommerce({
+      id: 3002,
+      order_number: '1002',
+      location_id: 54943,
+      financial_status: 'paid',
+      total_price: 120000,
+      order_line_items: [],
+    })
+
+    expect(mapped.order.externalLocationId).toBe('54943')
+    expect(mapped.order.metadata).toEqual(expect.objectContaining({ locationId: 54943 }))
+  })
 })

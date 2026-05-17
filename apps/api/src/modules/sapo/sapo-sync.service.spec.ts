@@ -108,6 +108,7 @@ describe('SapoSyncService', () => {
     tx.externalEntityMap.findUnique.mockImplementation(async ({ where }) => {
       const key = where.provider_entityType_externalId
       if (key.entityType === 'ORDER') return null
+      if (key.entityType === 'LOCATION' && key.externalId === '54943') return { localId: 'branch-1' }
       if (key.entityType === 'PRODUCT' && key.externalId === '1001') return { localId: 'local-product-1' }
       if (key.entityType === 'VARIANT' && key.externalId === '2001') return { localId: 'local-variant-1' }
       return null
@@ -116,9 +117,10 @@ describe('SapoSyncService', () => {
     const service = new SapoSyncService(db as any)
 
     await service.recordOrderMirror({
-      order: {
-        externalId: '3001',
-        orderNumber: '1001',
+        order: {
+          externalId: '3001',
+          externalLocationId: '54943',
+          orderNumber: '1001',
         customerName: 'Nguyen Van A',
         customerExternalId: '4001',
         status: 'COMPLETED',
@@ -156,6 +158,7 @@ describe('SapoSyncService', () => {
       data: expect.objectContaining({
         orderNumber: '1001',
         customerName: 'Nguyen Van A',
+        branchId: 'branch-1',
         status: 'COMPLETED',
         paymentStatus: 'PAID',
         total: 190000,

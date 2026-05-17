@@ -16,6 +16,7 @@ type Branch = {
   address: string
   phone: string
   isActive: boolean
+  sapoLocationId?: string | null
 }
 
 type BranchFormData = {
@@ -24,6 +25,7 @@ type BranchFormData = {
   phone: string
   address: string
   isActive: boolean
+  sapoLocationId: string
 }
 
 const EMPTY_FORM: BranchFormData = {
@@ -32,6 +34,7 @@ const EMPTY_FORM: BranchFormData = {
   phone: '',
   address: '',
   isActive: true,
+  sapoLocationId: '',
 }
 
 export function TabBranches() {
@@ -135,6 +138,7 @@ export function TabBranches() {
       phone: formData.phone.trim(),
       address: formData.address.trim(),
       code: normalizedCode,
+      sapoLocationId: formData.sapoLocationId.trim(),
     }
 
     if (editingId) {
@@ -157,6 +161,7 @@ export function TabBranches() {
       phone: branch.phone || '',
       address: branch.address || '',
       isActive: branch.isActive,
+      sapoLocationId: branch.sapoLocationId || '',
     })
     setCodeTouched(true)
     setEditingId(branch.id)
@@ -268,7 +273,6 @@ export function TabBranches() {
                     Gợi ý
                   </button>
                 </div>
-                <p className="text-[11px] text-foreground-muted">Chỉ gồm 2-4 ký tự A-Z và số. Ví dụ: TH, Q1, HN2.</p>
               </div>
 
               <div className="space-y-1.5">
@@ -279,6 +283,17 @@ export function TabBranches() {
                   onChange={(event) => setFormData((current) => ({ ...current, phone: event.target.value }))}
                   className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
                   placeholder="09..."
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground-base">Location ID</label>
+                <input
+                  value={formData.sapoLocationId}
+                  disabled={!canSubmitForm}
+                  onChange={(event) => setFormData((current) => ({ ...current, sapoLocationId: event.target.value }))}
+                  className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  placeholder=""
                 />
               </div>
 
@@ -353,6 +368,12 @@ export function TabBranches() {
                   <MapPin size={14} />
                   <span className="truncate">{branch.address || 'Chưa cập nhật địa chỉ'}</span>
                 </div>
+
+                {branch.sapoLocationId ? (
+                  <div className="mt-2 text-xs font-semibold text-primary-500">
+                    Location ID: {branch.sapoLocationId}
+                  </div>
+                ) : null}
 
                 {canUpdateBranch || canDeleteBranch ? (
                   <div className="absolute right-4 top-4 flex items-center gap-2 bg-background-tertiary pl-2 opacity-0 transition-opacity group-hover:opacity-100">

@@ -6,6 +6,85 @@ describe('SettingsService google auth config', () => {
     jest.restoreAllMocks()
   })
 
+  it('returns branch Sapo location IDs from external entity mapping', async () => {
+    const db = {
+      branch: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'branch-1', code: 'TH', name: 'Tô Hiếu' },
+          { id: 'branch-2', code: 'Q1', name: 'Cầu Giấy' },
+        ]),
+      },
+      externalEntityMap: {
+        findMany: jest.fn().mockResolvedValue([
+          { localId: 'branch-1', externalId: '54943' },
+        ]),
+      },
+    } as any
+    const service = new SettingsService(db)
+
+    const result = await service.findAllBranches()
+
+    expect(db.externalEntityMap.findMany).toHaveBeenCalledWith({
+      where: {
+        provider: 'SAPO',
+        entityType: 'LOCATION',
+        localId: { in: ['branch-1', 'branch-2'] },
+      },
+    })
+    expect(result.data).toEqual([
+      expect.objectContaining({ id: 'branch-1', sapoLocationId: '54943' }),
+      expect.objectContaining({ id: 'branch-2', sapoLocationId: null }),
+    ])
+  })
+
+  it('Cập nhật bản đồ vị trí nhánh Sapo mà không lưu trữ trên nhánh.', async () => {
+    const db = {
+      branch: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'TH', name: 'Tô Hiếu' }),
+        update: jest.fn(async ({ data }) => ({ id: 'branch-1', code: 'TH', ...data })),
+      },
+      externalEntityMap: {
+        deleteMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+    } as any
+    const service = new SettingsService(db)
+
+    await service.updateBranch('branch-1', {
+      name: 'Tô Hiếu',
+      sapoLocationId: ' 54943 ',
+    })
+
+    expect(db.branch.update).toHaveBeenCalledWith({
+      where: { id: 'branch-1' },
+      data: {
+        name: 'Tô Hiếu',
+      },
+    })
+    expect(db.externalEntityMap.upsert).toHaveBeenCalledWith({
+      where: {
+        provider_entityType_externalId: {
+          provider: 'SAPO',
+          entityType: 'LOCATION',
+          externalId: '54943',
+        },
+      },
+      create: {
+        provider: 'SAPO',
+        entityType: 'LOCATION',
+        externalId: '54943',
+        localId: 'branch-1',
+        confidence: 1,
+        syncStatus: 'SYNCED',
+      },
+      update: {
+        localId: 'branch-1',
+        confidence: 1,
+        syncStatus: 'SYNCED',
+      },
+    })
+  })
+
   it('normalizes allowed Google domain when a root URL is pasted', async () => {
     const db = {
       systemConfig: {

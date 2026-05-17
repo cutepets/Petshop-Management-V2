@@ -5,6 +5,13 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 
 ---
 
+## [2.6.1] - 2026-05-17
+
+### Added / Changed / Fixed / Removed
+- **Sapo Integration**: Cập nhật logic sync, mapper và các type liên quan.
+- **Settings**: Sửa đổi settings service và các UI component `TabBranches`, `TabSapoIntegration` để hỗ trợ module tích hợp SAPO.
+- **Refactor**: Dọn dẹp codebase, fix một số lỗi cấu hình Webhook-SAPO và AGENTS.md, CLAUDE.md.
+
 ## [2.6.0] - 2026-05-10
 
 ### Added

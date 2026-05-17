@@ -124,6 +124,7 @@ export class SapoToCanonicalMapper {
     return {
       order: {
         externalId,
+        externalLocationId: nullableString(order['location_id']),
         orderNumber,
         customerName: nullableString(customer['name'] ?? order['customer_name']) ?? 'Khach le Sapo',
         customerExternalId: nullableString(customer['id']),
@@ -144,6 +145,7 @@ export class SapoToCanonicalMapper {
           rawStatus: order['status'] ?? null,
           rawFinancialStatus: order['financial_status'] ?? null,
           rawFulfillmentStatus: order['fulfillment_status'] ?? null,
+          locationId: order['location_id'] ?? null,
         },
       },
       lines: lines.map((line: SapoRecord) => {

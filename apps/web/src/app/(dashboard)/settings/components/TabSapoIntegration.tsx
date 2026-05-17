@@ -23,7 +23,6 @@ type SapoMode = 'INDEPENDENT' | 'SAPO_LINKED'
 type GatewayMetadata = {
   gatewayBaseUrl?: string
   subdomain?: string
-  locationId?: string | null
   webhookUrl?: string
   forwardUrl?: string
   topics?: string[]
@@ -80,13 +79,13 @@ type GatewayDefaults = {
 const MODE_OPTIONS: Array<{ value: SapoMode; label: string; description: string }> = [
   {
     value: 'INDEPENDENT',
-    label: 'Doc lap',
-    description: 'App cho phep sua san pham va ton kho truc tiep.',
+    label: 'Độc lập',
+    description: 'App cho phép sửa sản phẩm và tồn kho trực tiếp.',
   },
   {
     value: 'SAPO_LINKED',
-    label: 'Phu thuoc Sapo',
-    description: 'Sapo la nguon chinh; local chi doc va dong bo ve.',
+    label: 'Phụ thuộc Sapo',
+    description: 'Sapo là nguồn chính; local chỉ đọc và đồng bộ về.',
   },
 ]
 
@@ -124,7 +123,6 @@ export function TabSapoIntegration() {
   const [apiKey, setApiKey] = React.useState('')
   const [accessToken, setAccessToken] = React.useState('')
   const [secretKey, setSecretKey] = React.useState('')
-  const [locationId, setLocationId] = React.useState('')
   const [webhookUrl, setWebhookUrl] = React.useState('')
   const [forwardUrl, setForwardUrl] = React.useState('')
   const [forwardSecret, setForwardSecret] = React.useState('')
@@ -177,7 +175,6 @@ export function TabSapoIntegration() {
     setMode(connection.mode ?? 'INDEPENDENT')
     setGatewayBaseUrl(gateway?.gatewayBaseUrl ?? '')
     setSubdomain(gateway?.subdomain ?? deriveSubdomain(connection.tenantDomain ?? ''))
-    setLocationId(gateway?.locationId ?? '')
     setWebhookUrl(gateway?.webhookUrl ?? '')
     setForwardUrl(gateway?.forwardUrl ?? '')
     setTopicsText((gateway?.topics?.length ? gateway.topics : DEFAULT_TOPICS).join('\n'))
@@ -216,10 +213,10 @@ export function TabSapoIntegration() {
       return response.data as SapoConnection
     },
     onSuccess: () => {
-      toast.success('Da luu cau hinh Sapo')
+      toast.success('Đã lưu cấu hình')
       refreshSapoQueries()
     },
-    onError: () => toast.error('Khong the luu cau hinh Sapo'),
+    onError: () => toast.error('Không thể lưu cấu hình'),
   })
 
   const configureGatewayMutation = useMutation({
@@ -228,13 +225,13 @@ export function TabSapoIntegration() {
       return response.data as { success: boolean }
     },
     onSuccess: () => {
-      toast.success('Da luu cau hinh Webhook-SAPO')
+      toast.success('Đã lưu cấu hình Webhook-SAPO')
       setAccessToken('********')
       setSecretKey('********')
       setForwardSecret('********')
       refreshSapoQueries()
     },
-    onError: () => toast.error('Khong the luu gateway Webhook-SAPO'),
+    onError: () => toast.error('Không thể lưu gateway Webhook-SAPO'),
   })
 
   const testGatewayMutation = useMutation({
@@ -246,8 +243,8 @@ export function TabSapoIntegration() {
       })
       return response.data
     },
-    onSuccess: () => toast.success('Ket noi Sapo qua gateway thanh cong'),
-    onError: () => toast.error('Test ket noi gateway that bai'),
+    onSuccess: () => toast.success('Kết nối Sapo qua gateway thành công'),
+    onError: () => toast.error('Test kết nối gateway thất bại'),
   })
 
   const registerGatewayMutation = useMutation({
@@ -260,10 +257,10 @@ export function TabSapoIntegration() {
       return response.data as { count: number }
     },
     onSuccess: (result) => {
-      toast.success(`Da dang ky ${result.count} webhook topic`)
+      toast.success(`Đã đăng ký ${result.count} webhook topic`)
       refreshSapoQueries()
     },
-    onError: () => toast.error('Dang ky webhook topic that bai'),
+    onError: () => toast.error('Đăng ký webhook topic thất bại'),
   })
 
   const syncMutation = useMutation({
@@ -272,10 +269,10 @@ export function TabSapoIntegration() {
       return { target, result: response.data as SyncResponse }
     },
     onSuccess: ({ target, result }) => {
-      toast.success(`Da dong bo ${target}: ${result.count}`)
+      toast.success(`Đã đồng bộ ${target}: ${result.count}`)
       refreshSapoQueries()
     },
-    onError: () => toast.error('Dong bo Sapo that bai'),
+    onError: () => toast.error('Đồng bộ Sapo thất bại'),
   })
 
   const reconcileMutation = useMutation({
@@ -284,10 +281,10 @@ export function TabSapoIntegration() {
       return response.data as { checked: number; conflicts: number }
     },
     onSuccess: (result) => {
-      toast.success(`Da doi soat ${result.checked} mapping, conflict moi: ${result.conflicts}`)
+      toast.success(`Đã đối soát ${result.checked} mapping, conflict mới: ${result.conflicts}`)
       refreshSapoQueries()
     },
-    onError: () => toast.error('Doi soat Sapo that bai'),
+    onError: () => toast.error('Đối soát Sapo thất bại'),
   })
 
   function buildGatewayPayload() {
@@ -299,7 +296,6 @@ export function TabSapoIntegration() {
       apiKey: apiKey.trim() || undefined,
       accessToken: accessToken === '********' ? undefined : accessToken.trim() || undefined,
       secretKey: secretKey === '********' ? undefined : secretKey.trim() || undefined,
-      locationId: locationId.trim() || undefined,
       webhookUrl: webhookUrl.trim() || undefined,
       forwardUrl: forwardUrl.trim() || undefined,
       forwardSecret: forwardSecret === '********' ? undefined : forwardSecret.trim() || undefined,
@@ -331,9 +327,6 @@ export function TabSapoIntegration() {
             <Link2 className="text-primary-500" size={24} />
             Sapo integration
           </h2>
-          <p className="mt-1 text-sm text-foreground-secondary">
-            Dong bo san pham, ton kho va don hang qua Webhook-SAPO va canonical commerce model.
-          </p>
         </div>
         <StatusBadge isLinked={isLinked} isActive={Boolean(connection?.isActive)} gatewayReady={isGatewayReady} />
       </div>
@@ -342,7 +335,7 @@ export function TabSapoIntegration() {
         <div className="space-y-6">
           <section className="rounded-2xl border border-border/60 bg-background-elevated p-5">
             <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
-              <TextField label="Tenant domain" value={tenantDomain} onChange={setTenantDomain} placeholder="cutepets-pk.mysapogo.com" />
+              <TextField label="Tenant domain" value={tenantDomain} onChange={setTenantDomain} placeholder="domain.mysapogo.com" />
               <label className="space-y-2">
                 <span className="text-xs font-bold uppercase text-foreground-muted">Mode</span>
                 <select
@@ -364,7 +357,7 @@ export function TabSapoIntegration() {
               {isLinked && isGatewayReady ? (
                 <span className="mt-2 flex items-center gap-2 font-semibold text-green-600">
                   <ShieldCheck size={15} />
-                  Tu dong dong bo qua Webhook-SAPO.
+                  Tự động đồng bộ qua Webhook-SAPO.
                 </span>
               ) : null}
             </div>
@@ -376,10 +369,10 @@ export function TabSapoIntegration() {
                 icon={<CheckCircle2 size={16} />}
                 onClick={() => saveConnectionMutation.mutate()}
               >
-                Luu cau hinh
+                Lưu cấu hình
               </PrimaryButton>
               <SecondaryButton onClick={refreshSapoQueries} icon={<RefreshCcw size={16} />}>
-                Tai lai
+                Tải lại
               </SecondaryButton>
             </div>
           </section>
@@ -391,17 +384,16 @@ export function TabSapoIntegration() {
                 Webhook-SAPO gateway
               </h3>
               <span className={cn('rounded-full px-3 py-1 text-xs font-bold', isGatewayReady ? 'bg-green-500/10 text-green-600' : 'bg-amber-500/10 text-amber-600')}>
-                {isGatewayReady ? 'Da cau hinh' : 'Can cau hinh'}
+                {isGatewayReady ? 'Đã cấu hình' : 'Cần cấu hình'}
               </span>
             </div>
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <TextField label="Gateway URL" value={gatewayBaseUrl} onChange={setGatewayBaseUrl} placeholder="https://sapo-webhook.example.com" />
-              <TextField label="Sapo subdomain" value={subdomain} onChange={setSubdomain} placeholder="cutepets-pk" />
+              <TextField label="Sapo subdomain" value={subdomain} onChange={setSubdomain} placeholder="domain" />
               <TextField label="Webhook URL" value={webhookUrl} onChange={setWebhookUrl} placeholder="https://gateway.example.com/api/webhook" />
               <TextField label="Forward URL" value={forwardUrl} onChange={setForwardUrl} placeholder="https://api.example.com/sapo/webhook/gateway" />
               <TextField label="Sapo API key" value={apiKey} onChange={setApiKey} placeholder="Optional" />
-              <TextField label="Location ID" value={locationId} onChange={setLocationId} placeholder="54943" />
               <SecretField label="Access token" value={accessToken} onChange={setAccessToken} />
               <SecretField label="Secret key" value={secretKey} onChange={setSecretKey} />
               <SecretField label="Forward secret" value={forwardSecret} onChange={setForwardSecret} />
@@ -453,7 +445,7 @@ export function TabSapoIntegration() {
           </section>
 
           <section className="rounded-2xl border border-border/60 bg-background-elevated p-5">
-            <h3 className="text-sm font-bold text-foreground-base">Dong bo thu cong</h3>
+            <h3 className="text-sm font-bold text-foreground-base">Đồng bộ thủ công</h3>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <SyncButton label="Locations" busy={syncMutation.isPending} onClick={() => syncMutation.mutate('locations')} />
               <SyncButton label="Products" busy={syncMutation.isPending} onClick={() => syncMutation.mutate('products')} />
@@ -470,7 +462,7 @@ export function TabSapoIntegration() {
           </section>
 
           <section className="rounded-2xl border border-border/60 bg-background-elevated p-5">
-            <h3 className="text-sm font-bold text-foreground-base">Event gan day</h3>
+            <h3 className="text-sm font-bold text-foreground-base">Event gần đây</h3>
             <div className="mt-4 divide-y divide-border/50 overflow-hidden rounded-xl border border-border/50">
               {(eventsQuery.data ?? []).map((event) => (
                 <div key={event.id} className="grid gap-2 bg-background-secondary p-3 text-sm md:grid-cols-[1fr_120px_160px]">
@@ -482,7 +474,7 @@ export function TabSapoIntegration() {
                 </div>
               ))}
               {!eventsQuery.isLoading && (eventsQuery.data ?? []).length === 0 ? (
-                <div className="bg-background-secondary p-4 text-sm text-foreground-muted">Chua co event dong bo.</div>
+                <div className="bg-background-secondary p-4 text-sm text-foreground-muted">Chưa có event đồng bộ.</div>
               ) : null}
             </div>
           </section>
@@ -490,7 +482,7 @@ export function TabSapoIntegration() {
 
         <aside className="space-y-6">
           <section className="rounded-2xl border border-border/60 bg-background-elevated p-5">
-            <h3 className="text-sm font-bold text-foreground-base">Conflict dang mo</h3>
+            <h3 className="text-sm font-bold text-foreground-base">Conflict đang mở</h3>
             <div className="mt-4 space-y-3">
               {(conflictsQuery.data ?? []).map((conflict) => (
                 <div key={conflict.id} className="rounded-xl border border-red-500/20 bg-red-500/5 p-3">
@@ -505,7 +497,7 @@ export function TabSapoIntegration() {
               ))}
               {!conflictsQuery.isLoading && (conflictsQuery.data ?? []).length === 0 ? (
                 <div className="rounded-xl border border-green-500/20 bg-green-500/5 p-4 text-sm font-semibold text-green-600">
-                  Khong co conflict dang mo.
+                  Không có conflict đang mở.
                 </div>
               ) : null}
             </div>
@@ -521,7 +513,7 @@ function StatusBadge({ isLinked, isActive, gatewayReady }: { isLinked: boolean; 
     return (
       <span className="flex items-center gap-2 rounded-full bg-gray-500/10 px-3 py-1 text-xs font-bold text-foreground-muted">
         <XCircle size={14} />
-        Chua ket noi
+        Chưa kết nối
       </span>
     )
   }

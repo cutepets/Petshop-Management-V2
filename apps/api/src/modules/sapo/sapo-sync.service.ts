@@ -219,9 +219,19 @@ export class SapoSyncService {
   async recordOrderMirror(orderImport: CanonicalOrderImport) {
     return this.db.$transaction(async (tx) => {
       const existing = await this.findEntityMap(tx, 'ORDER', orderImport.order.externalId)
+      const locationMap = orderImport.order.externalLocationId
+        ? await this.findEntityMap(tx, 'LOCATION', orderImport.order.externalLocationId)
+        : null
+      if (orderImport.order.externalLocationId && !locationMap) {
+        await this.createConflict(tx, 'ORDER', orderImport.order.externalId, {
+          reason: 'Missing location map',
+          externalLocationId: orderImport.order.externalLocationId,
+        })
+      }
       const orderData = {
         orderNumber: orderImport.order.orderNumber,
         customerName: orderImport.order.customerName,
+        branchId: locationMap?.localId ?? null,
         status: orderImport.order.status,
         paymentStatus: this.toLocalPaymentStatus(orderImport.order.paymentStatus),
         subtotal: orderImport.order.subtotal,
