@@ -57,6 +57,11 @@ echo '🚀 Step 3/6: Recreating containers...'
 docker compose -f "$COMPOSE_FILE" up -d --force-recreate api web || fail 'Container recreate failed'
 log 'Containers recreated'
 
+if docker compose -f "$COMPOSE_FILE" exec -T web sh -lc "grep -R 'localhost:3001' /app/apps/web/.next/static >/dev/null 2>&1"; then
+  fail 'Web bundle still contains localhost:3001. Check production NEXT_PUBLIC_API_URL build args.'
+fi
+log 'Web bundle API URL check passed'
+
 # Step 4: Wait for startup
 echo ''
 echo '⏳ Step 4/6: Waiting for services to start (10s)...'

@@ -30,6 +30,11 @@ scripts
 .env
 .env.local
 .env.production
+**/.env.local
+**/.env.production
+**/.env.development
+apps/**/.env
+packages/**/.env
 .editorconfig
 .prettierrc
 .eslintrc.json

@@ -85,7 +85,7 @@ services:
       dockerfile: Dockerfile
       target: web-runner
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
+        NEXT_PUBLIC_API_URL: https://app.petshophanoi.com
         INTERNAL_API_URL: ${INTERNAL_API_URL:-http://api:3001}
     container_name: petshop_web
     restart: unless-stopped
