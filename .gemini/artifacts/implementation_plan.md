@@ -20,6 +20,7 @@ The user wants to redesign the UI (specifically the Sidebar layout and Settings 
 - Clean up borders to use subtle `border-white/5` overlays for a very premium, minimalist feel.
 
 #### [MODIFY] `globals.css`
+
 - Update `--color-background-base` and component utilities to prioritize a flat, high-contrast dark aesthetic that matches the old design.
 - Remove distractive elements, implementing modern minimalist rules from `/ui-ux-pro-max`.
 
