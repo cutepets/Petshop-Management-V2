@@ -107,7 +107,6 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
             className="fixed inset-0 z-50 app-modal-overlay"
           />
 

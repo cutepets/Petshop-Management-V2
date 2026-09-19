@@ -400,7 +400,7 @@ export function PosSettingsPanel() {
 
       {isOpen ? (
         <div className="fixed inset-0 z-100 flex justify-end font-sans">
-          <div className="absolute inset-0 app-modal-overlay" onClick={() => setIsOpen(false)} />
+          <div className="absolute inset-0 app-modal-overlay" />
 
           <div className="relative flex h-full w-[400px] flex-col bg-surface shadow-2xl animate-in slide-in-from-right duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]">
             <div className="flex items-center justify-between border-b border-border p-4">

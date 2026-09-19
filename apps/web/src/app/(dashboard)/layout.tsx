@@ -2,6 +2,7 @@ import { Sidebar } from '@/components/layout/sidebar'
 import { Header } from '@/components/layout/header'
 import { PageTransition } from '@/components/layout/page-transition'
 import { GlobalKeyboardShortcuts } from '@/components/layout/global-keyboard-shortcuts'
+import { AiChatWidget } from '@/components/ai-chat-widget'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -26,6 +27,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {children}
           </PageTransition>
         </main>
+        <AiChatWidget />
       </div>
     </div>
   )

@@ -1,6 +1,6 @@
 'use client'
 
-import type { AuthUser, BaseBranch, PosPreferences } from '@petshop/shared'
+import type { AuthUser, BaseBranch, BaseWorkspace, PosPreferences } from '@petshop/shared'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { api, authApi } from '@/lib/api'
@@ -15,6 +15,7 @@ import {
 type AuthState = {
   user: AuthUser | null
   allowedBranches: BaseBranch[]
+  workspaces: BaseWorkspace[]
   activeBranchId: string | null
   shouldPromptPasswordChange: boolean
   error: string | null
@@ -23,12 +24,15 @@ type AuthState = {
   login: (username: string, password: string) => Promise<void>
   logout: () => Promise<void>
   fetchMe: () => Promise<AuthUser | null>
+  switchWorkspace: (workspaceId: string) => Promise<void>
   switchBranch: (branchId: string | null | undefined, persist?: boolean) => void
   updatePosPreferences: (prefs: Partial<PosPreferences>) => Promise<void>
   dismissPasswordChangePrompt: () => void
   clearError: () => void
   setHydrated: (value: boolean) => void
 }
+
+export const WORKSPACE_CHANGED_EVENT = 'petshop:workspace-changed'
 
 const DEFAULT_LOGIN_PASSWORDS = new Set(['Admin@123', 'Abcd@123', 'Staff@123'])
 
@@ -62,6 +66,7 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       allowedBranches: [],
+      workspaces: [],
       activeBranchId: null,
       shouldPromptPasswordChange: false,
       error: null,
@@ -82,6 +87,8 @@ export const useAuthStore = create<AuthState>()(
             error: null,
             hasHydrated: true,
           })
+          const workspaces = await authApi.workspaces().catch(() => [])
+          set({ workspaces })
         } catch (error: any) {
           clearAuthSessionCookie()
           set({
@@ -102,6 +109,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             user: null,
             allowedBranches: [],
+            workspaces: [],
             activeBranchId: null,
             shouldPromptPasswordChange: false,
             error: null,
@@ -124,18 +132,50 @@ export const useAuthStore = create<AuthState>()(
             error: null,
             hasHydrated: true,
           })
+          const workspaces = await authApi.workspaces().catch(() => [])
+          set({ workspaces })
           return user
         } catch (error: any) {
           clearAuthSessionCookie()
           set({
             user: null,
             allowedBranches: [],
+            workspaces: [],
             // Giữ lại activeBranchId đã chọn thay vì reset null
             isLoading: false,
             error: error?.response?.status === 401 ? null : error?.response?.data?.message ?? error?.message ?? null,
             hasHydrated: true,
           })
           return null
+        }
+      },
+
+      async switchWorkspace(workspaceId) {
+        if (!workspaceId || workspaceId === get().user?.workspaceId) return
+        set({ isLoading: true, error: null })
+
+        try {
+          const response = await authApi.switchWorkspace(workspaceId)
+          setAuthSessionCookie()
+          const workspaces = await authApi.workspaces().catch(() => get().workspaces)
+          writeStoredActiveBranchId(response.user.defaultBranchId ?? response.user.branchId ?? null)
+          set({
+            ...buildAuthState(response.user, response.user.defaultBranchId ?? response.user.branchId),
+            workspaces,
+            isLoading: false,
+            error: null,
+          })
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT, {
+              detail: { workspaceId: response.user.workspaceId },
+            }))
+          }
+        } catch (error: any) {
+          set({
+            isLoading: false,
+            error: error?.response?.data?.message ?? error?.message ?? 'Khong the chuyen workspace',
+          })
+          throw error
         }
       },
 
@@ -193,6 +233,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         user: state.user,
         allowedBranches: state.allowedBranches,
+        workspaces: state.workspaces,
         activeBranchId: state.activeBranchId,
         shouldPromptPasswordChange: state.shouldPromptPasswordChange,
       }),

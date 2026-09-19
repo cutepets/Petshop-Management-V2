@@ -152,9 +152,16 @@ const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'promotion.update',
     'loyalty.manage',
     'invoice.electronic.manage',
+    'ai.use',
+    'ai.manage_credentials',
+    'ai.manage_definitions',
+    'ai.run_mutation',
+    'ai.view_audit',
+    'ai.view_cost',
     'FULL_BRANCH_ACCESS',
   ],
   MANAGER: [
+    'ai.use',
     'dashboard.read',
     'daily_report.read',
     'product.read',
@@ -247,6 +254,7 @@ const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'loyalty.manage',
   ],
   STAFF: [
+    'ai.use',
     'dashboard.read',
     'product.read',
     'service.read',
@@ -272,6 +280,7 @@ const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'payment.create',
   ],
   VIEWER: [
+    'ai.use',
     'dashboard.read',
     'product.read',
     'service.read',

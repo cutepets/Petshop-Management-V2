@@ -869,7 +869,6 @@ export function InventorySettingsDrawer({ isOpen, onClose }: InventorySettingsDr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
             className="fixed inset-0 app-modal-overlay z-50"
           />
 

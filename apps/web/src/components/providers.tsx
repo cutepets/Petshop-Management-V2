@@ -11,6 +11,8 @@ import { AnimationProvider } from './providers/AnimationProvider'
 import { AuthBootstrap } from './auth-bootstrap'
 import { PasswordChangePrompt } from './account/PasswordChangePrompt'
 import { ConfirmationProvider } from './ui/confirmation-provider'
+import { WebMcpDeclarativeTools } from './webmcp-declarative-tools'
+import { WORKSPACE_CHANGED_EVENT } from '@/stores/auth.store'
 
 function isRecoverableAssetLoadError(reason: unknown) {
   const message =
@@ -77,6 +79,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
       }),
   )
 
+  useEffect(() => {
+    const clearWorkspaceCache = () => {
+      queryClient.clear()
+    }
+
+    window.addEventListener(WORKSPACE_CHANGED_EVENT, clearWorkspaceCache)
+    return () => window.removeEventListener(WORKSPACE_CHANGED_EVENT, clearWorkspaceCache)
+  }, [queryClient])
+
   return (
     <MSWProvider>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
@@ -86,6 +97,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <ConfirmationProvider>
           <AuthBootstrap />
+          <WebMcpDeclarativeTools />
           <PasswordChangePrompt />
           {children}
           <Toaster

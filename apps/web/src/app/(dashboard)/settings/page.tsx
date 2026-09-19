@@ -22,6 +22,7 @@ import {
   Settings,
   Store,
   Zap,
+  Bot,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useAuthorization } from '@/hooks/useAuthorization'
@@ -40,6 +41,7 @@ import { TabModules } from './components/TabModules'
 import { TabAbout } from './components/TabAbout'
 import { TabStorageAssets } from './components/TabStorageAssets'
 import { TabSapoIntegration } from './components/TabSapoIntegration'
+import AiSettingsPage from './ai/page'
 
 type SettingsTabConfig = {
   id: string
@@ -124,6 +126,7 @@ const SETTINGS_TABS: SettingsTabConfig[] = [
   },
   { id: 'modules', label: 'Module', icon: Package, superAdminOnly: true },
   { id: 'sapo', label: 'Sapo', icon: PlugZap, superAdminOnly: true },
+  { id: 'ai', label: 'AI', icon: Bot, anyPermissions: ['ai.manage_credentials', 'ai.manage_definitions'] },
   { id: 'about', label: 'Giới thiệu', icon: Info },
 ]
 
@@ -198,6 +201,8 @@ export default function SettingsPage() {
         return <TabModules />
       case 'sapo':
         return <TabSapoIntegration />
+      case 'ai':
+        return <AiSettingsPage />
       case 'about':
         return <TabAbout />
       case 'theme':

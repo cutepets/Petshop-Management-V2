@@ -181,6 +181,19 @@ const ADDITIONAL_PERMISSION_GROUPS: PermissionGroup[] = [
   },
 ]
 
+const AI_PERMISSION_GROUP: PermissionGroup = {
+  key: 'ai',
+  label: 'AI assistant',
+  permissions: [
+    { code: 'ai.use', label: 'Use AI assistant' },
+    { code: 'ai.manage_credentials', label: 'Manage AI provider credentials', kind: 'settings' },
+    { code: 'ai.manage_definitions', label: 'Manage AI definitions', kind: 'settings' },
+    { code: 'ai.run_mutation', label: 'Run confirmed AI mutations', kind: 'action' },
+    { code: 'ai.view_audit', label: 'View AI audit and diagnostics', kind: 'sensitive' },
+    { code: 'ai.view_cost', label: 'View AI usage and cost', kind: 'sensitive' },
+  ],
+}
+
 const BASE_PERMISSION_GROUPS: PermissionGroup[] = [
   {
     key: 'dashboard',
@@ -640,6 +653,7 @@ export const LEGACY_PERMISSION_ALIASES: Record<string, string[]> = {
 export const PERMISSION_GROUPS: PermissionGroup[] = withCatalogMetadata([
   ...BASE_PERMISSION_GROUPS,
   ...ADDITIONAL_PERMISSION_GROUPS,
+  AI_PERMISSION_GROUP,
 ])
 
 export const ALL_PERMISSION_CODES = PERMISSION_GROUPS.flatMap((group) =>

@@ -1,4 +1,4 @@
-import type { AuthUser } from '@petshop/shared'
+import type { AuthUser, BaseWorkspace } from '@petshop/shared'
 import { API_URL, SKIP_AUTH_REDIRECT_HEADER, api } from '@/lib/api/transport'
 
 export { API_URL, SKIP_AUTH_REDIRECT_HEADER, api }
@@ -19,6 +19,9 @@ export const authApi = {
     api.post('/auth/logout', {}).then((r) => r.data),
 
   me: () => api.get<AuthUser>('/auth/me').then((r) => r.data),
+  workspaces: () => api.get<BaseWorkspace[]>('/auth/workspaces').then((r) => r.data),
+  switchWorkspace: (workspaceId: string) =>
+    api.post<AuthCookieResponse>('/auth/switch-workspace', { workspaceId }).then((r) => r.data),
 }
 
 export type CashbookCategory = {

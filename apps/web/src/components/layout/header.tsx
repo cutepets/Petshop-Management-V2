@@ -2,9 +2,9 @@
 import Image from 'next/image';
 
 import { usePathname, useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, Settings, ShoppingCart, ExternalLink } from 'lucide-react'
+import { Building2, Menu, Settings, ShoppingCart, ExternalLink } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { settingsApi } from '@/lib/api'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
@@ -55,12 +55,14 @@ function resolveHeaderTitle(pathname: string) {
 }
 
 export function Header() {
-  const { user, allowedBranches, activeBranchId, switchBranch } = useAuthStore()
+  const { user, allowedBranches, workspaces, activeBranchId, switchBranch, switchWorkspace } = useAuthStore()
   const { toggleSidebar } = useThemeStore()
   const { hasPermission, allowedBranchIds } = useAuthorization()
+  const queryClient = useQueryClient()
   const router = useRouter()
   const pathname = usePathname()
   const [showBranchDropdown, setShowBranchDropdown] = useState(false)
+  const [isSwitchingWorkspace, setIsSwitchingWorkspace] = useState(false)
   const [showDrawer, setShowDrawer] = useState(false)
   const [showCustomerSettingsDrawer, setShowCustomerSettingsDrawer] = useState(false)
   const [showInventorySettingsDrawer, setShowInventorySettingsDrawer] = useState(false)
@@ -80,7 +82,7 @@ export function Header() {
   const canManageGroomingSettings = hasPermission('grooming.update')
 
   const { data: branches } = useQuery({
-    queryKey: ['settings', 'branches'],
+    queryKey: ['settings', 'branches', user?.workspaceId ?? 'legacy'],
     queryFn: settingsApi.getBranches,
     staleTime: 5 * 60 * 1000,
   })
@@ -89,12 +91,12 @@ export function Header() {
     const sourceBranches = (branches && branches.length > 0 ? branches : allowedBranches) ?? []
     const activeBranches = sourceBranches.filter((branch: any) => branch?.isActive !== false)
 
-    if (hasPermission('branch.access.all')) {
+    if (!user?.workspaceId && hasPermission('branch.access.all')) {
       return activeBranches
     }
 
     return activeBranches.filter((branch: any) => allowedBranchIds.includes(branch.id))
-  }, [allowedBranchIds, allowedBranches, branches, hasPermission])
+  }, [allowedBranchIds, allowedBranches, branches, hasPermission, user?.workspaceId])
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -236,6 +238,45 @@ export function Header() {
                   className="glass-panel absolute right-0 top-full mt-2 w-64 overflow-hidden border border-primary-500/20 shadow-xl"
                   style={{ zIndex: 100 }}
                 >
+                  {workspaces.length > 1 ? (
+                    <>
+                      <div className="border-b border-border/50 bg-background-tertiary p-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Workspace</p>
+                      </div>
+                      <div className="max-h-[180px] overflow-y-auto p-1">
+                        {workspaces.map((workspace) => (
+                          <button
+                            key={workspace.id}
+                            type="button"
+                            disabled={isSwitchingWorkspace || workspace.id === user.workspaceId}
+                            onClick={async () => {
+                              if (workspace.id === user.workspaceId) return
+                              setIsSwitchingWorkspace(true)
+                              try {
+                                await switchWorkspace(workspace.id)
+                                await queryClient.invalidateQueries()
+                                setShowBranchDropdown(false)
+                                toast.success(`Da chuyen sang workspace: ${workspace.name}`)
+                                router.refresh()
+                              } catch {
+                                toast.error('Khong the chuyen workspace')
+                              } finally {
+                                setIsSwitchingWorkspace(false)
+                              }
+                            }}
+                            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors ${workspace.id === user.workspaceId
+                              ? 'bg-primary-500/10 text-primary-500'
+                              : 'text-foreground-base hover:bg-background-tertiary'
+                              }`}
+                          >
+                            <Building2 size={15} />
+                            <span className="truncate text-sm font-medium">{workspace.name}</span>
+                            {workspace.id === user.workspaceId ? <span className="ml-auto text-xs">Hien tai</span> : null}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
                   <div className="border-b border-border/50 bg-background-tertiary p-2">
                     <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Chi nhánh thao tác</p>
                   </div>

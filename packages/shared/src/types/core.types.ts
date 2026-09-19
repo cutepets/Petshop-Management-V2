@@ -36,10 +36,25 @@ export interface JwtPayload {
   userId: string
   role: StaffRole | string
   permissions?: string[]
+  workspaceId?: string | null
+  membershipStatus?: string | null
   branchId?: string | null
   authorizedBranchIds?: string[]
+  sessionId?: string | null
   iat: number
   exp: number
+}
+
+export interface ActorContext {
+  userId: string
+  workspaceId: string
+  membershipStatus: string
+  workspaceRole: StaffRole | string
+  permissions: string[]
+  allowedBranchIds: string[]
+  branchId: string | null
+  requestId: string
+  sessionId: string | null
 }
 
 export interface LoginResponse {
@@ -53,6 +68,19 @@ export interface BaseBranch {
   name: string
   address?: string | null
   isActive: boolean
+}
+
+export interface BaseWorkspace {
+  id: string
+  slug: string
+  name: string
+  status: string
+  plan?: string
+  timezone?: string
+  locale?: string
+  role?: StaffRole | string | null
+  isOwner?: boolean
+  branches?: BaseBranch[]
 }
 
 export interface PosPreferences {
@@ -77,6 +105,8 @@ export interface AuthUser {
   username: string
   fullName: string
   role: StaffRole | string
+  workspaceId?: string | null
+  workspace?: BaseWorkspace | null
   branchId?: string | null
   defaultBranchId?: string | null
   posPreferences?: PosPreferences | null

@@ -26,3 +26,7 @@ export * from './constants/index'
 
 // Errors
 export * from './errors/index'
+
+// AI contracts
+export * from './ai/ai.types'
+export * from './ai/ai.schemas'
