@@ -37,6 +37,7 @@ export interface JwtPayload {
   role: StaffRole | string
   permissions?: string[]
   workspaceId?: string | null
+  workspaceStatus?: string | null
   membershipStatus?: string | null
   branchId?: string | null
   authorizedBranchIds?: string[]

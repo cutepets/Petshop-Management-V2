@@ -552,7 +552,7 @@ export function analyzeProductExcelRows(
         rowMessages.push(`Loai dong không hợp lệ: ${row.rowType}.`)
       }
       if (!row.groupCode) {
-        rowMessages.push('Thieu Mã nhóm SP.')
+        rowMessages.push('Thiếu Mã chính.')
       }
       if (!row.sku) {
         rowMessages.push('Thieu SKU.')
@@ -604,7 +604,7 @@ export function analyzeProductExcelRows(
       const hasBlank = group.rows.some((row) => row[field] === undefined)
 
       if (hasMismatch || (group.rows.length > 1 && hasBlank)) {
-        group.groupMessages.push(`Dữ liệu chung "${field}" phải lap lai va nhat quan tren moi dong cua cung Mã nhóm SP.`)
+        group.groupMessages.push(`Dữ liệu chung "${field}" phải lặp lại và nhất quán trên mọi dòng của cùng Mã chính.`)
       } else {
         group.commonValues[field] = definedValues[0] as never
       }
@@ -625,7 +625,7 @@ export function analyzeProductExcelRows(
       const firstValue = values[0]
       const hasMismatch = values.some((value) => value !== firstValue)
       if (hasMismatch) {
-        group.groupMessages.push(`Ten phan loai ${index + 1} phải nhat quan trong cung Mã nhóm SP.`)
+        group.groupMessages.push(`Tên phân loại ${index + 1} phải nhất quán trong cùng Mã chính.`)
       } else {
         group.attributeNames[index] = firstValue
       }
@@ -718,40 +718,40 @@ export function buildProductGuideSheetRows(priceBookNames: string[]) {
   const sampleConversionPrices = dynamicPriceHeaders.map((_, index) => Math.round(1800000 * (1 + index * 0.1)))
 
   const sampleHeader = [
-    'Mã nhóm SP*',
-    'Loai dong*',
+    'Mã chính*',
+    'Tính chất SP*',
     'SKU*',
-    'SKU nguon quy đổi',
+    'SKU nguồn quy đổi',
+    'Tỷ lệ quy đổi',
     'Tên sản phẩm',
-    'Ten phan loai 1',
-    'Gia tri phan loai 1',
-    'Đơn vị dong',
-    'Ty le quy đổi',
-    'Ma vach',
+    'Tên phân loại 1',
+    'Giá trị phân loại 1',
+    'Đơn vị dòng',
+    'Mã vạch',
     'Danh mục',
-    'Thuong hieu',
-    'Ten nhap',
-    'Dang ban',
-    'Anh link',
-    'Gia von',
+    'Thương hiệu',
+    'Tên nhập',
+    'Đang bán',
+    'Ảnh link',
+    'Giá vốn',
     ...dynamicPriceHeaders,
   ]
 
   return [
-    ['NHAP/XUAT SAN PHAM - HUONG DAN'],
-    ['1. Sheet Products chua dữ liệu de sua va import lai.'],
-    ['2. Hệ thống nhan dien theo ten dau de cot, không theo thu tu cot.'],
-    ['3. Co the xoa bot cot không cần cập nhật trong che do update, nhung phải giữ cac cot co dau * .'],
-    ['4. Moi dong tuong ung 1 SKU vận hành: VARIANT hoac CONVERSION.'],
-    ['5. Mã nhóm SP dung de nhom nhieu SKU vao cung 1 sản phẩm cha.'],
-    ['6. Dong CONVERSION phải có SKU nguon quy đổi tro toi 1 dong VARIANT cung nhom.'],
-    ['7. Cot gia dong lay tu cai dat bang gia hiện tại: ' + dynamicPriceHeaders.join(', ') + '.'],
-    ['8. Ảnh link trên dòng sẽ cập nhật ảnh của SKU đó; dòng trống update sẽ được bỏ qua.'],
+    ['NHẬP/XUẤT SẢN PHẨM - HƯỚNG DẪN'],
+    ['1. Sheet Products chứa dữ liệu để sửa và import lại.'],
+    ['2. Hệ thống nhận diện theo tên đầu đề cột, không theo thứ tự cột.'],
+    ['3. Có thể xóa bớt cột không cần cập nhật trong chế độ update, nhưng phải giữ các cột có dấu *.'],
+    ['4. Mỗi dòng tương ứng 1 SKU vận hành: VARIANT hoặc CONVERSION.'],
+    ['5. Mã chính dùng để nhóm nhiều SKU vào cùng 1 sản phẩm cha.'],
+    ['6. Dòng CONVERSION phải có SKU nguồn quy đổi trỏ tới 1 dòng VARIANT cùng nhóm.'],
+    ['7. Cột giá dòng lấy từ cài đặt bảng giá hiện tại: ' + dynamicPriceHeaders.join(', ') + '.'],
+    ['8. Ảnh link trên dòng sẽ cập nhật ảnh của SKU đó; dòng trống trong update sẽ được bỏ qua.'],
     [],
-    ['Vi du nhom sản phẩm'],
+    ['Ví dụ nhóm sản phẩm'],
     sampleHeader,
-    ['RC-DOG', 'VARIANT', 'RC-DOG-S', '', 'Royal Canin Mini Adult', 'Kich co', 'Size S', 'goi', '', '893RC003S', 'Thuc an', 'Royal Canin', 'RC Mini Adult', 'Co', 'https://example.com/rc-dog-s.jpg', 140000, ...sampleVariantPrices],
-    ['RC-DOG', 'CONVERSION', 'RC-DOG-BOX', 'RC-DOG-S', 'Royal Canin Mini Adult', 'Kich co', 'Size S', 'thung', 6, '893RC003BOX', 'Thuc an', 'Royal Canin', 'RC Mini Adult', 'Co', 'https://example.com/rc-dog-box.jpg', 1500000, ...sampleConversionPrices],
+    ['RC-DOG', 'VARIANT', 'RC-DOG-S', '', '', 'Royal Canin Mini Adult', 'Kích cỡ', 'Size S', 'gói', '893RC003S', 'Thức ăn', 'Royal Canin', 'RC Mini Adult', 'Có', 'https://example.com/rc-dog-s.jpg', 140000, ...sampleVariantPrices],
+    ['RC-DOG', 'CONVERSION', 'RC-DOG-BOX', 'RC-DOG-S', 6, 'Royal Canin Mini Adult', 'Kích cỡ', 'Size S', 'thùng', '893RC003BOX', 'Thức ăn', 'Royal Canin', 'RC Mini Adult', 'Có', 'https://example.com/rc-dog-box.jpg', 1500000, ...sampleConversionPrices],
   ] as Array<Array<string | number | null>>
 }
 

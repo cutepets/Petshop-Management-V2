@@ -1,11 +1,25 @@
 import { PromotionsService } from './promotions.service'
 
 describe('PromotionsService', () => {
+  it('scopes promotion listing to the actor workspace', async () => {
+    const db: any = {
+      promotion: { findMany: jest.fn().mockResolvedValue([]) },
+    }
+    const service = new PromotionsService(db, {} as any)
+
+    await service.list({}, { workspaceId: 'workspace-a' })
+
+    expect(db.promotion.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { workspaceId: 'workspace-a' } }),
+    )
+  })
+
   it('creates promotion schedules and optional voucher batch after creating a voucher promotion', async () => {
     const db: any = {
       promotion: {
         create: jest.fn().mockResolvedValue({ id: 'promo-1', code: 'PET10' }),
         findUnique: jest.fn().mockResolvedValue({ id: 'promo-1' }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'promo-1' }),
       },
       promotionSchedule: {
         createMany: jest.fn().mockResolvedValue({ count: 1 }),

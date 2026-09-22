@@ -58,8 +58,9 @@ export class StorageService {
     return `http://localhost:${process.env['API_PORT'] ?? '3001'}`
   }
 
-  private buildAssetUrl(assetId: string) {
-    return `${this.getPublicApiUrl()}/api/storage/assets/${assetId}/content`
+  private buildAssetUrl(assetId: string, visibility: 'PUBLIC' | 'PRIVATE' = 'PUBLIC') {
+    const path = visibility === 'PRIVATE' ? `private/${assetId}/content` : `${assetId}/content`
+    return `${this.getPublicApiUrl()}/api/storage/assets/${path}`
   }
 
   private resolveLocalAbsolutePath(storageKey: string) {
@@ -153,7 +154,11 @@ export class StorageService {
   }
 
   private isStorageAssetUrl(url: string | null | undefined) {
-    return /\/api\/storage\/assets\/[^/]+\/content(?:$|[?#])/.test(String(url ?? '').trim())
+    return /\/api\/storage\/assets\/(?:private\/)?[^/]+\/content(?:$|[?#])/.test(String(url ?? '').trim())
+  }
+
+  private isPrivateAsset(asset: { visibility?: string | null; category?: string | null }) {
+    return asset.visibility === 'PRIVATE' || asset.category === 'document' || asset.category === 'backup'
   }
 
   private classifyLegacyUrl(url: string): LegacyAssetReference['reason'] | null {
@@ -222,11 +227,16 @@ export class StorageService {
 
   async uploadAsset(input: UploadStoredAssetInput) {
     const sha256 = this.hashFile(input.file.buffer)
+    const workspaceId = input.workspaceId?.trim() || null
+    const visibility = input.visibility === 'private' || input.category === 'document' || input.category === 'backup'
+      ? 'PRIVATE'
+      : 'PUBLIC'
     const existingAsset = await this.dbAny.storedAsset.findFirst?.({
       where: {
         sha256,
         deletedAt: null,
         status: { not: 'DELETED' },
+        ...(workspaceId ? { workspaceId } : {}),
       },
       orderBy: { createdAt: 'asc' },
     })
@@ -241,6 +251,8 @@ export class StorageService {
           ownerType: input.ownerType ?? existingAsset.ownerType ?? null,
           ownerId: input.ownerId ?? existingAsset.ownerId ?? null,
           scope: input.scope ?? existingAsset.scope ?? null,
+          visibility,
+          url: this.buildAssetUrl(existingAsset.id, visibility),
         },
       })
       const reference = this.normalizeReferenceInput(input)
@@ -278,7 +290,9 @@ export class StorageService {
     const asset = await this.dbAny.storedAsset.create({
       data: {
         id: assetId,
+        ...(workspaceId ? { workspaceId } : {}),
         provider: stored.provider,
+        visibility,
         category: uploadInput.category,
         scope: uploadInput.scope ?? null,
         ownerType: uploadInput.ownerType ?? null,
@@ -296,7 +310,7 @@ export class StorageService {
         googleFileId: stored.googleFileId,
         previewUrl: stored.previewUrl,
         uploadedById: uploadInput.uploadedById ?? null,
-        url: this.buildAssetUrl(assetId),
+        url: this.buildAssetUrl(assetId, visibility),
       },
     })
 
@@ -360,13 +374,14 @@ export class StorageService {
   async restoreAssetReference(
     assetId: string,
     input: { entityType: string; entityId: string; fieldName: string },
+    workspaceId?: string | null,
   ) {
     if (!input.entityType?.trim() || !input.entityId?.trim() || !input.fieldName?.trim()) {
       throw new BadRequestException('Thieu thong tin entity/field de khoi phuc file')
     }
 
     const asset = await this.dbAny.storedAsset.findFirst({
-      where: { id: assetId, deletedAt: null },
+      where: { id: assetId, deletedAt: null, ...(workspaceId ? { workspaceId } : {}) },
       select: { id: true, url: true },
     })
 
@@ -422,6 +437,7 @@ export class StorageService {
     const asset = await this.dbAny.storedAsset.findFirst({
       where: {
         url: normalizedUrl,
+        ...(input.workspaceId ? { workspaceId: input.workspaceId } : {}),
       },
     })
 
@@ -456,16 +472,21 @@ export class StorageService {
     return asset
   }
 
-  async markAssetOrphaned(url: string) {
+  async markAssetOrphaned(url: string, workspaceId?: string | null) {
     const normalizedUrl = String(url ?? '').trim()
     if (!normalizedUrl) {
       throw new BadRequestException('Đường dẫn file không hợp lệ')
     }
 
+    if (workspaceId) {
+      const scopedAsset = await this.dbAny.storedAsset.findFirst({ where: { url: normalizedUrl, workspaceId }, select: { id: true } })
+      if (!scopedAsset) throw new NotFoundException('Asset not found')
+    }
+
     await this.dbAny.storedAssetReference.deleteMany({
-      where: {
-        asset: { url: normalizedUrl },
-      },
+      where: workspaceId
+        ? { asset: { url: normalizedUrl, workspaceId } }
+        : { asset: { url: normalizedUrl } },
     })
 
     return this.dbAny.storedAsset.update({
@@ -478,7 +499,7 @@ export class StorageService {
     })
   }
 
-  async markAssetOrphanedById(assetId: string) {
+  async markAssetOrphanedById(assetId: string, workspaceId?: string | null) {
     const asset = await this.dbAny.storedAsset.findUnique({
       where: { id: assetId },
       select: { url: true },
@@ -486,20 +507,25 @@ export class StorageService {
     if (!asset) {
       throw new NotFoundException('Không tim thay file')
     }
-    return this.markAssetOrphaned(asset.url)
+    if (workspaceId) {
+      const scopedAsset = await this.dbAny.storedAsset.findFirst({ where: { id: assetId, workspaceId }, select: { url: true } })
+      if (!scopedAsset) throw new NotFoundException('Asset not found')
+    }
+    return this.markAssetOrphaned(asset.url, workspaceId)
   }
 
-  async deleteAssetById(assetId: string) {
+  async deleteAssetById(assetId: string, workspaceId?: string | null) {
     const asset = await this.dbAny.storedAsset.findUnique({
       where: { id: assetId },
     })
     if (!asset) {
       throw new NotFoundException('Không tim thay file')
     }
+    if (workspaceId && asset.workspaceId !== workspaceId) throw new NotFoundException('Asset not found')
     return this.hardDeleteAsset(asset)
   }
 
-  async bulkDeleteAssets(assetIds: string[]) {
+  async bulkDeleteAssets(assetIds: string[], workspaceId?: string | null) {
     const uniqueIds = Array.from(new Set(assetIds.map((id) => String(id ?? '').trim()).filter(Boolean)))
     if (uniqueIds.length === 0) {
       return { success: true, deleted: 0, failed: [] }
@@ -510,7 +536,7 @@ export class StorageService {
 
     for (const id of uniqueIds) {
       try {
-        await this.deleteAssetById(id)
+        await this.deleteAssetById(id, workspaceId)
         deleted += 1
       } catch (error: any) {
         failed.push({ id, message: error?.message ?? String(error) })
@@ -700,7 +726,7 @@ export class StorageService {
     }
   }
 
-  async cleanupOrphanedAssets(input?: { retentionDays?: number; limit?: number }) {
+  async cleanupOrphanedAssets(input?: { retentionDays?: number; limit?: number; workspaceId?: string | null }) {
     const retentionDays = Math.max(0, Number(input?.retentionDays ?? 30))
     const limit = Math.min(500, Math.max(1, Number(input?.limit ?? 100)))
     const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000)
@@ -709,6 +735,7 @@ export class StorageService {
         status: 'ORPHANED',
         orphanedAt: { lte: cutoff },
         deletedAt: null,
+        ...(input?.workspaceId ? { workspaceId: input.workspaceId } : {}),
       },
       take: limit,
     })
@@ -731,7 +758,7 @@ export class StorageService {
     const page = Math.max(1, Number(input.page ?? 1))
     const limit = Math.min(100, Math.max(1, Number(input.limit ?? 25)))
     const q = String(input.q ?? '').trim()
-    const where: any = {}
+    const where: any = input.workspaceId ? { workspaceId: input.workspaceId } : {}
 
     if (input.status && input.status !== 'all' && input.status !== 'LEGACY') {
       where.status = input.status
@@ -770,6 +797,7 @@ export class StorageService {
       }),
       this.dbAny.storedAsset.count({ where }),
       this.dbAny.storedAsset.findMany({
+        ...(input.workspaceId ? { where: { workspaceId: input.workspaceId } } : {}),
         select: {
           id: true,
           size: true,
@@ -851,10 +879,17 @@ export class StorageService {
     }
   }
 
-  async getAssetContent(assetId: string): Promise<StoredAssetContent> {
-    const asset = await this.db.storedAsset.findUnique({
-      where: { id: assetId },
-    })
+  private async assertAssetAccess(assetId: string, access: { workspaceId?: string | null; publicOnly?: boolean }) {
+    const asset = await this.dbAny.storedAsset.findUnique({ where: { id: assetId } })
+    if (!asset || asset.deletedAt) throw new NotFoundException('Asset not found')
+    if (this.isPrivateAsset(asset) && (access.publicOnly || !access.workspaceId || asset.workspaceId !== access.workspaceId)) {
+      throw new NotFoundException('Private asset access denied')
+    }
+    return asset
+  }
+
+  async getAssetContent(assetId: string, access: { workspaceId?: string | null; publicOnly?: boolean } = {}): Promise<StoredAssetContent> {
+    const asset = await this.assertAssetAccess(assetId, access)
 
     if (!asset || asset.deletedAt) {
       throw new NotFoundException('Không tim thay tep')

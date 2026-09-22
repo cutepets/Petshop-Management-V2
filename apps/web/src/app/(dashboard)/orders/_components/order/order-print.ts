@@ -4,19 +4,26 @@ import dayjs from 'dayjs'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { getOrderStatusMeta, getPaymentStatusMeta } from './order.utils'
 import type { OrderPrintPayload } from './order.types'
+import { resolveComboComponents } from '@/app/(dashboard)/_shared/cart/combo-display.utils'
 
 function buildRowsHtml(payload: OrderPrintPayload) {
   return payload.items
     .map(
-      (item, index) => `
+      (item, index) => {
+        const componentRows = resolveComboComponents(item)
+          .map((component) => `<div style="padding-left:10px;color:#666;font-size:0.9em;">- ${component.name} x${component.totalQuantity}${component.unit ? ` ${component.unit}` : ''}</div>`)
+          .join('')
+
+        return `
         <tr>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;">${index + 1}</td>
-          <td style="padding:4px 6px;border-bottom:1px solid #eee;">${item.description}${item.variantName ? ` (${item.variantName})` : ''}${item.sku ? `<br><small style="color:#999">${item.sku}</small>` : ''}</td>
+          <td style="padding:4px 6px;border-bottom:1px solid #eee;">${item.description}${item.variantName ? ` (${item.variantName})` : ''}${item.sku ? `<br><small style="color:#999">${item.sku}</small>` : ''}${componentRows}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${item.unit ?? '—'}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${item.quantity}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${Number(item.unitPrice ?? 0).toLocaleString('vi-VN')}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${(Number(item.quantity ?? 0) * Number(item.unitPrice ?? 0) - Number(item.discountItem ?? 0)).toLocaleString('vi-VN')}</td>
-        </tr>`,
+        </tr>`
+      },
     )
     .join('')
 }

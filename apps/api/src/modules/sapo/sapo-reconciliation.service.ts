@@ -9,9 +9,10 @@ type DbClient = Record<string, any>
 export class SapoReconciliationService {
   constructor(private readonly db: DatabaseService) {}
 
-  async reconcileMappings() {
+  async reconcileMappings(workspaceId: string) {
+    const scopedWorkspaceId = this.requireWorkspaceId(workspaceId)
     const maps = await (this.db as DbClient)['externalEntityMap'].findMany({
-      where: { provider: PROVIDER },
+      where: { workspaceId: scopedWorkspaceId, provider: PROVIDER },
       orderBy: { updatedAt: 'desc' },
     })
     let conflicts = 0
@@ -23,6 +24,7 @@ export class SapoReconciliationService {
       conflicts += 1
       await (this.db as DbClient)['externalSyncConflict'].create({
         data: {
+          workspaceId: scopedWorkspaceId,
           provider: PROVIDER,
           entityType: map.entityType,
           externalId: map.externalId,
@@ -60,5 +62,11 @@ export class SapoReconciliationService {
       default:
         return null
     }
+  }
+
+  private requireWorkspaceId(workspaceId: string | null | undefined): string {
+    const normalized = workspaceId?.trim()
+    if (!normalized) throw new Error('Workspace context is required for Sapo reconciliation')
+    return normalized
   }
 }

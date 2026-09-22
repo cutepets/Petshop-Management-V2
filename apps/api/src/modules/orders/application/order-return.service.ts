@@ -30,8 +30,9 @@ import { OrderInventoryService } from './order-inventory.service.js';
 import { OrderTimelineService } from './order-timeline.service.js';
 import { OrderPaymentService } from './order-payment.service.js';
 import { isDiscountedOrPromotedItem } from './order-loyalty.application.js';
+import { exportCompletedOrderItems } from './order-lifecycle.application.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>;
 
 @Injectable()
 export class OrderReturnService {
@@ -196,14 +197,35 @@ export class OrderReturnService {
     dto: CreateReturnRequestDto,
     staffId: string,
     user?: AccessUser,
+    idempotencyKey?: string | null,
   ): Promise<any> {
     const order = await this.prisma.order.findFirst({
-      where: { OR: [{ id: orderId }, { orderNumber: orderId }] },
-      include: { items: true, customer: true, branch: true },
+      where: {
+        OR: [{ id: orderId }, { orderNumber: orderId }],
+        ...(user?.workspaceId ? { branch: { workspaceId: user.workspaceId } } : {}),
+      },
+      include: { items: { include: { comboComponents: true } }, customer: true, branch: true },
     });
     if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     this.assertOrderScope(order, user);
     orderId = order.id;
+    const normalizedIdempotencyKey = idempotencyKey?.trim() || null;
+    if (normalizedIdempotencyKey) {
+      const existing = await (this.prisma as any).orderReturnRequest.findFirst({
+        where: { orderId, idempotencyKey: normalizedIdempotencyKey },
+        include: { items: true },
+      });
+      if (existing) {
+        return {
+          returnRequest: existing,
+          exchangeOrderId: null,
+          exchangeOrderNumber: null,
+          totalCredit: 0,
+          refundAmount: Number(existing.refundAmount ?? 0),
+          idempotent: true,
+        };
+      }
+    }
 
     if (!['COMPLETED', 'PARTIALLY_REFUNDED'].includes(order.status)) {
       throw new BadRequestException('Chi co the doi/tra hang cho don đã hoàn thành');
@@ -215,6 +237,7 @@ export class OrderReturnService {
 
     const now = new Date();
     const returnConfig = await (this.prisma as any).systemConfig.findFirst({
+      where: user?.workspaceId ? { workspaceId: user.workspaceId } : undefined,
       select: { orderReturnWindowDays: true, loyaltyExcludeDiscountedItems: true },
     });
     const returnWindowDays = resolveOrderReturnWindowDays(returnConfig?.orderReturnWindowDays);
@@ -283,6 +306,7 @@ export class OrderReturnService {
       const returnRequest = await (tx as any).orderReturnRequest.create({
         data: {
           orderId,
+          idempotencyKey: normalizedIdempotencyKey,
           type: dto.type,
           reason: dto.reason ?? null,
           refundAmount,
@@ -306,6 +330,27 @@ export class OrderReturnService {
       for (const reqItem of dto.items) {
         if (reqItem.action !== 'RETURN') continue;
         const orderItem = orderItemMap.get(reqItem.orderItemId) as any;
+        if (orderItem?.comboId || orderItem?.type === 'combo') {
+          const components = Array.isArray(orderItem.comboComponents)
+            ? orderItem.comboComponents
+            : await (tx as any).orderItemComponent.findMany({ where: { orderItemId: orderItem.id } });
+          if (components.length === 0) {
+            throw new BadRequestException(`Combo ${orderItem.description ?? orderItem.comboId} chua co snapshot thanh phan`);
+          }
+          for (const component of components) {
+            await this.inventoryService.restoreProductBranchStock(tx as any, {
+              branchId: order.branchId ?? null,
+              productId: component.productId,
+              productVariantId: component.productVariantId ?? null,
+              quantity: Number(component.quantityPerCombo ?? 0) * Number(reqItem.quantity ?? 0),
+              orderId,
+              staffId,
+              reason: `Hoan kho Combo don #${order.orderNumber}`,
+            });
+          }
+          stockRestoredItems.push(`+${reqItem.quantity} x ${orderItem.description ?? orderItem.comboId}`);
+          continue;
+        }
         if (!orderItem?.productId) continue;
         await this.inventoryService.restoreProductBranchStock(tx as any, {
           branchId: order.branchId ?? null,
@@ -361,7 +406,7 @@ export class OrderReturnService {
         const exchangeOrderNumber = await this.generateOrderNumber();
         const creditForExchange = creditBreakdown.exchangeCredit;
         const normalizedExchangeItems = exchangeItems.length > 0
-          ? await this.orderItemService.validateAndNormalizeCreateItems(tx as any, exchangeItems as any)
+          ? await this.orderItemService.validateAndNormalizeCreateItems(tx as any, exchangeItems as any, user?.workspaceId)
           : [];
         const exchangeSubtotal = calculateExchangeOrderSubtotal(normalizedExchangeItems as any);
         const creditAppliedToExchange = Math.min(creditForExchange, exchangeSubtotal);
@@ -404,34 +449,39 @@ export class OrderReturnService {
           include: { items: true },
         });
 
+        if (typeof (this.orderItemService as any).createComboItemComponents === 'function') {
+          await (this.orderItemService as any).createComboItemComponents(
+            tx as any,
+            exchangeOrder.items ?? [],
+            normalizedExchangeItems,
+          );
+        }
+
         const autoExportExchangeItems = exchangeOrderData.paymentStatus === 'PAID'
           ? (exchangeOrder.items ?? []).filter((item: any) => (
-              item.type === 'product' &&
-              item.productId &&
+              (
+                (item.type === 'product' && item.productId)
+                || (item.type === 'combo' && item.comboId)
+              ) &&
               item.isTemp !== true &&
               !item.stockExportedAt
             ))
           : [];
 
         if (autoExportExchangeItems.length > 0) {
-          for (const item of autoExportExchangeItems) {
-            await this.inventoryService.deductProductBranchStock(tx as any, {
-              branchId: order.branchId ?? null,
-              productId: item.productId,
-              productVariantId: item.productVariantId ?? null,
-              quantity: Number(item.quantity ?? 0),
-              orderId: exchangeOrder.id,
-              staffId,
+          await exportCompletedOrderItems(tx as any, {
+            items: autoExportExchangeItems,
+            branchId: order.branchId ?? null,
+            orderId: exchangeOrder.id,
+            orderNumber: exchangeOrder.orderNumber ?? exchangeOrderNumber,
+            staffId,
+            exportedAt: now,
+          }, {
+            deductProductBranchStock: (transaction, payload) => this.inventoryService.deductProductBranchStock(transaction, {
+              ...payload,
               reason: formatExchangeStockExportReason(exchangeOrder.orderNumber ?? exchangeOrderNumber),
-            });
-            await (tx as any).orderItem.update({
-              where: { id: item.id },
-              data: {
-                stockExportedAt: now,
-                stockExportedBy: staffId,
-              } as any,
-            });
-          }
+            }),
+          });
 
           await (tx as any).order.update({
             where: { id: exchangeOrder.id },

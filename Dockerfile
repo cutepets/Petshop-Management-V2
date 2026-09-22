@@ -11,16 +11,14 @@ WORKDIR /app
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json ./apps/api/package.json
+COPY apps/worker/package.json ./apps/worker/package.json
 COPY apps/web/package.json ./apps/web/package.json
 COPY packages/database/package.json ./packages/database/package.json
 COPY packages/auth/package.json ./packages/auth/package.json
 COPY packages/config/package.json ./packages/config/package.json
-COPY packages/core/package.json ./packages/core/package.json
 COPY packages/queue/package.json ./packages/queue/package.json
 COPY packages/shared/package.json ./packages/shared/package.json
 COPY packages/ui/package.json ./packages/ui/package.json
-COPY packages/api-client/package.json ./packages/api-client/package.json
-COPY packages/dataloader/package.json ./packages/dataloader/package.json
 RUN pnpm install --frozen-lockfile
 
 # ── Stage 3: Source ──────────────────────────────────────────
@@ -38,10 +36,9 @@ FROM prisma AS build-api
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN pnpm --filter @petshop/database build 2>/dev/null || true
 RUN pnpm --filter @petshop/shared build 2>/dev/null || true
-RUN pnpm --filter @petshop/core build 2>/dev/null || true
 RUN pnpm --filter @petshop/auth build 2>/dev/null || true
 RUN pnpm --filter @petshop/queue build 2>/dev/null || true
-RUN pnpm --filter @petshop/dataloader build 2>/dev/null || true
+RUN pnpm --filter @petshop/worker build
 RUN pnpm --filter @petshop/api build
 
 # ── Stage 6: Build Web ───────────────────────────────────────
@@ -57,7 +54,6 @@ ENV INTERNAL_API_URL=${INTERNAL_API_URL}
 RUN pnpm --filter @petshop/shared build 2>/dev/null || true
 RUN pnpm --filter @petshop/auth build 2>/dev/null || true
 RUN pnpm --filter @petshop/ui build 2>/dev/null || true
-RUN pnpm --filter @petshop/api-client build 2>/dev/null || true
 RUN pnpm --filter @petshop/web build
 
 # ── Stage 7: Production API Runner ───────────────────────────
@@ -77,6 +73,11 @@ COPY --from=build-api /app/apps/api/dist ./apps/api/dist
 COPY --from=build-api /app/apps/api/package.json ./apps/api/package.json
 COPY --from=build-api /app/apps/api/node_modules ./apps/api/node_modules
 
+# Copy worker build output
+COPY --from=build-api /app/apps/worker/dist ./apps/worker/dist
+COPY --from=build-api /app/apps/worker/package.json ./apps/worker/package.json
+COPY --from=build-api /app/apps/worker/node_modules ./apps/worker/node_modules
+
 # Copy packages (compiled + node_modules)
 COPY --from=build-api /app/packages ./packages
 
@@ -84,12 +85,19 @@ COPY --from=build-api /app/packages ./packages
 COPY --from=prisma /app/packages/database/prisma ./packages/database/prisma
 
 # Create runtime storage directories
-RUN mkdir -p /app/uploads /app/storage/private
+RUN mkdir -p /app/uploads /app/storage/private && chown -R node:node /app
+
+USER node
 
 EXPOSE 3001
 CMD ["node", "apps/api/dist/apps/api/src/main.js"]
 
-# ── Stage 8: Production Web Runner ───────────────────────────
+# ── Stage 8: Production Worker Runner ────────────────────────
+FROM api-runner AS worker-runner
+ENV NODE_ENV=production
+CMD ["node", "apps/worker/dist/main.js"]
+
+# ── Stage 9: Production Web Runner ───────────────────────────
 FROM node:20-alpine AS web-runner
 WORKDIR /app
 
@@ -103,6 +111,9 @@ COPY --from=build-web /app/apps/web/.next/standalone ./
 COPY --from=build-web /app/apps/web/.next/static ./apps/web/.next/static/
 RUN mkdir -p ./apps/web/public
 COPY --from=build-web /app/apps/web/public ./apps/web/public/
+RUN chown -R node:node /app
+
+USER node
 
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

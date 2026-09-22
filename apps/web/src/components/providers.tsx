@@ -13,6 +13,8 @@ import { PasswordChangePrompt } from './account/PasswordChangePrompt'
 import { ConfirmationProvider } from './ui/confirmation-provider'
 import { WebMcpDeclarativeTools } from './webmcp-declarative-tools'
 import { WORKSPACE_CHANGED_EVENT } from '@/stores/auth.store'
+import { getActivityRefetchInterval } from '@/lib/query/activity-refresh'
+import { ActivityRefreshRuntime } from '@/lib/query/activity-refresh-runtime'
 
 function isRecoverableAssetLoadError(reason: unknown) {
   const message =
@@ -73,6 +75,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
           queries: {
             staleTime: 0, // ERP: Luôn coi data là cũ để tự động fetch mới
             retry: 1,
+            refetchInterval: getActivityRefetchInterval,
+            refetchIntervalInBackground: false,
             refetchOnWindowFocus: true, // Khi code xong quay lại tab Chrome sẽ tự load DB mới
           },
         },
@@ -95,6 +99,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <AnimationProvider />
       <RecoverFromStaleBuild />
       <QueryClientProvider client={queryClient}>
+        <ActivityRefreshRuntime queryClient={queryClient} />
         <ConfirmationProvider>
           <AuthBootstrap />
           <WebMcpDeclarativeTools />

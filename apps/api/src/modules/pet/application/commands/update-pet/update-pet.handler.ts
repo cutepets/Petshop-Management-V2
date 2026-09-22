@@ -14,7 +14,9 @@ export class UpdatePetHandler implements ICommandHandler<UpdatePetCommand> {
 
   async execute({ id, dto, actor }: UpdatePetCommand) {
     const petIdentity = await this.accessPolicy.getAccessiblePetOrThrow(id, actor)
-    const pet = await this.petRepo.findById(petIdentity.id)
+    const pet = actor.workspaceId
+      ? await this.petRepo.findById(petIdentity.id, actor.workspaceId)
+      : await this.petRepo.findById(petIdentity.id)
     if (!pet) throw new NotFoundException('Không tìm thấy thú cưng')
 
     if (dto.customerId !== undefined && dto.customerId !== null) {
@@ -39,7 +41,9 @@ export class UpdatePetHandler implements ICommandHandler<UpdatePetCommand> {
       microchipId: dto.microchipId,
     })
 
-    const updated = await this.petRepo.update(pet)
+    const updated = actor.workspaceId
+      ? await this.petRepo.update(pet, actor.workspaceId)
+      : await this.petRepo.update(pet)
     return { success: true, data: updated.toSnapshot() }
   }
 }

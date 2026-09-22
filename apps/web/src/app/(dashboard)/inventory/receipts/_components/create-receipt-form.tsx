@@ -40,7 +40,7 @@ import type {
   CreateReceiptFormProps,
   SupplierQuickDraftPayload,
 } from './receipt/receipt.types'
-import { SUPPLIER_RECEIPT_DRAFT_KEY } from './receipt/receipt.constants'
+import { getWorkspaceReceiptDraftKey, SUPPLIER_RECEIPT_DRAFT_KEY } from './receipt/receipt.constants'
 import {
   fmt,
   getItemIdentity,
@@ -205,6 +205,7 @@ export function CreateReceiptForm({
     }
 
     const draftPayload: SupplierQuickDraftPayload = {
+      workspaceId: user?.workspaceId ?? null,
       supplierId,
       notes,
       items: items.map((item) => ({
@@ -218,7 +219,10 @@ export function CreateReceiptForm({
       })),
     }
 
-    window.localStorage.setItem(SUPPLIER_RECEIPT_DRAFT_KEY, JSON.stringify(draftPayload))
+    window.localStorage.setItem(
+      getWorkspaceReceiptDraftKey(SUPPLIER_RECEIPT_DRAFT_KEY, user?.workspaceId),
+      JSON.stringify(draftPayload),
+    )
     window.open('/inventory/receipts/new', '_blank', 'noopener,noreferrer')
   }
 

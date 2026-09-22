@@ -51,7 +51,7 @@ export type CrmExcelPreviewResult = {
   normalizedPayload: CrmExcelNormalizedPayload | null
 }
 
-export type CrmExcelUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>
+export type CrmExcelUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>
 
 export type CrmCustomerExportRequest = {
   scope: CrmCustomerExportScope

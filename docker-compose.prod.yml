@@ -61,6 +61,7 @@ services:
       GIT_SHA: ${GIT_SHA:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-petshop}:${POSTGRES_PASSWORD:-petshop_secret}@postgres:5432/${POSTGRES_DB:-petshop_db}
       REDIS_URL: redis://redis:6379
+      QUEUE_RUNTIME: redis
       API_PORT: 3001
       CORS_ORIGINS: ${CORS_ORIGINS:-https://app.petshophanoi.com},http://localhost:3002,http://127.0.0.1:3002
       UPLOAD_DIR: ${UPLOAD_DIR:-./uploads}
@@ -70,6 +71,37 @@ services:
     volumes:
       - uploads_data:/app/uploads
       - private_storage_data:/app/storage/private
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - petshop-net
+
+  # ── Durable BullMQ Worker ───────────────────────────────────
+  worker:
+    build:
+      context: ${BUILD_CONTEXT:-.}
+      dockerfile: Dockerfile
+      target: worker-runner
+    container_name: petshop_worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-petshop}:${POSTGRES_PASSWORD:-petshop_secret}@postgres:5432/${POSTGRES_DB:-petshop_db}
+      REDIS_URL: redis://redis:6379
+      QUEUE_RUNTIME: redis
+      WORKER_NAME: petshop-worker
+      WORKER_PORT: 3002
+    expose:
+      - "3002"
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -q -O - http://127.0.0.1:3002/ready >/dev/null" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     depends_on:
       postgres:
         condition: service_healthy

@@ -24,7 +24,7 @@ import { getDisplayBranchStocks, getResolvedVariantLabels, groupVariantsWithConv
 import { toast } from 'sonner'
 import { ProductFormModal } from './product-form-modal'
 import { ProductExcelModal } from './product-excel-modal'
-import { exportProductWorkbook } from './product-excel'
+import { downloadProductTemplate, exportProductWorkbook } from './product-excel'
 import { ExportDataModal, type ExportColumnOption, type ExportScope } from '@/components/export/ExportDataModal'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { uploadApi } from '@/lib/api'
@@ -50,6 +50,7 @@ import { getUniqueOptionValues } from './product-options'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
 
 type BranchStockRow = {
+  branchId?: string | null
   stock?: number | null
   reservedStock?: number | null
   minStock?: number | null
@@ -112,14 +113,15 @@ const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boo
 ]
 
 const PRODUCT_EXPORT_COLUMNS: ExportColumnOption[] = [
-  { id: 'groupCode', label: 'Mã nhóm SP', group: 'Sản phẩm', required: true },
+  { id: 'groupCode', label: 'Mã chính', group: 'Sản phẩm', required: true },
   { id: 'productName', label: 'Tên sản phẩm', group: 'Sản phẩm' },
   { id: 'category', label: 'Danh mục', group: 'Sản phẩm' },
   { id: 'brand', label: 'Thương hiệu', group: 'Sản phẩm' },
   { id: 'importName', label: 'Tên nhập', group: 'Sản phẩm', defaultSelected: false },
   { id: 'sku', label: 'SKU', group: 'Phân loại / SKU', required: true },
-  { id: 'rowType', label: 'Loại dòng', group: 'Phân loại / SKU', required: true },
+  { id: 'rowType', label: 'Tính chất SP', group: 'Phân loại / SKU', required: true },
   { id: 'sourceSku', label: 'SKU nguồn quy đổi', group: 'Phân loại / SKU' },
+  { id: 'conversionRate', label: 'Tỷ lệ quy đổi', group: 'Phân loại / SKU' },
   { id: 'attributeName1', label: 'Tên phân loại 1', group: 'Phân loại / SKU' },
   { id: 'attributeValue1', label: 'Giá trị phân loại 1', group: 'Phân loại / SKU' },
   { id: 'attributeName2', label: 'Tên phân loại 2', group: 'Phân loại / SKU', defaultSelected: false },
@@ -127,7 +129,6 @@ const PRODUCT_EXPORT_COLUMNS: ExportColumnOption[] = [
   { id: 'attributeName3', label: 'Tên phân loại 3', group: 'Phân loại / SKU', defaultSelected: false },
   { id: 'attributeValue3', label: 'Giá trị phân loại 3', group: 'Phân loại / SKU', defaultSelected: false },
   { id: 'rowUnit', label: 'Đơn vị dòng', group: 'Tồn kho / đơn vị' },
-  { id: 'conversionRate', label: 'Tỷ lệ quy đổi', group: 'Tồn kho / đơn vị' },
   { id: 'barcode', label: 'Mã vạch', group: 'Tồn kho / đơn vị' },
   { id: 'minStock', label: 'Tồn tối thiểu', group: 'Tồn kho / đơn vị' },
   { id: 'costPrice', label: 'Giá vốn', group: 'Giá' },
@@ -199,8 +200,21 @@ function getPriceBookIdFromColumnId(columnId: DisplayColumnId) {
   return columnId.startsWith('priceBook:') ? columnId.slice('priceBook:'.length) : null
 }
 
-function getPriceBookPrice(row: { priceBookPrices?: unknown }, priceBookId: string) {
-  return parsePriceBookPrices(row.priceBookPrices)[priceBookId]
+function getPriceBookPrice(row: {
+  price?: number | null
+  priceBookPrices?: unknown
+  variants?: Array<{ price?: number | null; priceBookPrices?: unknown; conversions?: string | null }>
+}, priceBookId: string) {
+  const trueVariants = (row.variants ?? []).filter((variant) => !parseConversionRate(variant.conversions))
+  const priceSources = trueVariants.length === 1 ? [row, trueVariants[0]] : [row]
+
+  for (const source of priceSources) {
+    const configuredPrice = parsePriceBookPrices(source?.priceBookPrices)[priceBookId]
+    if (configuredPrice !== undefined) return configuredPrice
+  }
+
+  const fallbackPrice = Number(row.price ?? (trueVariants.length === 1 ? trueVariants[0]?.price : undefined))
+  return Number.isFinite(fallbackPrice) ? fallbackPrice : undefined
 }
 
 function PriceBookPriceCell({ value }: { value?: number }) {
@@ -416,9 +430,19 @@ export function ProductList() {
       const { groups, looseConversions, totalChildren } = buildVariantGroups(product)
       const productStocks = getDisplayBranchStocks(product) as BranchStockRow[]
       const hasVariants = totalChildren > 0
-      const totalStock = sumStock(productStocks, Number(product.stock ?? 0))
-      const sellableStock = Math.max(totalStock - sumReservedStock(productStocks), 0)
-      const minStock = sumMinStock(productStocks, Number(product.minStock ?? 0))
+      const summary = product.inventorySummary
+      const summaryOnHand = Number(summary?.onHand)
+      const summarySellable = Number(summary?.sellable)
+      const summaryMin = Number(summary?.min)
+      const totalStock = Number.isFinite(summaryOnHand)
+        ? summaryOnHand
+        : sumStock(productStocks, Number(product.stock ?? 0))
+      const sellableStock = Number.isFinite(summarySellable)
+        ? summarySellable
+        : Math.max(totalStock - sumReservedStock(productStocks), 0)
+      const minStock = Number.isFinite(summaryMin)
+        ? summaryMin
+        : sumMinStock(productStocks, Number(product.minStock ?? 0))
 
       return {
         ...product,
@@ -733,7 +757,7 @@ export function ProductList() {
                   className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-background-secondary px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary-500/60"
                 >
                   <FileSpreadsheet size={16} className="text-primary-500" />
-                  Excel
+                  Thao tác Excel
                   <ChevronDown size={14} className={`transition-transform ${showExcelMenu ? 'rotate-180' : ''}`} />
                 </button>
 
@@ -753,6 +777,19 @@ export function ProductList() {
                     >
                       <span>Xuất Excel</span>
                       <span className="text-xs text-foreground-muted">Chọn phạm vi và cột</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowExcelMenu(false)
+                        void downloadProductTemplate().catch((error: any) => {
+                          toast.error(error?.message || 'Không thể tạo file mẫu sản phẩm.')
+                        })
+                      }}
+                      className="flex w-full items-center justify-between border-t border-border px-4 py-3 text-left text-sm text-foreground transition-colors hover:bg-background-secondary"
+                    >
+                      <span>Tải file mẫu</span>
+                      <span className="text-xs text-foreground-muted">Đúng schema hiện tại</span>
                     </button>
                     {canImportProducts ? (
                       <button

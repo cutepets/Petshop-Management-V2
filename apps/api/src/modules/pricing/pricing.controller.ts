@@ -18,6 +18,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express'
 import { getRolePermissions, hasAnyPermission, resolvePermissions } from '@petshop/auth'
 import type { JwtPayload } from '@petshop/shared'
+import type { Request } from 'express'
 import type { Response } from 'express'
 import { Permissions } from '../../common/decorators/permissions.decorator.js'
 import { PermissionsGuard } from '../../common/guards/permissions.guard.js'
@@ -142,10 +143,12 @@ export class PricingController {
     @UploadedFile() file: Express.Multer.File,
     @Body('label') label?: string,
     @Body('species') species?: string,
+    @Req() req?: Request & { user?: JwtPayload },
   ) {
     validateUploadedFile(file, serviceImageUploadOptions)
     const asset = await this.storageService.uploadAsset({
       category: 'image',
+      workspaceId: req?.user?.workspaceId,
       scope: 'services',
       ownerType: 'SPA_SERVICE_IMAGE',
       ownerId: `${species?.trim() || 'all'}:${packageCode}`,
@@ -202,10 +205,12 @@ export class PricingController {
     @Param('species') species: string,
     @UploadedFile() file: Express.Multer.File,
     @Body('label') label?: string,
+    @Req() req?: Request & { user?: JwtPayload },
   ) {
     validateUploadedFile(file, serviceImageUploadOptions)
     const asset = await this.storageService.uploadAsset({
       category: 'image',
+      workspaceId: req?.user?.workspaceId,
       scope: 'services',
       ownerType: 'HOTEL_SERVICE_IMAGE',
       ownerId: species,
@@ -255,10 +260,12 @@ export class PricingController {
   async uploadPricingServiceImage(
     @UploadedFile() file: Express.Multer.File,
     @Body('displayName') displayName?: string,
+    @Req() req?: Request & { user?: JwtPayload },
   ) {
     validateUploadedFile(file, serviceImageUploadOptions)
     const asset = await this.storageService.uploadAsset({
       category: 'image',
+      workspaceId: req?.user?.workspaceId,
       scope: 'services',
       fieldName: 'imageUrl',
       displayName: displayName || null,

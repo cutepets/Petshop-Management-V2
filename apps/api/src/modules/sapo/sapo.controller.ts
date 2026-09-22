@@ -9,6 +9,7 @@ import {
   Logger,
   Get,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import * as crypto from 'crypto';
@@ -18,9 +19,13 @@ import { SapoSyncService } from './sapo-sync.service.js';
 import { SapoWebhookDispatcherService } from './sapo-webhook-dispatcher.service.js';
 import { SapoReconciliationService } from './sapo-reconciliation.service.js';
 import { DEFAULT_SAPO_WEBHOOK_TOPICS, SapoGatewayService } from './sapo-gateway.service.js';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtGuard } from '../auth/guards/jwt.guard.js';
+import { WorkspaceMembershipGuard } from '../../common/guards/workspace-membership.guard.js';
+import { getActorContext, type RequestWithActor } from '../../common/security/actor-context.js';
 
 @ApiTags('Sapo Integration')
+@ApiBearerAuth()
 @Controller('sapo')
 export class SapoController {
   private readonly logger = new Logger(SapoController.name);
@@ -56,9 +61,14 @@ export class SapoController {
 
     const topic = req.header('x-sapo-topic') ?? 'unknown';
     const tenantDomain = req.header('x-sapo-tenant-domain') ?? 'unknown';
+    const connection = await this.sapoSyncService.findConnectionForTenant(tenantDomain);
+    if (!connection) {
+      throw new UnauthorizedException('Sapo tenant is not mapped to exactly one workspace');
+    }
     const externalEventId = `${tenantDomain}:${topic}:${payload.id ?? cryptoHash(rawBodyStr)}`;
 
     const event = await this.sapoSyncService.recordSyncEvent({
+      workspaceId: connection.workspaceId,
       externalEventId,
       topic,
       payload,
@@ -66,7 +76,7 @@ export class SapoController {
 
     if (event.status !== 'DUPLICATE') {
       void this.sapoWebhookDispatcher
-        .dispatch({ eventId: externalEventId, topic, payload })
+        .dispatch({ eventId: externalEventId, workspaceId: connection.workspaceId, topic, payload })
         .catch((error) => this.logger.error(`Sapo webhook dispatch failed: ${error?.message ?? error}`));
     }
 
@@ -84,21 +94,24 @@ export class SapoController {
   }
 
   @Post('sync/locations')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Import chi nhánh/location từ Sapo vào tenant sạch' })
-  async syncLocations() {
-    const locations = await this.sapoService.listLocations();
+  async syncLocations(@Req() req: Request & RequestWithActor) {
+    const actor = getActorContext(req);
+    const locations = await this.sapoService.listLocations(actor.workspaceId);
     const imported = [];
     for (const location of locations) {
-      imported.push(await this.sapoSyncService.importLocation(SapoToCanonicalMapper.locationToCanonical(location)));
+      imported.push(await this.sapoSyncService.importLocation(SapoToCanonicalMapper.locationToCanonical(location), actor.workspaceId));
     }
 
     return { success: true, count: imported.length };
   }
 
   @Get('connection')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Trạng thái kết nối và chế độ chạy Sapo' })
-  async getConnection() {
-    return this.sapoSyncService.getConnection();
+  async getConnection(@Req() req: Request & RequestWithActor) {
+    return this.sapoSyncService.getConnection(getActorContext(req).workspaceId);
   }
 
   @Post('webhook/gateway')
@@ -113,7 +126,11 @@ export class SapoController {
       throw new UnauthorizedException('Missing gateway signature');
     }
 
-    const forwardSecret = await this.sapoSyncService.getGatewayForwardSecret();
+    const connection = await this.sapoSyncService.findConnectionByGatewaySecret(gatewaySignature);
+    if (!connection) {
+      throw new UnauthorizedException('Gateway secret is not mapped to a workspace');
+    }
+    const forwardSecret = await this.sapoSyncService.getGatewayForwardSecret(connection.workspaceId);
     const bodyText = JSON.stringify(payload);
     if (!forwardSecret || !verifyGatewaySignature(bodyText, gatewaySignature, forwardSecret)) {
       this.logger.warn('Gateway webhook signature verification failed');
@@ -123,6 +140,7 @@ export class SapoController {
     const topic = String(payload.topic ?? 'unknown');
     const externalEventId = `gateway:${topic}:${payload.event_id ?? payload.id ?? cryptoHash(bodyText)}`;
     const event = await this.sapoSyncService.recordSyncEvent({
+      workspaceId: connection.workspaceId,
       externalEventId,
       topic,
       payload,
@@ -130,7 +148,7 @@ export class SapoController {
 
     if (event.status !== 'DUPLICATE') {
       void this.sapoWebhookDispatcher
-        .dispatch({ eventId: externalEventId, topic, payload })
+        .dispatch({ eventId: externalEventId, workspaceId: connection.workspaceId, topic, payload })
         .catch((error) => this.logger.error(`Webhook-SAPO dispatch failed: ${error?.message ?? error}`));
     }
 
@@ -138,8 +156,10 @@ export class SapoController {
   }
 
   @Post('connection')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Lưu cấu hình chế độ chạy Sapo' })
   async upsertConnection(
+    @Req() req: Request & RequestWithActor,
     @Body()
     body: {
       tenantDomain: string;
@@ -150,10 +170,11 @@ export class SapoController {
       metadata?: Record<string, unknown>;
     },
   ) {
-    return this.sapoSyncService.upsertConnection(body);
+    return this.sapoSyncService.upsertConnection({ ...body, workspaceId: getActorContext(req).workspaceId });
   }
 
   @Get('gateway/defaults')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Default Webhook-SAPO gateway URLs and topics' })
   async getGatewayDefaults(@Query('gatewayBaseUrl') gatewayBaseUrl?: string) {
     return {
@@ -164,8 +185,10 @@ export class SapoController {
   }
 
   @Post('gateway/configure')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Configure Webhook-SAPO gateway for automatic sync' })
   async configureGateway(
+    @Req() req: Request & RequestWithActor,
     @Body()
     body: {
       tenantDomain: string;
@@ -186,11 +209,12 @@ export class SapoController {
       maxBatchSize?: number;
     },
   ) {
+    const actor = getActorContext(req);
     const gatewayBaseUrl = body.gatewayBaseUrl.trim().replace(/\/+$/, '');
     const webhookUrl = body.webhookUrl?.trim() || this.sapoGatewayService.defaultWebhookUrl(gatewayBaseUrl);
     const forwardUrl = body.forwardUrl?.trim() || this.sapoGatewayService.defaultForwardUrl();
     const topics = body.topics?.length ? body.topics : [...DEFAULT_SAPO_WEBHOOK_TOPICS];
-    const existingConnection = await this.sapoSyncService.getConnection();
+    const existingConnection = await this.sapoSyncService.getConnection(actor.workspaceId);
     const existingGateway = ((existingConnection?.metadata as any)?.gateway ?? {}) as Record<string, any>;
     const forwardSecretForMetadata = body.forwardSecret ?? existingGateway.forwardSecret;
 
@@ -211,6 +235,7 @@ export class SapoController {
     });
 
     const connection = await this.sapoSyncService.upsertConnection({
+      workspaceId: actor.workspaceId,
       tenantDomain: body.tenantDomain,
       mode: body.mode,
       accessTokenEnc: body.accessToken,
@@ -235,6 +260,7 @@ export class SapoController {
   }
 
   @Post('gateway/test')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Test Webhook-SAPO gateway and Sapo credentials' })
   async testGateway(
     @Body() body: { gatewayBaseUrl: string; subdomain: string; accessToken?: string },
@@ -243,6 +269,7 @@ export class SapoController {
   }
 
   @Post('gateway/register')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Register default Sapo webhook topics through Webhook-SAPO' })
   async registerGatewayWebhooks(
     @Body() body: { gatewayBaseUrl: string; webhookUrl?: string; topics?: string[] },
@@ -251,13 +278,15 @@ export class SapoController {
   }
 
   @Get('sync/events')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Danh sách event đồng bộ Sapo' })
   async listSyncEvents(
     @Query('status') status?: string,
     @Query('topic') topic?: string,
     @Query('limit') limit?: string,
+    @Req() req?: Request & RequestWithActor,
   ) {
-    return this.sapoSyncService.listSyncEvents({
+    return this.sapoSyncService.listSyncEvents(getActorContext(req!).workspaceId, {
       status,
       topic,
       limit: limit ? parseInt(limit, 10) : undefined,
@@ -265,57 +294,67 @@ export class SapoController {
   }
 
   @Get('sync/conflicts')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Danh sách conflict đồng bộ Sapo' })
   async listSyncConflicts(
     @Query('status') status?: string,
     @Query('limit') limit?: string,
+    @Req() req?: Request & RequestWithActor,
   ) {
-    return this.sapoSyncService.listConflicts({
+    return this.sapoSyncService.listConflicts(getActorContext(req!).workspaceId, {
       status,
       limit: limit ? parseInt(limit, 10) : undefined,
     });
   }
 
   @Post('sync/reconcile')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Đối soát mapping Sapo với dữ liệu local' })
-  async reconcileMappings() {
-    return this.sapoReconciliationService.reconcileMappings();
+  async reconcileMappings(@Req() req: Request & RequestWithActor) {
+    return this.sapoReconciliationService.reconcileMappings(getActorContext(req).workspaceId);
   }
 
   @Post('sync/products')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Import sản phẩm, biến thể và tồn kho từ Sapo' })
-  async syncProducts() {
-    const products = await this.sapoService.listProducts();
+  async syncProducts(@Req() req: Request & RequestWithActor) {
+    const actor = getActorContext(req);
+    const products = await this.sapoService.listProducts(actor.workspaceId);
     const imported = [];
     for (const product of products) {
-      imported.push(await this.sapoSyncService.importCatalogProduct(SapoToCanonicalMapper.productToCatalog(product)));
+      imported.push(await this.sapoSyncService.importCatalogProduct(SapoToCanonicalMapper.productToCatalog(product), actor.workspaceId));
     }
 
     return { success: true, count: imported.length };
   }
 
   @Post('sync/orders')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Import mirror đơn hàng từ Sapo theo khoảng thời gian' })
   async syncOrders(
     @Body() body: { createdAtMin?: string; createdAtMax?: string; limit?: number } = {},
+    @Req() req: Request & RequestWithActor,
   ) {
-    const orders = await this.sapoService.listOrders(body);
+    const actor = getActorContext(req);
+    const orders = await this.sapoService.listOrders(actor.workspaceId, body);
     const imported = [];
     for (const order of orders) {
-      imported.push(await this.sapoSyncService.recordOrderMirror(SapoToCanonicalMapper.orderToCommerce(order)));
+      imported.push(await this.sapoSyncService.recordOrderMirror(SapoToCanonicalMapper.orderToCommerce(order), actor.workspaceId));
     }
 
     return { success: true, count: imported.length };
   }
 
   @Get('test-qr')
+  @UseGuards(JwtGuard, WorkspaceMembershipGuard)
   @ApiOperation({ summary: 'Test tạo mã QR (Dùng để kiểm thử)' })
   async testCreateQr(
     @Query('amount') amount: string = '2000',
     @Query('note') note: string = 'Test QR Payment',
+    @Req() req: Request & RequestWithActor,
   ) {
     const numAmount = parseInt(amount, 10) || 2000;
-    return this.sapoService.createVietQrPaymentRequest(numAmount, note);
+    return this.sapoService.createVietQrPaymentRequest(numAmount, note, getActorContext(req).workspaceId);
   }
 }
 

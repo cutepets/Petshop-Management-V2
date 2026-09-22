@@ -38,6 +38,11 @@ import {
 } from '@petshop/ui/data-list'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { useAuthStore } from '@/stores/auth.store'
+import {
+  getWorkspaceReceiptDraftKey,
+  SUPPLIER_RECEIPT_DRAFT_KEY,
+} from '../../receipts/_components/receipt/receipt.constants'
 
 
 interface SupplierDetailDrawerProps {
@@ -76,8 +81,6 @@ const DEFAULT_DOCUMENT_DRAFT: DocumentDraft = {
   notes: '',
   remindBeforeDays: '30',
 }
-
-const SUPPLIER_RECEIPT_DRAFT_KEY = 'inventory.receiptDraftFromSupplier'
 
 type QuickReceiptDraftItem = {
   productId: string
@@ -228,6 +231,7 @@ export function SupplierDetailDrawer({
   onClose,
   onEdit,
 }: SupplierDetailDrawerProps) {
+  const workspaceId = useAuthStore((state) => state.user?.workspaceId)
   const router = useRouter()
   const queryClient = useQueryClient()
   const addDocumentInputRef = useRef<HTMLInputElement | null>(null)
@@ -355,7 +359,10 @@ export function SupplierDetailDrawer({
       items: selectedDraftItems,
     }
 
-    window.localStorage.setItem(SUPPLIER_RECEIPT_DRAFT_KEY, JSON.stringify(draftPayload))
+    window.localStorage.setItem(
+      getWorkspaceReceiptDraftKey(SUPPLIER_RECEIPT_DRAFT_KEY, workspaceId),
+      JSON.stringify({ ...draftPayload, workspaceId: workspaceId ?? null }),
+    )
     onClose()
     router.push('/inventory/receipts/new')
   }

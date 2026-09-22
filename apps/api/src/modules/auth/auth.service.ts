@@ -3,14 +3,25 @@ import {
   UnauthorizedException,
   NotFoundException,
 } from '@nestjs/common'
-import { createHash } from 'crypto'
+import { createHash, randomUUID } from 'crypto'
 import { JwtService } from '@nestjs/jwt'
 import * as bcrypt from 'bcryptjs'
 import { getRolePermissions, resolvePermissions } from '@petshop/auth'
 import { DatabaseService } from '../../database/database.service.js'
-import type { LoginResponse, AuthUser, JwtPayload } from '@petshop/shared'
+import type { LoginResponse, AuthUser, BaseBranch, BaseWorkspace, JwtPayload } from '@petshop/shared'
 import { LoginDto } from './dto/login.dto.js'
 import { BootstrapService } from './bootstrap.service.js'
+
+type BranchSummary = Pick<BaseBranch, 'id' | 'name' | 'address' | 'isActive'>
+
+type WorkspaceContext = {
+  workspaceId: string
+  workspace: BaseWorkspace
+  isOwner: boolean
+  roleCode: string | null
+  rolePermissions: unknown
+  branches: BranchSummary[]
+}
 
 @Injectable()
 export class AuthService {
@@ -29,8 +40,8 @@ export class AuthService {
   }
 
   private mapAuthorizedBranches(user: {
-    branch?: { id: string; name: string; address: string | null; isActive: boolean } | null
-    authorizedBranches?: Array<{ id: string; name: string; address: string | null; isActive: boolean }>
+    branch?: BranchSummary | null
+    authorizedBranches?: BranchSummary[]
   }) {
     return Array.from(
       new Map(
@@ -62,6 +73,92 @@ export class AuthService {
     return expiresAt
   }
 
+  private async resolveWorkspaceContext(userId: string, requestedWorkspaceId?: string | null): Promise<WorkspaceContext | null> {
+    const membershipModel = (this.db as any).workspaceMembership
+    if (!membershipModel) return null
+
+    const membership = await membershipModel.findFirst({
+      where: {
+        userId,
+        status: 'ACTIVE',
+        ...(requestedWorkspaceId ? { workspaceId: requestedWorkspaceId } : {}),
+      },
+      orderBy: [{ isOwner: 'desc' }, { createdAt: 'asc' }],
+      select: {
+        workspaceId: true,
+        isOwner: true,
+        role: { select: { code: true, permissions: true } },
+        workspace: {
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            status: true,
+            plan: true,
+            timezone: true,
+            locale: true,
+            branches: {
+              where: { isActive: true },
+              select: { id: true, name: true, address: true, isActive: true },
+              orderBy: { name: 'asc' },
+            },
+          },
+        },
+      },
+    })
+
+    if (!membership) {
+      throw new UnauthorizedException('Tài khoản chưa được cấp quyền trong workspace này')
+    }
+
+    return {
+      workspaceId: membership.workspaceId,
+      workspace: {
+        id: membership.workspace.id,
+        slug: membership.workspace.slug,
+        name: membership.workspace.name,
+        status: membership.workspace.status,
+        plan: membership.workspace.plan,
+        timezone: membership.workspace.timezone,
+        locale: membership.workspace.locale,
+      },
+      isOwner: Boolean(membership.isOwner),
+      roleCode: membership.role?.code ?? null,
+      rolePermissions: membership.role?.permissions,
+      branches: membership.workspace.branches,
+    }
+  }
+
+  private async getAuthorizedBranches(
+    user: {
+      branchId: string | null
+      branch?: BranchSummary | null
+      authorizedBranches?: BranchSummary[]
+    },
+    context: WorkspaceContext | null,
+    roleCode: string,
+    permissions: string[],
+  ): Promise<BranchSummary[]> {
+    const userBranches = this.mapAuthorizedBranches(user)
+    const hasGlobalAccess = permissions.includes('FULL_BRANCH_ACCESS') || roleCode === 'SUPER_ADMIN' || roleCode === 'ADMIN'
+
+    if (context) {
+      if (hasGlobalAccess) return context.branches
+      const allowedIds = new Set(userBranches.map((branch) => branch.id))
+      return context.branches.filter((branch) => allowedIds.has(branch.id))
+    }
+
+    if (!hasGlobalAccess) return userBranches
+
+    if (!(this.db as any).branch) return userBranches
+
+    const allBranches = await this.db.branch.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, address: true, isActive: true },
+    })
+    return allBranches as BranchSummary[]
+  }
+
   private async issueSessionForUser(user: {
     id: string
     username: string
@@ -76,55 +173,75 @@ export class AuthService {
     branch?: { id: string; name: string; address: string | null; isActive: boolean } | null
     authorizedBranches?: Array<{ id: string; name: string; address: string | null; isActive: boolean }>
     role?: { code?: string | null; permissions?: unknown } | null
-  }): Promise<LoginResponse> {
+  }, requestedWorkspaceId?: string | null, sessionId?: string | null): Promise<LoginResponse> {
     if (user.status === 'LEAVING' || user.status === 'RESIGNED' || user.status === 'QUIT') {
       throw new UnauthorizedException('Tài khoản đã bị vô hiệu hóa')
     }
 
-    const combinedRole = user.role?.code ?? ''
-    const combinedPermissions = this.resolveRolePermissions(combinedRole, user.role?.permissions)
-    let mappedAuthorizedBranches = this.mapAuthorizedBranches(user as any)
-
-    if (
-      combinedPermissions.includes('FULL_BRANCH_ACCESS') ||
-      combinedRole === 'SUPER_ADMIN' ||
-      combinedRole === 'ADMIN'
-    ) {
-      const allBranches = await this.db.branch.findMany({
-        where: { isActive: true },
-        select: { id: true, name: true, address: true, isActive: true },
-      })
-      mappedAuthorizedBranches = allBranches as any[]
-    }
+    const context = await this.resolveWorkspaceContext(user.id, requestedWorkspaceId)
+    const combinedRole = context?.roleCode ?? user.role?.code ?? ''
+    const combinedPermissions = this.resolveRolePermissions(
+      combinedRole,
+      context?.rolePermissions ?? user.role?.permissions,
+    )
+    const mappedAuthorizedBranches = await this.getAuthorizedBranches(user, context, combinedRole, combinedPermissions)
+    const activeBranchId = mappedAuthorizedBranches.some((branch) => branch.id === user.branchId)
+      ? user.branchId
+      : mappedAuthorizedBranches[0]?.id ?? null
+    const defaultBranchId = user.defaultBranchId && mappedAuthorizedBranches.some((branch) => branch.id === user.defaultBranchId)
+      ? user.defaultBranchId
+      : null
+    const activeSessionId = sessionId ?? randomUUID()
 
     const payload: Omit<JwtPayload, 'iat' | 'exp'> = {
       userId: user.id,
       role: combinedRole as JwtPayload['role'],
-      branchId: user.branchId ?? null,
+      workspaceId: context?.workspaceId ?? null,
+      membershipStatus: context ? 'ACTIVE' : null,
+      branchId: activeBranchId,
       authorizedBranchIds: mappedAuthorizedBranches.map((branch) => branch.id),
+      sessionId: activeSessionId,
     }
 
     const accessToken = this.jwt.sign(payload as Record<string, any>)
-    const refreshToken = this.jwt.sign(payload as Record<string, any>, {
-      secret: this.getRefreshSecret(),
-      expiresIn: (process.env['JWT_REFRESH_EXPIRES_IN'] ?? '7d') as any,
-    })
+    let refreshToken = ''
+    let refreshTokenExpiresAt = new Date()
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      refreshToken = this.jwt.sign({ ...payload, jti: randomUUID() } as Record<string, any>, {
+        secret: this.getRefreshSecret(),
+        expiresIn: (process.env['JWT_REFRESH_EXPIRES_IN'] ?? '7d') as any,
+      })
+      refreshTokenExpiresAt = this.getRefreshTokenExpiry(refreshToken)
 
-    await this.db.refreshToken.create({
-      data: {
-        userId: user.id,
-        token: this.hashRefreshToken(refreshToken),
-        expiresAt: this.getRefreshTokenExpiry(refreshToken),
-      },
-    })
+      try {
+        await this.db.refreshToken.create({
+          data: {
+            sessionId: activeSessionId,
+            userId: user.id,
+            workspaceId: context?.workspaceId ?? null,
+            token: this.hashRefreshToken(refreshToken),
+            expiresAt: refreshTokenExpiresAt,
+          },
+        })
+        break
+      } catch (error) {
+        const candidate = error as { code?: unknown; meta?: { target?: unknown } }
+        const target = candidate.meta?.target
+        const isRefreshTokenConflict = candidate.code === 'P2002'
+          && (target === undefined || target === 'token' || (Array.isArray(target) && target.includes('token')))
+        if (!isRefreshTokenConflict || attempt === 2) throw error
+      }
+    }
 
     const authUser: AuthUser = {
       id: user.id,
       username: user.username,
       fullName: user.fullName,
       role: combinedRole as AuthUser['role'],
-      branchId: user.branchId ?? null,
-      defaultBranchId: user.defaultBranchId ?? null,
+      workspaceId: context?.workspaceId ?? null,
+      workspace: context ? { ...context.workspace, role: combinedRole, isOwner: context.isOwner, branches: mappedAuthorizedBranches } : null,
+      branchId: activeBranchId,
+      defaultBranchId,
       posPreferences: (user.posPreferences as any) ?? null,
       avatar: user.avatar ?? null,
       authorizedBranches: mappedAuthorizedBranches,
@@ -136,7 +253,7 @@ export class AuthService {
     return { accessToken, refreshToken, user: authUser }
   }
 
-  async createSessionForUserId(userId: string): Promise<LoginResponse> {
+  async createSessionForUserId(userId: string, workspaceId?: string | null): Promise<LoginResponse> {
     const user = await this.db.user.findUnique({
       where: { id: userId },
       select: {
@@ -160,7 +277,7 @@ export class AuthService {
       throw new UnauthorizedException('Không tìm thấy người dùng đăng nhập Google')
     }
 
-    return this.issueSessionForUser(user as any)
+    return this.issueSessionForUser(user as any, workspaceId)
   }
 
   async login(dto: LoginDto): Promise<LoginResponse> {
@@ -205,53 +322,7 @@ export class AuthService {
       throw new UnauthorizedException('Tên đăng nhập hoặc mật khẩu không đúng')
     }
 
-    const combinedRole = (user as any).role?.code ?? ''
-    const combinedPermissions = this.resolveRolePermissions(combinedRole, (user as any).role?.permissions)
-
-    let mappedAuthorizedBranches = this.mapAuthorizedBranches(user as any)
-
-    if (combinedPermissions.includes('FULL_BRANCH_ACCESS') || combinedRole === 'SUPER_ADMIN' || combinedRole === 'ADMIN') {
-      const allBranches = await this.db.branch.findMany({ where: { isActive: true }, select: { id: true, name: true, address: true, isActive: true } })
-      mappedAuthorizedBranches = allBranches as any[]
-    }
-
-    const payload: Omit<JwtPayload, 'iat' | 'exp'> = {
-      userId: user.id,
-      role: combinedRole as JwtPayload['role'],
-      branchId: user.branchId ?? null,
-      authorizedBranchIds: mappedAuthorizedBranches.map((branch) => branch.id),
-    }
-
-    const accessToken = this.jwt.sign(payload as Record<string, any>)
-    const refreshToken = this.jwt.sign(payload as Record<string, any>, {
-      secret: this.getRefreshSecret(),
-      expiresIn: (process.env['JWT_REFRESH_EXPIRES_IN'] ?? '7d') as any,
-    })
-
-    await this.db.refreshToken.create({
-      data: {
-        userId: user.id,
-        token: this.hashRefreshToken(refreshToken),
-        expiresAt: this.getRefreshTokenExpiry(refreshToken),
-      },
-    })
-
-    const authUser: AuthUser = {
-      id: user.id,
-      username: user.username,
-      fullName: user.fullName,
-      role: combinedRole as AuthUser['role'],
-      branchId: user.branchId ?? null,
-      defaultBranchId: (user as any).defaultBranchId ?? null,
-      posPreferences: (user as any).posPreferences ?? null,
-      avatar: user.avatar ?? null,
-      authorizedBranches: mappedAuthorizedBranches,
-      permissions: combinedPermissions,
-      googleLinked: Boolean((user as any).googleId),
-      googleEmail: (user as any).googleEmail ?? null,
-    }
-
-    return { accessToken, refreshToken, user: authUser }
+    return this.issueSessionForUser(user as any)
   }
 
   async refreshTokens(token: string): Promise<LoginResponse> {
@@ -270,6 +341,7 @@ export class AuthService {
           in: [token, this.hashRefreshToken(token)],
         },
         expiresAt: { gte: new Date() },
+        revokedAt: null,
       },
       include: {
         user: {
@@ -287,63 +359,23 @@ export class AuthService {
     }
 
     // Rotate — delete old, issue new (deleteMany avoids P2025 on race condition)
+    if ((stored.userId && stored.userId !== payload.userId) || (payload.sessionId && stored.sessionId !== payload.sessionId)) {
+      throw new UnauthorizedException('Refresh token does not belong to this session')
+    }
+
     await this.db.refreshToken.deleteMany({ where: { id: stored.id } })
 
-    const u = stored.user
-    const combinedRole = u.role?.code ?? ''
-    const combinedPermissions = this.resolveRolePermissions(combinedRole, (u.role as any)?.permissions)
-    let mappedAuthorizedBranches = this.mapAuthorizedBranches(u as any)
-
-    if (combinedPermissions.includes('FULL_BRANCH_ACCESS') || combinedRole === 'SUPER_ADMIN' || combinedRole === 'ADMIN') {
-      const allBranches = await this.db.branch.findMany({
-        where: { isActive: true },
-        select: { id: true, name: true, address: true, isActive: true },
-      })
-      mappedAuthorizedBranches = allBranches as any[]
-    }
-
-    const newPayload: Omit<JwtPayload, 'iat' | 'exp'> = {
-      userId: payload.userId,
-      role: combinedRole,
-      branchId: u.branchId ?? null,
-      authorizedBranchIds: mappedAuthorizedBranches.map((branch) => branch.id),
-    }
-    const newAccess = this.jwt.sign(newPayload as Record<string, any>)
-    const newRefresh = this.jwt.sign(newPayload as Record<string, any>, {
-      secret: this.getRefreshSecret(),
-      expiresIn: (process.env['JWT_REFRESH_EXPIRES_IN'] ?? '7d') as any,
-    })
-
-    await this.db.refreshToken.create({
-      data: {
-        userId: payload.userId,
-        token: this.hashRefreshToken(newRefresh),
-        expiresAt: this.getRefreshTokenExpiry(newRefresh),
-      },
-    })
-
-    const authUser: AuthUser = {
-      id: u.id,
-      username: u.username,
-      fullName: u.fullName,
-      role: combinedRole,
-      permissions: combinedPermissions,
-      branchId: u.branchId ?? null,
-      defaultBranchId: (u as any).defaultBranchId ?? null,
-      posPreferences: (u as any).posPreferences ?? null,
-      avatar: u.avatar ?? null,
-      authorizedBranches: mappedAuthorizedBranches,
-      googleLinked: Boolean((u as any).googleId),
-      googleEmail: (u as any).googleEmail ?? null,
-    }
-
-    return { accessToken: newAccess, refreshToken: newRefresh, user: authUser }
+    return this.issueSessionForUser(stored.user as any, stored.workspaceId ?? payload.workspaceId, stored.sessionId ?? payload.sessionId)
   }
 
-  async logout(userId: string, token?: string | null): Promise<void> {
+  async logout(userId: string, token?: string | null, sessionId?: string | null, workspaceId?: string | null): Promise<void> {
     if (!token) {
       await this.db.refreshToken.deleteMany({
-        where: { userId },
+        where: {
+          userId,
+          ...(sessionId ? { sessionId } : {}),
+          ...(workspaceId ? { workspaceId } : {}),
+        },
       })
       return
     }
@@ -351,6 +383,7 @@ export class AuthService {
     await this.db.refreshToken.deleteMany({
       where: {
         userId,
+        ...(sessionId ? { sessionId } : {}),
         token: {
           in: [token, this.hashRefreshToken(token)],
         },
@@ -358,7 +391,19 @@ export class AuthService {
     })
   }
 
-  async getMe(userId: string): Promise<AuthUser> {
+  async revokeSession(userId: string, sessionId: string): Promise<void> {
+    await this.db.refreshToken.deleteMany({ where: { userId, sessionId } })
+  }
+
+  async revokeWorkspaceSessions(userId: string, workspaceId: string): Promise<void> {
+    await this.db.refreshToken.deleteMany({ where: { userId, workspaceId } })
+  }
+
+  async revokeUserSessions(userId: string): Promise<void> {
+    await this.db.refreshToken.deleteMany({ where: { userId } })
+  }
+
+  async getMe(userId: string, workspaceId?: string | null): Promise<AuthUser> {
     const user = await this.db.user.findUnique({
       where: { id: userId },
       select: {
@@ -379,8 +424,19 @@ export class AuthService {
 
     if (!user) throw new NotFoundException('Không tìm thấy người dùng')
 
-    const combinedRole = (user as any).role?.code ?? ''
-    const combinedPermissions = this.resolveRolePermissions(combinedRole, (user as any).role?.permissions)
+    const context = await this.resolveWorkspaceContext(userId, workspaceId)
+    const combinedRole = context?.roleCode ?? (user as any).role?.code ?? ''
+    const combinedPermissions = this.resolveRolePermissions(
+      combinedRole,
+      context?.rolePermissions ?? (user as any).role?.permissions,
+    )
+    const authorizedBranches = await this.getAuthorizedBranches(user as any, context, combinedRole, combinedPermissions)
+    const activeBranchId = authorizedBranches.some((branch) => branch.id === user.branchId)
+      ? user.branchId
+      : authorizedBranches[0]?.id ?? null
+    const defaultBranchId = user.defaultBranchId && authorizedBranches.some((branch) => branch.id === user.defaultBranchId)
+      ? user.defaultBranchId
+      : null
 
     return {
       id: user.id,
@@ -388,18 +444,59 @@ export class AuthService {
       fullName: user.fullName,
       role: combinedRole,
       permissions: combinedPermissions,
-      branchId: user.branchId ?? null,
-      defaultBranchId: (user as any).defaultBranchId ?? null,
+      workspaceId: context?.workspaceId ?? null,
+      workspace: context ? { ...context.workspace, role: combinedRole, isOwner: context.isOwner, branches: authorizedBranches } : null,
+      branchId: activeBranchId,
+      defaultBranchId,
       posPreferences: (user as any).posPreferences ?? null,
       avatar: user.avatar ?? null,
       googleLinked: Boolean((user as any).googleId),
       googleEmail: (user as any).googleEmail ?? null,
-      authorizedBranches: Array.from(
-        new Map(
-          [...((user as any).branch ? [(user as any).branch] : []), ...((user as any).authorizedBranches || [])].map(b => [b.id, b])
-        ).values()
-      ).filter(b => b.isActive)
+      authorizedBranches,
     }
+  }
+
+  async getWorkspaces(userId: string): Promise<BaseWorkspace[]> {
+    const membershipModel = (this.db as any).workspaceMembership
+    if (!membershipModel) return []
+
+    const memberships = await membershipModel.findMany({
+      where: { userId, status: 'ACTIVE' },
+      orderBy: [{ isOwner: 'desc' }, { createdAt: 'asc' }],
+      select: {
+        isOwner: true,
+        role: { select: { code: true } },
+        workspace: {
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            status: true,
+            plan: true,
+            timezone: true,
+            locale: true,
+            branches: {
+              where: { isActive: true },
+              select: { id: true, name: true, address: true, isActive: true },
+              orderBy: { name: 'asc' },
+            },
+          },
+        },
+      },
+    })
+
+    return memberships.map((membership: any) => ({
+      id: membership.workspace.id,
+      slug: membership.workspace.slug,
+      name: membership.workspace.name,
+      status: membership.workspace.status,
+      plan: membership.workspace.plan,
+      timezone: membership.workspace.timezone,
+      locale: membership.workspace.locale,
+      role: membership.role?.code ?? null,
+      isOwner: Boolean(membership.isOwner),
+      branches: membership.workspace.branches,
+    }))
   }
 
   async updatePosPreferences(userId: string, preferences: Partial<Record<string, unknown>>): Promise<void> {
@@ -412,7 +509,15 @@ export class AuthService {
     })
   }
 
-  async updateDefaultBranch(userId: string, branchId: string | null): Promise<void> {
+  async updateDefaultBranch(userId: string, workspaceId: string | null | undefined, branchId: string | null): Promise<void> {
+    if (branchId && workspaceId) {
+      const branch = await this.db.branch.findFirst({
+        where: { id: branchId, workspaceId, isActive: true },
+        select: { id: true },
+      })
+      if (!branch) throw new UnauthorizedException('Chi nhánh không thuộc workspace đang hoạt động')
+    }
+
     await this.db.user.update({
       where: { id: userId },
       data: { defaultBranchId: branchId },

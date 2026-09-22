@@ -5,6 +5,18 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 
 ---
 
+## [Unreleased] - 2026-09-20
+
+### Changed
+- Hop nhat tai lieu kien truc, SaaS tenant model, AI platform va release runbook thanh bo canonical trong `docs/`.
+- Loai bo cac roadmap, checklist, code map va migration snapshot da loi thoi sau khi chuyen thong tin con gia tri vao master plan.
+- Chot huong modular monolith + worker BullMQ/Redis; chua tach microservices trong dot chuan hoa nay.
+- Them `audit:p0`, `audit:secrets`, `test:api` va `quality:check`; CI co schema, secret, version va diff gates.
+- Lam cho API test fixture khong phu thuoc ngay hien tai va cap nhat expectation theo contract `incrementCustomerStats` hien tai.
+- Hoan tat P5/P6 AI va observability controls; them P7 workspace lifecycle preview/deletion request co retention, dry-run, session revoke va audit.
+- Loai bo `@petshop/core` va `@petshop/dataloader` placeholder khoi workspace, TypeScript/Jest, Docker va lockfile.
+- Them `audit:p7`, completion log va CI gate; ghi ro P8 production launch gates con phu thuoc provider/staging/pilot.
+
 ## [2.6.1] - 2026-05-17
 
 ### Added / Changed / Fixed / Removed

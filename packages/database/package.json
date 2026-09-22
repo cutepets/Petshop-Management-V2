@@ -17,6 +17,9 @@
     "db:seed:finance-demo": "node ../../scripts/prisma-run.mjs migrate deploy && node ../../scripts/prisma-run.mjs generate && tsx prisma/seed-finance-demo.ts",
     "db:seed:inventory-analytics": "node ../../scripts/prisma-run.mjs generate && tsx prisma/seed-inventory-analytics.ts",
     "db:seed:stock-count-demo": "tsx prisma/seed-stock-count-demo.ts",
+    "db:audit:tenant-scope": "tsx prisma/tenant-scope-audit.ts",
+    "db:test:tenant-isolation": "tsx prisma/tenant-isolation-matrix.ts",
+    "db:test:rls-pilot": "tsx prisma/tenant-rls-pilot.ts",
     "db:studio": "prisma studio",
     "db:reset": "node ../../scripts/prisma-run.mjs migrate reset --force"
   },
@@ -26,6 +29,7 @@
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.15.0",
     "dotenv": "^16.6.1",
     "prisma": "6.19.3",
     "tsx": "^4.19.3",

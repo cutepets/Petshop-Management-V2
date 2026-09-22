@@ -13,6 +13,7 @@ import {
   getBackupModuleDefinition,
   getBackupModuleRegistry,
   getReverseDependencies,
+  type BackupScope,
 } from './backup.registry.js'
 import type {
   BackupArchivePayload,
@@ -54,7 +55,8 @@ export class BackupService {
     }
   }
 
-  async exportBackup(dto: CreateBackupDto, createdBy: string | null) {
+  async exportBackup(dto: CreateBackupDto, createdBy: string | null, workspaceId?: string | null) {
+    const scope: BackupScope | undefined = workspaceId ? { workspaceId } : undefined
     const requestedModules = this.validateRequestedModules(dto.modules)
     const resolvedModules = this.expandDependencies(requestedModules)
     const manifestModules: BackupManifestModule[] = []
@@ -63,7 +65,7 @@ export class BackupService {
 
     for (const moduleId of resolvedModules) {
       const definition = this.requireDefinition(moduleId)
-      const exported = await definition.export(this.db as any)
+      const exported = await definition.export(this.db as any, scope)
 
       modules[moduleId] = {
         moduleId,
@@ -93,6 +95,7 @@ export class BackupService {
       excludedBinaryContent: true,
       keepsFileRefs: true,
       containsSecrets,
+      ...(workspaceId ? { workspaceId } : {}),
       modules: manifestModules,
     }
 
@@ -109,6 +112,7 @@ export class BackupService {
     if (dto.destination === 'google_drive') {
       const asset = await this.storageService.uploadAsset({
         category: 'backup',
+        workspaceId,
         scope: 'backups',
         fieldName: 'backup',
         displayName: fileName,
@@ -160,6 +164,7 @@ export class BackupService {
     password: string,
     requestedModules: string[],
     strategy: string,
+    workspaceId?: string | null,
   ) {
     if (strategy !== 'replace_selected') {
       throw new BadRequestException('Chien luoc restore không được hỗ trợ')
@@ -167,6 +172,11 @@ export class BackupService {
 
     const archive = decodeBackupArchive(fileBuffer, password)
     this.assertArchiveShape(archive)
+
+    if (workspaceId && archive.manifest.workspaceId !== workspaceId) {
+      throw new ForbiddenException('Backup khong thuoc workspace dang hoat dong')
+    }
+    const scope: BackupScope | undefined = workspaceId ? { workspaceId } : undefined
 
     const availableModuleIds = new Set(archive.manifest.modules.map((entry) => entry.moduleId))
     const validatedRequested = this.validateRequestedModules(requestedModules)
@@ -213,7 +223,7 @@ export class BackupService {
     await this.db.$transaction(async (tx) => {
       for (const moduleId of clearOrder) {
         const definition = this.requireDefinition(moduleId)
-        await definition.clearForRestore(tx as any)
+        await definition.clearForRestore(tx as any, scope)
       }
 
       for (const moduleId of restoreOrder) {

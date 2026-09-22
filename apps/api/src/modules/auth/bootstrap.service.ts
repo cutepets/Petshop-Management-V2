@@ -49,9 +49,29 @@ export class BootstrapService implements OnModuleInit {
     async ensureDefaultSuperAdmin() {
         const existingRoot = await this.db.user.findFirst({
             where: { username: 'superadmin' },
-            select: { id: true },
+            select: { id: true, roleId: true, branchId: true },
         })
-        if (existingRoot) return
+        if (existingRoot) {
+            const workspaceModel = (this.db as any).workspace
+            const membershipModel = (this.db as any).workspaceMembership
+            if (workspaceModel && membershipModel) {
+                const workspace = await workspaceModel.findUnique({ where: { slug: 'default' }, select: { id: true } })
+                if (workspace) {
+                    await membershipModel.upsert({
+                        where: { workspaceId_userId: { workspaceId: workspace.id, userId: existingRoot.id } },
+                        update: { roleId: existingRoot.roleId, status: 'ACTIVE' },
+                        create: {
+                            workspaceId: workspace.id,
+                            userId: existingRoot.id,
+                            roleId: existingRoot.roleId,
+                            status: 'ACTIVE',
+                            isOwner: true,
+                        },
+                    })
+                }
+            }
+            return
+        }
 
         this.logger.warn('Không tim thay tài khoản superadmin goc - kich hoat bootstrap SuperAdmin...')
         const configuredPassword = process.env['BOOTSTRAP_ADMIN_PASSWORD']?.trim()
@@ -61,11 +81,30 @@ export class BootstrapService implements OnModuleInit {
         const defaultPassword = configuredPassword || 'Admin@123'
 
         await this.db.$transaction(async (tx) => {
+            const workspace = tx.workspace
+                ? await tx.workspace.upsert({
+                    where: { slug: 'default' },
+                    update: {},
+                    create: {
+                        slug: 'default',
+                        name: 'Petshop mặc định',
+                        status: 'ACTIVE',
+                        plan: 'STARTER',
+                        timezone: 'Asia/Ho_Chi_Minh',
+                        locale: 'vi-VN',
+                    },
+                    select: { id: true },
+                })
+                : null
+
             // 1. Đảm bảo có ít nhất 1 branch
-            let branch = await tx.branch.findFirst({ where: { isActive: true } })
+            let branch = await tx.branch.findFirst({
+                where: { isActive: true, ...(workspace ? { workspaceId: workspace.id } : {}) },
+            })
             if (!branch) {
                 branch = await tx.branch.create({
                     data: {
+                        ...(workspace ? { workspaceId: workspace.id } : {}),
                         code: 'MAIN',
                         name: 'Chi nhánh chính',
                         address: '',
@@ -94,7 +133,7 @@ export class BootstrapService implements OnModuleInit {
 
             // 3. Tạo user superadmin
             const passwordHash = await bcrypt.hash(defaultPassword, 12)
-            await tx.user.create({
+            const createdRoot = await tx.user.create({
                 data: {
                     username: 'superadmin',
                     passwordHash,
@@ -108,6 +147,18 @@ export class BootstrapService implements OnModuleInit {
                 } as any,
             })
 
+            if (workspace && tx.workspaceMembership) {
+                await tx.workspaceMembership.create({
+                    data: {
+                        workspaceId: workspace.id,
+                        userId: createdRoot.id,
+                        roleId: role.id,
+                        status: 'ACTIVE',
+                        isOwner: true,
+                    },
+                })
+            }
+
             this.logger.log('✅ Đã tạo tài khoản SuperAdmin bootstrap')
             this.logger.warn('🔴 VUI LÒNG ĐỔI MẬT KHẨU SAU KHI ĐĂNG NHẬP!')
         })
@@ -115,16 +166,17 @@ export class BootstrapService implements OnModuleInit {
 
     private async ensureDefaultModules() {
         const db = this.db as any
-        const existingCount = await db.moduleConfig.count()
+        const existingCount = await db.moduleConfig.count({ where: { workspaceId: 'workspace_default' } })
         if (existingCount > 0) return
 
         this.logger.log('📦 Đang khởi tạo danh sách Module mặc định...')
 
         for (const mod of DEFAULT_MODULES) {
             await db.moduleConfig.upsert({
-                where: { key: mod.key },
+                where: { workspaceId_key: { workspaceId: 'workspace_default', key: mod.key } },
                 update: {},
                 create: {
+                    workspaceId: 'workspace_default',
                     key: mod.key,
                     displayName: mod.displayName,
                     description: mod.description,
@@ -144,11 +196,12 @@ export class BootstrapService implements OnModuleInit {
         const db = this.db as any
 
         // Tiền mặt — mặc định, không thể xóa
-        const cash = await db.paymentMethod.findFirst({ where: { isSystem: true, type: 'CASH' } })
+        const cash = await db.paymentMethod.findFirst({ where: { isSystem: true, type: 'CASH', workspaceId: 'workspace_default' } })
         if (!cash) {
             await db.paymentMethod.create({
                 data: {
                     code: 'SYS_CASH',
+                    workspaceId: 'workspace_default',
                     name: 'Tiền Mặt',
                     type: 'CASH',
                     isSystem: true,
@@ -162,11 +215,12 @@ export class BootstrapService implements OnModuleInit {
         }
 
         // Điểm tích lũy
-        const points = await db.paymentMethod.findFirst({ where: { isSystem: true, type: 'POINTS' } })
+        const points = await db.paymentMethod.findFirst({ where: { isSystem: true, type: 'POINTS', workspaceId: 'workspace_default' } })
         if (!points) {
             await db.paymentMethod.create({
                 data: {
                     code: 'POINTS',
+                    workspaceId: 'workspace_default',
                     name: 'Điểm tích lũy',
                     type: 'POINTS',
                     isSystem: true,

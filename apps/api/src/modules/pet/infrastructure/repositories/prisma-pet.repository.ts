@@ -15,18 +15,22 @@ import { getNextSequentialCode } from '../../../../common/utils/sequential-code.
 export class PrismaPetRepository implements IPetRepository {
     constructor(private readonly db: DatabaseService) { }
 
-    async findById(idOrCode: string): Promise<PetEntity | null> {
+    async findById(idOrCode: string, workspaceId?: string | null): Promise<PetEntity | null> {
         const row = await this.db.pet.findFirst({
-            where: { OR: [{ id: idOrCode }, { petCode: idOrCode }] },
+            where: {
+                OR: [{ id: idOrCode }, { petCode: idOrCode }],
+                ...(workspaceId ? { workspaceId } : {}),
+            },
         })
         return row ? PetMapper.toDomain(row) : null
     }
 
     async findAll(filter: PetFilter): Promise<PetFindResult> {
-        const { q, species, gender, customerId, branchIds, page = 1, limit = 10 } = filter
+        const { q, species, gender, customerId, branchIds, workspaceId, page = 1, limit = 10 } = filter
         const skip = (Number(page) - 1) * Number(limit)
 
         const where = {
+            ...(workspaceId && { workspaceId }),
             ...(species && { species }),
             ...(gender && { gender: gender as PetGender }),
             ...(customerId && { customerId }),
@@ -59,10 +63,11 @@ export class PrismaPetRepository implements IPetRepository {
         return { data: rows.map(PetMapper.toDomain), total }
     }
 
-    async save(pet: PetEntity): Promise<PetEntity> {
+    async save(pet: PetEntity, workspaceId?: string | null): Promise<PetEntity> {
         const payload = PetMapper.toCreatePayload(pet)
         const row = await this.db.pet.create({
             data: {
+                workspaceId: workspaceId ?? 'workspace_default',
                 id: payload.id,
                 petCode: payload.petCode,
                 name: payload.name,
@@ -85,8 +90,13 @@ export class PrismaPetRepository implements IPetRepository {
         return PetMapper.toDomain(row)
     }
 
-    async update(pet: PetEntity): Promise<PetEntity> {
+    async update(pet: PetEntity, workspaceId?: string | null): Promise<PetEntity> {
         const payload = PetMapper.toUpdatePayload(pet)
+        const existing = await this.db.pet.findFirst({
+            where: { id: pet.id, ...(workspaceId ? { workspaceId } : {}) },
+            select: { id: true },
+        })
+        if (!existing) return Promise.reject(new Error('Pet not found'))
         const row = await this.db.pet.update({
             where: { id: pet.id },
             data: {
@@ -110,8 +120,13 @@ export class PrismaPetRepository implements IPetRepository {
         return PetMapper.toDomain(row)
     }
 
-    async delete(id: string): Promise<void> {
+    async delete(id: string, workspaceId?: string | null): Promise<void> {
         await this.db.$transaction(async (tx) => {
+            const pet = await (tx as any).pet.findFirst({
+                where: { id, ...(workspaceId ? { workspaceId } : {}) },
+                select: { id: true },
+            })
+            if (!pet) return
             const [groomingSessions, hotelStays] = await Promise.all([
                 (tx as any).groomingSession.findMany({ where: { petId: id }, select: { id: true } }),
                 (tx as any).hotelStay.findMany({ where: { petId: id }, select: { id: true } }),
@@ -147,11 +162,12 @@ export class PrismaPetRepository implements IPetRepository {
         })
     }
 
-    async nextCode(): Promise<string> {
+    async nextCode(workspaceId?: string | null): Promise<string> {
         return getNextSequentialCode(this.db, {
             table: 'pets',
             column: 'petCode',
             prefix: 'PET',
+            workspaceId,
         })
     }
 }

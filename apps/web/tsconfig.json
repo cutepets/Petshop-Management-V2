@@ -37,12 +37,6 @@
       ],
       "@petshop/ui/*": [
         "../../packages/ui/src/*"
-      ],
-      "@petshop/api-client": [
-        "../../packages/api-client/src/index.ts"
-      ],
-      "@petshop/api-client/*": [
-        "../../packages/api-client/src/*"
       ]
     },
     "allowJs": true,

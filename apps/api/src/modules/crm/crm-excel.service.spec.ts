@@ -47,6 +47,44 @@ async function workbookBuffer(build: (workbook: any) => void) {
 }
 
 describe('CrmExcelService', () => {
+  it('scopes CRM exports and lookups to the active workspace branches', async () => {
+    const db = makeDb()
+    const workspaceUser: any = {
+      ...actor,
+      workspaceId: 'workspace-a',
+      branchId: 'branch-a',
+      authorizedBranchIds: ['branch-a'],
+    }
+
+    await new CrmExcelService(db).exportWorkbook({ scope: 'all', user: workspaceUser })
+
+    expect(db.customer.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        branchId: { in: ['branch-a'] },
+        workspaceId: 'workspace-a',
+      },
+    }))
+    expect(db.pet.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        branchId: { in: ['branch-a'] },
+        workspaceId: 'workspace-a',
+      },
+    }))
+
+    const buffer = await workbookBuffer((workbook) => {
+      workbook.addWorksheet('KhachHang').addRow(['customerCode', 'fullName', 'phone'])
+      workbook.addWorksheet('Pet').addRow(['petCode', 'ownerCustomerCode', 'name', 'species'])
+    })
+    await new CrmExcelService(db).previewImport({ buffer, user: workspaceUser })
+
+    expect(db.customerGroup.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { workspaceId: 'workspace-a' },
+    }))
+    expect(db.branch.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { workspaceId: 'workspace-a' },
+    }))
+  })
+
   it('exports CRM workbook with customer, pet, and guide sheets', async () => {
     const ExcelJS = await import('exceljs')
     const db = makeDb()

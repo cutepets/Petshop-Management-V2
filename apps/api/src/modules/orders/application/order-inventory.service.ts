@@ -278,12 +278,26 @@ export class OrderInventoryService {
       );
     }
 
-    await tx.branchStock.update({
-      where: { id: branchStock.id },
+    const stockUpdate = await tx.branchStock.updateMany({
+      where: {
+        id: branchStock.id,
+        stock: { gte: effectiveQuantity },
+      },
       data: {
         stock: { decrement: effectiveQuantity },
       },
     });
+
+    if (stockUpdate.count === 0) {
+      const latestBranchStock = await tx.branchStock.findUnique({
+        where: { id: branchStock.id },
+        select: { stock: true },
+      });
+      const availableStock = latestBranchStock?.stock ?? 0;
+      throw new BadRequestException(
+        `Ton kho khong du sau khi cap nhat dong thoi cho san pham ${productDisplayLabel}. Con ${availableStock}, can ${effectiveQuantity}.`,
+      );
+    }
 
     await tx.stockTransaction.create({
       data: {

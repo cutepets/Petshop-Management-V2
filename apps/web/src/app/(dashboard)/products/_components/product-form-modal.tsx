@@ -1219,16 +1219,20 @@ function SearchableCreatableSelect({
   }, [])
 
   const filtered = options.filter(o => o.name.toLowerCase().includes(search.toLowerCase()))
-  const exactMatch = options.find(o => o.name.toLowerCase() === search.toLowerCase())
+  const normalizedSearch = search.trim()
+  const exactMatch = options.find(o => o.name.trim().toLowerCase() === normalizedSearch.toLowerCase())
 
   const handleAdd = async () => {
-    if (!search || exactMatch) return
+    if (!normalizedSearch || exactMatch) return
     setIsAdding(true)
     try {
-      await onAdd(search)
-      onChange(search)
+      await onAdd(normalizedSearch)
+      onChange(normalizedSearch)
       setSearch('')
       setIsOpen(false)
+    } catch (error: any) {
+      const message = error?.response?.data?.message
+      toast.error(Array.isArray(message) ? message.join(', ') : message || 'Không thể thêm mục mới')
     } finally {
       setIsAdding(false)
     }

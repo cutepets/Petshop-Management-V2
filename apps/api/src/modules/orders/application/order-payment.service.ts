@@ -11,6 +11,7 @@ import {
 } from './order-finance.application.js';
 import { buildOrderPaymentUpdate } from './order-payment.application.js';
 import { createStockExportTimelineEntry } from './order-timeline.application.js';
+import { exportCompletedOrderItems } from './order-lifecycle.application.js';
 import { OrderInventoryService } from './order-inventory.service.js';
 import {
   assertHasPositivePayments,
@@ -328,8 +329,10 @@ export class OrderPaymentService {
       || Boolean(item.hotelStayId),
     );
     const hasPhysicalProductItems = orderItems.some((item) =>
-      item.type === 'product'
-      && Boolean(item.productId)
+      (
+        (item.type === 'product' && Boolean(item.productId))
+        || (item.type === 'combo' && Boolean((item as any).comboId))
+      )
       && item.isTemp !== true,
     );
     const serviceItemsReady = orderItems.every((item) => {
@@ -354,30 +357,29 @@ export class OrderPaymentService {
       paymentStatus === 'PAID' && Boolean(params.staffId) && !params.order.stockExportedAt && !hasServiceItems
         ? orderItems.filter(
           (item) =>
-            item.type === 'product'
+            (
+              (item.type === 'product' && Boolean(item.productId))
+              || (item.type === 'combo' && Boolean((item as any).comboId))
+            )
             && Boolean(item.id)
-            && Boolean(item.productId)
             && item.isTemp !== true
             && !item.stockExportedAt,
         )
         : [];
 
-    for (const item of autoExportItems) {
-      await this.inventoryService.deductProductBranchStock(tx as any, {
+    if (autoExportItems.length > 0) {
+      await exportCompletedOrderItems(tx as any, {
+        items: autoExportItems,
         branchId: params.order.branchId ?? null,
-        productId: item.productId!,
-        productVariantId: item.productVariantId ?? null,
-        quantity: Number(item.quantity ?? 0),
         orderId: params.order.id,
+        orderNumber: params.order.orderNumber,
         staffId: params.staffId!,
-        reason: formatExchangeStockExportReason(params.order.orderNumber),
-      });
-      await (tx as any).orderItem.update({
-        where: { id: item.id! },
-        data: {
-          stockExportedAt: now,
-          stockExportedBy: params.staffId!,
-        } as any,
+        exportedAt: now,
+      }, {
+        deductProductBranchStock: (transaction, payload) => this.inventoryService.deductProductBranchStock(transaction, {
+          ...payload,
+          reason: formatExchangeStockExportReason(params.order.orderNumber),
+        }),
       });
     }
 

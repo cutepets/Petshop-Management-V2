@@ -19,9 +19,6 @@
       "@petshop/config": [
         "../../packages/config/src/index"
       ],
-      "@petshop/core": [
-        "../../packages/core/src/index"
-      ],
       "@petshop/database": [
         "../../packages/database/src/index"
       ],

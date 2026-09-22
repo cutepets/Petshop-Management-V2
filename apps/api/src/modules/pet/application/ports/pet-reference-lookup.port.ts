@@ -17,8 +17,8 @@ export interface IPetReferenceLookup {
   resolveBranchIdentity(branchId?: string | null): Promise<BranchIdentity>
   findAccessiblePetIdentity(idOrCode: string, scope: PetAccessScope): Promise<PetIdentityRef | null>
   findAccessibleCustomerById(customerId: string, scope: PetAccessScope): Promise<PetCustomerRef | null>
-  petExists(idOrCode: string): Promise<boolean>
-  customerExists(customerId: string): Promise<boolean>
+  petExists(idOrCode: string, scope: PetAccessScope): Promise<boolean>
+  customerExists(customerId: string, scope: PetAccessScope): Promise<boolean>
 }
 
 export const PET_REFERENCE_LOOKUP = Symbol('PET_REFERENCE_LOOKUP')

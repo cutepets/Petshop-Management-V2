@@ -25,16 +25,24 @@ import { PayrollModule } from './modules/payroll/payroll.module.js'
 import { EquipmentModule } from './modules/equipment/equipment.module.js'
 import { HealthController } from './health.controller.js'
 import { QueueModule } from './modules/queue/queue.module.js'
+import { RealtimeModule } from './modules/realtime/realtime.module.js'
 import { StorageModule } from './modules/storage/storage.module.js'
 import { CrmExcelModule } from './modules/crm/crm-excel.module.js'
 import { PromotionsModule } from './modules/promotions/promotions.module.js'
 import { ServicePrepaymentsModule } from './modules/service-prepayments/service-prepayments.module.js'
 import { SapoModule } from './modules/sapo/sapo.module.js';
+import { AiModule } from './modules/ai/ai.module.js'
+import { DatabaseModule } from './database/database.module.js'
+import { RequestMetricsService } from './common/observability/request-metrics.service.js'
+import { HealthService } from './health.service.js'
+import { WorkspaceModule } from './modules/workspace/workspace.module.js'
+import { ComboModule } from './modules/combo/combo.module.js'
 
 @Module({
   imports: [
     // Environment configurations
     ConfigModule.forRoot({ isGlobal: true }),
+    DatabaseModule,
 
     // Rate limiting: 100 req / 60s per real client IP
     ThrottlerModule.forRoot({
@@ -44,6 +52,7 @@ import { SapoModule } from './modules/sapo/sapo.module.js';
 
     // Core modules
     QueueModule,
+    RealtimeModule,
     StorageModule,
     AuthModule,
     UsersModule,
@@ -61,6 +70,7 @@ import { SapoModule } from './modules/sapo/sapo.module.js';
 
     // Phase 1 — Operational modules
     InventoryModule,
+    ComboModule,
     StockModule,
     StockCountModule,
     ReportsModule,
@@ -75,9 +85,13 @@ import { SapoModule } from './modules/sapo/sapo.module.js';
     PayrollModule,
     EquipmentModule,
     SapoModule,
+    AiModule,
+    WorkspaceModule,
   ],
   controllers: [HealthController],
   providers: [
+    RequestMetricsService,
+    HealthService,
     // Bind ThrottlerGuard globally — every endpoint is rate-limited by default
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],

@@ -19,6 +19,7 @@ export class FindPetsHandler implements IQueryHandler<FindPetsQuery> {
       species: filter.species,
       gender: filter.gender,
       customerId: filter.customerId,
+      workspaceId: actor?.workspaceId,
       branchIds: this.accessPolicy.getListBranchIds(actor),
       page: filter.page ?? 1,
       limit: filter.limit ?? 10,

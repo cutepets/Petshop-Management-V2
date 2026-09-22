@@ -2,7 +2,9 @@ import { ForbiddenException } from '@nestjs/common'
 import { resolvePermissions } from '@petshop/auth'
 import type { JwtPayload } from '@petshop/shared'
 
-export type BranchScopedUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>
+export type BranchScopedUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'> & {
+  workspaceId?: string | null
+}
 
 function normalizeBranchId(branchId?: string | null): string | null {
   const normalized = branchId?.trim()
@@ -21,6 +23,10 @@ export function hasGlobalBranchAccess(user?: BranchScopedUser): boolean {
   return permissions.has('branch.access.all')
 }
 
+function hasWorkspaceScope(user?: BranchScopedUser): boolean {
+  return Boolean(user?.workspaceId)
+}
+
 export function getScopedBranchIds(
   user?: BranchScopedUser,
   requestedBranchId?: string | null,
@@ -28,6 +34,13 @@ export function getScopedBranchIds(
   const normalizedRequestedBranchId = normalizeBranchId(requestedBranchId)
 
   if (hasGlobalBranchAccess(user)) {
+    if (hasWorkspaceScope(user)) {
+      const authorizedBranchIds = getAuthorizedBranchIds(user)
+      if (normalizedRequestedBranchId && !authorizedBranchIds.includes(normalizedRequestedBranchId)) {
+        throw new ForbiddenException('Bạn chỉ được truy cập dữ liệu thuộc workspace đang hoạt động')
+      }
+      return normalizedRequestedBranchId ? [normalizedRequestedBranchId] : authorizedBranchIds
+    }
     return normalizedRequestedBranchId ? [normalizedRequestedBranchId] : null
   }
 
@@ -45,9 +58,16 @@ export function getScopedBranchIds(
 }
 
 export function assertBranchAccess(branchId: string | null | undefined, user?: BranchScopedUser) {
+  const authorizedBranchIds = getAuthorizedBranchIds(user)
+  if (hasWorkspaceScope(user)) {
+    if (!branchId || !authorizedBranchIds.includes(branchId)) {
+      throw new ForbiddenException('Bạn chỉ được truy cập dữ liệu thuộc workspace đang hoạt động')
+    }
+    return
+  }
+
   if (hasGlobalBranchAccess(user)) return
 
-  const authorizedBranchIds = getAuthorizedBranchIds(user)
   if (!branchId || !authorizedBranchIds.includes(branchId)) {
     throw new ForbiddenException('Bạn chỉ được truy cập dữ liệu thuộc chi nhánh được phân quyền')
   }
@@ -60,7 +80,11 @@ export function resolveWritableBranchId(
   const normalizedRequestedBranchId = normalizeBranchId(requestedBranchId)
 
   if (hasGlobalBranchAccess(user)) {
-    return normalizedRequestedBranchId ?? normalizeBranchId(user?.branchId) ?? null
+    const targetBranchId = normalizedRequestedBranchId ?? normalizeBranchId(user?.branchId) ?? getAuthorizedBranchIds(user)[0] ?? null
+    if (hasWorkspaceScope(user) && (!targetBranchId || !getAuthorizedBranchIds(user).includes(targetBranchId))) {
+      throw new ForbiddenException('Bạn chỉ được thao tác dữ liệu thuộc workspace đang hoạt động')
+    }
+    return targetBranchId
   }
 
   const authorizedBranchIds = getAuthorizedBranchIds(user)

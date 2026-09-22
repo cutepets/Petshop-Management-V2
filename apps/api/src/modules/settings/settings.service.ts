@@ -1,10 +1,14 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { StorageProviderKind } from '@prisma/client'
 import { DatabaseService } from '../../database/database.service.js'
 import { createHash, randomBytes, randomUUID } from 'crypto'
 import { google } from 'googleapis'
 import { isValidBranchCode, normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared'
+import type { JwtPayload } from '@petshop/shared'
 import { decryptSecret, encryptSecret } from '../../common/utils/secret-box.util.js'
+import { workspaceScope } from '../../common/security/tenant-scope.util.js'
+
+type SettingsActor = Pick<JwtPayload, 'workspaceId'>
 
 export interface CreateBranchDto {
   code?: string
@@ -458,6 +462,12 @@ const DEFAULT_TEMPLATES = [
 export class SettingsService {
   constructor(private readonly db: DatabaseService) { }
 
+  private requireWorkspaceId(actor?: SettingsActor): string {
+    const workspaceId = actor?.workspaceId?.trim()
+    if (!workspaceId) throw new ForbiddenException('Workspace context is required')
+    return workspaceId
+  }
+
   private normalizeCashbookCategoryType(type?: string | null): CashbookCategoryType {
     const normalized = String(type ?? '').trim().toUpperCase()
 
@@ -767,9 +777,10 @@ export class SettingsService {
     }
   }
 
-  private async ensureSystemCashPaymentMethod() {
+  private async ensureSystemCashPaymentMethod(actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const current = await this.db.paymentMethod.findFirst({
-      where: { code: 'SYS_CASH' },
+      where: { code: 'SYS_CASH', workspaceId },
     })
 
     if (current) {
@@ -790,13 +801,14 @@ export class SettingsService {
     }
 
     const hasDefault = await this.db.paymentMethod.findFirst({
-      where: { isDefault: true },
+      where: { isDefault: true, workspaceId },
       select: { id: true },
     })
 
     await this.db.paymentMethod.create({
       data: {
-        id: 'pm_sys_cash',
+        workspaceId,
+        id: `pm_sys_cash_${workspaceId}`,
         code: 'SYS_CASH',
         name: 'Tien mat',
         type: 'CASH',
@@ -811,9 +823,10 @@ export class SettingsService {
     })
   }
 
-  private async ensureUniquePaymentMethodName(name: string, excludeId?: string) {
+  private async ensureUniquePaymentMethodName(name: string, excludeId?: string, actor?: SettingsActor) {
     const duplicated = await this.db.paymentMethod.findFirst({
       where: {
+        ...workspaceScope(actor),
         ...(excludeId ? { NOT: { id: excludeId } } : {}),
         name: {
           equals: name,
@@ -828,11 +841,12 @@ export class SettingsService {
     }
   }
 
-  private async ensureUniqueBankAccountNumber(accountNumber: string | null, excludeId?: string) {
+  private async ensureUniqueBankAccountNumber(accountNumber: string | null, excludeId?: string, actor?: SettingsActor) {
     if (!accountNumber) return
 
     const duplicated = await this.db.paymentMethod.findFirst({
       where: {
+        ...workspaceScope(actor),
         type: 'BANK',
         accountNumber,
         ...(excludeId ? { NOT: { id: excludeId } } : {}),
@@ -845,11 +859,12 @@ export class SettingsService {
     }
   }
 
-  private async ensureUniqueTransferNotePrefix(prefix: string | null, excludeId?: string) {
+  private async ensureUniqueTransferNotePrefix(prefix: string | null, excludeId?: string, actor?: SettingsActor) {
     if (!prefix) return
 
     const duplicated = await this.db.paymentMethod.findFirst({
       where: {
+        ...workspaceScope(actor),
         type: 'BANK',
         qrEnabled: true,
         transferNotePrefix: prefix,
@@ -1188,9 +1203,9 @@ export class SettingsService {
     }
   }
 
-  async getConfigs() {
+  async getConfigs(actor?: SettingsActor) {
     try {
-      const config = await (this.db as any).systemConfig.findFirst({})
+      const config = await (this.db as any).systemConfig.findFirst({ where: workspaceScope(actor) })
       return { success: true, data: this.sanitizeSystemConfig(config) }
     } catch {
       return { success: true, data: {} }
@@ -1226,8 +1241,9 @@ export class SettingsService {
     }
   }
 
-  async updateConfigs(dto: UpdateConfigDto) {
+  async updateConfigs(dto: UpdateConfigDto, actor?: SettingsActor) {
     const existing = await (this.db as any).systemConfig.findFirst({
+      where: workspaceScope(actor),
       select: { id: true },
     })
 
@@ -1282,7 +1298,7 @@ export class SettingsService {
       return { success: true, data: this.sanitizeSystemConfig(updated) }
     } else {
       const created = await (this.db as any).systemConfig.create({
-        data,
+        data: { ...workspaceScope(actor), ...data },
       })
       return { success: true, data: this.sanitizeSystemConfig(created) }
     }
@@ -1290,8 +1306,10 @@ export class SettingsService {
 
   // ─── Print Templates ───────────────────────────────────────────────────────
 
-  async findAllPrintTemplates() {
+  async findAllPrintTemplates(actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const templates = await this.db.printTemplate.findMany({
+      where: { workspaceId },
       orderBy: { createdAt: 'asc' },
     })
 
@@ -1302,6 +1320,7 @@ export class SettingsService {
           this.db.printTemplate.create({
             data: {
               ...t,
+              workspaceId,
               isSystem: true,
             },
           })
@@ -1320,6 +1339,7 @@ export class SettingsService {
           this.db.printTemplate.create({
             data: {
               ...t,
+              workspaceId,
               isSystem: true,
             },
           })
@@ -1331,9 +1351,10 @@ export class SettingsService {
     return { success: true, data: templates }
   }
 
-  async getPrintTemplate(type: string) {
-    let template = await this.db.printTemplate.findUnique({
-      where: { type },
+  async getPrintTemplate(type: string, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
+    let template = await this.db.printTemplate.findFirst({
+      where: { type, workspaceId },
     })
 
     if (!template) {
@@ -1342,6 +1363,7 @@ export class SettingsService {
         template = await this.db.printTemplate.create({
           data: {
             ...defaultValue,
+            workspaceId,
             isSystem: true,
           },
         })
@@ -1353,9 +1375,10 @@ export class SettingsService {
     return { success: true, data: template }
   }
 
-  async updatePrintTemplate(type: string, dto: UpdatePrintTemplateDto) {
-    const template = await this.db.printTemplate.findUnique({
-      where: { type },
+  async updatePrintTemplate(type: string, dto: UpdatePrintTemplateDto, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
+    const template = await this.db.printTemplate.findFirst({
+      where: { type, workspaceId },
     })
 
     if (!template) {
@@ -1363,7 +1386,7 @@ export class SettingsService {
     }
 
     const updated = await this.db.printTemplate.update({
-      where: { type },
+      where: { id: template.id },
       data: {
         content: dto.content,
         paperSize: dto.paperSize,
@@ -1373,9 +1396,10 @@ export class SettingsService {
     return { success: true, data: updated }
   }
 
-  async getPaymentOptions() {
+  async getPaymentOptions(actor?: SettingsActor) {
     try {
       const config = await (this.db as any).systemConfig.findFirst({
+        where: workspaceScope(actor),
         select: { allowMultiPayment: true, loyaltyPointValue: true },
       })
       return {
@@ -1396,9 +1420,10 @@ export class SettingsService {
     }
   }
 
-  async updatePaymentOptions(dto: UpdatePaymentOptionsDto) {
+  async updatePaymentOptions(dto: UpdatePaymentOptionsDto, actor?: SettingsActor) {
     const allowMultiPayment = Boolean(dto.allowMultiPayment)
     const existing = await (this.db as any).systemConfig.findFirst({
+      where: workspaceScope(actor),
       select: { id: true },
     })
 
@@ -1412,6 +1437,7 @@ export class SettingsService {
     } else {
       await (this.db as any).systemConfig.create({
         data: {
+          ...workspaceScope(actor),
           allowMultiPayment,
         },
       })
@@ -1425,8 +1451,10 @@ export class SettingsService {
     }
   }
 
-  async findAllPaymentWebhookSecrets() {
+  async findAllPaymentWebhookSecrets(actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const records = await (this.db as any).paymentWebhookSecret.findMany({
+      where: { workspaceId },
       orderBy: [{ provider: 'asc' }, { createdAt: 'desc' }],
     })
 
@@ -1444,11 +1472,13 @@ export class SettingsService {
     }
   }
 
-  async createPaymentWebhookSecret(dto: CreatePaymentWebhookSecretDto) {
+  async createPaymentWebhookSecret(dto: CreatePaymentWebhookSecretDto, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const name = this.normalizeWebhookSecretName(dto.name)
     const provider = this.normalizeWebhookProvider(dto.provider)
     const existing = await (this.db as any).paymentWebhookSecret.findFirst({
       where: {
+        workspaceId,
         provider,
         name,
       },
@@ -1463,6 +1493,7 @@ export class SettingsService {
     const created = await (this.db as any).paymentWebhookSecret.create({
       data: {
         id: randomUUID(),
+        workspaceId,
         provider,
         name,
         secretHash: this.hashWebhookSecret(secret),
@@ -1485,9 +1516,10 @@ export class SettingsService {
     }
   }
 
-  async removePaymentWebhookSecret(id: string) {
-    const current = await (this.db as any).paymentWebhookSecret.findUnique({
-      where: { id },
+  async removePaymentWebhookSecret(id: string, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
+    const current = await (this.db as any).paymentWebhookSecret.findFirst({
+      where: { id, workspaceId },
       select: { id: true },
     })
 
@@ -1495,33 +1527,37 @@ export class SettingsService {
       throw new NotFoundException('Không tim thay key webhook')
     }
 
-    await (this.db as any).paymentWebhookSecret.delete({
-      where: { id },
+    const result = await (this.db as any).paymentWebhookSecret.deleteMany({
+      where: { id, workspaceId },
     })
+    if (result.count === 0) throw new NotFoundException('Webhook secret not found')
 
     return { success: true, message: 'Da thu hoi key webhook' }
   }
 
-  async findAllCashbookCategories(type?: string) {
+  async findAllCashbookCategories(type?: string, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const normalizedType = type ? this.normalizeCashbookCategoryType(type) : null
     const data = normalizedType
       ? await this.db.$queryRaw<any[]>`
           SELECT *
           FROM cashbook_categories
-          WHERE "type"::text = ${normalizedType} AND "isActive" = true
+          WHERE "workspaceId" = ${workspaceId}
+            AND "type"::text = ${normalizedType} AND "isActive" = true
           ORDER BY "sortOrder" ASC, "createdAt" ASC
         `
       : await this.db.$queryRaw<any[]>`
           SELECT *
           FROM cashbook_categories
-          WHERE "isActive" = true
+          WHERE "workspaceId" = ${workspaceId} AND "isActive" = true
           ORDER BY "type" ASC, "sortOrder" ASC, "createdAt" ASC
         `
 
     return { success: true, data }
   }
 
-  async createCashbookCategory(dto: CreateCashbookCategoryDto) {
+  async createCashbookCategory(dto: CreateCashbookCategoryDto, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const type = this.normalizeCashbookCategoryType(dto.type)
     const name = this.normalizeCashbookCategoryName(dto.name)
     const id = randomUUID()
@@ -1529,7 +1565,8 @@ export class SettingsService {
     const existing = await this.db.$queryRaw<any[]>`
       SELECT id
       FROM cashbook_categories
-      WHERE "type"::text = ${type} AND LOWER(name) = LOWER(${name})
+      WHERE "workspaceId" = ${workspaceId}
+        AND "type"::text = ${type} AND LOWER(name) = LOWER(${name})
       LIMIT 1
     `
 
@@ -1540,26 +1577,27 @@ export class SettingsService {
     const lastItem = await this.db.$queryRaw<Array<{ sortOrder: number }>>`
       SELECT "sortOrder"
       FROM cashbook_categories
-      WHERE "type"::text = ${type}
+      WHERE "workspaceId" = ${workspaceId} AND "type"::text = ${type}
       ORDER BY "sortOrder" DESC, "createdAt" DESC
       LIMIT 1
     `
     const sortOrder = dto.sortOrder ?? ((lastItem[0]?.sortOrder ?? -1) + 1)
 
     const [category] = await this.db.$queryRaw<any[]>`
-      INSERT INTO cashbook_categories ("id", "type", "name", "isActive", "sortOrder", "createdAt", "updatedAt")
-      VALUES (${id}, CAST(${type} AS "CashbookCategoryType"), ${name}, ${dto.isActive ?? true}, ${sortOrder}, NOW(), NOW())
+      INSERT INTO cashbook_categories ("id", "workspaceId", "type", "name", "isActive", "sortOrder", "createdAt", "updatedAt")
+      VALUES (${id}, ${workspaceId}, CAST(${type} AS "CashbookCategoryType"), ${name}, ${dto.isActive ?? true}, ${sortOrder}, NOW(), NOW())
       RETURNING *
     `
 
     return { success: true, data: category }
   }
 
-  async updateCashbookCategory(id: string, dto: UpdateCashbookCategoryDto) {
+  async updateCashbookCategory(id: string, dto: UpdateCashbookCategoryDto, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const [current] = await this.db.$queryRaw<any[]>`
       SELECT *
       FROM cashbook_categories
-      WHERE id = ${id}
+      WHERE id = ${id} AND "workspaceId" = ${workspaceId}
       LIMIT 1
     `
     if (!current) throw new NotFoundException('Không tim thay danh mục sổ quỹ')
@@ -1570,7 +1608,8 @@ export class SettingsService {
       const duplicated = await this.db.$queryRaw<any[]>`
         SELECT id
         FROM cashbook_categories
-        WHERE "type"::text = ${current.type}
+        WHERE "workspaceId" = ${workspaceId}
+          AND "type"::text = ${current.type}
           AND id <> ${id}
           AND LOWER(name) = LOWER(${nextName})
         LIMIT 1
@@ -1588,33 +1627,35 @@ export class SettingsService {
         "isActive" = ${dto.isActive ?? current.isActive},
         "sortOrder" = ${dto.sortOrder ?? current.sortOrder},
         "updatedAt" = NOW()
-      WHERE id = ${id}
+      WHERE id = ${id} AND "workspaceId" = ${workspaceId}
       RETURNING *
     `
 
     return { success: true, data: updated }
   }
 
-  async removeCashbookCategory(id: string) {
+  async removeCashbookCategory(id: string, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const [current] = await this.db.$queryRaw<any[]>`
       SELECT id
       FROM cashbook_categories
-      WHERE id = ${id}
+      WHERE id = ${id} AND "workspaceId" = ${workspaceId}
       LIMIT 1
     `
     if (!current) throw new NotFoundException('Không tim thay danh mục sổ quỹ')
 
     await this.db.$executeRaw`
       DELETE FROM cashbook_categories
-      WHERE id = ${id}
+      WHERE id = ${id} AND "workspaceId" = ${workspaceId}
     `
     return { success: true, message: 'Xóa danh mục sổ quỹ thành công' }
   }
 
-  async findAllPaymentMethods() {
-    await this.ensureSystemCashPaymentMethod()
+  async findAllPaymentMethods(actor?: SettingsActor) {
+    await this.ensureSystemCashPaymentMethod(actor)
 
     const methods = await this.db.paymentMethod.findMany({
+      where: workspaceScope(actor),
       orderBy: [{ sortOrder: 'asc' }, { isDefault: 'desc' }, { createdAt: 'asc' }],
     })
 
@@ -1624,23 +1665,25 @@ export class SettingsService {
     }
   }
 
-  async createPaymentMethod(dto: CreatePaymentMethodDto) {
-    await this.ensureSystemCashPaymentMethod()
+  async createPaymentMethod(dto: CreatePaymentMethodDto, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
+    await this.ensureSystemCashPaymentMethod(actor)
 
     const payload = this.normalizePaymentMethodPayload(dto)
-    await this.ensureUniquePaymentMethodName(payload.name)
-    await this.ensureUniqueBankAccountNumber(payload.accountNumber)
-    await this.ensureUniqueTransferNotePrefix(payload.transferNotePrefix)
+    await this.ensureUniquePaymentMethodName(payload.name, undefined, actor)
+    await this.ensureUniqueBankAccountNumber(payload.accountNumber, undefined, actor)
+    await this.ensureUniqueTransferNotePrefix(payload.transferNotePrefix, undefined, actor)
 
     if (payload.isDefault) {
       await this.db.paymentMethod.updateMany({
         data: { isDefault: false },
-        where: { isDefault: true },
+        where: { isDefault: true, ...workspaceScope(actor) },
       })
     }
 
     const created = await this.db.paymentMethod.create({
       data: {
+        workspaceId,
         id: randomUUID(),
         name: payload.name,
         type: payload.type,
@@ -1670,23 +1713,25 @@ export class SettingsService {
     return { success: true, data: await this.normalizePaymentMethodResult(created) }
   }
 
-  async updatePaymentMethod(id: string, dto: UpdatePaymentMethodDto) {
-    await this.ensureSystemCashPaymentMethod()
+  async updatePaymentMethod(id: string, dto: UpdatePaymentMethodDto, actor?: SettingsActor) {
+    await this.ensureSystemCashPaymentMethod(actor)
 
-    const current = await this.db.paymentMethod.findUnique({ where: { id } })
+    const current = actor?.workspaceId
+      ? await this.db.paymentMethod.findFirst({ where: { id, ...workspaceScope(actor) } })
+      : await this.db.paymentMethod.findUnique({ where: { id } })
     if (!current) {
       throw new NotFoundException('Không tim thay phương thức thanh toán')
     }
 
     const payload = this.normalizePaymentMethodPayload(dto, current)
-    await this.ensureUniquePaymentMethodName(payload.name, id)
-    await this.ensureUniqueBankAccountNumber(payload.accountNumber, id)
-    await this.ensureUniqueTransferNotePrefix(payload.transferNotePrefix, id)
+    await this.ensureUniquePaymentMethodName(payload.name, id, actor)
+    await this.ensureUniqueBankAccountNumber(payload.accountNumber, id, actor)
+    await this.ensureUniqueTransferNotePrefix(payload.transferNotePrefix, id, actor)
 
     if (payload.isDefault) {
       await this.db.paymentMethod.updateMany({
         data: { isDefault: false },
-        where: { NOT: { id }, isDefault: true },
+        where: { NOT: { id }, isDefault: true, ...workspaceScope(actor) },
       })
     }
 
@@ -1720,10 +1765,12 @@ export class SettingsService {
     return { success: true, data: await this.normalizePaymentMethodResult(updated) }
   }
 
-  async removePaymentMethod(id: string) {
-    await this.ensureSystemCashPaymentMethod()
+  async removePaymentMethod(id: string, actor?: SettingsActor) {
+    await this.ensureSystemCashPaymentMethod(actor)
 
-    const current = await this.db.paymentMethod.findUnique({ where: { id } })
+    const current = actor?.workspaceId
+      ? await this.db.paymentMethod.findFirst({ where: { id, ...workspaceScope(actor) } })
+      : await this.db.paymentMethod.findUnique({ where: { id } })
     if (!current) {
       throw new NotFoundException('Không tim thay phương thức thanh toán')
     }
@@ -1736,7 +1783,7 @@ export class SettingsService {
 
     if (current.isDefault) {
       const nextDefault = await this.db.paymentMethod.findFirst({
-        where: { isActive: true },
+        where: { isActive: true, ...workspaceScope(actor) },
         orderBy: [{ isSystem: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
       })
 
@@ -1751,11 +1798,11 @@ export class SettingsService {
     return { success: true, message: 'Xóa phương thức thanh toán thành công' }
   }
 
-  async findAllBankTransferAccounts() {
-    await this.ensureSystemCashPaymentMethod()
+  async findAllBankTransferAccounts(actor?: SettingsActor) {
+    await this.ensureSystemCashPaymentMethod(actor)
 
     const methods = await this.db.paymentMethod.findMany({
-      where: { type: 'BANK' },
+      where: { type: 'BANK', ...workspaceScope(actor) },
       orderBy: [{ isDefault: 'desc' }, { isActive: 'desc' }, { createdAt: 'desc' }],
     })
 
@@ -1776,7 +1823,7 @@ export class SettingsService {
     }
   }
 
-  async createBankTransferAccount(dto: CreateBankTransferAccountDto) {
+  async createBankTransferAccount(dto: CreateBankTransferAccountDto, actor?: SettingsActor) {
     const result = await this.createPaymentMethod({
       name: dto.name,
       type: 'BANK',
@@ -1786,7 +1833,7 @@ export class SettingsService {
       ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
       ...(dto.isDefault !== undefined ? { isDefault: dto.isDefault } : {}),
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
-    })
+    }, actor)
 
     return {
       success: true,
@@ -1805,7 +1852,7 @@ export class SettingsService {
     }
   }
 
-  async updateBankTransferAccount(id: string, dto: UpdateBankTransferAccountDto) {
+  async updateBankTransferAccount(id: string, dto: UpdateBankTransferAccountDto, actor?: SettingsActor) {
     const result = await this.updatePaymentMethod(id, {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
       type: 'BANK',
@@ -1815,7 +1862,7 @@ export class SettingsService {
       ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
       ...(dto.isDefault !== undefined ? { isDefault: dto.isDefault } : {}),
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
-    })
+    }, actor)
 
     return {
       success: true,
@@ -1834,21 +1881,27 @@ export class SettingsService {
     }
   }
 
-  async removeBankTransferAccount(id: string) {
-    return this.removePaymentMethod(id)
+  async removeBankTransferAccount(id: string, actor?: SettingsActor) {
+    return this.removePaymentMethod(id, actor)
   }
 
   // ─── Branches ─────────────────────────────────────────────────────────────
 
-  async findAllBranches() {
-    const branches = await this.db.branch.findMany({ orderBy: { createdAt: 'desc' } })
-    const maps = await (this.db as any).externalEntityMap.findMany({
-      where: {
-        provider: 'SAPO',
-        entityType: 'LOCATION',
-        localId: { in: branches.map((branch) => branch.id) },
-      },
+  async findAllBranches(workspaceId?: string | null) {
+    const branches = await this.db.branch.findMany({
+      ...(workspaceId ? { where: { workspaceId } } : {}),
+      orderBy: { createdAt: 'desc' },
     })
+    const maps = workspaceId
+      ? await (this.db as any).externalEntityMap.findMany({
+          where: {
+            workspaceId,
+            provider: 'SAPO',
+            entityType: 'LOCATION',
+            localId: { in: branches.map((branch) => branch.id) },
+          },
+        })
+      : []
     const sapoLocationByBranchId = new Map<string, string>(
       maps.map((map: { localId: string; externalId: string }) => [map.localId, map.externalId]),
     )
@@ -1862,7 +1915,7 @@ export class SettingsService {
     }
   }
 
-  async createBranch(dto: CreateBranchDto) {
+  async createBranch(dto: CreateBranchDto, workspaceId?: string | null) {
     const { sapoLocationId, ...branchDto } = dto
     const code = dto.code
       ? await this.ensureUniqueBranchCode(dto.code)
@@ -1873,17 +1926,20 @@ export class SettingsService {
       data: {
         ...branchDto,
         code,
+        ...(workspaceId ? { workspaceId } : {}),
         ...(cashReserveTargetAmount !== undefined ? { cashReserveTargetAmount } : {}),
       } as any,
     })
     if ('sapoLocationId' in dto) {
-      await this.syncSapoLocationMap(branch.id, sapoLocationId)
+      await this.syncSapoLocationMap(branch.id, sapoLocationId, workspaceId)
     }
     return { success: true, data: { ...branch, sapoLocationId: this.normalizeSapoLocationId(sapoLocationId) } }
   }
 
-  async updateBranch(id: string, dto: UpdateBranchDto) {
-    const branch = await this.db.branch.findUnique({ where: { id } })
+  async updateBranch(id: string, dto: UpdateBranchDto, workspaceId?: string | null) {
+    const branch = workspaceId
+      ? await this.db.branch.findFirst({ where: { id, workspaceId } })
+      : await this.db.branch.findUnique({ where: { id } })
     if (!branch) throw new NotFoundException('Không tìm thấy chi nhánh')
     const cashReserveTargetAmount = this.normalizeBranchCashReserveTargetAmount(dto.cashReserveTargetAmount)
     const { sapoLocationId, ...branchDto } = dto
@@ -1896,7 +1952,7 @@ export class SettingsService {
       } as any,
     })
     if ('sapoLocationId' in dto) {
-      await this.syncSapoLocationMap(id, sapoLocationId)
+      await this.syncSapoLocationMap(id, sapoLocationId, workspaceId)
     }
     return { success: true, data: { ...updated, sapoLocationId: this.normalizeSapoLocationId(sapoLocationId) } }
   }
@@ -1906,12 +1962,14 @@ export class SettingsService {
     return normalized || null
   }
 
-  private async syncSapoLocationMap(branchId: string, sapoLocationId: unknown) {
+  private async syncSapoLocationMap(branchId: string, sapoLocationId: unknown, workspaceId?: string | null) {
+    if (!workspaceId) return
     const externalId = this.normalizeSapoLocationId(sapoLocationId)
     if (!externalId) {
       await (this.db as any).externalEntityMap.deleteMany({
         where: {
           provider: 'SAPO',
+          workspaceId,
           entityType: 'LOCATION',
           localId: branchId,
         },
@@ -1921,13 +1979,15 @@ export class SettingsService {
 
     await (this.db as any).externalEntityMap.upsert({
       where: {
-        provider_entityType_externalId: {
+        workspaceId_provider_entityType_externalId: {
+          workspaceId,
           provider: 'SAPO',
           entityType: 'LOCATION',
           externalId,
         },
       },
       create: {
+        workspaceId,
         provider: 'SAPO',
         entityType: 'LOCATION',
         externalId,
@@ -1943,8 +2003,10 @@ export class SettingsService {
     })
   }
 
-  async removeBranch(id: string) {
-    const branch = await this.db.branch.findUnique({ where: { id } })
+  async removeBranch(id: string, workspaceId?: string | null) {
+    const branch = workspaceId
+      ? await this.db.branch.findFirst({ where: { id, workspaceId } })
+      : await this.db.branch.findUnique({ where: { id } })
     if (!branch) throw new NotFoundException('Không tìm thấy chi nhánh')
     await this.db.branch.delete({ where: { id } })
     return { success: true, message: 'Xóa chi nhánh thành công' }
@@ -1952,30 +2014,33 @@ export class SettingsService {
 
   // ─── Customer Groups ──────────────────────────────────────────────────────
 
-  async findAllCustomerGroups() {
+  async findAllCustomerGroups(actor?: SettingsActor) {
     const groups = await this.db.customerGroup.findMany({
+      where: workspaceScope(actor),
       orderBy: { createdAt: 'desc' },
       include: { priceBook: { select: { id: true, name: true } } },
     })
     return { success: true, data: groups }
   }
 
-  async createCustomerGroup(dto: { name: string; color?: string; pricePolicy?: string; priceBookId?: string; discount?: number; description?: string }) {
-    const group = await this.db.customerGroup.create({ data: dto as any })
-    const withBook = await this.db.customerGroup.findUnique({
-      where: { id: group.id },
+  async createCustomerGroup(dto: { name: string; color?: string; pricePolicy?: string; priceBookId?: string; discount?: number; description?: string }, actor?: SettingsActor) {
+    const group = await this.db.customerGroup.create({ data: { ...workspaceScope(actor), ...dto } as any })
+    const withBook = await this.db.customerGroup.findFirst({
+      where: { id: group.id, ...workspaceScope(actor) },
       include: { priceBook: { select: { id: true, name: true } } },
     })
     return { success: true, data: withBook }
   }
 
-  async updateCustomerGroup(id: string, dto: any) {
-    const group = await this.db.customerGroup.findUnique({ where: { id }, select: { id: true, name: true } })
+  async updateCustomerGroup(id: string, dto: any, actor?: SettingsActor) {
+    const group = actor?.workspaceId
+      ? await this.db.customerGroup.findFirst({ where: { id, ...workspaceScope(actor) }, select: { id: true, name: true } })
+      : await this.db.customerGroup.findUnique({ where: { id }, select: { id: true, name: true } })
     if (!group) throw new NotFoundException('Không tìm thấy nhóm khách hàng')
 
     if (dto.name && dto.name !== group.name) {
       const existing = await this.db.customerGroup.findFirst({
-        where: { name: { equals: dto.name, mode: 'insensitive' }, id: { not: id } }
+        where: { ...workspaceScope(actor), name: { equals: dto.name, mode: 'insensitive' }, id: { not: id } }
       })
       if (existing) {
         throw new BadRequestException('Tên nhóm khách hàng đã tồn tại')
@@ -2000,11 +2065,16 @@ export class SettingsService {
     return { success: true, data: updated }
   }
 
-  async removeCustomerGroup(id: string) {
-    const group = await this.db.customerGroup.findUnique({
-      where: { id },
+  async removeCustomerGroup(id: string, actor?: SettingsActor) {
+    const group = actor?.workspaceId
+      ? await this.db.customerGroup.findFirst({
+        where: { id, ...workspaceScope(actor) },
+        include: { _count: { select: { customers: true } } },
+      })
+      : await this.db.customerGroup.findUnique({
+        where: { id },
       include: { _count: { select: { customers: true } } }
-    })
+      })
     if (!group) throw new NotFoundException('Không tìm thấy nhóm khách hàng')
 
     if (group.isDefault) {
@@ -2014,7 +2084,7 @@ export class SettingsService {
     // Nếu nhóm đang có khách → chuyển về nhóm mặc định trước khi xóa
     if (group._count.customers > 0) {
       const defaultGroup = await this.db.customerGroup.findFirst({
-        where: { isDefault: true, id: { not: id } },
+        where: { isDefault: true, id: { not: id }, ...workspaceScope(actor) },
       })
       if (!defaultGroup) {
         throw new BadRequestException('Không tìm thấy nhóm mặc định để chuyển khách hàng sang')
@@ -2075,31 +2145,35 @@ export class SettingsService {
 
   // ─── Module Config ──────────────────────────────────────────────────────────
 
-  async getModules() {
+  async getModules(actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const db = this.db as any
     const modules = await db.moduleConfig.findMany({
+      where: { workspaceId },
       orderBy: { sortOrder: 'asc' },
     })
     return { success: true, data: modules }
   }
 
-  async toggleModule(key: string, isActive: boolean) {
+  async toggleModule(key: string, isActive: boolean, actor?: SettingsActor) {
+    const workspaceId = this.requireWorkspaceId(actor)
     const db = this.db as any
-    const module = await db.moduleConfig.findUnique({ where: { key } })
+    const module = await db.moduleConfig.findFirst({ where: { key, workspaceId } })
     if (!module) throw new NotFoundException(`Module "${key}" không tồn tại`)
     if (module.isCore) throw new BadRequestException(`Module "${key}" là module cốt lõi, không thể tắt`)
 
     const updated = await db.moduleConfig.update({
-      where: { key },
+      where: { id: module.id },
       data: { isActive },
     })
     return { success: true, data: updated }
   }
 
-  async isModuleActive(key: string): Promise<boolean> {
+  async isModuleActive(key: string, actor?: SettingsActor): Promise<boolean> {
+    const workspaceId = this.requireWorkspaceId(actor)
     const db = this.db as any
-    const module = await db.moduleConfig.findUnique({
-      where: { key },
+    const module = await db.moduleConfig.findFirst({
+      where: { key, workspaceId },
       select: { isActive: true, isCore: true },
     })
     // Module không tồn tại trong DB → coi như chưa cài, cho phép access

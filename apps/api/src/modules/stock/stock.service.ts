@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma, type PaymentStatus } from '@petshop/database'
+import type { JwtPayload } from '@petshop/shared'
 import {
   buildProductVariantName,
   getProductVariantGroupKey,
@@ -10,6 +11,7 @@ import {
 import { generateFinanceVoucherNumber } from '../../common/utils/finance-voucher.util.js'
 import { DatabaseService } from '../../database/database.service.js'
 import { resolveBranchIdentity } from '../../common/utils/branch-identity.util.js'
+import { assertBranchAccess } from '../../common/utils/branch-scope.util.js'
 import { resolveInventoryLedgerMovement } from '../../common/utils/inventory-ledger.util.js'
 import {
   normalizeBulkDeleteIds,
@@ -20,6 +22,9 @@ import {
 import { aggregateBranchStocks, scaleBranchStocks } from './mappers/branch-stock.mapper.js'
 import { buildReceiptSnapshot as buildStockReceiptSnapshot, type ReceiptSnapshot } from './mappers/receipt-snapshot.mapper.js'
 import { assertSufficientBranchStock } from './policies/stock-movement.policy.js'
+import { branchScope, resolveTenantBranch, workspaceScope } from '../../common/security/tenant-scope.util.js'
+
+type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>
 
 export interface FindReceiptsDto {
   page?: number
@@ -1105,10 +1110,10 @@ export class StockService {
     }
   }
 
-  async findAllReceipts(query: FindReceiptsDto, options: ReceiptResponseOptions = {}) {
+  async findAllReceipts(query: FindReceiptsDto, options: ReceiptResponseOptions = {}, user?: AccessUser) {
     const { page = 1, limit = 20, status, supplierId, search, productId } = query
     const skip = (Number(page) - 1) * Number(limit)
-    const where: Record<string, unknown> = {}
+    const where: Record<string, unknown> = { ...branchScope(user) }
 
     if (supplierId) where.supplierId = supplierId
     if (status) {
@@ -1154,10 +1159,11 @@ export class StockService {
     }
   }
 
-  async findReceiptById(id: string, options: ReceiptResponseOptions = {}) {
+  async findReceiptById(id: string, options: ReceiptResponseOptions = {}, user?: AccessUser) {
     const receipt = await this.db.stockReceipt.findFirst({
       where: {
         OR: [{ id }, { receiptNumber: id }],
+        ...branchScope(user),
       },
       include: SUPPLIER_RECEIPT_INCLUDE,
     })
@@ -1171,7 +1177,7 @@ export class StockService {
     }
   }
 
-  async createReceipt(dto: CreateReceiptDto) {
+  async createReceipt(dto: CreateReceiptDto, user?: AccessUser) {
     if (!Array.isArray(dto.items) || dto.items.length === 0) {
       throw new BadRequestException('Phiếu nhập phải có ít nhất một mặt hàng')
     }
@@ -1198,11 +1204,33 @@ export class StockService {
       }
     })
 
+    const branchId = user?.workspaceId
+      ? resolveTenantBranch(user, dto.branchId)
+      : dto.branchId?.trim() || null
+    const supplierId = dto.supplierId?.trim() || null
+    if (user?.workspaceId) {
+      const productIds = [...new Set(items.map((item) => item.productId))]
+      const validProducts = await this.db.product.count({
+        where: { id: { in: productIds }, ...workspaceScope(user) },
+      })
+      if (validProducts !== productIds.length) {
+        throw new BadRequestException('Sản phẩm không thuộc workspace hiện tại')
+      }
+    }
+
+    if (user?.workspaceId && supplierId) {
+      const validSupplier = await this.db.supplier.findFirst({
+        where: { id: supplierId, ...workspaceScope(user) },
+        select: { id: true },
+      })
+      if (!validSupplier) throw new BadRequestException('Supplier is outside the active workspace')
+    }
+
     const receipt = await this.db.stockReceipt.create({
       data: {
         receiptNumber: await this.createReceiptNumber(),
-        supplierId: dto.supplierId?.trim() || null,
-        branchId: dto.branchId?.trim() || null,
+        supplierId,
+        branchId,
         notes: dto.notes?.trim() || null,
         status: 'DRAFT',
         receiptStatus: 'DRAFT',
@@ -1218,9 +1246,9 @@ export class StockService {
     return { success: true, data: await this.attachPaymentTransactionVouchers(this.mapReceiptResponse(receipt)) }
   }
 
-  async updateReceipt(id: string, dto: Partial<CreateReceiptDto>) {
-    const receipt = await this.db.stockReceipt.findUnique({
-      where: { id },
+  async updateReceipt(id: string, dto: Partial<CreateReceiptDto>, user?: AccessUser) {
+    const receipt = await this.db.stockReceipt.findFirst({
+      where: { id, ...branchScope(user) },
       include: SUPPLIER_RECEIPT_INCLUDE,
     })
     if (!receipt) throw new NotFoundException('Không tìm thấy phiếu nhập')
@@ -1236,6 +1264,25 @@ export class StockService {
       !!receipt.completedAt
     ) {
       throw new BadRequestException('Chỉ được sửa phiếu chưa nhập hàng và chưa thanh toán')
+    }
+
+    const nextSupplierId = dto.supplierId !== undefined ? dto.supplierId?.trim() || null : receipt.supplierId
+    const nextBranchId = dto.branchId !== undefined
+      ? user?.workspaceId
+        ? resolveTenantBranch(user, dto.branchId)
+        : dto.branchId?.trim() || null
+      : receipt.branchId
+    if (user?.workspaceId && nextSupplierId) {
+      const validSupplier = await this.db.supplier.findFirst({
+        where: { id: nextSupplierId, ...workspaceScope(user) },
+        select: { id: true },
+      })
+      if (!validSupplier) throw new BadRequestException('Supplier is outside the active workspace')
+    }
+    if (user?.workspaceId && dto.items) {
+      const productIds = [...new Set(dto.items.map((item) => item.productId).filter(Boolean))]
+      const validProducts = await this.db.product.count({ where: { id: { in: productIds }, ...workspaceScope(user) } })
+      if (validProducts !== productIds.length) throw new BadRequestException('Products are outside the active workspace')
     }
 
     const previousSupplierId = receipt.supplierId
@@ -1328,14 +1375,14 @@ export class StockService {
       await tx.stockReceipt.update({
         where: { id },
         data: {
-          ...(dto.supplierId !== undefined ? { supplierId: dto.supplierId?.trim() || null } : {}),
-          ...(dto.branchId !== undefined ? { branchId: dto.branchId?.trim() || null } : {}),
+          ...(dto.supplierId !== undefined ? { supplierId: nextSupplierId } : {}),
+          ...(dto.branchId !== undefined ? { branchId: nextBranchId } : {}),
           ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
         },
       })
 
       const next = await this.recalculateReceiptState(tx, id)
-      if (previousSupplierId && previousSupplierId !== dto.supplierId) {
+      if (previousSupplierId && previousSupplierId !== nextSupplierId) {
         await this.recalculateSupplierBalance(tx, previousSupplierId)
       }
       await this.recalculateSupplierBalance(tx, next.receipt.supplierId)
@@ -1345,7 +1392,17 @@ export class StockService {
     return { success: true, data: await this.attachPaymentTransactionVouchers(this.mapReceiptResponse(updated)) }
   }
 
-  async bulkUpdateReceipts(ids: unknown, updates: BulkUpdateReceiptDto) {
+  async bulkUpdateReceipts(ids: unknown, updates: BulkUpdateReceiptDto, user?: AccessUser) {
+    const nextBranchId = updates.branchId !== undefined && user?.workspaceId
+      ? resolveTenantBranch(user, updates.branchId)
+      : updates.branchId
+    if (user?.workspaceId && updates.supplierId) {
+      const supplier = await this.db.supplier.findFirst({
+        where: { id: updates.supplierId.trim(), ...workspaceScope(user) },
+        select: { id: true },
+      })
+      if (!supplier) throw new BadRequestException('Supplier is outside the active workspace')
+    }
     const normalizedIds = normalizeBulkUpdateIds(ids)
     const payload = sanitizeBulkUpdatePayload<BulkUpdateReceiptDto>(updates, [
       'supplierId',
@@ -1355,15 +1412,18 @@ export class StockService {
       'paymentStatus',
     ])
     const result = await this.db.stockReceipt.updateMany({
-      where: { id: { in: normalizedIds } },
-      data: payload as any,
+      where: { id: { in: normalizedIds }, ...branchScope(user) },
+      data: {
+        ...payload,
+        ...(updates.branchId !== undefined ? { branchId: nextBranchId } : {}),
+      } as any,
     })
     return { success: true, updatedIds: normalizedIds, updatedCount: result.count }
   }
 
-  async hardDeleteReceipt(id: string) {
-    const receipt = await this.db.stockReceipt.findUnique({
-      where: { id },
+  async hardDeleteReceipt(id: string, user?: AccessUser) {
+    const receipt = await this.db.stockReceipt.findFirst({
+      where: { id, ...branchScope(user) },
       select: { id: true, supplierId: true },
     })
     if (!receipt) throw new NotFoundException('Không tim thay phiếu nhập')
@@ -1407,14 +1467,14 @@ export class StockService {
     return { success: true, deletedIds: [id] }
   }
 
-  async bulkDeleteReceipts(ids: unknown) {
+  async bulkDeleteReceipts(ids: unknown, user?: AccessUser) {
     const normalizedIds = normalizeBulkDeleteIds(ids)
-    return runBulkDelete(normalizedIds, (id) => this.hardDeleteReceipt(id))
+    return runBulkDelete(normalizedIds, (id) => this.hardDeleteReceipt(id, user))
   }
 
-  async cancelReceipt(id: string) {
-    const receipt = await this.db.stockReceipt.findUnique({
-      where: { id },
+  async cancelReceipt(id: string, user?: AccessUser) {
+    const receipt = await this.db.stockReceipt.findFirst({
+      where: { id, ...branchScope(user) },
       include: SUPPLIER_RECEIPT_INCLUDE,
     })
     if (!receipt) throw new NotFoundException('Không tìm thấy phiếu nhập')
@@ -1453,8 +1513,9 @@ export class StockService {
     staffId: string,
     dto: PayReceiptDto,
     preferredReceiptId?: string | null,
+    user?: AccessUser,
   ) {
-    const supplier = await this.db.supplier.findUnique({ where: { id: supplierId } })
+    const supplier = await this.db.supplier.findFirst({ where: { id: supplierId, ...workspaceScope(user) } })
     if (!supplier) throw new NotFoundException('Không tìm thấy nhà cung cấp')
 
     const amount = toNumber(dto.amount)
@@ -1464,7 +1525,7 @@ export class StockService {
 
     const paidAt = parseDateInput(dto.paidAt)
     const receipt = preferredReceiptId
-      ? await this.db.stockReceipt.findUnique({ where: { id: preferredReceiptId } })
+      ? await this.db.stockReceipt.findFirst({ where: { id: preferredReceiptId, ...branchScope(user) } })
       : null
 
     const payment = await this.db.$transaction(async (tx) => {
@@ -1535,9 +1596,9 @@ export class StockService {
     return { success: true, data: payment }
   }
 
-  async payReceipt(id: string, staffId: string, dto: PayReceiptDto = {}) {
-    const receipt = await this.db.stockReceipt.findUnique({
-      where: { id },
+  async payReceipt(id: string, staffId: string, dto: PayReceiptDto = {}, user?: AccessUser) {
+    const receipt = await this.db.stockReceipt.findFirst({
+      where: { id, ...branchScope(user) },
       include: SUPPLIER_RECEIPT_INCLUDE,
     })
     if (!receipt) throw new NotFoundException('Không tìm thấy phiếu nhập')
@@ -1596,9 +1657,9 @@ export class StockService {
       }
     }
 
-    await this.createSupplierPayment(receipt.supplierId, staffId, { ...dto, amount }, id)
-    const updatedReceipt = await this.db.stockReceipt.findUnique({
-      where: { id },
+    await this.createSupplierPayment(receipt.supplierId, staffId, { ...dto, amount }, id, user)
+    const updatedReceipt = await this.db.stockReceipt.findFirst({
+      where: { id, ...branchScope(user) },
       include: SUPPLIER_RECEIPT_INCLUDE,
     })
     if (!updatedReceipt) throw new NotFoundException('Không tìm thấy phiếu nhập')
@@ -1611,9 +1672,9 @@ export class StockService {
     }
   }
 
-  async receiveReceipt(id: string, dto: ReceiveReceiptDto = {}, staffId?: string) {
-    const receipt = await this.db.stockReceipt.findUnique({
-      where: { id },
+  async receiveReceipt(id: string, dto: ReceiveReceiptDto = {}, staffId?: string, user?: AccessUser) {
+    const receipt = await this.db.stockReceipt.findFirst({
+      where: { id, ...branchScope(user) },
       include: SUPPLIER_RECEIPT_INCLUDE,
     })
     if (!receipt) throw new NotFoundException('Không tìm thấy phiếu nhập')
@@ -1721,9 +1782,9 @@ export class StockService {
     return { success: true, data: await this.attachPaymentTransactionVouchers(this.mapReceiptResponse(updated)) }
   }
 
-  async shortCloseReceipt(id: string, dto: CloseReceiptDto) {
-    const receipt = await this.db.stockReceipt.findUnique({
-      where: { id },
+  async shortCloseReceipt(id: string, dto: CloseReceiptDto, user?: AccessUser) {
+    const receipt = await this.db.stockReceipt.findFirst({
+      where: { id, ...branchScope(user) },
       include: SUPPLIER_RECEIPT_INCLUDE,
     })
     if (!receipt) throw new NotFoundException('Không tìm thấy phiếu nhập')
@@ -1779,13 +1840,13 @@ export class StockService {
     return { success: true, data: await this.attachPaymentTransactionVouchers(this.mapReceiptResponse(updated)) }
   }
 
-  async returnReceipt(id: string, body: CreateReturnReceiptDto | ReturnItemDto[], staffId?: string) {
+  async returnReceipt(id: string, body: CreateReturnReceiptDto | ReturnItemDto[], staffId?: string, user?: AccessUser) {
     const items = Array.isArray(body) ? body : body.items
     const notes = Array.isArray(body) ? null : body.notes
     const returnedAt = Array.isArray(body) ? new Date() : parseDateInput(body.returnedAt)
 
-    const receipt = await this.db.stockReceipt.findUnique({
-      where: { id },
+    const receipt = await this.db.stockReceipt.findFirst({
+      where: { id, ...branchScope(user) },
       include: SUPPLIER_RECEIPT_INCLUDE,
     })
     if (!receipt) throw new NotFoundException('Không tìm thấy phiếu nhập')
@@ -1888,9 +1949,12 @@ export class StockService {
     return { success: true, data: await this.attachPaymentTransactionVouchers(this.mapReceiptResponse(updated)) }
   }
 
-  async refundSupplierReturn(returnId: string, staffId: string, dto: RefundSupplierReturnDto): Promise<any> {
-    const supplierReturn = await this.db.supplierReturn.findUnique({
-      where: { id: returnId },
+  async refundSupplierReturn(returnId: string, staffId: string, dto: RefundSupplierReturnDto, user?: AccessUser): Promise<any> {
+    const supplierReturn = await this.db.supplierReturn.findFirst({
+      where: {
+        id: returnId,
+        ...(user?.workspaceId ? { receipt: { branch: { workspaceId: user.workspaceId } } } : {}),
+      },
       include: {
         supplier: true,
         receipt: true,
@@ -1907,6 +1971,7 @@ export class StockService {
     const amount = toNumber(dto.amount)
     if (amount <= 0) throw new BadRequestException('Số tiền hoàn từ NCC phải lớn hơn 0')
 
+    assertBranchAccess(supplierReturn.branchId ?? supplierReturn.receipt?.branchId, user)
     const refundableAmount = roundCurrency(Math.max(0, toNumber(supplierReturn.creditedAmount) - toNumber(supplierReturn.refundedAmount)))
     if (amount > refundableAmount) {
       throw new BadRequestException('Số tiền phiếu thu vượt quá công nợ hoàn còn lại từ NCC')
@@ -2230,13 +2295,15 @@ export class StockService {
     return result
   }
 
-  async findInventoryProducts(query: FindStockProductsDto) {
+  async findInventoryProducts(query: FindStockProductsDto, user?: AccessUser) {
     const page = Math.max(1, Number(query.page) || 1)
     const limit = Math.max(1, Number(query.limit) || 20)
     const branchId = query.branchId?.trim() || ''
     const filterType = query.filterType?.trim() || 'ALL'
     const searchTokens = tokenizeSearch(query.search)
-    const where: any = { deletedAt: null }
+    const where: any = { deletedAt: null, ...workspaceScope(user) }
+
+    if (branchId) branchScope(user, branchId)
 
     if (branchId) {
       where.OR = [
@@ -2430,20 +2497,29 @@ export class StockService {
     productVariantId?: string | null,
     branchId?: string | null,
     variantScope?: 'base' | null,
+    user?: AccessUser,
   ) {
-    const product = await this.db.product.findUnique({ where: { id: productId } })
+    const product = await this.db.product.findFirst({ where: { id: productId, ...workspaceScope(user) } })
     if (!product) throw new NotFoundException('Không tìm thấy sản phẩm')
 
-    const where: any = { productId }
+    const where: any = { productId, ...branchScope(user, branchId) }
+    const transactionFilters: any[] = []
     if (productVariantId?.trim()) {
-      where.productVariantId = productVariantId.trim()
+      const requestedVariantId = productVariantId.trim()
+      transactionFilters.push({
+        OR: [
+          { productVariantId: requestedVariantId },
+          { sourceProductVariantId: requestedVariantId },
+        ],
+      })
     } else if (variantScope === 'base') {
-      where.productVariantId = null
+      transactionFilters.push({ productVariantId: null, sourceProductVariantId: null })
     }
     const requestedBranchId = branchId?.trim() || ''
     if (requestedBranchId) {
-      where.OR = [{ branchId: requestedBranchId }, { branchId: null }]
+      transactionFilters.push({ OR: [{ branchId: requestedBranchId }, { branchId: null }] })
     }
+    if (transactionFilters.length > 0) where.AND = transactionFilters
 
     const transactions = await this.db.stockTransaction.findMany({
       where,
@@ -2540,10 +2616,12 @@ export class StockService {
     return { success: true, data: filteredTransactions }
   }
 
-  async getLowStockSuggestions() {
+  async getLowStockSuggestions(user?: AccessUser) {
     const rows = await this.db.branchStock.findMany({
       where: {
         stock: { lte: 5 },
+        ...(user?.workspaceId ? { branch: { workspaceId: user.workspaceId } } : {}),
+        ...(user ? branchScope(user) : {}),
       },
       include: {
         branch: true,
@@ -2695,8 +2773,9 @@ export class StockService {
     }
   }
 
-  async findAllSuppliers(): Promise<any> {
+  async findAllSuppliers(user?: AccessUser): Promise<any> {
     const suppliers = await this.db.supplier.findMany({
+      where: workspaceScope(user),
       orderBy: { createdAt: 'desc' },
       include: {
         stockReceipts: {
@@ -2728,9 +2807,9 @@ export class StockService {
     return { success: true, data, summary }
   }
 
-  async findSupplierById(id: string): Promise<any> {
-    const supplier = await this.db.supplier.findUnique({
-      where: { id },
+  async findSupplierById(id: string, user?: AccessUser): Promise<any> {
+    const supplier = await this.db.supplier.findFirst({
+      where: { id, ...workspaceScope(user) },
       include: {
         stockReceipts: {
           include: SUPPLIER_RECEIPT_INCLUDE,
@@ -2764,7 +2843,7 @@ export class StockService {
     }
   }
 
-  async createSupplier(dto: CreateSupplierDto): Promise<any> {
+  async createSupplier(dto: CreateSupplierDto, user?: AccessUser): Promise<any> {
     if (!dto.name?.trim()) throw new BadRequestException('Tên nhà cung cấp là bắt buộc')
 
     const code = await this.ensureUniqueSupplierCode(dto.name, dto.code)
@@ -2773,15 +2852,16 @@ export class StockService {
       data: {
         ...(this.sanitizeSupplierPayload(dto)),
         code,
+        ...workspaceScope(user),
       } as Prisma.SupplierUncheckedCreateInput,
     })
 
     return { success: true, data: supplier }
   }
 
-  async updateSupplier(id: string, dto: UpdateSupplierDto): Promise<any> {
-    const currentSupplier = await this.db.supplier.findUnique({
-      where: { id },
+  async updateSupplier(id: string, dto: UpdateSupplierDto, user?: AccessUser): Promise<any> {
+    const currentSupplier = await this.db.supplier.findFirst({
+      where: { id, ...workspaceScope(user) },
       select: { id: true, name: true, code: true },
     })
     if (!currentSupplier) throw new NotFoundException('Không tìm thấy nhà cung cấp')
@@ -2803,23 +2883,23 @@ export class StockService {
     return { success: true, data: updated }
   }
 
-  async bulkUpdateSuppliers(ids: unknown, updates: BulkUpdateSupplierDto): Promise<any> {
+  async bulkUpdateSuppliers(ids: unknown, updates: BulkUpdateSupplierDto, user?: AccessUser): Promise<any> {
     const normalizedIds = normalizeBulkUpdateIds(ids)
     const payload = sanitizeBulkUpdatePayload<BulkUpdateSupplierDto>(updates, ['isActive', 'monthTarget', 'yearTarget'])
     const result = await this.db.supplier.updateMany({
-      where: { id: { in: normalizedIds } },
+      where: { id: { in: normalizedIds }, ...workspaceScope(user) },
       data: payload as any,
     })
     return { success: true, updatedIds: normalizedIds, updatedCount: result.count }
   }
 
-  async hardDeleteSupplier(id: string): Promise<any> {
-    const supplier = await this.db.supplier.findUnique({ where: { id }, select: { id: true } })
+  async hardDeleteSupplier(id: string, user?: AccessUser): Promise<any> {
+    const supplier = await this.db.supplier.findFirst({ where: { id, ...workspaceScope(user) }, select: { id: true } })
     if (!supplier) throw new NotFoundException('Không tim thay nhà cung cấp')
 
     const receipts = await this.db.stockReceipt.findMany({ where: { supplierId: id }, select: { id: true } })
     for (const receipt of receipts) {
-      await this.hardDeleteReceipt(receipt.id)
+      await this.hardDeleteReceipt(receipt.id, user)
     }
 
     await this.db.$transaction(async (tx) => {
@@ -2843,15 +2923,19 @@ export class StockService {
     return { success: true, deletedIds: [id] }
   }
 
-  async bulkDeleteSuppliers(ids: unknown): Promise<any> {
+  async bulkDeleteSuppliers(ids: unknown, user?: AccessUser): Promise<any> {
     const normalizedIds = normalizeBulkDeleteIds(ids)
-    return runBulkDelete(normalizedIds, (id) => this.hardDeleteSupplier(id))
+    return runBulkDelete(normalizedIds, (id) => this.hardDeleteSupplier(id, user))
   }
 
-  async bulkUpdateStockProducts(ids: unknown, updates: BulkUpdateStockProductDto): Promise<any> {
+  async bulkUpdateStockProducts(ids: unknown, updates: BulkUpdateStockProductDto, user?: AccessUser): Promise<any> {
     const normalizedIds = normalizeBulkUpdateIds(ids)
     const payload = sanitizeBulkUpdatePayload<BulkUpdateStockProductDto>(updates, ['branchId', 'minStock', 'lastCountShift'])
-    const branchId = typeof payload.branchId === 'string' ? payload.branchId.trim() : ''
+    const branchId = typeof payload.branchId === 'string'
+      ? user?.workspaceId
+        ? resolveTenantBranch(user, payload.branchId)
+        : payload.branchId.trim()
+      : ''
     const hasMinStock = Object.prototype.hasOwnProperty.call(payload, 'minStock')
     const hasLastCountShift = Object.prototype.hasOwnProperty.call(payload, 'lastCountShift')
 
@@ -2861,9 +2945,14 @@ export class StockService {
 
     await this.db.$transaction(async (tx) => {
       for (const id of normalizedIds) {
-        const variant = await (tx as any).productVariant.findUnique({ where: { id }, select: { id: true, productId: true } })
+        const variant = await (tx as any).productVariant.findFirst({ where: { id }, select: { id: true, productId: true } })
         const productId = variant?.productId ?? id
         const productVariantId = variant?.id ?? null
+        const product = await (tx as any).product.findFirst({
+          where: { id: productId, ...workspaceScope(user) },
+          select: { id: true },
+        })
+        if (!product) throw new NotFoundException('Product is outside the active workspace')
         if (hasLastCountShift) {
           await (tx as any).product.update({ where: { id: productId }, data: { lastCountShift: payload.lastCountShift ?? null } })
         }
@@ -2875,10 +2964,16 @@ export class StockService {
               update: { minStock: Number(payload.minStock ?? 0) },
             })
           } else if (productVariantId) {
-            await (tx as any).branchStock.updateMany({ where: { productVariantId }, data: { minStock: Number(payload.minStock ?? 0) } })
+            await (tx as any).branchStock.updateMany({
+              where: { productVariantId, ...(user?.workspaceId ? { branch: { workspaceId: user.workspaceId } } : {}) },
+              data: { minStock: Number(payload.minStock ?? 0) },
+            })
           } else {
             await (tx as any).product.update({ where: { id: productId }, data: { minStock: Number(payload.minStock ?? 0) } })
-            await (tx as any).branchStock.updateMany({ where: { productId }, data: { minStock: Number(payload.minStock ?? 0) } })
+            await (tx as any).branchStock.updateMany({
+              where: { productId, ...(user?.workspaceId ? { branch: { workspaceId: user.workspaceId } } : {}) },
+              data: { minStock: Number(payload.minStock ?? 0) },
+            })
           }
         }
       }

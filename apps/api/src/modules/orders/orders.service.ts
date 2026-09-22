@@ -22,8 +22,9 @@ import { RefundOrderDto } from './dto/refund-order.dto.js';
 import { SwapGroomingServiceDto } from './dto/swap-grooming-service.dto.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { normalizeBulkUpdateIds, sanitizeBulkUpdatePayload } from '../../common/utils/bulk-delete.util.js';
+import { branchScope } from '../../common/security/tenant-scope.util.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>;
 export type BulkUpdateOrderDto = Partial<Pick<UpdateOrderDto, 'branchId'>> & {
   status?: string;
   paymentStatus?: string;
@@ -47,16 +48,24 @@ export class OrdersService {
     private readonly db?: DatabaseService,
   ) {}
 
-  getProducts() {
-    return this.catalog.getProducts();
+  getProducts(user?: AccessUser) {
+    return this.catalog.getProducts(user);
   }
 
-  getServices() {
-    return this.catalog.getServices();
+  getServices(user?: AccessUser) {
+    return this.catalog.getServices(user);
   }
 
-  createOrder(data: CreateOrderDto, staffId: string): Promise<any> {
-    return this.createService.createOrder(data, staffId);
+  getCombos(user?: AccessUser) {
+    return this.catalog.getCombos(user);
+  }
+
+  createOrder(data: CreateOrderDto, staffId: string, user?: AccessUser, idempotencyKey?: string | null): Promise<any> {
+    return user?.workspaceId || idempotencyKey
+      ? this.createService.createOrder(data, staffId, user, idempotencyKey)
+      : user
+        ? this.createService.createOrder(data, staffId, user)
+        : this.createService.createOrder(data, staffId);
   }
 
   updateOrder(id: string, data: UpdateOrderDto, staffId: string, user?: AccessUser): Promise<any> {
@@ -71,8 +80,10 @@ export class OrdersService {
     return this.paymentIntents.getPaymentIntentByCode(code, user);
   }
 
-  createPaymentIntent(id: string, dto: CreatePaymentIntentDto, user?: AccessUser) {
-    return this.paymentIntents.createPaymentIntent(id, dto, user);
+  createPaymentIntent(id: string, dto: CreatePaymentIntentDto, user?: AccessUser, idempotencyKey?: string | null) {
+    return idempotencyKey
+      ? this.paymentIntents.createPaymentIntent(id, dto, user, idempotencyKey)
+      : this.paymentIntents.createPaymentIntent(id, dto, user);
   }
 
   confirmPaymentIntentPaidFromWebhook(params: Parameters<OrderPaymentIntentService['confirmPaymentIntentPaidFromWebhook']>[0]) {
@@ -103,14 +114,15 @@ export class OrdersService {
     return this.deletions.bulkDeleteOrders(ids, staffId, user);
   }
 
-  async bulkUpdateOrders(ids: unknown, updates: BulkUpdateOrderDto) {
+  async bulkUpdateOrders(ids: unknown, updates: BulkUpdateOrderDto, user?: AccessUser) {
     if (!this.db) {
       throw new Error('DatabaseService is required for bulkUpdateOrders');
     }
+    if (updates.branchId !== undefined) branchScope(user, updates.branchId);
     const normalizedIds = normalizeBulkUpdateIds(ids);
     const payload = sanitizeBulkUpdatePayload<BulkUpdateOrderDto>(updates, ['status', 'paymentStatus', 'branchId', 'staffId']);
     const result = await this.db.order.updateMany({
-      where: { id: { in: normalizedIds } },
+      where: { id: { in: normalizedIds }, ...branchScope(user) },
       data: payload as any,
     });
     return { success: true, updatedIds: normalizedIds, updatedCount: result.count };
@@ -172,7 +184,7 @@ export class OrdersService {
     return this.swaps.swapGroomingService(orderId, itemId, dto, staffId, user);
   }
 
-  createReturnRequest(orderId: string, dto: CreateReturnRequestDto, staffId: string, user?: AccessUser): Promise<any> {
-    return this.returns.createReturnRequest(orderId, dto, staffId, user);
+  createReturnRequest(orderId: string, dto: CreateReturnRequestDto, staffId: string, user?: AccessUser, idempotencyKey?: string | null): Promise<any> {
+    return this.returns.createReturnRequest(orderId, dto, staffId, user, idempotencyKey);
   }
 }

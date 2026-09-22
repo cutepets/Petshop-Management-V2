@@ -25,9 +25,10 @@ import { OrderTimelineService } from './application/order-timeline.service.js';
 import { OrderUpdateService } from './application/order-update.service.js';
 import { PromotionsModule } from '../promotions/promotions.module.js';
 import { ServicePrepaymentsModule } from '../service-prepayments/service-prepayments.module.js';
+import { RealtimeModule } from '../realtime/realtime.module.js'
 
 @Module({
-  imports: [DatabaseModule, PromotionsModule, ServicePrepaymentsModule],
+  imports: [DatabaseModule, PromotionsModule, ServicePrepaymentsModule, RealtimeModule],
   controllers: [OrdersController, PaymentWebhookController, PaymentIntentStreamController],
   providers: [
     OrdersService,

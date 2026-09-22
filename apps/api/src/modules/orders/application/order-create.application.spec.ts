@@ -78,7 +78,15 @@ describe('order-create.application', () => {
       staffId: 'staff-1',
       serviceTraceParts: ['GROOMING_SESSION:session-1', 'HOTEL_GROUP:booking-1'],
     })
-    expect(deps.incrementCustomerStats).toHaveBeenCalledWith('customer-1', 600_000)
+    expect(deps.incrementCustomerStats).toHaveBeenCalledWith(
+      'customer-1',
+      600_000,
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'item-1', productId: 'product-1', quantity: 2, subtotal: 100_000 }),
+        expect.objectContaining({ id: 'item-2', productId: null, quantity: 1, subtotal: 200_000 }),
+        expect.objectContaining({ id: 'item-3', productId: null, quantity: 2, subtotal: 300_000 }),
+      ]),
+    )
     expect(deps.applyCompletedProductSalesDelta).toHaveBeenCalledTimes(1)
     expect(deps.createQuickStockExportTimeline).toHaveBeenCalledWith({
       order: expect.objectContaining({ id: 'order-1' }),

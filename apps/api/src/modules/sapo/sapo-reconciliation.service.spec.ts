@@ -32,12 +32,13 @@ describe('SapoReconciliationService', () => {
     db.productVariant.findUnique.mockResolvedValue({ id: 'local-variant' })
     const service = new SapoReconciliationService(db as any)
 
-    const result = await service.reconcileMappings()
+    const result = await service.reconcileMappings('workspace-a')
 
     expect(result).toEqual({ checked: 2, conflicts: 1 })
     expect(db.externalSyncConflict.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         provider: 'SAPO',
+        workspaceId: 'workspace-a',
         entityType: 'PRODUCT',
         externalId: '1001',
         reason: 'LOCAL_RECORD_MISSING',

@@ -8,6 +8,7 @@ type CreateOrderPostActionOrder = {
     id: string
     productId?: string | null
     productVariantId?: string | null
+    comboId?: string | null
     quantity: number
     subtotal: number
     unitPrice?: number | null
@@ -78,7 +79,7 @@ export async function applyCreateOrderPostActions(
     const orderItem = params.order.items[idx]
     if (!orderItem) continue
 
-    if (item.productId && params.orderType === 'QUICK') {
+    if ((item.productId || item.comboId) && params.orderType === 'QUICK') {
       await deps.handleQuickProductItem({
         item,
         orderItem,
@@ -133,7 +134,7 @@ export async function applyCreateOrderPostActions(
 
   if (params.orderStatus === 'COMPLETED') {
     await deps.applyCompletedProductSalesDelta({ order: params.order })
-    const physicalItemCount = params.order.items.filter((item) => item.productId).length
+    const physicalItemCount = params.order.items.filter((item) => item.productId || item.comboId).length
     if (physicalItemCount > 0) {
       await deps.createQuickStockExportTimeline({
         order: params.order,

@@ -18,7 +18,7 @@ import { OrderServiceSyncService } from './order-service-sync.service.js';
 import { PromotionApplicationService } from '../../promotions/promotion-application.service.js';
 import { ServicePrepaymentsService } from '../../service-prepayments/service-prepayments.service.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<JwtPayload, 'userId' | 'workspaceId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
 
 @Injectable()
 export class OrderUpdateService {
@@ -176,6 +176,7 @@ export class OrderUpdateService {
       items: hotelConfirmedItems as any,
       manualDiscount: data.manualDiscount ?? data.discount ?? 0,
       voucherCode: data.voucherCode ?? null,
+      actor: user,
     })
       : {
         result: { enabled: false, previewToken: '', promotionDiscount: 0 } as any,
@@ -189,11 +190,17 @@ export class OrderUpdateService {
     const shippingFee = data.shippingFee ?? 0;
 
     await this.prisma.$transaction(async (tx) => {
-      const normalizedItems = await this.orderItemService.validateAndNormalizeCreateItems(tx as any, orderItems);
+      const normalizedItems = await this.orderItemService.validateAndNormalizeCreateItems(tx as any, orderItems, user?.workspaceId);
       const existingItems = await tx.orderItem.findMany({
         where: { orderId: id },
       });
       const existingById = new Map(existingItems.map((item) => [item.id, item]));
+      if (typeof tx.orderItemComponent?.deleteMany === 'function' && existingItems.length > 0) {
+        await tx.orderItemComponent.deleteMany({
+          where: { orderItemId: { in: existingItems.map((item) => item.id) } },
+        });
+      }
+      const persistedItems: Array<{ id: string }> = [];
       const incomingIds = new Set(normalizedItems.map((item) => item.id).filter(Boolean) as string[]);
       const incomingHotelStayIds = new Set(
         normalizedItems
@@ -246,6 +253,7 @@ export class OrderUpdateService {
             where: { id: existingItem.id },
             data: itemData,
           });
+          persistedItems.push({ id: existingItem.id });
 
           await this.syncService.syncGroomingSession(tx as any, {
             orderId: id,
@@ -282,6 +290,7 @@ export class OrderUpdateService {
             ...itemData,
           },
         });
+        persistedItems.push({ id: createdItem.id });
 
         await this.syncService.syncGroomingSession(tx as any, {
           orderId: id,
@@ -307,6 +316,14 @@ export class OrderUpdateService {
             item,
           });
         }
+      }
+
+      if (typeof (this.orderItemService as any).createComboItemComponents === 'function') {
+        await (this.orderItemService as any).createComboItemComponents(
+          tx as any,
+          persistedItems,
+          normalizedItems,
+        );
       }
 
       for (const groupItems of hotelStayGroups.values()) {

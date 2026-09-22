@@ -22,7 +22,7 @@ import {
 import { exportAoaToExcel } from '@/lib/excel'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 
-import { SUPPLIER_RECEIPT_DRAFT_KEY } from './receipt/receipt.constants'
+import { getWorkspaceReceiptDraftKey, SUPPLIER_RECEIPT_DRAFT_KEY } from './receipt/receipt.constants'
 import { SupplierQuickDraftPayload } from './receipt/receipt.types'
 import { getReceiptStatusView , fmt } from './receipt/receipt.utils'
 import { useReceiptForm } from './receipt/use-receipt-form'
@@ -104,6 +104,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
     }
 
     const draftPayload: SupplierQuickDraftPayload = {
+      workspaceId: user?.workspaceId ?? null,
       supplierId,
       notes,
       items: items.map((item: any) => ({
@@ -117,7 +118,10 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
       })),
     }
 
-    window.localStorage.setItem(SUPPLIER_RECEIPT_DRAFT_KEY, JSON.stringify(draftPayload))
+    window.localStorage.setItem(
+      getWorkspaceReceiptDraftKey(SUPPLIER_RECEIPT_DRAFT_KEY, user?.workspaceId),
+      JSON.stringify(draftPayload),
+    )
     window.open('/inventory/receipts/new', '_blank', 'noopener,noreferrer')
   }
 

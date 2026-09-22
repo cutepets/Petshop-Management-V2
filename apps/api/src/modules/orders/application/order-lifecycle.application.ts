@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+
 export async function loadOrderServiceReadiness(prisma: any, items: any[]) {
   const groomingSessions = (
     await Promise.all(
@@ -53,6 +55,41 @@ export async function exportCompletedOrderItems(
   const exportedProductItems: any[] = [];
 
   for (const item of params.items) {
+    if (item.type === 'combo' || item.comboId) {
+      const components = Array.isArray(item.comboComponents)
+        ? item.comboComponents
+        : await tx.orderItemComponent.findMany({ where: { orderItemId: item.id } });
+      if (components.length === 0) {
+        throw new BadRequestException(`Combo ${item.description ?? item.comboId} chua co snapshot thanh phan`);
+      }
+
+      for (const component of components) {
+        if (component.stockExportedAt) continue;
+        await dependencies.deductProductBranchStock(tx, {
+          branchId: params.branchId ?? null,
+          productId: component.productId,
+          productVariantId: component.productVariantId ?? null,
+          quantity: Number(component.quantity ?? 0),
+          orderId: params.orderId,
+          staffId: params.staffId,
+          reason: `Hoan thanh don Combo ${params.orderNumber}`,
+        });
+        await tx.orderItemComponent.update({
+          where: { id: component.id },
+          data: { stockExportedAt: params.exportedAt },
+        });
+      }
+      await tx.orderItem.update({
+        where: { id: item.id },
+        data: {
+          stockExportedAt: params.exportedAt,
+          stockExportedBy: params.staffId,
+        } as any,
+      });
+      exportedProductItems.push(item);
+      continue;
+    }
+
     if (!item.productId) continue;
     await dependencies.deductProductBranchStock(tx, {
       branchId: params.branchId ?? null,

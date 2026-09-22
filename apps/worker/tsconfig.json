@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "target": "ES2022",
+    "skipLibCheck": true,
+    "paths": {
+      "@petshop/database": ["../../packages/database/dist/index.d.ts"],
+      "@petshop/queue": ["../../packages/queue/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*"]
+}

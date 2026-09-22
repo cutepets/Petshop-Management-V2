@@ -3,6 +3,11 @@ import type { JwtPayload } from '@petshop/shared';
 import { DatabaseService } from '../../../database/database.service.js';
 import { OrderAccessService } from '../domain/order-access.service.js';
 import {
+  buildComboStockLookupPlan,
+  calculateFixedComboAvailabilityByBranch,
+  resolveComboComponentStock,
+} from '../../combo/combo-availability.js';
+import {
   buildReturnedQuantityMap,
   getReturnableQuantity,
 } from './order-return.application.js';
@@ -20,6 +25,145 @@ type OrderListParams = {
   dateFrom?: string | undefined;
   dateTo?: string | undefined;
 };
+
+const orderComboVersionInclude = {
+  components: {
+    orderBy: { sortOrder: 'asc' as const },
+    include: {
+      product: {
+        include: {
+          branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+          variants: {
+            where: { isActive: true, deletedAt: null },
+            include: {
+              branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+            },
+          },
+        },
+      },
+      productVariant: {
+        include: {
+          branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+        },
+      },
+    },
+  },
+} as const;
+
+function getComboRecipeComponents(item: any) {
+  const snapshotComponents = Array.isArray(item?.comboComponents) ? item.comboComponents : [];
+  if (snapshotComponents.length > 0) return snapshotComponents;
+
+  const versionComponents = Array.isArray(item?.comboVersion?.components)
+    ? item.comboVersion.components
+    : [];
+  if (versionComponents.length > 0) return versionComponents;
+
+  return Array.isArray(item?.combo?.versions?.[0]?.components)
+    ? item.combo.versions[0].components
+    : [];
+}
+
+function buildOrderComboInventory(item: any) {
+  const components = getComboRecipeComponents(item);
+  if ((!item?.comboId && item?.type !== 'combo' && !item?.comboVersionId) || components.length === 0) {
+    return {};
+  }
+
+  const productsById = new Map<string, any>();
+  for (const component of components) {
+    if (component.product?.id && !productsById.has(component.product.id)) {
+      productsById.set(component.product.id, component.product);
+    }
+  }
+
+  const references = components.map((component: any) => ({
+    id: component.id,
+    productId: component.productId,
+    productVariantId: component.productVariantId ?? null,
+  }));
+  const lookup = buildComboStockLookupPlan(
+    references,
+    [...productsById.values()].map((product: any) => ({
+      id: product.id,
+      variants: Array.isArray(product.variants) ? product.variants : [],
+    })),
+  );
+  const stockByKey = new Map<string, { stock: number; reservedStock: number }>();
+  const branchById = new Map<string, { name?: string | null; code?: string | null }>();
+
+  const addRows = (rows: any[], productId: string, productVariantId: string | null) => {
+    for (const row of rows) {
+      if (!row?.branchId) continue;
+      const key = `${row.branchId}:${productId}:${productVariantId ?? ''}`;
+      stockByKey.set(key, {
+        stock: Number(row.stock ?? 0),
+        reservedStock: Number(row.reservedStock ?? row.reserved ?? 0),
+      });
+      branchById.set(row.branchId, {
+        name: row.branch?.name ?? null,
+        code: row.branch?.code ?? null,
+      });
+    }
+  };
+
+  for (const product of productsById.values()) {
+    addRows(Array.isArray(product.branchStocks) ? product.branchStocks : [], product.id, null);
+    for (const variant of Array.isArray(product.variants) ? product.variants : []) {
+      addRows(Array.isArray(variant.branchStocks) ? variant.branchStocks : [], product.id, variant.id);
+    }
+  }
+  for (const component of components) {
+    if (component.productVariant?.id) {
+      addRows(
+        Array.isArray(component.productVariant.branchStocks) ? component.productVariant.branchStocks : [],
+        component.productId,
+        component.productVariant.id,
+      );
+    }
+  }
+
+  const branchInputs = [...branchById.entries()].map(([branchId, branch]) => ({
+    branchId,
+    branchName: branch.name ?? null,
+    branchCode: branch.code ?? null,
+    components: components.map((component: any) => {
+      const stock = resolveComboComponentStock(
+        stockByKey,
+        branchId,
+        component,
+        lookup.mergeBaseStockComponentIds.has(component.id),
+      );
+      return {
+        key: component.id,
+        name: component.variantNameSnapshot
+          ?? component.productVariant?.name
+          ?? component.productNameSnapshot
+          ?? component.product?.name
+          ?? component.productId,
+        quantityPerCombo: Number(component.quantityPerCombo ?? component.quantity ?? 0),
+        stock: stock.stock,
+        reservedStock: stock.reservedStock,
+      };
+    }),
+  }));
+  const availability = calculateFixedComboAvailabilityByBranch(branchInputs);
+
+  return {
+    stock: availability.onHandCombos,
+    totalStock: availability.onHandCombos,
+    availableStock: availability.availableCombos,
+    branchStocks: availability.branches.map((branch) => ({
+      branchId: branch.branchId,
+      branchName: branch.branchName,
+      branchCode: branch.branchCode,
+      stock: branch.onHandCombos,
+      reservedStock: branch.reservedCombos,
+      availableStock: branch.availableCombos,
+    })),
+    comboAvailability: availability,
+  };
+}
 
 @Injectable()
 export class OrderQueryService {
@@ -192,6 +336,37 @@ export class OrderQueryService {
             service: true,
             serviceVariant: true,
             hotelStay: true,
+            comboComponents: {
+              include: {
+                product: {
+                  include: {
+                    branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                    variants: {
+                      where: { isActive: true, deletedAt: null },
+                      include: {
+                        branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                      },
+                    },
+                  },
+                },
+                productVariant: {
+                  include: {
+                    branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                  },
+                },
+              },
+            },
+            comboVersion: { include: orderComboVersionInclude },
+            combo: {
+              include: {
+                versions: {
+                  where: { status: 'PUBLISHED' },
+                  orderBy: { version: 'desc' },
+                  take: 1,
+                  include: orderComboVersionInclude,
+                },
+              },
+            },
           },
         },
         payments: true,
@@ -273,9 +448,13 @@ export class OrderQueryService {
         const groomingSession = item.groomingSessionId ? groomingById.get(item.groomingSessionId) : null;
         const itemPricingSnapshot = item.pricingSnapshot as any;
         const hotelChargeLine = itemPricingSnapshot?.chargeLine;
+        const isCombo = Boolean(item.comboId || item.comboVersionId || item.type === 'combo');
+        const comboDisplayComponents = isCombo ? getComboRecipeComponents(item) : [];
 
         return {
           ...item,
+          ...(isCombo ? buildOrderComboInventory(item) : {}),
+          ...(comboDisplayComponents.length > 0 ? { comboDisplayComponents } : {}),
           returnAvailability: {
             returnedQuantity: returnedQuantityByItemId.get(item.id) ?? 0,
             returnableQuantity: getReturnableQuantity(item as any, returnedQuantityByItemId),

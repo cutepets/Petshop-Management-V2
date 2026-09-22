@@ -6,6 +6,7 @@ export interface PetFilter {
     gender?: string
     customerId?: string
     branchIds?: string[]
+    workspaceId?: string | null
     page?: number
     limit?: number
 }
@@ -21,12 +22,12 @@ export interface PetFindResult {
  * Domain/Application layers depend ONLY on this interface — never on Prisma directly.
  */
 export interface IPetRepository {
-    findById(idOrCode: string): Promise<PetEntity | null>
+    findById(idOrCode: string, workspaceId?: string | null): Promise<PetEntity | null>
     findAll(filter: PetFilter): Promise<PetFindResult>
-    save(pet: PetEntity): Promise<PetEntity>
-    update(pet: PetEntity): Promise<PetEntity>
-    delete(id: string): Promise<void>
-    nextCode(): Promise<string>
+    save(pet: PetEntity, workspaceId?: string | null): Promise<PetEntity>
+    update(pet: PetEntity, workspaceId?: string | null): Promise<PetEntity>
+    delete(id: string, workspaceId?: string | null): Promise<void>
+    nextCode(workspaceId?: string | null): Promise<string>
 }
 
 /** NestJS DI injection token (Symbol to avoid string collisions) */

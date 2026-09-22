@@ -14,7 +14,6 @@
     "declarationMap": true,
     "sourceMap": true,
     "paths": {
-      "@petshop/core": ["./packages/core/src/index.ts"],
       "@petshop/shared": ["./packages/shared/src/index.ts"],
       "@petshop/auth": ["./packages/auth/src/index.ts"],
       "@petshop/queue": ["./packages/queue/src/index.ts"],

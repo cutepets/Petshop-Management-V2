@@ -46,7 +46,10 @@ export function buildOrderRequestPayload(
       unitPrice: Number(item.unitPrice) || 0,
       discountItem: Number(item.discountItem) || 0,
       vatRate: Number(item.vatRate) || 0,
-      type: item.type,
+      // Keep legacy carts with comboId compatible while sending the canonical type.
+      type: (item as any).comboId ? 'combo' : item.type,
+      comboId: (item as any).comboId,
+      comboVersionId: (item as any).comboVersionId,
       isPromotionGift: item.isPromotionGift,
       promotionRedemptionId: item.promotionRedemptionId,
       promotionSnapshot: item.promotionSnapshot,

@@ -18,6 +18,8 @@ export interface CartItem {
   hotelStayId?: string
   productId?: string
   productVariantId?: string
+  comboId?: string
+  comboVersionId?: string
   serviceId?: string
   serviceVariantId?: string
   description: string
@@ -31,7 +33,7 @@ export interface CartItem {
   petId?: string
   petName?: string
   petImage?: string
-  type: 'product' | 'service' | 'hotel' | 'grooming'
+  type: 'product' | 'combo' | 'service' | 'hotel' | 'grooming'
   serviceType?: string
   unit: string
   baseUnit?: string
@@ -99,6 +101,8 @@ export interface CartItem {
   trading?: number
   reserved?: number
   branchStocks?: any[]
+  components?: any[]
+  comboAvailability?: any
 }
 
 export interface OrderTab {

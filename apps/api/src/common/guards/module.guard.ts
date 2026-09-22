@@ -30,22 +30,27 @@ export class ModuleGuard implements CanActivate {
 
         if (!moduleKey) return true
 
-        const cached = this.cache.get(moduleKey)
+        const request = context.switchToHttp().getRequest<{ user?: { workspaceId?: string | null } }>()
+        const workspaceId = request.user?.workspaceId?.trim()
+        if (!workspaceId) throw new ForbiddenException('Workspace context is required')
+        const cacheKey = `${workspaceId}:${moduleKey}`
+
+        const cached = this.cache.get(cacheKey)
         if (cached && cached.expiresAt > Date.now()) {
             return this.checkActive(moduleKey, cached.isActive, cached.isCore)
         }
 
         // Cache miss — query DB
         const db = this.db as any
-        const module = await db.moduleConfig.findUnique({
-            where: { key: moduleKey },
+        const module = await db.moduleConfig.findFirst({
+            where: { key: moduleKey, workspaceId },
             select: { isActive: true, isCore: true },
         })
 
         if (!module) return true // Không có trong DB → cho phép (fallback safe)
 
         // Store in cache
-        this.cache.set(moduleKey, {
+        this.cache.set(cacheKey, {
             isActive: module.isActive,
             isCore: module.isCore,
             expiresAt: Date.now() + CACHE_TTL_MS,
@@ -64,7 +69,9 @@ export class ModuleGuard implements CanActivate {
 
     /** Invalidate cache for a specific module (call after toggle). */
     invalidate(moduleKey: string): void {
-        this.cache.delete(moduleKey)
+        for (const key of this.cache.keys()) {
+            if (key.endsWith(`:${moduleKey}`)) this.cache.delete(key)
+        }
     }
 
     /** Invalidate all cached entries (e.g., on system reset). */

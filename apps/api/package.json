@@ -3,13 +3,14 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "predev": "pnpm --filter @petshop/shared build && pnpm --filter @petshop/auth build",
     "build": "nest build",
     "dev": "nest start --watch",
     "start": "node dist/apps/api/src/main.js",
     "lint": "eslint src --ext .ts",
     "type-check": "tsc --noEmit",
     "test": "jest",
-    "test:e2e": "jest --config test/jest-e2e.json"
+    "test:e2e": "jest --config test/jest-e2e.json --runInBand"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.19",
@@ -26,7 +27,6 @@
     "@nestjs/websockets": "^11.1.19",
     "@petshop/auth": "workspace:*",
     "@petshop/config": "workspace:*",
-    "@petshop/core": "workspace:*",
     "@petshop/database": "workspace:*",
     "@petshop/queue": "workspace:*",
     "@petshop/shared": "workspace:*",
@@ -39,14 +39,14 @@
     "googleapis": "^171.4.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^1.4.5-lts.1",
+    "multer": "^2.3.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.3"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.21",

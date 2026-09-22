@@ -3,6 +3,7 @@ import * as bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 const NOW = new Date('2026-04-13T09:00:00+07:00')
+const DEFAULT_WORKSPACE_ID = 'workspace_default'
 
 const branchSeeds = [
   { id: 'branch-main', code: 'MAIN', name: 'Showroom Trung Tam', address: '12 Nguyen Hue, Quan 1, TP HCM', phone: '02871000001', email: 'main@petcare.local', isMain: true },
@@ -354,10 +355,24 @@ async function main() {
     prisma.branch.deleteMany()
   ])
 
+  await prisma.workspace.upsert({
+    where: { slug: 'default' },
+    update: { name: 'Petshop Default', status: 'ACTIVE' },
+    create: {
+      id: DEFAULT_WORKSPACE_ID,
+      slug: 'default',
+      name: 'Petshop Default',
+      status: 'ACTIVE',
+      plan: 'STARTER',
+      timezone: 'Asia/Ho_Chi_Minh',
+      locale: 'vi-VN',
+    },
+  })
+
   const branchMap = new Map<string, any>()
   for (const seed of branchSeeds) {
     const branch = await prisma.branch.create({
-      data: { id: seed.id, code: seed.code, name: seed.name, address: seed.address, phone: seed.phone, email: seed.email, isMain: seed.isMain, isActive: true } as any,
+      data: { id: seed.id, workspaceId: DEFAULT_WORKSPACE_ID, code: seed.code, name: seed.name, address: seed.address, phone: seed.phone, email: seed.email, isMain: seed.isMain, isActive: true } as any,
     })
     branchMap.set(seed.code, branch)
   }
@@ -373,6 +388,7 @@ async function main() {
   await prisma.systemConfig.upsert({
     where: { id: 'system-config-main' },
     update: {
+      workspaceId: DEFAULT_WORKSPACE_ID,
       shopName: 'PetCare Unified Demo',
       shopPhone: '02871008888',
       shopAddress: '12 Nguyễn Huệ, Quận 1, TP HCM',
@@ -385,6 +401,7 @@ async function main() {
     } as any,
     create: {
       id: 'system-config-main',
+      workspaceId: DEFAULT_WORKSPACE_ID,
       shopName: 'PetCare Unified Demo',
       shopPhone: '02871008888',
       shopAddress: '12 Nguyễn Huệ, Quận 1, TP HCM',
@@ -399,12 +416,12 @@ async function main() {
 
   // Seed phương thức thanh toán hệ thống (không bị xóa khi purge)
   await (prisma as any).paymentMethod.upsert({
-    where: { code: 'SYS_CASH' },
+    where: { workspaceId_code: { workspaceId: DEFAULT_WORKSPACE_ID, code: 'SYS_CASH' } },
     update: { name: 'Tiền Mặt', type: 'CASH', isSystem: true, isActive: true, isDefault: true, sortOrder: 0, colorKey: 'emerald' },
     create: { code: 'SYS_CASH', name: 'Tiền Mặt', type: 'CASH', isSystem: true, isActive: true, isDefault: true, sortOrder: 0, colorKey: 'emerald' },
   })
   await (prisma as any).paymentMethod.upsert({
-    where: { code: 'POINTS' },
+    where: { workspaceId_code: { workspaceId: DEFAULT_WORKSPACE_ID, code: 'POINTS' } },
     update: { name: 'Điểm tích lũy', type: 'POINTS', isSystem: true, isActive: true, isDefault: false, sortOrder: 99, colorKey: 'violet' },
     create: { code: 'POINTS', name: 'Điểm tích lũy', type: 'POINTS', isSystem: true, isActive: true, isDefault: false, sortOrder: 99, colorKey: 'violet' },
   })
@@ -849,7 +866,7 @@ async function main() {
 
     for (const bCode of ['MAIN', 'BT', 'Q7']) {
       await prisma.branchStock.create({
-        data: { branchId: branchMap.get(bCode).id, productId: p.id, stock: 50, minStock: 20 } as any,
+        data: { branchId: branchMap.get(bCode).id, productId: p.id, stock: 0, minStock: 20 } as any,
       })
     }
   }
@@ -933,19 +950,34 @@ async function main() {
         }
 
         // Stock Transactions
-        const branchStock1 = await prisma.branchStock.findFirst({ where: { branchId: branchMap.get('MAIN').id, productId: pv1.productId } })
+        const branchStock1 = await prisma.branchStock.findFirst({
+          where: { branchId: branchMap.get('MAIN').id, productId: pv1.productId, productVariantId: pv1.id },
+        })
         if (branchStock1) {
           await prisma.stockTransaction.create({
             data: {
               productId: pv1.productId,
               productVariantId: pv1.id,
+              branchId: branchMap.get('MAIN').id,
               type: 'RECEIPT',
               quantity: 100,
               reason: 'Nhập kho từ phiếu ' + rx.receiptNumber,
               referenceId: sr.id,
+              createdAt: setTime(rxDate, 14),
             } as any
           })
           await prisma.branchStock.update({ where: { id: branchStock1.id }, data: { stock: { increment: 100 } } })
+        } else {
+          await prisma.branchStock.create({
+            data: {
+              branchId: branchMap.get('MAIN').id,
+              productId: pv1.productId,
+              productVariantId: pv1.id,
+              stock: 100,
+              reservedStock: 0,
+              minStock: 5,
+            } as any,
+          })
         }
       }
 
@@ -1544,9 +1576,9 @@ async function main() {
   ]
   for (const seed of moduleSeeds) {
     await prisma.moduleConfig.upsert({
-      where: { key: seed.key },
+      where: { workspaceId_key: { workspaceId: DEFAULT_WORKSPACE_ID, key: seed.key } },
       update: { displayName: seed.displayName, description: seed.description, icon: seed.icon, sortOrder: seed.sortOrder },
-      create: { ...seed, isCore: false, version: '1.0.0' } as any,
+      create: { ...seed, workspaceId: DEFAULT_WORKSPACE_ID, isCore: false, version: '1.0.0' } as any,
     })
   }
 
@@ -1564,6 +1596,36 @@ async function main() {
   console.log('✓ Transactions: 50+ (Auto + 10 Manual)')
   console.log('✓ Equipment:    3')
   console.log('✓ Modules:       7 (pet, hotel, grooming, attendance, payroll, rewards, equipment)')
+  await Promise.all([
+    (prisma as any).customerGroup.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).product.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).service.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).supplier.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).promotion.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).paymentMethod.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).systemConfig.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).storedAsset.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).category.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).brand.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).unit.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).priceBook.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+    (prisma as any).aiDefinition.updateMany({ where: { workspaceId: null }, data: { workspaceId: DEFAULT_WORKSPACE_ID } }),
+  ])
+
+  const seededUsers = await prisma.user.findMany({ select: { id: true, roleId: true, legacyRole: true } })
+  for (const user of seededUsers) {
+    await prisma.workspaceMembership.upsert({
+      where: { workspaceId_userId: { workspaceId: DEFAULT_WORKSPACE_ID, userId: user.id } },
+      update: { roleId: user.roleId, status: 'ACTIVE', isOwner: user.legacyRole === 'SUPER_ADMIN' },
+      create: {
+        workspaceId: DEFAULT_WORKSPACE_ID,
+        userId: user.id,
+        roleId: user.roleId,
+        status: 'ACTIVE',
+        isOwner: user.legacyRole === 'SUPER_ADMIN',
+      },
+    })
+  }
 }
 
 main()

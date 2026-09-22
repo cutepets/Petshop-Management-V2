@@ -74,16 +74,19 @@ export class PaymentWebhookService {
     payload: Record<string, unknown>,
     headers: Record<string, string | string[] | undefined>,
   ) {
-    await this.assertWebhookSecret(provider, headers)
-    return this.processBankTransferWebhookPayload(provider, payload)
+    const workspaceId = await this.assertWebhookSecret(provider, headers)
+    if (!workspaceId) {
+      throw new UnauthorizedException('Webhook secret must be bound to a workspace')
+    }
+    return this.processBankTransferWebhookPayload(provider, payload, workspaceId)
   }
 
-  async testBankTransferWebhook(provider: string, payload: Record<string, unknown>) {
+  async testBankTransferWebhook(provider: string, payload: Record<string, unknown>, workspaceId?: string | null) {
     const event = this.normalizeBankTransferEvent(provider, payload)
     const matched = this.shouldAttemptSalesPaymentMatch(event)
-      ? await this.findMatchingIntent(event)
+      ? await this.findMatchingIntent(event, workspaceId)
       : null
-    const bankTransaction = await this.createTestBankTransaction(event, matched)
+    const bankTransaction = await this.createTestBankTransaction(event, matched, workspaceId)
 
     return {
       ok: true,
@@ -120,12 +123,14 @@ export class PaymentWebhookService {
     scope?: string
     status?: string
     search?: string
+    workspaceId?: string | null
   }) {
     const scope = params?.scope
     const normalizedScope = String(scope ?? 'all').trim().toLowerCase()
     const normalizedStatus = String(params?.status ?? '').trim().toUpperCase()
     const normalizedSearch = String(params?.search ?? '').trim()
     const where: Record<string, unknown> = {}
+    if (params?.workspaceId) where['workspaceId'] = params.workspaceId
 
     if (normalizedScope === 'test') {
       where['isTest'] = true
@@ -178,9 +183,9 @@ export class PaymentWebhookService {
     return records.map((record: any) => this.mapBankTransactionResult(record))
   }
 
-  async removeTestBankTransaction(id: string) {
+  async removeTestBankTransaction(id: string, workspaceId?: string | null) {
     const bankTransaction = await (this.prisma as any).bankTransaction.findUnique({
-      where: { id },
+      where: { id, ...(workspaceId ? { workspaceId } : {}) },
       select: {
         id: true,
         isTest: true,
@@ -196,7 +201,7 @@ export class PaymentWebhookService {
     }
 
     await (this.prisma as any).bankTransaction.delete({
-      where: { id },
+      where: { id, ...(workspaceId ? { workspaceId } : {}) },
     })
 
     return {
@@ -208,6 +213,7 @@ export class PaymentWebhookService {
   private async processBankTransferWebhookPayload(
     provider: string,
     payload: Record<string, unknown>,
+    workspaceId: string,
   ) {
     const paymentWebhookEvent = (this.prisma as any).paymentWebhookEvent
 
@@ -215,6 +221,7 @@ export class PaymentWebhookService {
     const created = await paymentWebhookEvent.create({
       data: {
         provider: event.provider,
+        workspaceId,
         sourceEventKey: event.sourceEventKey,
         dedupeKey: event.dedupeKey,
         externalEventId: event.externalEventId ?? null,
@@ -231,21 +238,21 @@ export class PaymentWebhookService {
       } as any,
     })
     const matched = this.shouldAttemptSalesPaymentMatch(event)
-      ? await this.findMatchingIntent(event)
+      ? await this.findMatchingIntent(event, workspaceId)
       : null
-    const bankTransaction = await this.findOrCreateRealBankTransaction(event)
+    const bankTransaction = await this.findOrCreateRealBankTransaction(event, workspaceId)
 
     await paymentWebhookEvent.update({
-      where: { id: created.id },
+      where: { id: created.id, workspaceId },
       data: {
         bankTransactionId: bankTransaction.id,
       } as any,
     })
 
-    const duplicateOf = await this.findDuplicateEvent(created.id, event)
+    const duplicateOf = await this.findDuplicateEvent(created.id, event, workspaceId)
     if (duplicateOf) {
       await paymentWebhookEvent.update({
-        where: { id: created.id },
+        where: { id: created.id, workspaceId },
         data: {
           bankTransactionId: bankTransaction.id,
           status: 'DUPLICATE',
@@ -271,7 +278,7 @@ export class PaymentWebhookService {
     if (!matched) {
       const unmatchedNote = this.buildUnmatchedNote(event)
       await paymentWebhookEvent.update({
-        where: { id: created.id },
+      where: { id: created.id, workspaceId },
         data: {
           bankTransactionId: bankTransaction.id,
           status: 'UNMATCHED',
@@ -285,7 +292,7 @@ export class PaymentWebhookService {
         classification: 'UNCLASSIFIED',
         note: unmatchedNote,
         processedAt: new Date(),
-      })
+      }, workspaceId)
 
       return {
         ok: true,
@@ -297,7 +304,7 @@ export class PaymentWebhookService {
 
     if (matched.status === 'PAID') {
       await paymentWebhookEvent.update({
-        where: { id: created.id },
+      where: { id: created.id, workspaceId },
         data: {
           bankTransactionId: bankTransaction.id,
           status: 'IGNORED_ALREADY_PAID',
@@ -319,7 +326,7 @@ export class PaymentWebhookService {
         matchReason: 'orderCode+amount',
         note: 'Matched an already-paid payment intent',
         processedAt: new Date(),
-      })
+      }, workspaceId)
 
       return {
         ok: true,
@@ -340,7 +347,7 @@ export class PaymentWebhookService {
       })
 
       await paymentWebhookEvent.update({
-        where: { id: created.id },
+      where: { id: created.id, workspaceId },
         data: {
           bankTransactionId: bankTransaction.id,
           status: result.outcome === 'APPLIED' ? 'APPLIED' : 'IGNORED_ALREADY_PAID',
@@ -368,12 +375,14 @@ export class PaymentWebhookService {
             ? 'Payment intent confirmed successfully'
             : 'Payment intent was already paid before this event applied',
         processedAt: new Date(),
-      })
+      }, workspaceId)
 
       if (result.outcome === 'APPLIED') {
         this.paymentIntentEvents.emitPaid({
           code: result.intent.code,
           intentId: result.intent.id,
+          workspaceId,
+          branchId: result.intent.branchId ?? null,
           orderId: result.intent.orderId ?? null,
           amount: result.intent.amount,
           paidAt: result.intent.paidAt ?? new Date().toISOString(),
@@ -395,7 +404,7 @@ export class PaymentWebhookService {
       const message = error instanceof Error ? error.message : 'Webhook processing failed'
 
       await paymentWebhookEvent.update({
-        where: { id: created.id },
+      where: { id: created.id, workspaceId },
         data: {
           bankTransactionId: bankTransaction.id,
           status: 'REJECTED',
@@ -417,7 +426,7 @@ export class PaymentWebhookService {
         matchReason: 'orderCode+amount',
         note: message,
         processedAt: new Date(),
-      })
+      }, workspaceId)
 
       return {
         ok: false,
@@ -429,10 +438,11 @@ export class PaymentWebhookService {
     }
   }
 
-  private async findDuplicateEvent(eventId: string, event: NormalizedBankTransferEvent) {
+  private async findDuplicateEvent(eventId: string, event: NormalizedBankTransferEvent, workspaceId?: string | null) {
     const duplicate = await (this.prisma as any).paymentWebhookEvent.findFirst({
       where: {
         id: { not: eventId },
+        ...(workspaceId ? { workspaceId } : {}),
         status: {
           in: ['APPLIED', 'IGNORED_ALREADY_PAID', 'DUPLICATE'],
         },
@@ -453,7 +463,7 @@ export class PaymentWebhookService {
     return duplicate
   }
 
-  private async findMatchingIntent(event: NormalizedBankTransferEvent): Promise<MatchCandidate | null> {
+  private async findMatchingIntent(event: NormalizedBankTransferEvent, workspaceId?: string | null): Promise<MatchCandidate | null> {
     const candidates = await this.prisma.paymentIntent.findMany({
       where: {
         amount: event.amount,
@@ -461,6 +471,7 @@ export class PaymentWebhookService {
           type: 'BANK',
           accountNumber: event.accountNumber,
           ...(event.bankBin ? { qrBankBin: event.bankBin } : {}),
+          ...(workspaceId ? { workspaceId } : {}),
         },
       },
       select: {
@@ -530,10 +541,11 @@ export class PaymentWebhookService {
     }
   }
 
-  private async findOrCreateRealBankTransaction(event: NormalizedBankTransferEvent): Promise<BankTransactionRecord> {
+  private async findOrCreateRealBankTransaction(event: NormalizedBankTransferEvent, workspaceId: string): Promise<BankTransactionRecord> {
     const bankTransaction = (this.prisma as any).bankTransaction
     const existing = await bankTransaction.findFirst({
       where: {
+        workspaceId,
         isTest: false,
         provider: event.provider,
         OR: [
@@ -559,6 +571,7 @@ export class PaymentWebhookService {
 
     return bankTransaction.create({
       data: {
+        workspaceId,
         provider: event.provider,
         sourceEventKey: event.sourceEventKey,
         dedupeKey: event.dedupeKey,
@@ -584,10 +597,12 @@ export class PaymentWebhookService {
   private async createTestBankTransaction(
     event: NormalizedBankTransferEvent,
     matched: MatchCandidate | null,
+    workspaceId?: string | null,
   ): Promise<BankTransactionRecord> {
     const unmatchedNote = this.buildUnmatchedNote(event)
     return (this.prisma as any).bankTransaction.create({
       data: {
+        ...(workspaceId ? { workspaceId } : {}),
         provider: 'TESTBANK',
         sourceEventKey: `test:${event.sourceEventKey}`,
         dedupeKey: `test:${event.dedupeKey}`,
@@ -626,9 +641,10 @@ export class PaymentWebhookService {
       status?: string
       classification?: string
     },
+    workspaceId?: string | null,
   ) {
     return (this.prisma as any).bankTransaction.update({
-      where: { id: bankTransactionId },
+      where: { id: bankTransactionId, ...(workspaceId ? { workspaceId } : {}) },
       data: data as any,
     })
   }
@@ -783,6 +799,7 @@ export class PaymentWebhookService {
         },
         select: {
           id: true,
+          workspaceId: true,
         },
       })
 
@@ -791,10 +808,10 @@ export class PaymentWebhookService {
       }
 
       await paymentWebhookSecret.update({
-        where: { id: dbSecret.id },
+        where: { id: dbSecret.id, workspaceId: dbSecret.workspaceId },
         data: { lastUsedAt: new Date() },
       })
-      return
+      return dbSecret.workspaceId as string
     }
 
     const configuredEnvSecrets = this.getWebhookSecretsFromEnv(normalizedProvider)

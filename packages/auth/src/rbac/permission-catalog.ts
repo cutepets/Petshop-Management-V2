@@ -27,6 +27,7 @@ export const READ_SCOPE_LABELS: Record<ReadScopeLevel, string> = {
 
 const READ_SCOPE_GROUPS = new Set([
   'product',
+  'combo',
   'service',
   'supplier',
   'stock_receipt',
@@ -212,6 +213,16 @@ const BASE_PERMISSION_GROUPS: PermissionGroup[] = [
       { code: 'product.update', label: 'Sửa sản phẩm' },
       { code: 'product.delete', label: 'Xóa sản phẩm' },
       { code: 'product.export', label: 'Xuất file sản phẩm' },
+    ],
+  },
+  {
+    key: 'combo',
+    label: 'Combo',
+    permissions: [
+      { code: 'combo.read', label: 'View combos' },
+      { code: 'combo.create', label: 'Create combos' },
+      { code: 'combo.update', label: 'Edit combos' },
+      { code: 'combo.delete', label: 'Delete combos' },
     ],
   },
   {

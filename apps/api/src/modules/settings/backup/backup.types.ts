@@ -84,6 +84,7 @@ export interface BackupManifest {
   excludedBinaryContent: true
   keepsFileRefs: true
   containsSecrets: boolean
+  workspaceId?: string
   modules: BackupManifestModule[]
 }
 

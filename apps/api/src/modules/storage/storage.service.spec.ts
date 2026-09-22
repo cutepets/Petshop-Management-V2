@@ -42,6 +42,24 @@ describe('StorageService', () => {
     expect(result.url).toContain('/api/storage/assets/')
   })
 
+  it('rejects private assets through the public content path', async () => {
+    const db = {
+      storedAsset: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'private-asset',
+          workspaceId: 'workspace-a',
+          category: 'document',
+          visibility: 'PRIVATE',
+          deletedAt: null,
+        }),
+      },
+    } as any
+
+    const service = new StorageService(db, {} as any)
+
+    await expect(service.getAssetContent('private-asset', { publicOnly: true })).rejects.toThrow('Private asset access denied')
+  })
+
   it('passes the storage scope through when uploading a scoped image asset', async () => {
     const db = {
       systemConfig: {

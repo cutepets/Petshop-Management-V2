@@ -11,6 +11,7 @@ export type StorageUploadScope =
   | 'vaccines'
   | 'equipment'
   | 'services'
+  | 'combos'
   | 'suppliers'
   | 'supplier-documents'
   | 'settings'
@@ -30,6 +31,7 @@ export interface UploadStoredAssetInput {
   scope?: StorageUploadScope | null
   uploadedById?: string | null
   visibility?: StorageVisibility
+  workspaceId?: string | null
   providerOverride?: StorageProviderKind
   ownerType?: string | null
   ownerId?: string | null
@@ -39,6 +41,7 @@ export interface UploadStoredAssetInput {
 
 export interface DeleteStoredAssetInput {
   url: string
+  workspaceId?: string | null
 }
 
 export interface BindStoredAssetReferenceInput {
@@ -68,6 +71,7 @@ export interface GoogleDriveConnectionCheck {
 }
 
 export interface ListStoredAssetsInput {
+  workspaceId?: string | null
   status?: string | null
   category?: StorageUploadCategory | 'all' | null
   provider?: StorageProviderKind | 'all' | 'LEGACY' | null

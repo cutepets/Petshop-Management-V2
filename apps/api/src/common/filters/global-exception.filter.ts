@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common'
 import type { Response, Request } from 'express'
+import { structuredLog } from '../observability/structured-log.util.js'
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -16,6 +17,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp()
     const response = ctx.getResponse<Response>()
     const request = ctx.getRequest<Request>()
+    const actor = (request as Request & { user?: { userId?: string; workspaceId?: string; branchId?: string } }).user
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR
     let message = 'Internal server error'
@@ -39,9 +41,43 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       }
     } else if (exception instanceof Error) {
       message = exception.message
-      if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
-        this.logger.error(`Unhandled error: ${exception.message}`, exception.stack)
+      if (exception.name === 'AiProviderError') {
+        const code = (exception as Error & { code?: string }).code
+        status = HttpStatus.BAD_GATEWAY
+        this.logger.warn(structuredLog('ai.provider.error', {
+          code,
+          message: exception.message,
+          requestId: (request as Request & { requestId?: string }).requestId,
+          userId: actor?.userId,
+          workspaceId: actor?.workspaceId,
+          branchId: actor?.branchId,
+          method: request.method,
+          path: request.path ?? request.url,
+        }))
+      } else if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
+        this.logger.error(structuredLog('http.error', {
+          message: exception.message,
+          stack: exception.stack,
+          requestId: (request as Request & { requestId?: string }).requestId,
+          userId: actor?.userId,
+          workspaceId: actor?.workspaceId,
+          branchId: actor?.branchId,
+          method: request.method,
+          path: request.path ?? request.url,
+        }))
       }
+    }
+
+    if (status >= 400 && status < 500) {
+      this.logger.warn(structuredLog('http.client_error', {
+        status,
+        requestId: (request as Request & { requestId?: string }).requestId,
+        userId: actor?.userId,
+        workspaceId: actor?.workspaceId,
+        branchId: actor?.branchId,
+        method: request.method,
+        path: request.path ?? request.url,
+      }))
     }
 
     response.status(status).json({
@@ -50,7 +86,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message,
       ...(errors && { errors }),
       timestamp: new Date().toISOString(),
-      path: request.url,
+      path: request.path ?? request.url,
     })
   }
 }

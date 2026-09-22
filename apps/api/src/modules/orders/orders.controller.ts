@@ -18,6 +18,7 @@ import type { Request } from 'express'
 import type { JwtPayload } from '@petshop/shared'
 import { Permissions } from '../../common/decorators/permissions.decorator.js'
 import { PermissionsGuard } from '../../common/guards/permissions.guard.js'
+import { WorkspaceMembershipGuard } from '../../common/guards/workspace-membership.guard.js'
 import { SuperAdminGuard } from '../../common/security/super-admin.guard.js'
 import { normalizeBulkDeleteIds } from '../../common/utils/bulk-delete.util.js'
 import { JwtGuard } from '../auth/guards/jwt.guard.js'
@@ -41,7 +42,7 @@ interface AuthenticatedRequest extends Request {
 }
 
 @Controller('orders')
-@UseGuards(JwtGuard, PermissionsGuard)
+@UseGuards(JwtGuard, WorkspaceMembershipGuard, PermissionsGuard)
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) { }
 
@@ -51,12 +52,19 @@ export class OrdersController {
     return staffId
   }
 
+  private getIdempotencyKey(req: AuthenticatedRequest): string | null {
+    const raw = req.headers['idempotency-key']
+    const value = Array.isArray(raw) ? raw[0] : raw
+    return typeof value === 'string' && value.trim() ? value.trim() : null
+  }
+
   @Get('catalog')
   @Permissions('order.read.all', 'order.read.assigned', 'order.create', 'order.update')
-  async getCatalog() {
-    const products = await this.ordersService.getProducts()
-    const services = await this.ordersService.getServices()
-    return { products, services }
+  async getCatalog(@Req() req: AuthenticatedRequest) {
+    const products = await this.ordersService.getProducts(req.user)
+    const services = await this.ordersService.getServices(req.user)
+    const combos = await this.ordersService.getCombos(req.user)
+    return { products, services, combos }
   }
 
   @Post('bulk-delete')
@@ -68,15 +76,15 @@ export class OrdersController {
 
   @Patch('bulk-update')
   @Permissions('order.update')
-  bulkUpdateOrders(@Body() body: { ids?: string[]; updates?: BulkUpdateOrderDto }): Promise<any> {
-    return this.ordersService.bulkUpdateOrders(body.ids, body.updates ?? {})
+  bulkUpdateOrders(@Body() body: { ids?: string[]; updates?: BulkUpdateOrderDto }, @Req() req: AuthenticatedRequest): Promise<any> {
+    return this.ordersService.bulkUpdateOrders(body.ids, body.updates ?? {}, req.user)
   }
 
   @Post()
   @Permissions('order.create')
   async createOrder(@Body() dto: CreateOrderDto, @Req() req: AuthenticatedRequest): Promise<any> {
     try {
-      return await this.ordersService.createOrder(dto, this.getStaffId(req))
+      return await this.ordersService.createOrder(dto, this.getStaffId(req), req.user, this.getIdempotencyKey(req))
     } catch (error: any) {
       if (error instanceof HttpException) {
         throw error
@@ -127,7 +135,7 @@ export class OrdersController {
     @Body() dto: CreatePaymentIntentDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<unknown> {
-    return this.ordersService.createPaymentIntent(id, dto, req.user)
+    return this.ordersService.createPaymentIntent(id, dto, req.user, this.getIdempotencyKey(req))
   }
 
   @Post(':id/complete')
@@ -168,7 +176,7 @@ export class OrdersController {
     @Req() req: AuthenticatedRequest,
   ): Promise<any> {
     try {
-      return await this.ordersService.createReturnRequest(id, dto, this.getStaffId(req), req.user)
+      return await this.ordersService.createReturnRequest(id, dto, this.getStaffId(req), req.user, this.getIdempotencyKey(req))
     } catch (error: any) {
       if (error instanceof HttpException) throw error
       console.error('[createReturnRequest] Internal error:', error?.message, error?.stack)

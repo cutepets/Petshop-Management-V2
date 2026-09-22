@@ -13,6 +13,7 @@ import type {
   NormalizedCustomerImportRow,
   NormalizedPetImportRow,
 } from './crm-excel.types.js'
+import { getScopedBranchIds } from '../../common/utils/branch-scope.util.js'
 
 type ColumnDef = {
   key: string
@@ -185,10 +186,10 @@ export class CrmExcelService {
     const ExcelJS = await import('exceljs')
     const workbook = new ExcelJS.default.Workbook()
     if (params.scope === 'customers' || params.scope === 'all') {
-      await this.addCustomerSheet(workbook)
+      await this.addCustomerSheet(workbook, params.user)
     }
     if (params.scope === 'pets' || params.scope === 'all') {
-      await this.addPetSheet(workbook)
+      await this.addPetSheet(workbook, params.user)
     }
     this.addGuideSheet(workbook)
     return Buffer.from(await workbook.xlsx.writeBuffer())
@@ -231,15 +232,15 @@ export class CrmExcelService {
       const customerCreateCount = preview.normalizedPayload!.customers.filter((row) => row.action === 'create').length
       const petCreateCount = preview.normalizedPayload!.pets.filter((row) => row.action === 'create').length
       const nextCustomerCode = customerCreateCount > 0
-        ? await this.createSequentialCodeAllocator(tx, { table: 'customers', column: 'customerCode', prefix: 'KH' })
+        ? await this.createSequentialCodeAllocator(tx, { table: 'customers', column: 'customerCode', prefix: 'KH', workspaceId: params.user?.workspaceId })
         : null
       const nextPetCode = petCreateCount > 0
-        ? await this.createSequentialCodeAllocator(tx, { table: 'pets', column: 'petCode', prefix: 'PET' })
+        ? await this.createSequentialCodeAllocator(tx, { table: 'pets', column: 'petCode', prefix: 'PET', workspaceId: params.user?.workspaceId })
         : null
 
       for (const row of preview.normalizedPayload!.customers) {
         if (row.action === 'update' && row.existingId) {
-          await tx.customer.update({ where: { id: row.existingId }, data: row.data })
+          await tx.customer.update({ where: this.mergeScopedWhere({ id: row.existingId }, params.user), data: row.data })
           await this.recordPointMigrationIfNeeded(tx, {
             customerId: row.existingId,
             actorId: params.user?.userId,
@@ -252,6 +253,7 @@ export class CrmExcelService {
           const created = await tx.customer.create({
             data: {
               ...row.data,
+              workspaceId: params.user?.workspaceId ?? 'workspace_default',
               customerCode,
               branchId: (row.data.branchId as string | undefined) ?? params.user?.branchId ?? null,
             },
@@ -269,7 +271,7 @@ export class CrmExcelService {
       const ownerCodes = [...new Set(preview.normalizedPayload!.pets.map((row) => row.ownerCustomerCode).filter(Boolean) as string[])]
       if (ownerCodes.length > 0) {
         const customers = await tx.customer.findMany({
-          where: { customerCode: { in: ownerCodes } },
+          where: this.mergeScopedWhere({ customerCode: { in: ownerCodes } }, params.user),
           select: { id: true, customerCode: true, branchId: true },
         })
         for (const customer of customers) customerIdByCode.set(customer.customerCode, customer.id)
@@ -280,7 +282,7 @@ export class CrmExcelService {
         if (row.action === 'update' && row.existingId) {
           if (row.ownerCustomerCode && !customerId) throw new BadRequestException(`Không tìm thấy khách hàng ${row.ownerCustomerCode}`)
           await tx.pet.update({
-            where: { id: row.existingId },
+            where: this.mergeScopedWhere({ id: row.existingId }, params.user, 'pet'),
             data: {
               ...row.data,
               ...(customerId ? { customerId } : {}),
@@ -292,6 +294,7 @@ export class CrmExcelService {
           await tx.pet.create({
             data: {
               ...row.data,
+              workspaceId: params.user?.workspaceId ?? 'workspace_default',
               petCode,
               customerId,
               branchId: params.user?.branchId ?? null,
@@ -306,12 +309,18 @@ export class CrmExcelService {
 
   private async createSequentialCodeAllocator(
     tx: any,
-    options: { table: string; column: string; prefix: string; padLength?: number },
+    options: { table: string; column: string; prefix: string; padLength?: number; workspaceId?: string | null },
   ) {
+    const workspaceId = options.workspaceId?.trim() || null
+    if (workspaceId && !/^[A-Za-z0-9._:-]+$/.test(workspaceId)) {
+      throw new BadRequestException('workspaceId khong hop le')
+    }
+    const workspacePredicate = workspaceId ? `AND "workspaceId" = '${workspaceId}'` : ''
     const rows = await tx.$queryRawUnsafe(`
       SELECT MAX(CAST(SUBSTRING("${options.column}" FROM '([0-9]+)$') AS INTEGER)) AS "maxNumber"
       FROM "${options.table}"
       WHERE "${options.column}" ~ '^${options.prefix}[0-9]+$'
+      ${workspacePredicate}
     `) as Array<{ maxNumber: number | bigint | null }>
     const [result] = rows
     let nextNumber = Number(result?.maxNumber ?? 0) + 1
@@ -336,10 +345,11 @@ export class CrmExcelService {
     })
   }
 
-  private async addCustomerSheet(workbook: any) {
+  private async addCustomerSheet(workbook: any, user?: CrmExcelUser) {
     const sheet = workbook.addWorksheet(CUSTOMER_SHEET)
     this.addHeader(sheet, CUSTOMER_COLUMNS)
     const customers = await (this.db as any).customer.findMany({
+      where: this.customerScope(user),
       orderBy: { createdAt: 'desc' },
       include: {
         group: { select: { name: true } },
@@ -378,14 +388,17 @@ export class CrmExcelService {
 
   private async loadCustomersForExport(params: CrmCustomerExportRequest & { user?: CrmExcelUser }) {
     const filters = params.filters ?? {}
-    const where: any = {}
+    const where: any = { ...this.customerScope(params.user) }
     if (params.scope === 'selected') {
       where.id = { in: (params.customerIds ?? []).filter(Boolean) }
     }
     if (filters.tier) where.tier = filters.tier
     if (filters.groupId) where.groupId = filters.groupId
     if (filters.isActive !== undefined) where.isActive = filters.isActive === true || filters.isActive === 'true'
-    if (filters.branchId) where.branchId = filters.branchId
+    if (filters.branchId) {
+      const branchIds = getScopedBranchIds(params.user, filters.branchId)
+      where.branchId = branchIds ? { in: branchIds } : filters.branchId
+    }
     if (filters.dateFrom || filters.dateTo) {
       const createdAt: Record<string, Date> = {}
       if (filters.dateFrom) createdAt.gte = startOfDay(filters.dateFrom)
@@ -432,10 +445,11 @@ export class CrmExcelService {
     return customers
   }
 
-  private async addPetSheet(workbook: any) {
+  private async addPetSheet(workbook: any, user?: CrmExcelUser) {
     const sheet = workbook.addWorksheet(PET_SHEET)
     this.addHeader(sheet, PET_COLUMNS)
     const pets = await (this.db as any).pet.findMany({
+      where: this.petScope(user),
       orderBy: { createdAt: 'desc' },
       include: { customer: { select: { customerCode: true, fullName: true, phone: true } } },
     })
@@ -498,10 +512,10 @@ export class CrmExcelService {
     const customerRows = customerSheet ? this.readRows(customerSheet, CUSTOMER_COLUMNS, errors) : []
     const petRows = petSheet ? this.readRows(petSheet, PET_COLUMNS, errors) : []
 
-    const existingCustomers = await this.loadExistingCustomers(customerRows, petRows)
-    const existingPets = await this.loadExistingPets(petRows)
-    const groups = await this.loadCustomerGroups()
-    const branches = await this.loadBranches()
+    const existingCustomers = await this.loadExistingCustomers(customerRows, petRows, user)
+    const existingPets = await this.loadExistingPets(petRows, user)
+    const groups = await this.loadCustomerGroups(user)
+    const branches = await this.loadBranches(user)
     this.normalizeCustomerRows(customerRows, existingCustomers, groups, branches, payload, errors)
     this.normalizePetRows(petRows, existingCustomers, existingPets, payload, errors)
 
@@ -542,6 +556,7 @@ export class CrmExcelService {
   private async loadExistingCustomers(
     customerRows: Array<{ values: Record<string, unknown> }>,
     petRows: Array<{ values: Record<string, unknown> }>,
+    user?: CrmExcelUser,
   ): Promise<{ byCode: Map<string, any>; byPhone: Map<string, any> }> {
     const customerCodes = new Set<string>()
     const phones = new Set<string>()
@@ -559,12 +574,12 @@ export class CrmExcelService {
       return { byCode: new Map<string, any>(), byPhone: new Map<string, any>() }
     }
     const customers = await (this.db as any).customer.findMany({
-      where: {
+      where: this.mergeScopedWhere({
         OR: [
           ...(customerCodes.size ? [{ customerCode: { in: [...customerCodes] } }] : []),
           ...(phones.size ? [{ phone: { in: [...phones] } }] : []),
         ],
-      },
+      }, user),
       select: { id: true, customerCode: true, phone: true, fullName: true, branchId: true, points: true },
     })
     return {
@@ -573,25 +588,27 @@ export class CrmExcelService {
     }
   }
 
-  private async loadExistingPets(petRows: Array<{ values: Record<string, unknown> }>): Promise<Map<string, any>> {
+  private async loadExistingPets(petRows: Array<{ values: Record<string, unknown> }>, user?: CrmExcelUser): Promise<Map<string, any>> {
     const petCodes = [...new Set(petRows.map((row) => text(row.values.petCode)).filter(Boolean) as string[])]
     if (petCodes.length === 0) return new Map<string, any>()
     const pets = await (this.db as any).pet.findMany({
-      where: { petCode: { in: petCodes } },
+      where: this.mergeScopedWhere({ petCode: { in: petCodes } }, user, 'pet'),
       select: { id: true, petCode: true, customerId: true },
     })
     return new Map<string, any>(pets.map((pet: any) => [pet.petCode, pet]))
   }
 
-  private async loadCustomerGroups(): Promise<Map<string, string>> {
+  private async loadCustomerGroups(user?: CrmExcelUser): Promise<Map<string, string>> {
     const groups = await (this.db as any).customerGroup.findMany({
+      where: user?.workspaceId ? { workspaceId: user.workspaceId } : undefined,
       select: { id: true, name: true },
     })
     return new Map<string, string>(groups.map((group: any) => [normalizeHeader(group.name), group.id]))
   }
 
-  private async loadBranches(): Promise<Map<string, string>> {
+  private async loadBranches(user?: CrmExcelUser): Promise<Map<string, string>> {
     const branches = await (this.db as any).branch.findMany({
+      where: user?.workspaceId ? { workspaceId: user.workspaceId } : undefined,
       select: { id: true, name: true },
     })
     return new Map<string, string>(branches.map((branch: any) => [normalizeHeader(branch.name), branch.id]))
@@ -733,5 +750,31 @@ export class CrmExcelService {
 
   private isAdmin(user?: CrmExcelUser) {
     return user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN' || user?.permissions?.includes('FULL_BRANCH_ACCESS')
+  }
+
+  private customerScope(user?: CrmExcelUser) {
+    const branchIds = getScopedBranchIds(user)
+    return {
+      ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+      ...(branchIds ? { branchId: { in: branchIds } } : {}),
+    }
+  }
+
+  private petScope(user?: CrmExcelUser) {
+    const branchIds = getScopedBranchIds(user)
+    return {
+      ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+      ...(branchIds ? { branchId: { in: branchIds } } : {}),
+    }
+  }
+
+  private mergeScopedWhere(
+    where: Record<string, unknown>,
+    user?: CrmExcelUser,
+    entity: 'customer' | 'pet' = 'customer',
+  ) {
+    const scope = entity === 'pet' ? this.petScope(user) : this.customerScope(user)
+    if (Object.keys(scope).length === 0) return where
+    return { AND: [where, scope] }
   }
 }

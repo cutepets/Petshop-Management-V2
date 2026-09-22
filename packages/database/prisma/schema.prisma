@@ -18,43 +18,48 @@ datasource db {
 }
 
 model ExternalConnection {
-  id             String   @id @default(cuid())
-  provider       String
-  tenantDomain   String
-  accessTokenEnc String?
+  id              String    @id @default(cuid())
+  workspaceId     String
+  provider        String
+  tenantDomain    String
+  accessTokenEnc  String?
   refreshTokenEnc String?
-  scopes         String?
-  mode           String   @default("INDEPENDENT")
-  isActive       Boolean  @default(true)
-  metadata       Json?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  scopes          String?
+  mode            String    @default("INDEPENDENT")
+  isActive        Boolean   @default(true)
+  metadata        Json?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@unique([provider, tenantDomain])
-  @@index([provider, isActive])
+  @@unique([workspaceId, provider, tenantDomain])
+  @@index([workspaceId, provider, isActive])
   @@map("external_connections")
 }
 
 model ExternalEntityMap {
-  id         String   @id @default(cuid())
-  provider   String
-  entityType String
-  externalId String
-  localId    String
-  confidence Float    @default(1)
-  syncStatus String   @default("SYNCED")
-  metadata   Json?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id          String    @id @default(cuid())
+  workspaceId String
+  provider    String
+  entityType  String
+  externalId  String
+  localId     String
+  confidence  Float     @default(1)
+  syncStatus  String    @default("SYNCED")
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@unique([provider, entityType, externalId])
-  @@index([provider, entityType, localId])
-  @@index([syncStatus])
+  @@unique([workspaceId, provider, entityType, externalId])
+  @@index([workspaceId, provider, entityType, localId])
+  @@index([workspaceId, syncStatus])
   @@map("external_entity_maps")
 }
 
 model ExternalSyncEvent {
   id              String    @id @default(cuid())
+  workspaceId     String
   provider        String
   externalEventId String
   topic           String
@@ -66,155 +71,261 @@ model ExternalSyncEvent {
   processedAt     DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@unique([provider, externalEventId])
-  @@index([provider, topic])
-  @@index([status, receivedAt])
+  @@unique([workspaceId, provider, externalEventId])
+  @@index([workspaceId, provider, topic])
+  @@index([workspaceId, status, receivedAt])
   @@map("external_sync_events")
 }
 
 model ExternalSyncConflict {
-  id         String    @id @default(cuid())
-  provider   String
-  entityType String
-  externalId String
-  reason     String
-  details    Json?
-  status     String    @default("OPEN")
-  resolvedAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id          String    @id @default(cuid())
+  workspaceId String
+  provider    String
+  entityType  String
+  externalId  String
+  reason      String
+  details     Json?
+  status      String    @default("OPEN")
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@index([provider, entityType, externalId])
-  @@index([status])
+  @@index([workspaceId, provider, entityType, externalId])
+  @@index([workspaceId, status])
   @@map("external_sync_conflicts")
 }
 
-
-model Branch {
+model Workspace {
   id                    String                 @id @default(cuid())
-  code                  String                 @unique
+  slug                  String                 @unique
   name                  String
-  address               String?
-  phone                 String?
-  email                 String?
-  description           String?
-  logo                  String?
-  taxCode               String?
-  openTime              String?                @default("08:00")
-  closeTime             String?                @default("21:00")
-  isMain                Boolean                @default(false)
-  isActive              Boolean                @default(true)
-  cashReserveTargetAmount Float                @default(2000000)
+  status                String                 @default("ACTIVE")
+  plan                  String                 @default("STARTER")
+  timezone              String                 @default("Asia/Ho_Chi_Minh")
+  locale                String                 @default("vi-VN")
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
-  branchStocks          BranchStock[]
+  branches              Branch[]
+  memberships           WorkspaceMembership[]
+  customerGroups        CustomerGroup[]
   customers             Customer[]
-  groomingSessions      GroomingSession[]
-  hotelStays            HotelStay[]
-  orders                Order[]
   pets                  Pet[]
-  shiftSessions         ShiftSession[]
-  cashVaultEntries      CashVaultEntry[]
-  stockReceipts         StockReceipt[]
-  stockReceiptReceives  StockReceiptReceive[]
-  supplierPayments      SupplierPayment[]
-  supplierReturns       SupplierReturn[]
-  supplierReturnRefunds SupplierReturnRefund[]
-  productSalesDaily     ProductSalesDaily[]
-  paymentIntents        PaymentIntent[]
-  transactions          Transaction[]
-  servicePrepayments    ServicePrepayment[]
-  users                 User[]
-  authorizedUsers       User[]                 @relation("UserAuthorizedBranches")
-  stockCountSessions    StockCountSession[]
-  hotelPriceRules       HotelPriceRule[]
-  staffSchedules        StaffSchedule[]
-  attendanceRecords     AttendanceRecord[]
-  leaveRequests         LeaveRequest[]
-  payrollPeriods        PayrollPeriod[]
-  stockTransactions     StockTransaction[]
-  equipments            Equipment[]
-  equipmentLocationPresets EquipmentLocationPreset[]
+  products              Product[]
+  services              Service[]
+  promotions            Promotion[]
+  suppliers             Supplier[]
+  paymentMethods        PaymentMethod[]
+  aiDefinitions         AiDefinition[]
+  aiConversations       AiConversation[]
+  aiRuns                AiRun[]
+  aiToolTraces          AiToolTrace[]
+  aiMutationExecutions  AiMutationExecution[]
+  systemConfigs         SystemConfig[]
+  storedAssets          StoredAsset[]
+  categories            Category[]
+  brands                Brand[]
+  units                 Unit[]
+  priceBooks            PriceBook[]
+  cashbookCategories    CashbookCategory[]
+  bankTransferAccounts  BankTransferAccount[]
+  paymentWebhookSecrets PaymentWebhookSecret[]
+  bankTransactions      BankTransaction[]
+  paymentWebhookEvents  PaymentWebhookEvent[]
+  printTemplates        PrintTemplate[]
+  moduleConfigs         ModuleConfig[]
+  workspaceInvites      WorkspaceInvite[]
+  externalConnections   ExternalConnection[]
+  externalEntityMaps    ExternalEntityMap[]
+  externalSyncEvents    ExternalSyncEvent[]
+  externalSyncConflicts ExternalSyncConflict[]
+  combos                Combo[]
 
+  @@index([status])
+  @@map("workspaces")
+}
+
+model WorkspaceMembership {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  roleId      String?
+  status      String    @default("ACTIVE")
+  isOwner     Boolean   @default(false)
+  invitedAt   DateTime?
+  joinedAt    DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        Role?     @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, userId])
+  @@index([userId, status])
+  @@index([workspaceId, status])
+  @@map("workspace_memberships")
+}
+
+model WorkspaceInvite {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  email           String
+  tokenHash       String    @unique
+  roleId          String?
+  invitedByUserId String
+  invitedAt       DateTime  @default(now())
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  revokedAt       DateTime?
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  role            Role?     @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  invitedBy       User      @relation("WorkspaceInviteInviter", fields: [invitedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, email, expiresAt])
+  @@index([workspaceId, acceptedAt, revokedAt])
+  @@map("workspace_invites")
+}
+
+model Branch {
+  id                       String                    @id @default(cuid())
+  workspaceId              String
+  code                     String
+  name                     String
+  address                  String?
+  phone                    String?
+  email                    String?
+  description              String?
+  logo                     String?
+  taxCode                  String?
+  openTime                 String?                   @default("08:00")
+  closeTime                String?                   @default("21:00")
+  isMain                   Boolean                   @default(false)
+  isActive                 Boolean                   @default(true)
+  cashReserveTargetAmount  Float                     @default(2000000)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  branchStocks             BranchStock[]
+  customers                Customer[]
+  groomingSessions         GroomingSession[]
+  hotelStays               HotelStay[]
+  orders                   Order[]
+  pets                     Pet[]
+  shiftSessions            ShiftSession[]
+  cashVaultEntries         CashVaultEntry[]
+  stockReceipts            StockReceipt[]
+  stockReceiptReceives     StockReceiptReceive[]
+  supplierPayments         SupplierPayment[]
+  supplierReturns          SupplierReturn[]
+  supplierReturnRefunds    SupplierReturnRefund[]
+  productSalesDaily        ProductSalesDaily[]
+  paymentIntents           PaymentIntent[]
+  transactions             Transaction[]
+  servicePrepayments       ServicePrepayment[]
+  users                    User[]
+  authorizedUsers          User[]                    @relation("UserAuthorizedBranches")
+  stockCountSessions       StockCountSession[]
+  hotelPriceRules          HotelPriceRule[]
+  staffSchedules           StaffSchedule[]
+  attendanceRecords        AttendanceRecord[]
+  leaveRequests            LeaveRequest[]
+  payrollPeriods           PayrollPeriod[]
+  stockTransactions        StockTransaction[]
+  equipments               Equipment[]
+  equipmentLocationPresets EquipmentLocationPreset[]
+  workspace                Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, code])
+  @@index([workspaceId])
   @@map("branches")
 }
 
 model User {
-  id                    String                 @id @default(cuid())
-  username              String                 @unique
-  passwordHash          String
-  googleId              String?                @unique
-  googleEmail           String?
-  googleAvatar          String?
-  fullName              String
-  legacyRole            StaffRole              @default(STAFF) @map("role")
-  roleId                String?
-  status                StaffStatus            @default(WORKING)
-  employmentType        EmploymentType         @default(FULL_TIME)
-  phone                 String?
-  email                 String?
-  address               String?
-  avatar                String?
-  gender                String?
-  dob                   DateTime?
-  identityCode          String?
-  emergencyContactTitle String?
-  emergencyContactPhone String?
-  shiftStart            String?
-  shiftEnd              String?
-  baseSalary            Float?
-  spaCommissionRate     Float?
-  salaryBankName        String?
-  salaryBankAccount     String?
-  branchId              String?
-  defaultBranchId       String?   // Chi nhánh mặc định khi dùng POS
-  posPreferences        Json?     // Cài đặt POS cá nhân (sound, zoom, printer, theme...)
-  joinDate              DateTime?
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
-  activityLogs          ActivityLog[]
-  groomingSessions      GroomingSession[]
-  hotelCreatedStays     HotelStay[]
-  orders                Order[]
-  refreshTokens         RefreshToken[]
-  storedAssets          StoredAsset[]
-  shiftSessions         ShiftSession[]
-  cashVaultEntries      CashVaultEntry[]     @relation("CashVaultEntryPerformedBy")
-  stockReceiptReceives  StockReceiptReceive[]
-  supplierPayments      SupplierPayment[]
-  supplierReturns       SupplierReturn[]
-  supplierReturnRefunds SupplierReturnRefund[]
-  transactions          Transaction[]
-  branch                Branch?                @relation(fields: [branchId], references: [id])
-  role                  Role?                  @relation(fields: [roleId], references: [id])
-  authorizedBranches    Branch[]               @relation("UserAuthorizedBranches")
-  documents             EmployeeDocument[]
-  stockCountSessions    StockCountSession[]    @relation("StockCountSessionCreatedBy")
-  approvedStockCountSessions StockCountSession[] @relation("StockCountSessionApprovedBy")
-  stockCountShiftSessions StockCountShiftSession[] @relation("StockCountShiftCountedBy")
-  approvedOrders          Order[]              @relation("OrderApprover")
-  stockExportOrders       Order[]              @relation("OrderStockExporter")
-  settledOrders           Order[]              @relation("OrderSettler")
-  orderTimelines          OrderTimeline[]
-  groomingTimelines       GroomingTimeline[]
-  hotelStayTimelines      HotelStayTimeline[]
-  hotelStayHealthLogs     HotelStayHealthLog[]
-  staffSchedules          StaffSchedule[]
-  attendanceRecords       AttendanceRecord[]
-  reviewedAttendances     AttendanceRecord[]     @relation("AttendanceReviewer")
-  leaveRequests           LeaveRequest[]
-  approvedLeaves          LeaveRequest[]         @relation("LeaveApprover")
-  payrollSlips            PayrollSlip[]
-  approvedPayrolls        PayrollPeriod[]        @relation("PayrollApprover")
-  faceEmbeddings          FaceEmbedding[]
-  stockTransactions       StockTransaction[]
-  createdEquipments       Equipment[]            @relation("EquipmentCreatedBy")
-  updatedEquipments       Equipment[]            @relation("EquipmentUpdatedBy")
-  equipmentHistoryEntries EquipmentHistory[]     @relation("EquipmentHistoryActor")
-  customerPointHistories CustomerPointHistory[]  @relation("CustomerPointHistoryActor")
-  
-  assignedGroomingSessions GroomingSession[]    @relation("GroomingAssignedStaff")
+  id                         String                   @id @default(cuid())
+  username                   String                   @unique
+  passwordHash               String
+  googleId                   String?                  @unique
+  googleEmail                String?
+  googleAvatar               String?
+  fullName                   String
+  legacyRole                 StaffRole                @default(STAFF) @map("role")
+  roleId                     String?
+  status                     StaffStatus              @default(WORKING)
+  employmentType             EmploymentType           @default(FULL_TIME)
+  phone                      String?
+  email                      String?
+  address                    String?
+  avatar                     String?
+  gender                     String?
+  dob                        DateTime?
+  identityCode               String?
+  emergencyContactTitle      String?
+  emergencyContactPhone      String?
+  shiftStart                 String?
+  shiftEnd                   String?
+  baseSalary                 Float?
+  spaCommissionRate          Float?
+  salaryBankName             String?
+  salaryBankAccount          String?
+  branchId                   String?
+  defaultBranchId            String? // Chi nhánh mặc định khi dùng POS
+  posPreferences             Json? // Cài đặt POS cá nhân (sound, zoom, printer, theme...)
+  joinDate                   DateTime?
+  createdAt                  DateTime                 @default(now())
+  updatedAt                  DateTime                 @updatedAt
+  activityLogs               ActivityLog[]
+  workspaceMemberships       WorkspaceMembership[]
+  aiProviderCredentials      AiProviderCredential[]
+  aiOAuthSessions            AiOAuthSession[]
+  aiAssignments              AiAccountAssignment[]    @relation("AiAssignmentAccount")
+  aiAssignedDefinitions      AiAccountAssignment[]    @relation("AiAssignmentAssigner")
+  aiConversations            AiConversation[]
+  aiRuns                     AiRun[]
+  aiToolTraces               AiToolTrace[]
+  aiMutationExecutions       AiMutationExecution[]
+  groomingSessions           GroomingSession[]
+  hotelCreatedStays          HotelStay[]
+  orders                     Order[]
+  refreshTokens              RefreshToken[]
+  storedAssets               StoredAsset[]
+  shiftSessions              ShiftSession[]
+  cashVaultEntries           CashVaultEntry[]         @relation("CashVaultEntryPerformedBy")
+  stockReceiptReceives       StockReceiptReceive[]
+  supplierPayments           SupplierPayment[]
+  supplierReturns            SupplierReturn[]
+  supplierReturnRefunds      SupplierReturnRefund[]
+  transactions               Transaction[]
+  workspaceInvitesSent       WorkspaceInvite[]        @relation("WorkspaceInviteInviter")
+  branch                     Branch?                  @relation(fields: [branchId], references: [id])
+  role                       Role?                    @relation(fields: [roleId], references: [id])
+  authorizedBranches         Branch[]                 @relation("UserAuthorizedBranches")
+  documents                  EmployeeDocument[]
+  stockCountSessions         StockCountSession[]      @relation("StockCountSessionCreatedBy")
+  approvedStockCountSessions StockCountSession[]      @relation("StockCountSessionApprovedBy")
+  stockCountShiftSessions    StockCountShiftSession[] @relation("StockCountShiftCountedBy")
+  approvedOrders             Order[]                  @relation("OrderApprover")
+  stockExportOrders          Order[]                  @relation("OrderStockExporter")
+  settledOrders              Order[]                  @relation("OrderSettler")
+  orderTimelines             OrderTimeline[]
+  groomingTimelines          GroomingTimeline[]
+  hotelStayTimelines         HotelStayTimeline[]
+  hotelStayHealthLogs        HotelStayHealthLog[]
+  staffSchedules             StaffSchedule[]
+  attendanceRecords          AttendanceRecord[]
+  reviewedAttendances        AttendanceRecord[]       @relation("AttendanceReviewer")
+  leaveRequests              LeaveRequest[]
+  approvedLeaves             LeaveRequest[]           @relation("LeaveApprover")
+  payrollSlips               PayrollSlip[]
+  approvedPayrolls           PayrollPeriod[]          @relation("PayrollApprover")
+  faceEmbeddings             FaceEmbedding[]
+  stockTransactions          StockTransaction[]
+  createdEquipments          Equipment[]              @relation("EquipmentCreatedBy")
+  updatedEquipments          Equipment[]              @relation("EquipmentUpdatedBy")
+  equipmentHistoryEntries    EquipmentHistory[]       @relation("EquipmentHistoryActor")
+  customerPointHistories     CustomerPointHistory[]   @relation("CustomerPointHistoryActor")
+
+  assignedGroomingSessions GroomingSession[] @relation("GroomingAssignedStaff")
 
   @@map("users")
 }
@@ -224,20 +335,20 @@ model User {
 // ============================================================================
 
 model EmployeeDocument {
-  id          String   @id @default(cuid())
+  id          String       @id @default(cuid())
   userId      String
   type        DocumentType
   fileName    String
   fileUrl     String
-  fileSize    Int      // in bytes
+  fileSize    Int // in bytes
   mimeType    String
   description String?
-  uploadedAt  DateTime @default(now())
+  uploadedAt  DateTime     @default(now())
   uploadedBy  String
   expiresAt   DateTime?
-  isActive    Boolean  @default(true)
+  isActive    Boolean      @default(true)
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([type])
@@ -246,31 +357,37 @@ model EmployeeDocument {
 }
 
 enum DocumentType {
-  CCCD_FRONT          // CCCD mặt trước
-  CCCD_BACK           // CCCD mặt sau
-  APPLICATION         // Hồ sơ xin việc
-  CERTIFICATE         // Bằng cấp / Chứng chỉ
-  CONTRACT            // Hợp đồng lao động
-  HEALTH_CERT         // Giấy khám sức khỏe
-  TRAINING_CERT       // Chứng chỉ đào tạo
-  OTHER               // Tài liệu khác
+  CCCD_FRONT // CCCD mặt trước
+  CCCD_BACK // CCCD mặt sau
+  APPLICATION // Hồ sơ xin việc
+  CERTIFICATE // Bằng cấp / Chứng chỉ
+  CONTRACT // Hợp đồng lao động
+  HEALTH_CERT // Giấy khám sức khỏe
+  TRAINING_CERT // Chứng chỉ đào tạo
+  OTHER // Tài liệu khác
 }
 
 model RefreshToken {
-  id        String   @id @default(cuid())
-  userId    String
-  token     String   @unique
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String    @id @default(cuid())
+  sessionId   String
+  userId      String
+  workspaceId String?
+  token       String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionId])
+  @@index([userId, workspaceId])
   @@map("refresh_tokens")
 }
 
 model CustomerGroup {
   id          String     @id @default(cuid())
-  name        String     @unique
+  workspaceId String
+  name        String
   color       String     @default("#6366f1")
   pricePolicy String     @default("Giá lẻ")
   priceBookId String?
@@ -282,49 +399,57 @@ model CustomerGroup {
   updatedAt   DateTime   @updatedAt
   customers   Customer[]
   priceBook   PriceBook? @relation(fields: [priceBookId], references: [id], onDelete: SetNull)
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
   @@index([priceBookId])
   @@map("customer_groups")
 }
 
 model Customer {
-  id           String         @id @default(cuid())
-  customerCode String         @unique
-  fullName     String
-  phone        String         @unique
-  email        String?
-  address      String?
-  dateOfBirth  DateTime?
-  tier         CustomerTier   @default(BRONZE)
-  points       Int            @default(0)
-  pointsUsed   Int            @default(0)
-  branchId     String?
-  groupId      String?
-  notes        String?
-  taxCode      String?
-  description  String?
-  debt         Float          @default(0)
-  totalSpent   Float          @default(0)
-  totalOrders  Int            @default(0)
-  isActive     Boolean        @default(true)
+  id                  String                 @id @default(cuid())
+  workspaceId         String
+  customerCode        String
+  fullName            String
+  phone               String                 @unique
+  email               String?
+  address             String?
+  dateOfBirth         DateTime?
+  tier                CustomerTier           @default(BRONZE)
+  points              Int                    @default(0)
+  pointsUsed          Int                    @default(0)
+  branchId            String?
+  groupId             String?
+  notes               String?
+  taxCode             String?
+  description         String?
+  debt                Float                  @default(0)
+  totalSpent          Float                  @default(0)
+  totalOrders         Int                    @default(0)
+  isActive            Boolean                @default(true)
   companyName         String?
   companyAddress      String?
   representativeName  String?
   representativePhone String?
   bankAccount         String?
   bankName            String?
-  createdAt           DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  branch       Branch?        @relation(fields: [branchId], references: [id])
-  group        CustomerGroup? @relation(fields: [groupId], references: [id])
-  hotelStays   HotelStay[]
-  orders       Order[]
-  pets         Pet[]
-  pointHistory CustomerPointHistory[]
-  servicePrepayments ServicePrepayment[]
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  branch              Branch?                @relation(fields: [branchId], references: [id])
+  group               CustomerGroup?         @relation(fields: [groupId], references: [id])
+  hotelStays          HotelStay[]
+  orders              Order[]
+  pets                Pet[]
+  pointHistory        CustomerPointHistory[]
+  servicePrepayments  ServicePrepayment[]
+  workspace           Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@index([phone])
-  @@index([customerCode])
+  @@unique([workspaceId, customerCode])
+  @@unique([workspaceId, phone])
+  @@index([workspaceId])
+  @@index([workspaceId, phone])
+  @@index([workspaceId, customerCode])
   @@index([branchId])
   @@index([isActive])
   @@map("customers")
@@ -350,38 +475,43 @@ model CustomerPointHistory {
 }
 
 model Pet {
-  id               String            @id @default(cuid())
-  petCode          String            @unique
-  name             String
-  identification   String?
-  species          String
-  breed            String?
-  gender           PetGender         @default(UNKNOWN)
-  dateOfBirth      DateTime?
-  weight           Float?
-  color            String?
-  microchipId      String?
-  avatar           String?
-  notes            String?
-  branchId         String?
-  customerId       String
+  id                    String               @id @default(cuid())
+  workspaceId           String
+  petCode               String
+  name                  String
+  identification        String?
+  species               String
+  breed                 String?
+  gender                PetGender            @default(UNKNOWN)
+  dateOfBirth           DateTime?
+  weight                Float?
+  color                 String?
+  microchipId           String?
+  avatar                String?
+  notes                 String?
+  branchId              String?
+  customerId            String
   vaccinationBookPhotos String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  allergies        String?
-  isActive         Boolean           @default(true)
-  temperament      String?
-  groomingSessions GroomingSession[]
-  hotelStays       HotelStay[]
-  hotelStayHealthLogs HotelStayHealthLog[]
-  healthNotes      PetHealthNote[]
-  vaccinations     PetVaccination[]
-  weightLogs       PetWeightLog[]
-  timeline         PetTimeline[]
-  servicePrepayments ServicePrepayment[]
-  branch           Branch?           @relation(fields: [branchId], references: [id])
-  customer         Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  allergies             String?
+  isActive              Boolean              @default(true)
+  temperament           String?
+  groomingSessions      GroomingSession[]
+  hotelStays            HotelStay[]
+  hotelStayHealthLogs   HotelStayHealthLog[]
+  healthNotes           PetHealthNote[]
+  vaccinations          PetVaccination[]
+  weightLogs            PetWeightLog[]
+  timeline              PetTimeline[]
+  servicePrepayments    ServicePrepayment[]
+  branch                Branch?              @relation(fields: [branchId], references: [id])
+  customer              Customer             @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  workspace             Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, petCode])
+  @@index([workspaceId])
+  @@index([workspaceId, petCode])
   @@index([branchId])
   @@index([customerId])
   @@index([petCode])
@@ -431,9 +561,9 @@ model PetHealthNote {
 model PetTimeline {
   id        String   @id @default(cuid())
   petId     String
-  action    String   // 'INFO_UPDATED' | 'WEIGHT_UPDATED' | 'VACCINATION_ADDED' | 'CREATED'
+  action    String // 'INFO_UPDATED' | 'WEIGHT_UPDATED' | 'VACCINATION_ADDED' | 'CREATED'
   note      String?
-  metadata  Json?    // { changes: [{ field, label, from, to }] } hoặc { weight, notes }
+  metadata  Json? // { changes: [{ field, label, from, to }] } hoặc { weight, notes }
   createdAt DateTime @default(now())
   pet       Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
 
@@ -444,10 +574,11 @@ model PetTimeline {
 
 model Product {
   id                  String                    @id @default(cuid())
+  workspaceId         String
   name                String
-  sku                 String?                   @unique
-  groupCode           String?                   @unique
-  barcode             String?                   @unique
+  sku                 String?
+  groupCode           String?
+  barcode             String?
   category            String?
   targetSpecies       String?
   brand               String?
@@ -470,7 +601,7 @@ model Product {
   vat                 Float                     @default(0)
   weight              Float?
   wholesalePrice      Float?
-  lastCountShift      StockCountShift?        // Ca kiểm gần nhất đã gán
+  lastCountShift      StockCountShift? // Ca kiểm gần nhất đã gán
   branchStocks        BranchStock[]
   orderItems          OrderItem[]
   variants            ProductVariant[]
@@ -481,134 +612,261 @@ model Product {
   stockTransactions   StockTransaction[]
   supplierReturnItems SupplierReturnItem[]
   stockCountItems     StockCountItem[]
+  comboComponents     ComboComponent[]        @relation("ComboComponentProduct")
+  comboOptions        ComboOption[]           @relation("ComboOptionProduct")
+  orderItemComponents OrderItemComponent[]    @relation("OrderItemComponentProduct")
+  workspace           Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, sku])
+  @@unique([workspaceId, groupCode])
+  @@unique([workspaceId, barcode])
   @@index([sku])
   @@index([groupCode])
   @@index([category])
+  @@index([workspaceId])
   @@map("products")
 }
 
 model ProductVariant {
-  id                  String                    @id @default(cuid())
-  productId           String
-  name                String
-  variantLabel        String?
-  unitLabel           String?
-  sku                 String?                   @unique
-  price               Float
-  isActive            Boolean                   @default(true)
-  createdAt           DateTime                  @default(now())
-  updatedAt           DateTime                  @updatedAt
-  barcode             String?
-  conversions         String?
-  costPrice           Float?
-  deletedAt           DateTime?
-  image               String?
-  priceBookPrices     String?
-  pricePolicies       String?
-  branchStocks        BranchStock[]
-  orderItems          OrderItem[]
-  receiptItems        StockReceiptItem[]
-  receiveItems        StockReceiptReceiveItem[]
-  salesDaily          ProductSalesDaily[]
-  supplierReturnItems SupplierReturnItem[]
-  stockCountItems     StockCountItem[]
-  stockTransactions   StockTransaction[] @relation("StockTransactionActionVariant")
-  sourceStockTransactions StockTransaction[] @relation("StockTransactionSourceVariant")
-  product             Product                   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id                      String                    @id @default(cuid())
+  productId               String
+  name                    String
+  variantLabel            String?
+  unitLabel               String?
+  sku                     String?                   @unique
+  price                   Float
+  isActive                Boolean                   @default(true)
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+  barcode                 String?
+  conversions             String?
+  costPrice               Float?
+  deletedAt               DateTime?
+  image                   String?
+  priceBookPrices         String?
+  pricePolicies           String?
+  branchStocks            BranchStock[]
+  orderItems              OrderItem[]
+  receiptItems            StockReceiptItem[]
+  receiveItems            StockReceiptReceiveItem[]
+  salesDaily              ProductSalesDaily[]
+  supplierReturnItems     SupplierReturnItem[]
+  stockCountItems         StockCountItem[]
+  stockTransactions       StockTransaction[]        @relation("StockTransactionActionVariant")
+  sourceStockTransactions StockTransaction[]        @relation("StockTransactionSourceVariant")
+  comboComponents         ComboComponent[]           @relation("ComboComponentVariant")
+  comboOptions            ComboOption[]              @relation("ComboOptionVariant")
+  orderItemComponents     OrderItemComponent[]       @relation("OrderItemComponentVariant")
+  product                 Product                   @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([productId])
   @@map("product_variants")
 }
 
 model Service {
-  id          String           @id @default(cuid())
-  name        String
-  code        String?          @unique
-  type        ServiceType      @default(OTHER)
-  description String?
-  price       Float
-  duration    Int?
-  isActive    Boolean          @default(true)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  orderItems  OrderItem[]
-  variants    ServiceVariant[]
+  id              String           @id @default(cuid())
+  workspaceId     String
+  name            String
+  code            String?          @unique
+  categoryId      String?
+  type            ServiceType      @default(OTHER)
+  description     String?
+  image           String?
+  price           Float
+  costPrice       Float?
+  duration        Int?
+  durationMinutes Int?
+  unit            String           @default("lần")
+  vat             Float            @default(0)
+  isActive        Boolean          @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  orderItems      OrderItem[]
+  variants        ServiceVariant[]
+  workspace       Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, code])
+  @@index([workspaceId])
   @@map("services")
 }
 
 model ServiceVariant {
-  id         String      @id @default(cuid())
-  serviceId  String
-  name       String
-  price      Float
-  duration   Int?
-  isActive   Boolean     @default(true)
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
-  orderItems OrderItem[]
-  service    Service     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  id              String      @id @default(cuid())
+  serviceId       String
+  code            String?     @unique
+  name            String
+  price           Float
+  costPrice       Float?
+  duration        Int?
+  durationMinutes Int?
+  attributes      Json?
+  isActive        Boolean     @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  orderItems      OrderItem[]
+  service         Service     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   @@index([serviceId])
   @@map("service_variants")
 }
 
+model Combo {
+  id          String         @id @default(cuid())
+  workspaceId String
+  code        String
+  name        String
+  description String?
+  image       String?
+  categoryId  String?
+  isActive    Boolean        @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  versions    ComboVersion[]
+  orderItems  OrderItem[]
+  itemSnapshots OrderItemComponent[]
+
+  @@unique([workspaceId, code])
+  @@index([workspaceId, isActive])
+  @@index([workspaceId, deletedAt])
+  @@map("combos")
+}
+
+model ComboVersion {
+  id            String             @id @default(cuid())
+  comboId       String
+  version       Int
+  status        ComboVersionStatus @default(PUBLISHED)
+  priceMode     ComboPriceMode     @default(FIXED)
+  basePrice     Float
+  priceBookPrices String?
+  vat           Float              @default(0)
+  publishedAt   DateTime?
+  publishedBy   String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  combo         Combo              @relation(fields: [comboId], references: [id], onDelete: Cascade)
+  components    ComboComponent[]
+  optionGroups  ComboOptionGroup[]
+  orderItems    OrderItem[]
+  itemSnapshots OrderItemComponent[]
+
+  @@unique([comboId, version])
+  @@index([comboId, status])
+  @@map("combo_versions")
+}
+
+model ComboComponent {
+  id               String          @id @default(cuid())
+  versionId        String
+  productId        String
+  productVariantId String?
+  quantity         Int
+  sortOrder        Int             @default(0)
+  version          ComboVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  product          Product         @relation("ComboComponentProduct", fields: [productId], references: [id], onDelete: Restrict)
+  productVariant   ProductVariant? @relation("ComboComponentVariant", fields: [productVariantId], references: [id], onDelete: Restrict)
+
+  @@index([versionId, sortOrder])
+  @@index([productId])
+  @@index([productVariantId])
+  @@map("combo_components")
+}
+
+model ComboOptionGroup {
+  id            String          @id @default(cuid())
+  versionId     String
+  name          String
+  minSelections Int             @default(0)
+  maxSelections Int             @default(1)
+  required      Boolean         @default(false)
+  sortOrder     Int             @default(0)
+  version       ComboVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  options       ComboOption[]
+
+  @@index([versionId, sortOrder])
+  @@map("combo_option_groups")
+}
+
+model ComboOption {
+  id               String           @id @default(cuid())
+  optionGroupId    String
+  productId        String
+  productVariantId String
+  quantity         Int              @default(1)
+  priceAdjustment  Float            @default(0)
+  sortOrder        Int              @default(0)
+  isActive         Boolean          @default(true)
+  optionGroup      ComboOptionGroup @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+  product          Product          @relation("ComboOptionProduct", fields: [productId], references: [id], onDelete: Restrict)
+  productVariant   ProductVariant   @relation("ComboOptionVariant", fields: [productVariantId], references: [id], onDelete: Restrict)
+
+  @@index([optionGroupId, sortOrder])
+  @@index([productId])
+  @@index([productVariantId])
+  @@map("combo_options")
+}
+
 model Order {
-  id               String            @id @default(cuid())
-  orderNumber      String            @unique
-  customerId       String?
-  customerName     String
-  staffId          String?
-  branchId         String?
-  status           OrderStatus       @default(PENDING)
-  paymentStatus    PaymentStatus     @default(UNPAID)
-  subtotal         Float             @default(0)
-  discount         Float             @default(0)
-  manualDiscount   Float             @default(0)
-  promotionDiscount Float            @default(0)
-  promotionSnapshot Json?
+  id                    String        @id @default(cuid())
+  orderNumber           String        @unique
+  idempotencyKey        String?
+  customerId            String?
+  customerName          String
+  staffId               String?
+  branchId              String?
+  status                OrderStatus   @default(PENDING)
+  paymentStatus         PaymentStatus @default(UNPAID)
+  subtotal              Float         @default(0)
+  discount              Float         @default(0)
+  manualDiscount        Float         @default(0)
+  promotionDiscount     Float         @default(0)
+  promotionSnapshot     Json?
   promotionPreviewToken String?
-  shippingFee      Float             @default(0)
-  total            Float             @default(0)
-  paidAmount       Float             @default(0)
-  remainingAmount  Float             @default(0)
-  notes            String?
-  createdAt        DateTime          @default(now())
-  completedAt      DateTime?
-  updatedAt        DateTime          @updatedAt
+  shippingFee           Float         @default(0)
+  total                 Float         @default(0)
+  paidAmount            Float         @default(0)
+  remainingAmount       Float         @default(0)
+  notes                 String?
+  createdAt             DateTime      @default(now())
+  completedAt           DateTime?
+  updatedAt             DateTime      @updatedAt
 
   // Workflow tracking fields
-  approvedAt       DateTime?
-  approvedBy       String?
-  stockExportedAt  DateTime?
-  stockExportedBy  String?
-  settledAt        DateTime?
-  settledBy        String?
+  approvedAt      DateTime?
+  approvedBy      String?
+  stockExportedAt DateTime?
+  stockExportedBy String?
+  settledAt       DateTime?
+  settledBy       String?
 
   // Đổi hàng: link đến return request gốc (nếu đồy là đơn exchange)
-  linkedReturnId   String?           // OrderReturnRequest.id
-  creditAmount     Float             @default(0) // Số tiền credit từ đơn cũ
+  linkedReturnId String? // OrderReturnRequest.id
+  creditAmount   Float   @default(0) // Số tiền credit từ đơn cũ
 
-  groomingSessions GroomingSession[]
-  hotelStays       HotelStay[]
-  items            OrderItem[]
-  payments         OrderPayment[]
-  paymentIntents   PaymentIntent[]
-  bankTransactions BankTransaction[]
-  webhookEvents    PaymentWebhookEvent[]
-  timeline         OrderTimeline[]
-  returnRequests   OrderReturnRequest[]
-  branch           Branch?           @relation(fields: [branchId], references: [id])
-  customer         Customer?         @relation(fields: [customerId], references: [id])
-  staff            User?             @relation(fields: [staffId], references: [id], onDelete: SetNull)
-  transactions     Transaction[]
-  servicePrepayments ServicePrepayment[]
+  groomingSessions             GroomingSession[]
+  hotelStays                   HotelStay[]
+  items                        OrderItem[]
+  payments                     OrderPayment[]
+  paymentIntents               PaymentIntent[]
+  bankTransactions             BankTransaction[]
+  webhookEvents                PaymentWebhookEvent[]
+  timeline                     OrderTimeline[]
+  returnRequests               OrderReturnRequest[]
+  branch                       Branch?                       @relation(fields: [branchId], references: [id])
+  customer                     Customer?                     @relation(fields: [customerId], references: [id])
+  staff                        User?                         @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  transactions                 Transaction[]
+  servicePrepayments           ServicePrepayment[]
   servicePrepaymentAllocations ServicePrepaymentAllocation[]
-  approvedByUser   User?             @relation("OrderApprover", fields: [approvedBy], references: [id])
-  stockExportUser  User?             @relation("OrderStockExporter", fields: [stockExportedBy], references: [id])
-  settledUser      User?             @relation("OrderSettler", fields: [settledBy], references: [id])
+  approvedByUser               User?                         @relation("OrderApprover", fields: [approvedBy], references: [id])
+  stockExportUser              User?                         @relation("OrderStockExporter", fields: [stockExportedBy], references: [id])
+  settledUser                  User?                         @relation("OrderSettler", fields: [settledBy], references: [id])
 
+  @@unique([branchId, idempotencyKey])
   @@index([customerId])
   @@index([status])
   @@index([paymentStatus])
@@ -621,17 +879,17 @@ model Order {
 }
 
 model OrderPayment {
-  id        String   @id @default(cuid())
-  orderId   String
-  method    String
-  amount    Float
-  note      String?
+  id                  String             @id @default(cuid())
+  orderId             String
+  method              String
+  amount              Float
+  note                String?
   paymentAccountId    String?
   paymentAccountLabel String?
   servicePrepaymentId String?
-  createdAt DateTime @default(now())
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  servicePrepayment ServicePrepayment? @relation(fields: [servicePrepaymentId], references: [id], onDelete: SetNull)
+  createdAt           DateTime           @default(now())
+  order               Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  servicePrepayment   ServicePrepayment? @relation(fields: [servicePrepaymentId], references: [id], onDelete: SetNull)
 
   @@index([orderId])
   @@index([paymentAccountId])
@@ -644,18 +902,18 @@ model OrderPayment {
 // ============================================================================
 
 model OrderTimeline {
-  id            String      @id @default(cuid())
-  orderId       String
-  action        OrderAction
-  fromStatus    String?
-  toStatus      String?
-  note          String?
-  performedBy   String?
-  metadata      Json?
-  createdAt     DateTime    @default(now())
+  id          String      @id @default(cuid())
+  orderId     String
+  action      OrderAction
+  fromStatus  String?
+  toStatus    String?
+  note        String?
+  performedBy String?
+  metadata    Json?
+  createdAt   DateTime    @default(now())
 
-  order         Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  performedByUser User?     @relation(fields: [performedBy], references: [id], onDelete: SetNull)
+  order           Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  performedByUser User? @relation(fields: [performedBy], references: [id], onDelete: SetNull)
 
   @@index([orderId])
   @@index([performedBy])
@@ -665,18 +923,18 @@ model OrderTimeline {
 }
 
 model GroomingTimeline {
-  id            String      @id @default(cuid())
-  sessionId     String      @map("groomingSessionId")
-  action        String
-  fromStatus    String?
-  toStatus      String?
-  note          String?
-  performedBy   String?
-  metadata      Json?
-  createdAt     DateTime    @default(now())
+  id          String   @id @default(cuid())
+  sessionId   String   @map("groomingSessionId")
+  action      String
+  fromStatus  String?
+  toStatus    String?
+  note        String?
+  performedBy String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
 
-  session       GroomingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  performedByUser User?     @relation(fields: [performedBy], references: [id], onDelete: SetNull)
+  session         GroomingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  performedByUser User?           @relation(fields: [performedBy], references: [id], onDelete: SetNull)
 
   @@index([sessionId])
   @@index([performedBy])
@@ -685,17 +943,17 @@ model GroomingTimeline {
 }
 
 model HotelStayTimeline {
-  id            String      @id @default(cuid())
-  stayId        String      @map("hotelStayId")
-  action        String
-  fromStatus    String?
-  toStatus      String?
-  note          String?
-  performedBy   String?
-  metadata      Json?
-  createdAt     DateTime    @default(now())
+  id          String   @id @default(cuid())
+  stayId      String   @map("hotelStayId")
+  action      String
+  fromStatus  String?
+  toStatus    String?
+  note        String?
+  performedBy String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
 
-  stay          HotelStay   @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  stay            HotelStay @relation(fields: [stayId], references: [id], onDelete: Cascade)
   performedByUser User?     @relation(fields: [performedBy], references: [id], onDelete: SetNull)
 
   @@index([stayId])
@@ -705,7 +963,7 @@ model HotelStayTimeline {
 }
 
 model HotelStayHealthLog {
-  id          String    @id @default(cuid())
+  id          String   @id @default(cuid())
   hotelStayId String
   petId       String
   content     String
@@ -715,7 +973,7 @@ model HotelStayHealthLog {
   appetite    String?
   stool       String?
   performedBy String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime @default(now())
 
   stay            HotelStay @relation(fields: [hotelStayId], references: [id], onDelete: Cascade)
   pet             Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
@@ -728,46 +986,83 @@ model HotelStayHealthLog {
 }
 
 model OrderItem {
-  id                String           @id @default(cuid())
-  orderId           String
-  sku               String?
-  productId         String?
-  productVariantId  String?
-  serviceId         String?
-  serviceVariantId  String?
-  petId             String?
-  groomingSessionId String?
-  hotelStayId       String?
-  description       String
-  quantity          Float
-  unitPrice         Float
-  discountItem      Float            @default(0)
-  promotionDiscount Float            @default(0)
-  promotionSnapshot Json?
+  id                    String            @id @default(cuid())
+  orderId               String
+  sku                   String?
+  productId             String?
+  productVariantId      String?
+  serviceId             String?
+  serviceVariantId      String?
+  comboId               String?
+  comboVersionId        String?
+  petId                 String?
+  groomingSessionId     String?
+  hotelStayId           String?
+  description           String
+  quantity              Float
+  unitPrice             Float
+  discountItem          Float             @default(0)
+  promotionDiscount     Float             @default(0)
+  promotionSnapshot     Json?
   promotionRedemptionId String?
-  isPromotionGift   Boolean          @default(false)
-  vatRate           Float            @default(0)
-  subtotal          Float
-  pricingSnapshot   Json?
-  type              String
-  isTemp            Boolean          @default(false)
-  tempLabel         String?
-  stockExportedAt   DateTime?        // Thời điểm xuất kho item này (Phương án B)
-  stockExportedBy   String?          // Staff thực hiện xuất kho item này
-  createdAt         DateTime         @default(now())
-  groomingSession   GroomingSession? @relation(fields: [groomingSessionId], references: [id])
-  hotelStay         HotelStay?       @relation(fields: [hotelStayId], references: [id])
-  order             Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product           Product?         @relation(fields: [productId], references: [id])
-  productVariant    ProductVariant?  @relation(fields: [productVariantId], references: [id])
-  service           Service?         @relation(fields: [serviceId], references: [id])
-  serviceVariant    ServiceVariant?  @relation(fields: [serviceVariantId], references: [id])
-  returnItems       OrderReturnItem[]
+  isPromotionGift       Boolean           @default(false)
+  vatRate               Float             @default(0)
+  subtotal              Float
+  pricingSnapshot       Json?
+  type                  String
+  isTemp                Boolean           @default(false)
+  tempLabel             String?
+  stockExportedAt       DateTime? // Thời điểm xuất kho item này (Phương án B)
+  stockExportedBy       String? // Staff thực hiện xuất kho item này
+  createdAt             DateTime          @default(now())
+  groomingSession       GroomingSession?  @relation(fields: [groomingSessionId], references: [id])
+  hotelStay             HotelStay?        @relation(fields: [hotelStayId], references: [id])
+  order                 Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product               Product?          @relation(fields: [productId], references: [id])
+  productVariant        ProductVariant?   @relation(fields: [productVariantId], references: [id])
+  service               Service?          @relation(fields: [serviceId], references: [id])
+  serviceVariant        ServiceVariant?   @relation(fields: [serviceVariantId], references: [id])
+  combo                 Combo?            @relation(fields: [comboId], references: [id], onDelete: Restrict)
+  comboVersion          ComboVersion?     @relation(fields: [comboVersionId], references: [id], onDelete: Restrict)
+  comboComponents       OrderItemComponent[]
+  returnItems           OrderReturnItem[]
 
   @@index([orderId])
   @@index([hotelStayId])
   @@index([promotionRedemptionId])
+  @@index([comboId])
+  @@index([comboVersionId])
   @@map("order_items")
+}
+
+model OrderItemComponent {
+  id                  String          @id @default(cuid())
+  orderItemId         String
+  comboId             String
+  comboVersionId      String
+  productId           String
+  productVariantId    String?
+  quantityPerCombo    Int
+  quantity            Int
+  productNameSnapshot String
+  variantNameSnapshot String?
+  skuSnapshot         String?
+  unitSnapshot        String?
+  unitCostSnapshot    Float?
+  selectionSnapshot   Json?
+  stockExportedAt     DateTime?
+  createdAt           DateTime        @default(now())
+  orderItem           OrderItem       @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  combo               Combo           @relation(fields: [comboId], references: [id], onDelete: Restrict)
+  comboVersion        ComboVersion    @relation(fields: [comboVersionId], references: [id], onDelete: Restrict)
+  product             Product         @relation("OrderItemComponentProduct", fields: [productId], references: [id], onDelete: Restrict)
+  productVariant      ProductVariant? @relation("OrderItemComponentVariant", fields: [productVariantId], references: [id], onDelete: SetNull)
+
+  @@index([orderItemId])
+  @@index([comboId, comboVersionId])
+  @@index([productId, productVariantId])
+  @@index([stockExportedAt])
+  @@map("order_item_components")
 }
 
 // ============================================================================
@@ -775,40 +1070,44 @@ model OrderItem {
 // ============================================================================
 
 model Promotion {
-  id             String          @id @default(cuid())
-  code           String          @unique
-  name           String
-  type           PromotionType
-  status         PromotionStatus @default(DRAFT)
-  priority       Int             @default(0)
-  description    String?
-  startsAt       DateTime?
-  endsAt         DateTime?
-  branchIds      Json?
+  id               String                  @id @default(cuid())
+  workspaceId      String
+  code             String
+  name             String
+  type             PromotionType
+  status           PromotionStatus         @default(DRAFT)
+  priority         Int                     @default(0)
+  description      String?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  branchIds        Json?
   customerGroupIds Json?
-  conditions     Json?
-  reward         Json
-  allowStacking  Boolean         @default(false)
-  usageLimit     Int?
-  redeemedCount  Int             @default(0)
-  budgetLimit    Float?
-  budgetUsed     Float           @default(0)
-  createdBy      String?
-  updatedBy      String?
-  activatedAt    DateTime?
-  archivedAt     DateTime?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  schedules      PromotionSchedule[]
-  voucherBatches PromotionVoucherBatch[]
-  voucherCodes   PromotionVoucherCode[]
-  redemptions    PromotionRedemption[]
-  assets         PromotionAsset[]
+  conditions       Json?
+  reward           Json
+  allowStacking    Boolean                 @default(false)
+  usageLimit       Int?
+  redeemedCount    Int                     @default(0)
+  budgetLimit      Float?
+  budgetUsed       Float                   @default(0)
+  createdBy        String?
+  updatedBy        String?
+  activatedAt      DateTime?
+  archivedAt       DateTime?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  schedules        PromotionSchedule[]
+  voucherBatches   PromotionVoucherBatch[]
+  voucherCodes     PromotionVoucherCode[]
+  redemptions      PromotionRedemption[]
+  assets           PromotionAsset[]
+  workspace        Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, code])
   @@index([status])
   @@index([type])
   @@index([startsAt])
   @@index([endsAt])
+  @@index([workspaceId])
   @@map("promotions")
 }
 
@@ -841,14 +1140,14 @@ model PromotionReward {
 }
 
 model PromotionSchedule {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   promotionId String
   months      Json?
   monthDays   Json?
   weekdays    Json?
   timeRanges  Json?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
 
   @@index([promotionId])
@@ -856,19 +1155,19 @@ model PromotionSchedule {
 }
 
 model PromotionVoucherBatch {
-  id          String   @id @default(cuid())
-  promotionId String
-  name        String
-  prefix      String?
-  quantity    Int      @default(0)
-  usageLimitPerCode Int @default(1)
-  customerId  String?
-  expiresAt   DateTime?
-  createdBy   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
-  codes       PromotionVoucherCode[]
+  id                String                 @id @default(cuid())
+  promotionId       String
+  name              String
+  prefix            String?
+  quantity          Int                    @default(0)
+  usageLimitPerCode Int                    @default(1)
+  customerId        String?
+  expiresAt         DateTime?
+  createdBy         String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  promotion         Promotion              @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  codes             PromotionVoucherCode[]
 
   @@index([promotionId])
   @@index([customerId])
@@ -876,22 +1175,22 @@ model PromotionVoucherBatch {
 }
 
 model PromotionVoucherCode {
-  id          String              @id @default(cuid())
-  promotionId String
-  batchId     String?
-  code        String              @unique
-  status      PromotionVoucherStatus @default(ACTIVE)
-  customerId  String?
-  startsAt    DateTime?
-  endsAt      DateTime?
-  usageLimit  Int                 @default(1)
-  redeemedCount Int               @default(0)
+  id             String                 @id @default(cuid())
+  promotionId    String
+  batchId        String?
+  code           String                 @unique
+  status         PromotionVoucherStatus @default(ACTIVE)
+  customerId     String?
+  startsAt       DateTime?
+  endsAt         DateTime?
+  usageLimit     Int                    @default(1)
+  redeemedCount  Int                    @default(0)
   lastRedeemedAt DateTime?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-  promotion   Promotion           @relation(fields: [promotionId], references: [id], onDelete: Cascade)
-  batch       PromotionVoucherBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
-  redemptions PromotionRedemption[]
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  promotion      Promotion              @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  batch          PromotionVoucherBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  redemptions    PromotionRedemption[]
 
   @@index([promotionId])
   @@index([batchId])
@@ -901,7 +1200,7 @@ model PromotionVoucherCode {
 }
 
 model PromotionRedemption {
-  id             String   @id @default(cuid())
+  id             String                @id @default(cuid())
   promotionId    String
   voucherCodeId  String?
   orderId        String?
@@ -909,12 +1208,12 @@ model PromotionRedemption {
   customerId     String?
   branchId       String?
   staffId        String?
-  discountAmount Float    @default(0)
-  giftValue      Float    @default(0)
+  discountAmount Float                 @default(0)
+  giftValue      Float                 @default(0)
   snapshot       Json
-  source         String   @default("ORDER")
-  createdAt      DateTime @default(now())
-  promotion      Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  source         String                @default("ORDER")
+  createdAt      DateTime              @default(now())
+  promotion      Promotion             @relation(fields: [promotionId], references: [id], onDelete: Cascade)
   voucherCode    PromotionVoucherCode? @relation(fields: [voucherCodeId], references: [id], onDelete: SetNull)
 
   @@index([promotionId])
@@ -928,16 +1227,16 @@ model PromotionRedemption {
 }
 
 model PromotionAsset {
-  id          String   @id @default(cuid())
+  id          String     @id @default(cuid())
   promotionId String?
   kind        String
   title       String?
   imageUrl    String
   templateKey String?
-  sortOrder   Int      @default(0)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
   promotion   Promotion? @relation(fields: [promotionId], references: [id], onDelete: Cascade)
 
   @@index([promotionId])
@@ -951,19 +1250,21 @@ model PromotionAsset {
 // ============================================================================
 
 model OrderReturnRequest {
-  id            String             @id @default(cuid())
-  orderId       String
-  type          String             // 'PARTIAL' | 'FULL'
-  reason        String?
-  refundAmount  Float?             @default(0)
-  refundMethod  String?            // 'CASH' | 'BANK' | etc.
-  status        String             @default("PENDING") // 'PENDING' | 'APPROVED'
-  performedBy   String
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  order         Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  items         OrderReturnItem[]
+  id             String            @id @default(cuid())
+  orderId        String
+  idempotencyKey String?
+  type           String // 'PARTIAL' | 'FULL'
+  reason         String?
+  refundAmount   Float?            @default(0)
+  refundMethod   String? // 'CASH' | 'BANK' | etc.
+  status         String            @default("PENDING") // 'PENDING' | 'APPROVED'
+  performedBy    String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  order          Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items          OrderReturnItem[]
 
+  @@unique([orderId, idempotencyKey])
   @@index([orderId])
   @@index([performedBy])
   @@index([createdAt])
@@ -975,7 +1276,7 @@ model OrderReturnItem {
   returnRequestId String
   orderItemId     String
   quantity        Float
-  action          String             // 'EXCHANGE' | 'RETURN'
+  action          String // 'EXCHANGE' | 'RETURN'
   reason          String?
   createdAt       DateTime           @default(now())
   returnRequest   OrderReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
@@ -1011,37 +1312,37 @@ model ProductSalesDaily {
 }
 
 model GroomingSession {
-  id          String         @id @default(cuid())
-  sessionCode String         @unique
-  petId       String
-  petName     String
-  customerId  String?
-  branchId    String?
-  staffId     String?
-  serviceId   String?
-  orderId     String?
-  status      GroomingStatus @default(PENDING)
-  startTime   DateTime?
-  scheduledDate DateTime?
-  endTime     DateTime?
-  notes       String?
-  price       Float?
-  surcharge   Float?         @default(0)
-  packageCode String?
+  id              String             @id @default(cuid())
+  sessionCode     String             @unique
+  petId           String
+  petName         String
+  customerId      String?
+  branchId        String?
+  staffId         String?
+  serviceId       String?
+  orderId         String?
+  status          GroomingStatus     @default(PENDING)
+  startTime       DateTime?
+  scheduledDate   DateTime?
+  endTime         DateTime?
+  notes           String?
+  price           Float?
+  surcharge       Float?             @default(0)
+  packageCode     String?
   weightAtBooking Float?
-  weightBandId String?
+  weightBandId    String?
   pricingSnapshot Json?
-  contactStatus String?      @default("UNCALLED")  // 'CALLED' | 'UNCALLED'
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  branch      Branch?        @relation(fields: [branchId], references: [id])
-  pet         Pet            @relation(fields: [petId], references: [id])
-  order       Order?         @relation(fields: [orderId], references: [id])
-  staff       User?          @relation(fields: [staffId], references: [id])
-  assignedStaff User[]       @relation("GroomingAssignedStaff")
-  weightBand  ServiceWeightBand? @relation(fields: [weightBandId], references: [id])
-  orderItems  OrderItem[]
-  timeline    GroomingTimeline[]
+  contactStatus   String?            @default("UNCALLED") // 'CALLED' | 'UNCALLED'
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  branch          Branch?            @relation(fields: [branchId], references: [id])
+  pet             Pet                @relation(fields: [petId], references: [id])
+  order           Order?             @relation(fields: [orderId], references: [id])
+  staff           User?              @relation(fields: [staffId], references: [id])
+  assignedStaff   User[]             @relation("GroomingAssignedStaff")
+  weightBand      ServiceWeightBand? @relation(fields: [weightBandId], references: [id])
+  orderItems      OrderItem[]
+  timeline        GroomingTimeline[]
 
   @@index([branchId])
   @@index([petId])
@@ -1053,20 +1354,20 @@ model GroomingSession {
 }
 
 model ServiceWeightBand {
-  id              String           @id @default(cuid())
-  serviceType     ServiceType
-  species         String?
-  label           String
-  minWeight       Float
-  maxWeight       Float?
-  sortOrder       Int              @default(0)
-  isActive        Boolean          @default(true)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  spaPriceRules   SpaPriceRule[]
+  id               String                @id @default(cuid())
+  serviceType      ServiceType
+  species          String?
+  label            String
+  minWeight        Float
+  maxWeight        Float?
+  sortOrder        Int                   @default(0)
+  isActive         Boolean               @default(true)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  spaPriceRules    SpaPriceRule[]
   groomingSessions GroomingSession[]
-  hotelPriceRules HotelPriceRule[]
-  hotelStays      HotelStay[]
+  hotelPriceRules  HotelPriceRule[]
+  hotelStays       HotelStay[]
   hotelChargeLines HotelStayChargeLine[]
 
   @@index([serviceType, species, isActive, sortOrder])
@@ -1106,20 +1407,20 @@ model Cage {
 }
 
 model HotelPriceRule {
-  id            String            @id @default(cuid())
-  sku           String?           // Editable SKU
-  year          Int
-  species       String?
-  branchId      String?
-  weightBandId  String
-  dayType       HotelLineType     @default(REGULAR)
-  halfDayPrice  Float
-  fullDayPrice  Float
-  isActive      Boolean           @default(true)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  branch        Branch?           @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  weightBand    ServiceWeightBand @relation(fields: [weightBandId], references: [id], onDelete: Cascade)
+  id           String            @id @default(cuid())
+  sku          String? // Editable SKU
+  year         Int
+  species      String?
+  branchId     String?
+  weightBandId String
+  dayType      HotelLineType     @default(REGULAR)
+  halfDayPrice Float
+  fullDayPrice Float
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  branch       Branch?           @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  weightBand   ServiceWeightBand @relation(fields: [weightBandId], references: [id], onDelete: Cascade)
 
   @@index([year, branchId, dayType, species, isActive])
   @@index([weightBandId, year])
@@ -1127,8 +1428,8 @@ model HotelPriceRule {
 }
 
 model SpaPriceRule {
-  id              String            @id @default(cuid())
-  sku             String?           // Editable SKU
+  id              String             @id @default(cuid())
+  sku             String? // Editable SKU
   species         String?
   packageCode     String
   label           String?
@@ -1137,9 +1438,9 @@ model SpaPriceRule {
   maxWeight       Float?
   price           Float
   durationMinutes Int?
-  isActive        Boolean           @default(true)
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  isActive        Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
   weightBand      ServiceWeightBand? @relation(fields: [weightBandId], references: [id], onDelete: Cascade)
 
   @@index([packageCode, species, isActive])
@@ -1148,16 +1449,16 @@ model SpaPriceRule {
 }
 
 model HolidayCalendarDate {
-  id        String   @id @default(cuid())
-  date      DateTime
-  endDate   DateTime?
-  name      String
-  year      Int
-  isRecurring Boolean @default(false)
-  isActive  Boolean  @default(true)
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(cuid())
+  date        DateTime
+  endDate     DateTime?
+  name        String
+  year        Int
+  isRecurring Boolean   @default(false)
+  isActive    Boolean   @default(true)
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@unique([date])
   @@index([year, isActive])
@@ -1167,57 +1468,57 @@ model HolidayCalendarDate {
 }
 
 model HotelStay {
-  id                String          @id @default(cuid())
-  petId             String
-  petName           String
-  customerId        String?
-  cageId            String?
-  createdById       String?
-  checkIn           DateTime
-  checkedInAt       DateTime?
-  checkOut          DateTime?
-  estimatedCheckOut DateTime?
-  status            HotelStatus     @default(BOOKED)
-  lineType          HotelLineType   @default(REGULAR)
-  price             Float?
-  paymentStatus     PaymentStatus   @default(UNPAID)
-  notes             String?
-  rateTableId       String?
-  orderId           String?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  stayCode          String?         @unique
-  branchId          String?
-  checkOutActual    DateTime?
-  dailyRate         Float           @default(0)
-  depositAmount     Float           @default(0)
-  petNotes          String?
-  weightAtBooking   Float?
-  weightBandId      String?
-  pricingSnapshot   Json?
-  breakdownSnapshot Json?
-  promotion         Float           @default(0)
-  surcharge         Float           @default(0)
-  slotIndex         Int?            // Vi tri o trong luoi so do
-  accessories       String?         // Do di kem cua thu cung
-  secondaryPhone    String?         @map("hotel_stay_secondaryPhone") // SĐT phụ (người nhờ đón/gửi)
-  cancelledAt       DateTime?
-  totalPrice        Float           @default(0)
-  branch            Branch?         @relation(fields: [branchId], references: [id])
-  cage              Cage?           @relation(fields: [cageId], references: [id])
-  customer          Customer?       @relation(fields: [customerId], references: [id])
-  createdBy         User?           @relation(fields: [createdById], references: [id])
-  order             Order?          @relation(fields: [orderId], references: [id])
-  pet               Pet             @relation(fields: [petId], references: [id])
-  rateTable         HotelRateTable? @relation(fields: [rateTableId], references: [id])
-  weightBand        ServiceWeightBand? @relation(fields: [weightBandId], references: [id])
-  orderItems        OrderItem[]
-  chargeLines       HotelStayChargeLine[]
-  adjustments       HotelStayAdjustment[]
-  timeline          HotelStayTimeline[]
-  healthLogs        HotelStayHealthLog[]
+  id                           String                        @id @default(cuid())
+  petId                        String
+  petName                      String
+  customerId                   String?
+  cageId                       String?
+  createdById                  String?
+  checkIn                      DateTime
+  checkedInAt                  DateTime?
+  checkOut                     DateTime?
+  estimatedCheckOut            DateTime?
+  status                       HotelStatus                   @default(BOOKED)
+  lineType                     HotelLineType                 @default(REGULAR)
+  price                        Float?
+  paymentStatus                PaymentStatus                 @default(UNPAID)
+  notes                        String?
+  rateTableId                  String?
+  orderId                      String?
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @updatedAt
+  stayCode                     String?                       @unique
+  branchId                     String?
+  checkOutActual               DateTime?
+  dailyRate                    Float                         @default(0)
+  depositAmount                Float                         @default(0)
+  petNotes                     String?
+  weightAtBooking              Float?
+  weightBandId                 String?
+  pricingSnapshot              Json?
+  breakdownSnapshot            Json?
+  promotion                    Float                         @default(0)
+  surcharge                    Float                         @default(0)
+  slotIndex                    Int? // Vi tri o trong luoi so do
+  accessories                  String? // Do di kem cua thu cung
+  secondaryPhone               String?                       @map("hotel_stay_secondaryPhone") // SĐT phụ (người nhờ đón/gửi)
+  cancelledAt                  DateTime?
+  totalPrice                   Float                         @default(0)
+  branch                       Branch?                       @relation(fields: [branchId], references: [id])
+  cage                         Cage?                         @relation(fields: [cageId], references: [id])
+  customer                     Customer?                     @relation(fields: [customerId], references: [id])
+  createdBy                    User?                         @relation(fields: [createdById], references: [id])
+  order                        Order?                        @relation(fields: [orderId], references: [id])
+  pet                          Pet                           @relation(fields: [petId], references: [id])
+  rateTable                    HotelRateTable?               @relation(fields: [rateTableId], references: [id])
+  weightBand                   ServiceWeightBand?            @relation(fields: [weightBandId], references: [id])
+  orderItems                   OrderItem[]
+  chargeLines                  HotelStayChargeLine[]
+  adjustments                  HotelStayAdjustment[]
+  timeline                     HotelStayTimeline[]
+  healthLogs                   HotelStayHealthLog[]
   servicePrepaymentAllocations ServicePrepaymentAllocation[]
-  servicePrepayments ServicePrepayment[]
+  servicePrepayments           ServicePrepayment[]
 
   @@index([petId])
   @@index([customerId])
@@ -1274,7 +1575,8 @@ model HotelStayAdjustment {
 
 model Supplier {
   id            String            @id @default(cuid())
-  code          String?           @unique
+  workspaceId   String
+  code          String?
   name          String
   phone         String?
   email         String?
@@ -1293,7 +1595,10 @@ model Supplier {
   stockReceipts StockReceipt[]
   payments      SupplierPayment[]
   returns       SupplierReturn[]
+  workspace     Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, code])
+  @@index([workspaceId])
   @@map("suppliers")
 }
 
@@ -1522,26 +1827,26 @@ model SupplierReturnRefund {
 }
 
 model StockTransaction {
-  id               String          @id @default(cuid())
-  productId        String
-  productVariantId String?
+  id                     String          @id @default(cuid())
+  productId              String
+  productVariantId       String?
   sourceProductVariantId String?
-  branchId         String?
-  staffId          String?
-  type             String
-  quantity         Int
-  actionQuantity   Float?
-  sourceQuantity   Int?
-  conversionRate   Float?
-  reason           String?
-  referenceId      String?
-  referenceType    String?
-  createdAt        DateTime        @default(now())
-  product          Product         @relation(fields: [productId], references: [id])
-  productVariant   ProductVariant? @relation("StockTransactionActionVariant", fields: [productVariantId], references: [id], onDelete: SetNull)
-  sourceProductVariant ProductVariant? @relation("StockTransactionSourceVariant", fields: [sourceProductVariantId], references: [id], onDelete: SetNull)
-  branch           Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  staff            User?           @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  branchId               String?
+  staffId                String?
+  type                   String
+  quantity               Int
+  actionQuantity         Float?
+  sourceQuantity         Int?
+  conversionRate         Float?
+  reason                 String?
+  referenceId            String?
+  referenceType          String?
+  createdAt              DateTime        @default(now())
+  product                Product         @relation(fields: [productId], references: [id])
+  productVariant         ProductVariant? @relation("StockTransactionActionVariant", fields: [productVariantId], references: [id], onDelete: SetNull)
+  sourceProductVariant   ProductVariant? @relation("StockTransactionSourceVariant", fields: [sourceProductVariantId], references: [id], onDelete: SetNull)
+  branch                 Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  staff                  User?           @relation(fields: [staffId], references: [id], onDelete: SetNull)
 
   @@index([productId])
   @@index([productVariantId])
@@ -1572,37 +1877,37 @@ model BranchStock {
 }
 
 model Transaction {
-  id            String          @id @default(cuid())
-  voucherNumber String          @unique
-  type          TransactionType
-  amount        Float
-  description   String
-  category      String?
-  orderId       String?
-  paymentMethod String?
+  id                  String             @id @default(cuid())
+  voucherNumber       String             @unique
+  type                TransactionType
+  amount              Float
+  description         String
+  category            String?
+  orderId             String?
+  paymentMethod       String?
   paymentAccountId    String?
   paymentAccountLabel String?
-  branchId      String?
-  branchName    String?
-  refType       String?
-  refId         String?
-  refNumber     String?
-  payerId       String?
-  payerName     String?
-  notes         String?
-  tags          String?
-  source        String          @default("OTHER")
-  isManual      Boolean         @default(false)
-  staffId       String?
-  attachmentUrl String?
+  branchId            String?
+  branchName          String?
+  refType             String?
+  refId               String?
+  refNumber           String?
+  payerId             String?
+  payerName           String?
+  notes               String?
+  tags                String?
+  source              String             @default("OTHER")
+  isManual            Boolean            @default(false)
+  staffId             String?
+  attachmentUrl       String?
   servicePrepaymentId String?
-  date          DateTime        @default(now())
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  order         Order?          @relation(fields: [orderId], references: [id])
-  branch        Branch?         @relation(fields: [branchId], references: [id])
-  staff         User?           @relation(fields: [staffId], references: [id])
-  servicePrepayment ServicePrepayment? @relation(fields: [servicePrepaymentId], references: [id], onDelete: SetNull)
+  date                DateTime           @default(now())
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  order               Order?             @relation(fields: [orderId], references: [id])
+  branch              Branch?            @relation(fields: [branchId], references: [id])
+  staff               User?              @relation(fields: [staffId], references: [id])
+  servicePrepayment   ServicePrepayment? @relation(fields: [servicePrepaymentId], references: [id], onDelete: SetNull)
 
   @@index([branchId])
   @@index([paymentMethod])
@@ -1619,27 +1924,27 @@ model Transaction {
 }
 
 model ServicePrepayment {
-  id              String                   @id @default(cuid())
-  code            String                   @unique
+  id              String                        @id @default(cuid())
+  code            String                        @unique
   branchId        String
   customerId      String
   petId           String
   serviceType     ServicePrepaymentServiceType
-  status          ServicePrepaymentStatus  @default(OPEN)
+  status          ServicePrepaymentStatus       @default(OPEN)
   collectedAmount Float
-  appliedAmount   Float                    @default(0)
+  appliedAmount   Float                         @default(0)
   remainingAmount Float
   notes           String?
   createdBy       String?
   orderId         String?
   hotelStayId     String?
-  createdAt       DateTime                 @default(now())
-  updatedAt       DateTime                 @updatedAt
-  branch          Branch                   @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  customer        Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  pet             Pet                      @relation(fields: [petId], references: [id], onDelete: Restrict)
-  order           Order?                   @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  hotelStay       HotelStay?               @relation(fields: [hotelStayId], references: [id], onDelete: SetNull)
+  createdAt       DateTime                      @default(now())
+  updatedAt       DateTime                      @updatedAt
+  branch          Branch                        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  customer        Customer                      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  pet             Pet                           @relation(fields: [petId], references: [id], onDelete: Restrict)
+  order           Order?                        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  hotelStay       HotelStay?                    @relation(fields: [hotelStayId], references: [id], onDelete: SetNull)
   transactions    Transaction[]
   orderPayments   OrderPayment[]
   allocations     ServicePrepaymentAllocation[]
@@ -1742,96 +2047,109 @@ enum BankTransactionClassification {
 }
 
 model CashbookCategory {
-  id        String               @id @default(cuid())
-  type      CashbookCategoryType
-  name      String
-  isActive  Boolean              @default(true)
-  sortOrder Int                  @default(0)
-  createdAt DateTime             @default(now())
-  updatedAt DateTime             @updatedAt
+  id          String               @id @default(cuid())
+  workspaceId String
+  type        CashbookCategoryType
+  name        String
+  isActive    Boolean              @default(true)
+  sortOrder   Int                  @default(0)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@unique([type, name])
+  @@unique([workspaceId, type, name])
+  @@index([workspaceId, type, isActive, sortOrder])
   @@index([type, isActive, sortOrder])
   @@map("cashbook_categories")
 }
 
 model BankTransferAccount {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
+  workspaceId   String
   name          String
   bankName      String
-  accountNumber String   @unique
+  accountNumber String
   accountHolder String
   notes         String?
-  isDefault     Boolean  @default(false)
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  isDefault     Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, accountNumber])
+  @@index([workspaceId, isDefault, isActive])
   @@index([isDefault, isActive])
   @@index([bankName, isActive])
   @@map("bank_transfer_accounts")
 }
 
 model PaymentMethod {
-  id            String            @id @default(cuid())
-  code          String?           @unique
-  name          String
-  type          PaymentMethodType
-  colorKey      PaymentMethodColorKey @default(emerald)
-  isSystem      Boolean           @default(false)
-  isDefault     Boolean           @default(false)
-  isActive      Boolean           @default(true)
-  sortOrder     Int               @default(0)
-  minAmount     Float?
-  maxAmount     Float?
-  timeFrom      String?
-  timeTo        String?
-  weekdays      Int[]             @default([])
-  branchIds     String[]          @default([])
-  notes         String?
-  bankName      String?
-  accountNumber String?
-  accountHolder String?
-  qrEnabled     Boolean           @default(false)
-  qrProvider    PaymentQrProvider?
-  qrBankBin     String?
-  qrTemplate    String?
+  id                 String                @id @default(cuid())
+  workspaceId        String
+  code               String?
+  name               String
+  type               PaymentMethodType
+  colorKey           PaymentMethodColorKey @default(emerald)
+  isSystem           Boolean               @default(false)
+  isDefault          Boolean               @default(false)
+  isActive           Boolean               @default(true)
+  sortOrder          Int                   @default(0)
+  minAmount          Float?
+  maxAmount          Float?
+  timeFrom           String?
+  timeTo             String?
+  weekdays           Int[]                 @default([])
+  branchIds          String[]              @default([])
+  notes              String?
+  bankName           String?
+  accountNumber      String?
+  accountHolder      String?
+  qrEnabled          Boolean               @default(false)
+  qrProvider         PaymentQrProvider?
+  qrBankBin          String?
+  qrTemplate         String?
   transferNotePrefix String?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  paymentIntents PaymentIntent[]
-  bankTransactions BankTransaction[]
-  webhookEvents  PaymentWebhookEvent[]
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  paymentIntents     PaymentIntent[]
+  bankTransactions   BankTransaction[]
+  webhookEvents      PaymentWebhookEvent[]
+  workspace          Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, code])
   @@index([type, isActive, sortOrder])
   @@index([isDefault, isActive])
+  @@index([workspaceId, type, isActive])
   @@map("payment_methods")
 }
 
 model PaymentIntent {
-  id              String              @id @default(cuid())
-  code            String              @unique
-  orderId         String?
-  branchId        String?
-  paymentMethodId String
-  amount          Float
-  currency        String              @default("VND")
-  status          PaymentIntentStatus @default(PENDING)
-  provider        PaymentQrProvider?
-  transferContent String
-  qrUrl           String?
-  qrPayload       String?
-  metadata        Json?
-  expiresAt       DateTime?
-  paidAt          DateTime?
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-  branch          Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  order           Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  paymentMethod   PaymentMethod       @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
-  webhookEvents   PaymentWebhookEvent[]
+  id               String                @id @default(cuid())
+  code             String                @unique
+  idempotencyKey   String?
+  orderId          String?
+  branchId         String?
+  paymentMethodId  String
+  amount           Float
+  currency         String                @default("VND")
+  status           PaymentIntentStatus   @default(PENDING)
+  provider         PaymentQrProvider?
+  transferContent  String
+  qrUrl            String?
+  qrPayload        String?
+  metadata         Json?
+  expiresAt        DateTime?
+  paidAt           DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  branch           Branch?               @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  order            Order?                @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  paymentMethod    PaymentMethod         @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+  webhookEvents    PaymentWebhookEvent[]
   bankTransactions BankTransaction[]
 
+  @@unique([orderId, idempotencyKey])
   @@index([orderId])
   @@index([branchId])
   @@index([paymentMethodId])
@@ -1840,37 +2158,39 @@ model PaymentIntent {
 }
 
 model BankTransaction {
-  id                    String                        @id @default(cuid())
-  provider              String
-  sourceEventKey        String?
-  dedupeKey             String
-  externalEventId       String?
-  externalTxnId         String?
-  bankBin               String?
-  accountNumber         String
-  amount                Float
-  currency              String                        @default("VND")
-  direction             String                        @default("IN")
-  description           String
-  normalizedDescription String
-  status                BankTransactionStatus         @default(RECEIVED)
-  classification        BankTransactionClassification @default(UNCLASSIFIED)
-  isTest                Boolean                       @default(false)
-  sourceCount           Int                           @default(1)
+  id                     String                        @id @default(cuid())
+  workspaceId            String
+  provider               String
+  sourceEventKey         String?
+  dedupeKey              String
+  externalEventId        String?
+  externalTxnId          String?
+  bankBin                String?
+  accountNumber          String
+  amount                 Float
+  currency               String                        @default("VND")
+  direction              String                        @default("IN")
+  description            String
+  normalizedDescription  String
+  status                 BankTransactionStatus         @default(RECEIVED)
+  classification         BankTransactionClassification @default(UNCLASSIFIED)
+  isTest                 Boolean                       @default(false)
+  sourceCount            Int                           @default(1)
   matchedPaymentIntentId String?
-  matchedOrderId        String?
+  matchedOrderId         String?
   matchedPaymentMethodId String?
-  matchReason           String?
-  note                  String?
-  txnAt                 DateTime?
-  processedAt           DateTime?
-  rawPayload            Json?
-  createdAt             DateTime                      @default(now())
-  updatedAt             DateTime                      @updatedAt
-  paymentIntent         PaymentIntent?                @relation(fields: [matchedPaymentIntentId], references: [id], onDelete: SetNull)
-  order                 Order?                        @relation(fields: [matchedOrderId], references: [id], onDelete: SetNull)
-  paymentMethod         PaymentMethod?                @relation(fields: [matchedPaymentMethodId], references: [id], onDelete: SetNull)
-  webhookEvents         PaymentWebhookEvent[]
+  matchReason            String?
+  note                   String?
+  txnAt                  DateTime?
+  processedAt            DateTime?
+  rawPayload             Json?
+  createdAt              DateTime                      @default(now())
+  updatedAt              DateTime                      @updatedAt
+  paymentIntent          PaymentIntent?                @relation(fields: [matchedPaymentIntentId], references: [id], onDelete: SetNull)
+  order                  Order?                        @relation(fields: [matchedOrderId], references: [id], onDelete: SetNull)
+  paymentMethod          PaymentMethod?                @relation(fields: [matchedPaymentMethodId], references: [id], onDelete: SetNull)
+  webhookEvents          PaymentWebhookEvent[]
+  workspace              Workspace                     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([provider, createdAt])
   @@index([sourceEventKey])
@@ -1880,42 +2200,45 @@ model BankTransaction {
   @@index([isTest, createdAt])
   @@index([accountNumber, amount, createdAt])
   @@index([matchedPaymentIntentId])
+  @@index([workspaceId, createdAt])
   @@map("bank_transactions")
 }
 
 model PaymentWebhookEvent {
-  id                    String                    @id @default(cuid())
-  provider              String
-  sourceEventKey        String?
-  dedupeKey             String
-  externalEventId       String?
-  externalTxnId         String?
-  bankBin               String?
-  accountNumber         String
-  amount                Float
-  currency              String                    @default("VND")
-  direction             String                    @default("IN")
-  description           String
-  normalizedDescription String
-  status                PaymentWebhookEventStatus @default(RECEIVED)
-  duplicateOfId         String?
-  bankTransactionId     String?
+  id                     String                    @id @default(cuid())
+  workspaceId            String
+  provider               String
+  sourceEventKey         String?
+  dedupeKey              String
+  externalEventId        String?
+  externalTxnId          String?
+  bankBin                String?
+  accountNumber          String
+  amount                 Float
+  currency               String                    @default("VND")
+  direction              String                    @default("IN")
+  description            String
+  normalizedDescription  String
+  status                 PaymentWebhookEventStatus @default(RECEIVED)
+  duplicateOfId          String?
+  bankTransactionId      String?
   matchedPaymentIntentId String?
-  matchedOrderId        String?
+  matchedOrderId         String?
   matchedPaymentMethodId String?
-  matchReason           String?
-  note                  String?
-  txnAt                 DateTime?
-  processedAt           DateTime?
-  rawPayload            Json
-  createdAt             DateTime                  @default(now())
-  updatedAt             DateTime                  @updatedAt
-  duplicateOf           PaymentWebhookEvent?      @relation("PaymentWebhookEventDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
-  duplicates            PaymentWebhookEvent[]     @relation("PaymentWebhookEventDuplicates")
-  bankTransaction       BankTransaction?          @relation(fields: [bankTransactionId], references: [id], onDelete: SetNull)
-  paymentIntent         PaymentIntent?            @relation(fields: [matchedPaymentIntentId], references: [id], onDelete: SetNull)
-  order                 Order?                    @relation(fields: [matchedOrderId], references: [id], onDelete: SetNull)
-  paymentMethod         PaymentMethod?            @relation(fields: [matchedPaymentMethodId], references: [id], onDelete: SetNull)
+  matchReason            String?
+  note                   String?
+  txnAt                  DateTime?
+  processedAt            DateTime?
+  rawPayload             Json
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+  duplicateOf            PaymentWebhookEvent?      @relation("PaymentWebhookEventDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates             PaymentWebhookEvent[]     @relation("PaymentWebhookEventDuplicates")
+  bankTransaction        BankTransaction?          @relation(fields: [bankTransactionId], references: [id], onDelete: SetNull)
+  paymentIntent          PaymentIntent?            @relation(fields: [matchedPaymentIntentId], references: [id], onDelete: SetNull)
+  order                  Order?                    @relation(fields: [matchedOrderId], references: [id], onDelete: SetNull)
+  paymentMethod          PaymentMethod?            @relation(fields: [matchedPaymentMethodId], references: [id], onDelete: SetNull)
+  workspace              Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([provider, createdAt])
   @@index([sourceEventKey])
@@ -1924,65 +2247,69 @@ model PaymentWebhookEvent {
   @@index([accountNumber, amount, createdAt])
   @@index([bankTransactionId])
   @@index([matchedPaymentIntentId])
+  @@index([workspaceId, createdAt])
   @@map("payment_webhook_events")
 }
 
 model PaymentWebhookSecret {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
+  workspaceId   String
   provider      String
   name          String
   secretHash    String
   secretPreview String
   lastUsedAt    DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@unique([provider, name])
+  @@unique([workspaceId, provider, name])
+  @@index([workspaceId, provider, createdAt])
   @@index([provider, createdAt])
   @@index([secretHash])
   @@map("payment_webhook_secrets")
 }
 
 model ShiftSession {
-  id                   String    @id @default(cuid())
-  branchId             String
-  staffId              String?
-  openAmount           Float     @default(0)
-  closeAmount          Float?
-  expectedCloseAmount  Float?
-  differenceAmount     Float?
-  reserveTargetAmount  Float     @default(2000000)
-  reserveShortageAtOpen Float    @default(0)
-  netCashAmount        Float     @default(0)
-  reserveTopUpAmount   Float     @default(0)
-  withdrawableAmount   Float     @default(0)
-  collectedAmount      Float     @default(0)
-  pendingCollectionAmount Float  @default(0)
-  cashIncomeAmount     Float     @default(0)
-  cashExpenseAmount    Float     @default(0)
-  orderCount           Int       @default(0)
-  refundCount          Int       @default(0)
-  manualIncomeCount    Int       @default(0)
-  manualExpenseCount   Int       @default(0)
-  nonCashSummary       Json?
-  openDenominations    Json?
-  closeDenominations   Json?
-  summarySnapshot      Json?
-  openedAt             DateTime  @default(now())
-  closedAt             DateTime?
-  lastReclosedAt       DateTime?
-  closeCount           Int       @default(0)
-  employeeNote         String?
-  managerNote          String?
-  managerConclusion    String?
-  reviewStatus         String    @default("PENDING")
-  reviewedAt           DateTime?
-  reviewedById         String?
-  notes                String?
-  status               String    @default("OPEN")
-  branch               Branch    @relation(fields: [branchId], references: [id])
-  staff                User?     @relation(fields: [staffId], references: [id], onDelete: SetNull)
-  cashVaultEntry       CashVaultEntry?
+  id                      String          @id @default(cuid())
+  branchId                String
+  staffId                 String?
+  openAmount              Float           @default(0)
+  closeAmount             Float?
+  expectedCloseAmount     Float?
+  differenceAmount        Float?
+  reserveTargetAmount     Float           @default(2000000)
+  reserveShortageAtOpen   Float           @default(0)
+  netCashAmount           Float           @default(0)
+  reserveTopUpAmount      Float           @default(0)
+  withdrawableAmount      Float           @default(0)
+  collectedAmount         Float           @default(0)
+  pendingCollectionAmount Float           @default(0)
+  cashIncomeAmount        Float           @default(0)
+  cashExpenseAmount       Float           @default(0)
+  orderCount              Int             @default(0)
+  refundCount             Int             @default(0)
+  manualIncomeCount       Int             @default(0)
+  manualExpenseCount      Int             @default(0)
+  nonCashSummary          Json?
+  openDenominations       Json?
+  closeDenominations      Json?
+  summarySnapshot         Json?
+  openedAt                DateTime        @default(now())
+  closedAt                DateTime?
+  lastReclosedAt          DateTime?
+  closeCount              Int             @default(0)
+  employeeNote            String?
+  managerNote             String?
+  managerConclusion       String?
+  reviewStatus            String          @default("PENDING")
+  reviewedAt              DateTime?
+  reviewedById            String?
+  notes                   String?
+  status                  String          @default("OPEN")
+  branch                  Branch          @relation(fields: [branchId], references: [id])
+  staff                   User?           @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  cashVaultEntry          CashVaultEntry?
 
   @@index([status])
   @@index([branchId])
@@ -1993,23 +2320,23 @@ model ShiftSession {
 }
 
 model CashVaultEntry {
-  id                  String   @id @default(cuid())
+  id                  String        @id @default(cuid())
   branchId            String
   entryType           String
-  shiftSessionId      String?  @unique
+  shiftSessionId      String?       @unique
   cashBeforeAmount    Float?
   cashAfterAmount     Float
-  deltaAmount         Float    @default(0)
-  collectedAmount     Float    @default(0)
+  deltaAmount         Float         @default(0)
+  collectedAmount     Float         @default(0)
   targetReserveAmount Float?
   note                String?
   performedById       String?
-  occurredAt          DateTime @default(now())
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
-  branch              Branch   @relation(fields: [branchId], references: [id])
+  occurredAt          DateTime      @default(now())
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  branch              Branch        @relation(fields: [branchId], references: [id])
   shiftSession        ShiftSession? @relation(fields: [shiftSessionId], references: [id], onDelete: Cascade)
-  performedBy         User?    @relation("CashVaultEntryPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+  performedBy         User?         @relation("CashVaultEntryPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
 
   @@index([branchId])
   @@index([entryType])
@@ -2019,34 +2346,276 @@ model CashVaultEntry {
 }
 
 model Role {
-  id          String   @id @default(cuid())
-  code        String   @unique @default(cuid())
-  name        String   @unique
-  description String?
-  permissions String[]
-  isSystem    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  users       User[]
+  id                   String                @id @default(cuid())
+  code                 String                @unique @default(cuid())
+  name                 String                @unique
+  description          String?
+  permissions          String[]
+  isSystem             Boolean               @default(false)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  users                User[]
+  workspaceMemberships WorkspaceMembership[]
+  workspaceInvites     WorkspaceInvite[]
 
   @@map("roles")
 }
 
 model ActivityLog {
-  id        String   @id @default(cuid())
-  userId    String?
-  action    String
-  target    String?
-  targetId  String?
-  details   Json?
-  ipAddress String?
-  createdAt DateTime @default(now())
-  user      User?    @relation(fields: [userId], references: [id])
+  id          String   @id @default(cuid())
+  userId      String?
+  workspaceId String?
+  branchId    String?
+  requestId   String?
+  sessionId   String?
+  action      String
+  target      String?
+  targetId    String?
+  details     Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+  user        User?    @relation(fields: [userId], references: [id])
 
   @@index([userId])
+  @@index([workspaceId, createdAt])
+  @@index([requestId])
+  @@index([sessionId])
   @@index([action])
   @@index([createdAt])
   @@map("activity_logs")
+}
+
+model AiProviderCredential {
+  id                    String           @id @default(cuid())
+  userId                String
+  workspaceId           String?
+  scope                 String           @default("USER")
+  definitionId          String?
+  provider              String
+  encryptedApiKey       String?
+  authMethod            String           @default("API_KEY")
+  accountEmail          String?
+  accountSubject        String?
+  authStatus            String           @default("CONFIGURED")
+  encryptedAccessToken  String?
+  encryptedRefreshToken String?
+  accessTokenExpiresAt  DateTime?
+  oauthScopes           Json?
+  authErrorCode         String?
+  authErrorAt           DateTime?
+  model                 String?
+  baseUrl               String?
+  tokenLimit            Int              @default(4096)
+  priority              Int              @default(1)
+  enabled               Boolean          @default(true)
+  lastValidatedAt       DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  definition            AiDefinition?    @relation("AiDefinitionCredential", fields: [definitionId], references: [id], onDelete: SetNull)
+  oauthSessions         AiOAuthSession[]
+
+  @@unique([userId, workspaceId, provider])
+  @@index([userId, enabled])
+  @@index([scope, workspaceId, provider, enabled])
+  @@map("ai_provider_credentials")
+}
+
+model AiOAuthSession {
+  id              String               @id @default(cuid())
+  credentialId    String
+  userId          String
+  workspaceId     String?
+  provider        String
+  stateHash       String               @unique
+  codeVerifierEnc String
+  nonceHash       String?
+  redirectUri     String
+  expiresAt       DateTime
+  consumedAt      DateTime?
+  createdAt       DateTime             @default(now())
+  credential      AiProviderCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([credentialId, expiresAt])
+  @@index([userId, createdAt])
+  @@map("ai_oauth_sessions")
+}
+
+model AiDefinition {
+  id                      String                 @id @default(cuid())
+  workspaceId             String
+  key                     String
+  name                    String
+  description             String?
+  systemPrompt            String                 @db.Text
+  provider                String
+  model                   String?
+  enabled                 Boolean                @default(true)
+  source                  String                 @default("SYSTEM")
+  factoryVersion          Int                    @default(1)
+  currentRevision         Int                    @default(1)
+  maxInputChars           Int                    @default(12000)
+  maxOutputTokens         Int                    @default(4096)
+  timeoutMs               Int                    @default(30000)
+  requestsPerMinute       Int                    @default(30)
+  dailyTokenLimit         Int                    @default(100000)
+  maxToolCalls            Int                    @default(10)
+  maxConversationMessages Int                    @default(50)
+  allowedToolNames        Json
+  createdBy               String?
+  updatedBy               String?
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+  revisions               AiDefinitionRevision[]
+  assignments             AiAccountAssignment[]
+  credentials             AiProviderCredential[] @relation("AiDefinitionCredential")
+  workspace               Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, key])
+  @@index([enabled, source])
+  @@index([provider, enabled])
+  @@index([workspaceId, enabled])
+  @@map("ai_definitions")
+}
+
+model AiDefinitionRevision {
+  id           String       @id @default(cuid())
+  definitionId String
+  revision     Int
+  snapshot     Json
+  changedBy    String?
+  changeReason String?
+  createdAt    DateTime     @default(now())
+  definition   AiDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+
+  @@unique([definitionId, revision])
+  @@index([definitionId, createdAt])
+  @@map("ai_definition_revisions")
+}
+
+model AiAccountAssignment {
+  id             String       @id @default(cuid())
+  accountUserId  String
+  definitionId   String
+  priority       Int          @default(1)
+  enabled        Boolean      @default(true)
+  assignedBy     String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  accountUser    User         @relation("AiAssignmentAccount", fields: [accountUserId], references: [id], onDelete: Cascade)
+  definition     AiDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  assignedByUser User         @relation("AiAssignmentAssigner", fields: [assignedBy], references: [id])
+
+  @@unique([accountUserId, definitionId])
+  @@index([accountUserId, priority])
+  @@index([definitionId, enabled])
+  @@map("ai_account_assignments")
+}
+
+model AiConversation {
+  id          String                  @id @default(cuid())
+  workspaceId String
+  userId      String
+  title       String?
+  archivedAt  DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  user        User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs        AiRun[]
+  messages    AiConversationMessage[]
+  workspace   Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, userId, updatedAt])
+  @@map("ai_conversations")
+}
+
+model AiConversationMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  runId          String?
+  sequence       Int
+  role           String
+  content        String         @db.Text
+  createdAt      DateTime       @default(now())
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, sequence])
+  @@index([conversationId, createdAt])
+  @@map("ai_conversation_messages")
+}
+
+model AiRun {
+  id               String          @id @default(cuid())
+  workspaceId      String
+  userId           String
+  conversationId   String?
+  status           String
+  request          Json?
+  response         Json?
+  error            String?
+  definitionId     String?
+  provider         String?
+  model            String?
+  credentialScope  String?
+  attempt          Int             @default(1)
+  inputTokens      Int             @default(0)
+  outputTokens     Int             @default(0)
+  totalTokens      Int             @default(0)
+  estimatedCostUsd Float?
+  costCurrency     String          @default("USD")
+  startedAt        DateTime        @default(now())
+  completedAt      DateTime?
+  createdAt        DateTime        @default(now())
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation     AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  traces           AiToolTrace[]
+  workspace        Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, userId, createdAt])
+  @@index([userId, provider, createdAt])
+  @@index([userId, estimatedCostUsd, createdAt])
+  @@map("ai_runs")
+}
+
+model AiToolTrace {
+  id          String    @id @default(cuid())
+  workspaceId String
+  runId       String
+  userId      String
+  toolName    String
+  input       Json?
+  output      Json?
+  durationMs  Int
+  createdAt   DateTime  @default(now())
+  run         AiRun     @relation(fields: [runId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, runId, createdAt])
+  @@map("ai_tool_traces")
+}
+
+model AiMutationExecution {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  userId          String
+  toolName        String
+  idempotencyKey  String
+  targetId        String
+  status          String
+  input           Json?
+  previewSnapshot Json
+  output          Json?
+  actorRole       String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([workspaceId, userId, createdAt])
+  @@map("ai_mutation_executions")
 }
 
 model EquipmentCategory {
@@ -2084,11 +2653,11 @@ model EquipmentLocationPreset {
 }
 
 model Equipment {
-  id               String                  @id @default(cuid())
-  code             String                  @unique
+  id               String                   @id @default(cuid())
+  code             String                   @unique
   name             String
   model            String?
-  status           EquipmentStatus         @default(IN_USE)
+  status           EquipmentStatus          @default(IN_USE)
   imageUrl         String?
   serialNumber     String?
   purchaseDate     DateTime?
@@ -2103,13 +2672,13 @@ model Equipment {
   createdById      String?
   updatedById      String?
   archivedAt       DateTime?
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt
-  branch           Branch                  @relation(fields: [branchId], references: [id])
-  category         EquipmentCategory?      @relation(fields: [categoryId], references: [id])
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  branch           Branch                   @relation(fields: [branchId], references: [id])
+  category         EquipmentCategory?       @relation(fields: [categoryId], references: [id])
   locationPreset   EquipmentLocationPreset? @relation(fields: [locationPresetId], references: [id])
-  createdBy        User?                   @relation("EquipmentCreatedBy", fields: [createdById], references: [id])
-  updatedBy        User?                   @relation("EquipmentUpdatedBy", fields: [updatedById], references: [id])
+  createdBy        User?                    @relation("EquipmentCreatedBy", fields: [createdById], references: [id])
+  updatedBy        User?                    @relation("EquipmentUpdatedBy", fields: [updatedById], references: [id])
   history          EquipmentHistory[]
 
   @@index([branchId])
@@ -2139,84 +2708,93 @@ model EquipmentHistory {
 }
 
 model SystemConfig {
-  id                         String   @id @default(cuid())
-  shopName                   String?
-  shopPhone                  String?
-  shopAddress                String?
-  shopLogo                   String?
-  taxRate                    Float?
-  currency                   String?
-  timezone                   String?
-  email                      String?
-  website                    String?
-  updatedAt                  DateTime @updatedAt
-  loyaltySpendPerPoint       Int?
-  loyaltyPointValue          Int?
-  loyaltyPointExpiryMonths   Int?
-  loyaltyTierRetentionMonths Int?
-  loyaltyTierRules           String?
-  loyaltyExcludeDiscountedItems Boolean @default(false)
-  allowMultiPayment          Boolean  @default(true)
-  orderReturnWindowDays      Int?
-  storageProvider            StorageProviderKind @default(LOCAL)
-  googleAuthEnabled          Boolean  @default(false)
-  googleAuthClientId         String?
-  googleAuthClientSecretEnc  String?
-  googleAuthAllowedDomain    String?
-  googleDriveEnabled         Boolean  @default(false)
-  googleDriveAuthMode        GoogleDriveAuthMode @default(SERVICE_ACCOUNT)
-  googleDriveClientEmail     String?
-  googleDriveSharedDriveId   String?
-  googleDriveRootFolderId    String?
-  googleDriveImageFolderId   String?
-  googleDriveDocumentFolderId String?
-  googleDriveBackupFolderId  String?
-  googleDriveServiceAccountEnc String?
+  id                              String              @id @default(cuid())
+  workspaceId                     String
+  shopName                        String?
+  shopPhone                       String?
+  shopAddress                     String?
+  shopLogo                        String?
+  taxRate                         Float?
+  currency                        String?
+  timezone                        String?
+  email                           String?
+  website                         String?
+  updatedAt                       DateTime            @updatedAt
+  loyaltySpendPerPoint            Int?
+  loyaltyPointValue               Int?
+  loyaltyPointExpiryMonths        Int?
+  loyaltyTierRetentionMonths      Int?
+  loyaltyTierRules                String?
+  loyaltyExcludeDiscountedItems   Boolean             @default(false)
+  allowMultiPayment               Boolean             @default(true)
+  orderReturnWindowDays           Int?
+  storageProvider                 StorageProviderKind @default(LOCAL)
+  googleAuthEnabled               Boolean             @default(false)
+  googleAuthClientId              String?
+  googleAuthClientSecretEnc       String?
+  googleAuthAllowedDomain         String?
+  googleDriveEnabled              Boolean             @default(false)
+  googleDriveAuthMode             GoogleDriveAuthMode @default(SERVICE_ACCOUNT)
+  googleDriveClientEmail          String?
+  googleDriveSharedDriveId        String?
+  googleDriveRootFolderId         String?
+  googleDriveImageFolderId        String?
+  googleDriveDocumentFolderId     String?
+  googleDriveBackupFolderId       String?
+  googleDriveServiceAccountEnc    String?
   googleDriveOAuthRefreshTokenEnc String?
-  googleDriveOAuthEmail      String?
-  petBreedsV2                String?
-  petTemperaments            String?
-  petVaccineOpts             String?
-  hotelExtraServices         String?
-  spaServiceImages           String?
-  hotelServiceImages         String?
+  googleDriveOAuthEmail           String?
+  petBreedsV2                     String?
+  petTemperaments                 String?
+  petVaccineOpts                  String?
+  hotelExtraServices              String?
+  spaServiceImages                String?
+  hotelServiceImages              String?
+  workspace                       Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId])
+  @@index([workspaceId])
   @@map("system_configs")
 }
 
 model StoredAsset {
-  id           String              @id @default(cuid())
-  provider     StorageProviderKind
-  category     String
-  scope        String?
-  ownerType    String?
-  ownerId      String?
-  originalName String
-  mimeType     String
-  size         Int
-  extension    String?
-  sha256       String?
-  status       StoredAssetStatus   @default(ACTIVE)
-  referenceCount Int                @default(0)
+  id               String                 @id @default(cuid())
+  workspaceId      String
+  provider         StorageProviderKind
+  visibility       StoredAssetVisibility  @default(PUBLIC)
+  category         String
+  scope            String?
+  ownerType        String?
+  ownerId          String?
+  originalName     String
+  mimeType         String
+  size             Int
+  extension        String?
+  sha256           String?
+  status           StoredAssetStatus      @default(ACTIVE)
+  referenceCount   Int                    @default(0)
   lastReferencedAt DateTime?
-  orphanedAt   DateTime?
-  storageKey   String?
-  url          String              @unique
-  previewUrl   String?
-  googleFileId String?
-  uploadedById String?
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
-  deletedAt    DateTime?
-  uploadedBy   User?               @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
-  references   StoredAssetReference[]
+  orphanedAt       DateTime?
+  storageKey       String?
+  url              String                 @unique
+  previewUrl       String?
+  googleFileId     String?
+  uploadedById     String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  deletedAt        DateTime?
+  uploadedBy       User?                  @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  references       StoredAssetReference[]
+  workspace        Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([provider, category])
+  @@index([workspaceId, visibility, status])
   @@index([status, category])
   @@index([sha256])
   @@index([ownerType, ownerId])
   @@index([uploadedById])
   @@index([googleFileId])
+  @@index([workspaceId, status])
   @@map("stored_assets")
 }
 
@@ -2238,6 +2816,7 @@ model StoredAssetReference {
 
 model Category {
   id            String     @id @default(cuid())
+  workspaceId   String
   name          String
   parentId      String?
   description   String?
@@ -2247,34 +2826,45 @@ model Category {
   updatedAt     DateTime   @updatedAt
   parent        Category?  @relation("CategoryToCategory", fields: [parentId], references: [id])
   children      Category[] @relation("CategoryToCategory")
+  workspace     Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@index([workspaceId, isActive])
   @@map("categories")
 }
 
 model Brand {
-  id          String   @id @default(cuid())
-  name        String   @unique
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
   description String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, name])
+  @@index([workspaceId, isActive])
   @@map("brands")
 }
 
 model Unit {
-  id          String   @id @default(cuid())
-  name        String   @unique
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
   description String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, name])
+  @@index([workspaceId, isActive])
   @@map("units")
 }
 
 model PriceBook {
   id             String          @id @default(cuid())
+  workspaceId    String
   name           String
   channel        String
   branchIds      String?
@@ -2284,7 +2874,9 @@ model PriceBook {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   customerGroups CustomerGroup[]
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@index([workspaceId, isActive])
   @@map("price_books")
 }
 
@@ -2303,7 +2895,7 @@ enum OrderAction {
   APPROVED
   PAYMENT_ADDED
   PAID
-  STOCK_EXPORTED 
+  STOCK_EXPORTED
   COMPLETED
   CANCELLED
   REFUNDED
@@ -2380,6 +2972,16 @@ enum ServiceType {
   OTHER
 }
 
+enum ComboVersionStatus {
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ComboPriceMode {
+  FIXED
+  FIXED_PLUS_ADJUSTMENT
+}
+
 enum GroomingStatus {
   BOOKED
   PENDING
@@ -2418,6 +3020,11 @@ enum StoredAssetStatus {
   ACTIVE
   ORPHANED
   DELETED
+}
+
+enum StoredAssetVisibility {
+  PUBLIC
+  PRIVATE
 }
 
 enum GoogleDriveAuthMode {
@@ -2506,10 +3113,10 @@ model StockCountSession {
   approvedAt      DateTime?
   rejectionReason String?
 
-  branch          Branch                  @relation(fields: [branchId], references: [id])
-  creator         User?                   @relation("StockCountSessionCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
-  approver        User?                   @relation("StockCountSessionApprovedBy", fields: [approvedBy], references: [id])
-  shifts          StockCountShiftSession[]
+  branch   Branch                   @relation(fields: [branchId], references: [id])
+  creator  User?                    @relation("StockCountSessionCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  approver User?                    @relation("StockCountSessionApprovedBy", fields: [approvedBy], references: [id])
+  shifts   StockCountShiftSession[]
 
   @@unique([branchId, weekNumber, year])
   @@index([branchId])
@@ -2518,21 +3125,21 @@ model StockCountSession {
 }
 
 model StockCountShiftSession {
-  id              String                  @id @default(cuid())
-  sessionId       String
-  shift           StockCountShift
-  countDate       DateTime
-  status          StockCountSessionStatus @default(DRAFT)
-  startedAt       DateTime?
-  completedAt     DateTime?
-  countedBy       String?
-  notes           String?
-  totalItems      Int                     @default(0)
-  countedItems    Int                     @default(0)
+  id           String                  @id @default(cuid())
+  sessionId    String
+  shift        StockCountShift
+  countDate    DateTime
+  status       StockCountSessionStatus @default(DRAFT)
+  startedAt    DateTime?
+  completedAt  DateTime?
+  countedBy    String?
+  notes        String?
+  totalItems   Int                     @default(0)
+  countedItems Int                     @default(0)
 
-  session         StockCountSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  counter         User?                   @relation("StockCountShiftCountedBy", fields: [countedBy], references: [id])
-  items           StockCountItem[]
+  session StockCountSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  counter User?             @relation("StockCountShiftCountedBy", fields: [countedBy], references: [id])
+  items   StockCountItem[]
 
   @@index([sessionId])
   @@index([shift])
@@ -2541,19 +3148,19 @@ model StockCountShiftSession {
 }
 
 model StockCountItem {
-  id               String               @id @default(cuid())
+  id               String             @id @default(cuid())
   shiftSessionId   String
   productId        String?
   productVariantId String?
-  categoryId       StockCountCategory   @default(PRODUCT)
-  systemQuantity   Int                  @default(0)
+  categoryId       StockCountCategory @default(PRODUCT)
+  systemQuantity   Int                @default(0)
   countedQuantity  Int?
   variance         Int?
   notes            String?
 
-  shiftSession     StockCountShiftSession @relation(fields: [shiftSessionId], references: [id], onDelete: Cascade)
-  product          Product?               @relation(fields: [productId], references: [id])
-  variant          ProductVariant?        @relation(fields: [productVariantId], references: [id])
+  shiftSession StockCountShiftSession @relation(fields: [shiftSessionId], references: [id], onDelete: Cascade)
+  product      Product?               @relation(fields: [productId], references: [id])
+  variant      ProductVariant?        @relation(fields: [productVariantId], references: [id])
 
   @@index([shiftSessionId])
   @@index([productId])
@@ -2562,15 +3169,18 @@ model StockCountItem {
 }
 
 model PrintTemplate {
-  id          String   @id @default(cuid())
-  type        String   @unique
+  id          String    @id @default(cuid())
+  workspaceId String
+  type        String
   name        String
   content     String
   paperSize   String
-  isSystem    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isSystem    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  @@unique([workspaceId, type])
   @@map("print_templates")
 }
 
@@ -2583,20 +3193,20 @@ model PrintTemplate {
 // ============================================================
 
 model StaffSchedule {
-  id          String    @id @default(cuid())
-  userId      String
-  branchId    String
-  date        DateTime  // Ngày làm
-  shiftType   ShiftType @default(FULL_DAY)
-  startTime   String    // "08:00"
-  endTime     String    // "17:00"
-  note        String?
-  isActive    Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        String    @id @default(cuid())
+  userId    String
+  branchId  String
+  date      DateTime // Ngày làm
+  shiftType ShiftType @default(FULL_DAY)
+  startTime String // "08:00"
+  endTime   String // "17:00"
+  note      String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  branch      Branch    @relation(fields: [branchId], references: [id])
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch      Branch             @relation(fields: [branchId], references: [id])
   attendances AttendanceRecord[]
 
   @@unique([userId, date, shiftType])
@@ -2610,35 +3220,35 @@ model StaffSchedule {
 // ============================================================
 
 model AttendanceRecord {
-  id              String           @id @default(cuid())
-  userId          String
-  branchId        String
-  scheduleId      String?          // null nếu chấm thủ công không có ca
-  date            DateTime         // Ngày làm việc
-  clockIn         DateTime?
-  clockOut        DateTime?
-  clockInMethod   ClockMethod      @default(MANUAL)
-  clockOutMethod  ClockMethod      @default(MANUAL)
-  faceConfidence  Float?           // 0.0 - 1.0
-  status          AttendanceStatus @default(PENDING_REVIEW)
-  workHours       Float?           // Tính tự động khi clockOut
-  overtimeHours   Float?           // Ngoài giờ chuẩn
-  lateMinutes     Int?             // Số phút đi muộn
-  earlyMinutes    Int?             // Số phút về sớm
-  note            String?
-  reviewNote      String?          // Ghi chú quản lý khi duyệt
-  reviewedBy      String?
-  reviewedAt      DateTime?
-  isLeave         Boolean          @default(false)
-  leaveRequestId  String?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  id             String           @id @default(cuid())
+  userId         String
+  branchId       String
+  scheduleId     String? // null nếu chấm thủ công không có ca
+  date           DateTime // Ngày làm việc
+  clockIn        DateTime?
+  clockOut       DateTime?
+  clockInMethod  ClockMethod      @default(MANUAL)
+  clockOutMethod ClockMethod      @default(MANUAL)
+  faceConfidence Float? // 0.0 - 1.0
+  status         AttendanceStatus @default(PENDING_REVIEW)
+  workHours      Float? // Tính tự động khi clockOut
+  overtimeHours  Float? // Ngoài giờ chuẩn
+  lateMinutes    Int? // Số phút đi muộn
+  earlyMinutes   Int? // Số phút về sớm
+  note           String?
+  reviewNote     String? // Ghi chú quản lý khi duyệt
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  isLeave        Boolean          @default(false)
+  leaveRequestId String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  branch          Branch           @relation(fields: [branchId], references: [id])
-  schedule        StaffSchedule?   @relation(fields: [scheduleId], references: [id])
-  reviewer        User?            @relation("AttendanceReviewer", fields: [reviewedBy], references: [id])
-  leaveRequest    LeaveRequest?    @relation(fields: [leaveRequestId], references: [id])
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch       Branch         @relation(fields: [branchId], references: [id])
+  schedule     StaffSchedule? @relation(fields: [scheduleId], references: [id])
+  reviewer     User?          @relation("AttendanceReviewer", fields: [reviewedBy], references: [id])
+  leaveRequest LeaveRequest?  @relation(fields: [leaveRequestId], references: [id])
 
   @@index([userId, date])
   @@index([branchId, date])
@@ -2652,26 +3262,26 @@ model AttendanceRecord {
 // ============================================================
 
 model LeaveRequest {
-  id              String      @id @default(cuid())
-  userId          String
-  branchId        String
-  leaveType       LeaveType
-  startDate       DateTime
-  endDate         DateTime
-  totalDays       Float       // Hỗ trợ nửa ngày (0.5)
-  reason          String
-  status          LeaveStatus @default(PENDING)
-  approvedBy      String?
-  approvedAt      DateTime?
-  rejectedReason  String?
-  attachmentUrl   String?     // Giấy tờ (nếu nghỉ ốm)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  id             String      @id @default(cuid())
+  userId         String
+  branchId       String
+  leaveType      LeaveType
+  startDate      DateTime
+  endDate        DateTime
+  totalDays      Float // Hỗ trợ nửa ngày (0.5)
+  reason         String
+  status         LeaveStatus @default(PENDING)
+  approvedBy     String?
+  approvedAt     DateTime?
+  rejectedReason String?
+  attachmentUrl  String? // Giấy tờ (nếu nghỉ ốm)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
-  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  branch          Branch      @relation(fields: [branchId], references: [id])
-  approver        User?       @relation("LeaveApprover", fields: [approvedBy], references: [id])
-  attendances     AttendanceRecord[]
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch      Branch             @relation(fields: [branchId], references: [id])
+  approver    User?              @relation("LeaveApprover", fields: [approvedBy], references: [id])
+  attendances AttendanceRecord[]
 
   @@index([userId, startDate])
   @@index([branchId, status])
@@ -2686,7 +3296,7 @@ model LeaveRequest {
 model PayrollPeriod {
   id          String        @id @default(cuid())
   branchId    String
-  month       Int           // 1-12
+  month       Int // 1-12
   year        Int
   startDate   DateTime
   endDate     DateTime
@@ -2699,9 +3309,9 @@ model PayrollPeriod {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  branch      Branch        @relation(fields: [branchId], references: [id])
-  approver    User?         @relation("PayrollApprover", fields: [approvedBy], references: [id])
-  slips       PayrollSlip[]
+  branch   Branch        @relation(fields: [branchId], references: [id])
+  approver User?         @relation("PayrollApprover", fields: [approvedBy], references: [id])
+  slips    PayrollSlip[]
 
   @@unique([branchId, month, year])
   @@index([branchId, year, month])
@@ -2709,53 +3319,53 @@ model PayrollPeriod {
 }
 
 model PayrollSlip {
-  id                 String      @id @default(cuid())
-  periodId           String
-  userId             String
+  id       String @id @default(cuid())
+  periodId String
+  userId   String
 
   // Thống kê công
-  workingDays        Float       @default(0)  // Ngày công thực tế
-  standardDays       Float       @default(26) // Ngày công chuẩn tháng
-  leaveDays          Float       @default(0)  // Nghỉ phép có lương
-  absentDays         Float       @default(0)  // Nghỉ không phép
-  overtimeHours      Float       @default(0)
-  lateMinutes        Int         @default(0)
+  workingDays   Float @default(0) // Ngày công thực tế
+  standardDays  Float @default(26) // Ngày công chuẩn tháng
+  leaveDays     Float @default(0) // Nghỉ phép có lương
+  absentDays    Float @default(0) // Nghỉ không phép
+  overtimeHours Float @default(0)
+  lateMinutes   Int   @default(0)
 
   // Lương cơ bản
-  baseSalary         Float       @default(0)
-  dailyRate          Float       @default(0)  // baseSalary / standardDays
-  attendancePay      Float       @default(0)  // dailyRate * workingDays
+  baseSalary    Float @default(0)
+  dailyRate     Float @default(0) // baseSalary / standardDays
+  attendancePay Float @default(0) // dailyRate * workingDays
 
   // Phụ cấp & Thưởng
-  overtimePay        Float       @default(0)
-  mealAllowance      Float       @default(0)
-  transportAllowance Float       @default(0)
-  performanceBonus   Float       @default(0)
-  spaCommission      Float       @default(0)  // Hoa hồng grooming
-  otherAllowances    Float       @default(0)
+  overtimePay        Float @default(0)
+  mealAllowance      Float @default(0)
+  transportAllowance Float @default(0)
+  performanceBonus   Float @default(0)
+  spaCommission      Float @default(0) // Hoa hồng grooming
+  otherAllowances    Float @default(0)
 
   // Khấu trừ
-  socialInsurance    Float       @default(0)  // BHXH 8%
-  healthInsurance    Float       @default(0)  // BHYT 1.5%
-  unemploymentIns    Float       @default(0)  // BHTN 1%
-  personalIncomeTax  Float       @default(0)  // PIT
-  lateDeduction      Float       @default(0)  // Trừ đi muộn
-  unpaidLeaveDeduct  Float       @default(0)  // Trừ nghỉ không phép
-  otherDeductions    Float       @default(0)
+  socialInsurance   Float @default(0) // BHXH 8%
+  healthInsurance   Float @default(0) // BHYT 1.5%
+  unemploymentIns   Float @default(0) // BHTN 1%
+  personalIncomeTax Float @default(0) // PIT
+  lateDeduction     Float @default(0) // Trừ đi muộn
+  unpaidLeaveDeduct Float @default(0) // Trừ nghỉ không phép
+  otherDeductions   Float @default(0)
 
   // Tổng
-  totalGross         Float       @default(0)
-  totalDeductions    Float       @default(0)
-  totalNet           Float       @default(0)
+  totalGross      Float @default(0)
+  totalDeductions Float @default(0)
+  totalNet        Float @default(0)
 
-  status             SlipStatus  @default(DRAFT)
-  note               String?
-  createdAt          DateTime    @default(now())
-  updatedAt          DateTime    @updatedAt
+  status    SlipStatus @default(DRAFT)
+  note      String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
 
-  period             PayrollPeriod  @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  user               User           @relation(fields: [userId], references: [id])
-  lineItems          PayrollLineItem[]
+  period    PayrollPeriod     @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id])
+  lineItems PayrollLineItem[]
 
   @@unique([periodId, userId])
   @@index([periodId])
@@ -2764,14 +3374,14 @@ model PayrollSlip {
 }
 
 model PayrollLineItem {
-  id        String   @id @default(cuid())
-  slipId    String
-  label     String
-  type      String   // EARNING | DEDUCTION | INFO
-  amount    Float
-  note      String?
+  id     String  @id @default(cuid())
+  slipId String
+  label  String
+  type   String // EARNING | DEDUCTION | INFO
+  amount Float
+  note   String?
 
-  slip      PayrollSlip @relation(fields: [slipId], references: [id], onDelete: Cascade)
+  slip PayrollSlip @relation(fields: [slipId], references: [id], onDelete: Cascade)
 
   @@index([slipId])
   @@map("payroll_line_items")
@@ -2782,14 +3392,14 @@ model PayrollLineItem {
 // ============================================================
 
 model FaceEmbedding {
-  id          String   @id @default(cuid())
-  userId      String
-  embedding   String   // JSON array of 512 floats (base64 encoded)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  userId    String
+  embedding String // JSON array of 512 floats (base64 encoded)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isActive])
   @@map("face_embeddings")
@@ -2800,35 +3410,35 @@ model FaceEmbedding {
 // ============================================================
 
 enum ShiftType {
-  MORNING    // Ca sáng
-  AFTERNOON  // Ca chiều
-  FULL_DAY   // Cả ngày
-  CUSTOM     // Tùy chỉnh
+  MORNING // Ca sáng
+  AFTERNOON // Ca chiều
+  FULL_DAY // Cả ngày
+  CUSTOM // Tùy chỉnh
 }
 
 enum ClockMethod {
   FACE_RECOGNITION // Nhận diện khuôn mặt
-  MANUAL           // Quản lý chấm thủ công
-  QR_CODE          // QR code
-  OVERRIDE         // Quản lý ghi đè
+  MANUAL // Quản lý chấm thủ công
+  QR_CODE // QR code
+  OVERRIDE // Quản lý ghi đè
 }
 
 enum AttendanceStatus {
-  AUTO_APPROVED  // Đủ điều kiện → tự duyệt
+  AUTO_APPROVED // Đủ điều kiện → tự duyệt
   PENDING_REVIEW // Chờ quản lý xem
-  APPROVED       // Quản lý đã duyệt
-  REJECTED       // Bị từ chối
-  ABSENT         // Vắng mặt
-  ON_LEAVE       // Đang nghỉ phép
+  APPROVED // Quản lý đã duyệt
+  REJECTED // Bị từ chối
+  ABSENT // Vắng mặt
+  ON_LEAVE // Đang nghỉ phép
 }
 
 enum LeaveType {
-  ANNUAL        // Phép năm
-  SICK          // Nghỉ ốm
-  PERSONAL      // Việc riêng
-  UNPAID        // Không lương
-  COMPENSATORY  // Bù công tăng ca
-  MATERNITY     // Thai sản
+  ANNUAL // Phép năm
+  SICK // Nghỉ ốm
+  PERSONAL // Việc riêng
+  UNPAID // Không lương
+  COMPENSATORY // Bù công tăng ca
+  MATERNITY // Thai sản
 }
 
 enum LeaveStatus {
@@ -2840,9 +3450,9 @@ enum LeaveStatus {
 
 enum PayrollStatus {
   DRAFT
-  CALCULATED  // Đã tính, chờ duyệt
-  APPROVED    // Quản lý duyệt
-  PAID        // Đã thanh toán
+  CALCULATED // Đã tính, chờ duyệt
+  APPROVED // Quản lý duyệt
+  PAID // Đã thanh toán
   CANCELLED
 }
 
@@ -2856,18 +3466,21 @@ enum SlipStatus {
 // =============================================================================
 
 model ModuleConfig {
-  id          String   @id @default(cuid())
-  key         String   @unique  // "pet" | "hotel" | "grooming" | ...
+  id          String    @id @default(cuid())
+  workspaceId String
+  key         String // "pet" | "hotel" | "grooming" | ...
   displayName String
   description String?
-  isActive    Boolean  @default(true)
-  isCore      Boolean  @default(false)  // core modules cannot be toggled off
-  version     String   @default("1.0.0")
-  icon        String?  // emoji hoặc icon name
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isActive    Boolean   @default(true)
+  isCore      Boolean   @default(false) // core modules cannot be toggled off
+  version     String    @default("1.0.0")
+  icon        String? // emoji hoặc icon name
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@index([isActive])
+  @@unique([workspaceId, key])
+  @@index([workspaceId, isActive])
   @@map("module_configs")
 }

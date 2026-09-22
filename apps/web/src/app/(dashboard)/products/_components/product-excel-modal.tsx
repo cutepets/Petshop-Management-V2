@@ -27,7 +27,7 @@ const MODE_OPTIONS: Array<{ value: ProductImportMode; label: string; description
   {
     value: 'create',
     label: 'Thêm mới',
-    description: 'Tạo mới theo Mã nhóm SP và SKU dòng. SKU đã tồn tại sẽ bị báo lỗi và bỏ qua.',
+    description: 'Tạo mới theo Mã chính và SKU dòng. SKU đã tồn tại sẽ bị báo lỗi và bỏ qua.',
   },
 ]
 
@@ -223,9 +223,9 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                 <AlertCircle size={18} className="mt-0.5 shrink-0 text-primary-500" />
                 <div className="space-y-1 text-xs leading-5 text-foreground-muted">
                   <p>Moi dong la 1 SKU vận hành: VARIANT hoac CONVERSION.</p>
-                  <p>CONVERSION phải có SKU nguon quy đổi tro ve 1 VARIANT cung Mã nhóm SP.</p>
+                  <p>CONVERSION phải có SKU nguồn quy đổi trỏ về 1 VARIANT cùng Mã chính.</p>
                   <p>Cot gia dong được nhan dien theo ten bang gia hien co trong cai dat.</p>
-                  <p>Trong mode update, có thể xóa bớt cột không cần cập nhật nhung phải giữ Mã nhóm SP, Loai dong va SKU.</p>
+                  <p>Trong mode update, có thể xóa bớt cột không cần cập nhật nhưng phải giữ Mã chính, Tính chất SP và SKU.</p>
                 </div>
               </div>
             </div>
@@ -269,9 +269,9 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                       <thead className="bg-background">
                         <tr className="text-left text-xs uppercase tracking-[0.16em] text-foreground-muted">
                           <th className="px-4 py-3">Dong</th>
-                          <th className="px-4 py-3">Mã nhóm SP</th>
+                          <th className="px-4 py-3">Mã chính</th>
                           <th className="px-4 py-3">SKU</th>
-                          <th className="px-4 py-3">Loai</th>
+                          <th className="px-4 py-3">Tính chất SP</th>
                           <th className="px-4 py-3">Ket qua</th>
                           <th className="px-4 py-3">Chi tiet</th>
                         </tr>

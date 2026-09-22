@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common'
+import type { JwtPayload } from '@petshop/shared'
 import { DatabaseService } from '../../database/database.service.js'
+import { workspaceScope } from '../../common/security/tenant-scope.util.js'
 import { PromotionEngineService } from './engine/promotion-engine.service.js'
 import type { PromotionPreviewContext, PromotionPreviewResult, PromotionRule } from './engine/promotion-engine.types.js'
 
@@ -14,6 +16,7 @@ export type ApplyPromotionDraftParams = {
   items: OrderDraftItem[]
   manualDiscount?: number
   voucherCode?: string | null
+  actor?: Pick<JwtPayload, 'workspaceId'>
 }
 
 @Injectable()
@@ -23,9 +26,10 @@ export class PromotionApplicationService {
     private readonly engine: PromotionEngineService,
   ) {}
 
-  async isEnabled() {
-    const module = await (this.db as any).moduleConfig.findUnique({
-      where: { key: 'promotions' },
+  async isEnabled(actor?: ApplyPromotionDraftParams['actor']) {
+    if (!actor?.workspaceId) return false
+    const module = await (this.db as any).moduleConfig.findFirst({
+      where: { key: 'promotions', ...workspaceScope(actor) },
       select: { isActive: true, isCore: true },
     })
     if (!module) return false
@@ -33,7 +37,7 @@ export class PromotionApplicationService {
   }
 
   async preview(params: ApplyPromotionDraftParams): Promise<PromotionPreviewResult> {
-    const featureEnabled = await this.isEnabled()
+    const featureEnabled = await this.isEnabled(params.actor)
     const [customer, pets, promotions] = await Promise.all([
       params.customerId
         ? (this.db as any).customer.findUnique({
@@ -42,7 +46,7 @@ export class PromotionApplicationService {
           })
         : null,
       this.resolvePets(params.items),
-      featureEnabled ? this.listActiveRules(params.voucherCode) : Promise.resolve([]),
+      featureEnabled ? this.listActiveRules(params.voucherCode, params.actor) : Promise.resolve([]),
     ])
 
     return this.engine.preview(
@@ -184,9 +188,9 @@ export class PromotionApplicationService {
     })
   }
 
-  private async listActiveRules(voucherCode?: string | null): Promise<PromotionRule[]> {
+  private async listActiveRules(voucherCode?: string | null, actor?: Pick<JwtPayload, 'workspaceId'>): Promise<PromotionRule[]> {
     const promotions = await (this.db as any).promotion.findMany({
-      where: { status: 'ACTIVE' },
+      where: { status: 'ACTIVE', ...workspaceScope(actor) },
       include: voucherCode
         ? { schedules: true, voucherCodes: { where: { code: String(voucherCode).trim().toUpperCase() } } }
         : { schedules: true, voucherCodes: true },

@@ -268,6 +268,29 @@ describe('BackupService', () => {
     expect(inspected.data.modules[0]?.recordCounts['storedAsset']).toBe(1)
   })
 
+  it('binds workspace-scoped backup archives to the active workspace', async () => {
+    const { service } = createService()
+    const exported = await service.exportBackup(
+      {
+        modules: ['core.settings'],
+        destination: 'download',
+        password: 'backup-password',
+      },
+      'user-1',
+      'workspace-a',
+    )
+
+    if (exported.kind !== 'download') {
+      throw new Error('Expected a download result')
+    }
+
+    const inspected = service.inspectBackup(exported.buffer, 'backup-password')
+    expect(inspected.data.manifest.workspaceId).toBe('workspace-a')
+    await expect(
+      service.restoreBackup(exported.buffer, 'backup-password', ['core.settings'], 'replace_selected', 'workspace-b'),
+    ).rejects.toThrow('Backup khong thuoc workspace dang hoat dong')
+  })
+
   it('restores selected core.settings datasets and keeps backup assets excluded', async () => {
     const { service, states } = createService()
 

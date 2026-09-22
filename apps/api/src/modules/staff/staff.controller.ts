@@ -33,7 +33,9 @@ import { StorageService } from '../storage/storage.service.js'
 import { BulkUpdateStaffDto, CreateStaffDto, StaffService, UpdateSelfStaffDto, UpdateStaffDto } from './staff.service.js'
 import { UploadDocumentDto } from './dto/document.dto.js'
 import type { DocumentType } from '@petshop/database'
-import type { AuthUser } from '@petshop/shared'
+import type { JwtPayload } from '@petshop/shared'
+
+type StaffRequest = Request & { user?: JwtPayload }
 
 @ApiTags('Staff')
 @Controller('staff')
@@ -52,55 +54,55 @@ export class StaffController {
   @Get()
   @Permissions('staff.read')
   @ApiOperation({ summary: 'Lấy danh sách nhân viên' })
-  findAll() {
-    return this.staffService.findAll()
+  findAll(@Req() req: StaffRequest) {
+    return this.staffService.findAll(req.user?.workspaceId)
   }
 
   @Post()
   @Permissions('staff.create')
   @ApiOperation({ summary: 'Tạo nhân viên mới' })
-  create(@Body() dto: CreateStaffDto) {
-    return this.staffService.create(dto)
+  create(@Req() req: StaffRequest, @Body() dto: CreateStaffDto) {
+    return this.staffService.create(dto, req.user?.workspaceId)
   }
 
   @Post('bulk-delete')
   @UseGuards(SuperAdminGuard)
   @Permissions('staff.deactivate')
   @ApiOperation({ summary: 'Xóa vĩnh viễn hàng loạt nhân viên (chi SUPER_ADMIN)' })
-  bulkHardDelete(@Body() body: { ids?: string[] }) {
-    return this.staffService.bulkHardDelete(body.ids)
+  bulkHardDelete(@Req() req: StaffRequest, @Body() body: { ids?: string[] }) {
+    return this.staffService.bulkHardDelete(body.ids, req.user?.workspaceId)
   }
 
   @Patch('bulk-update')
   @UseGuards(SuperAdminGuard)
   @Permissions('staff.update')
   @ApiOperation({ summary: 'Cập nhật hàng loạt chi nhánh, giờ làm, luong va loại hình' })
-  bulkUpdate(@Body() body: { ids?: string[]; updates?: BulkUpdateStaffDto }) {
-    return this.staffService.bulkUpdate(body.ids, body.updates ?? {})
+  bulkUpdate(@Req() req: StaffRequest, @Body() body: { ids?: string[]; updates?: BulkUpdateStaffDto }) {
+    return this.staffService.bulkUpdate(body.ids, body.updates ?? {}, req.user?.workspaceId)
   }
 
   @Get('me')
   @ApiOperation({ summary: 'Lay ho so nhân viên cua nguoi dung hiện tại' })
-  findSelf(@Req() req: Request & { user?: { userId?: string } }) {
-    return this.staffService.findById(req.user!.userId!)
+  findSelf(@Req() req: StaffRequest) {
+    return this.staffService.findById(req.user!.userId!, req.user?.workspaceId)
   }
 
   @Patch('me')
   @ApiOperation({ summary: 'Nhân viên tự cập nhật avatar, mật khẩu va tài khoản nhan luong' })
-  updateSelf(@Req() req: Request & { user?: { userId?: string } }, @Body() dto: UpdateSelfStaffDto) {
+  updateSelf(@Req() req: StaffRequest, @Body() dto: UpdateSelfStaffDto) {
     return this.staffService.updateSelf(req.user!.userId!, dto)
   }
 
   @Get('me/documents')
   @ApiOperation({ summary: 'Lay tài liệu cua nguoi dung hiện tại' })
-  getSelfDocuments(@Req() req: Request & { user?: { userId?: string } }) {
-    return this.staffService.getDocuments(req.user!.userId!)
+  getSelfDocuments(@Req() req: StaffRequest) {
+    return this.staffService.getDocuments(req.user!.userId!, req.user?.workspaceId)
   }
 
   @Get('me/performance')
   @ApiOperation({ summary: 'Lay chi so hieu suat cua nguoi dung hiện tại' })
   getSelfPerformance(
-    @Req() req: Request & { user?: { userId?: string } },
+    @Req() req: StaffRequest,
     @Query('month') month?: string,
     @Query('year') year?: string,
   ) {
@@ -108,19 +110,20 @@ export class StaffController {
       req.user!.userId!,
       month ? parseInt(month) : undefined,
       year ? parseInt(year) : undefined,
+      req.user?.workspaceId,
     )
   }
 
   @Get('me/branch-roles')
   @ApiOperation({ summary: 'Lay vai tro theo chi nhánh cua nguoi dung hiện tại' })
-  getSelfBranchRoles(@Req() req: Request & { user?: { userId?: string } }) {
-    return this.staffService.getBranchRoles(req.user!.userId!)
+  getSelfBranchRoles(@Req() req: StaffRequest) {
+    return this.staffService.getBranchRoles(req.user!.userId!, req.user?.workspaceId)
   }
 
   @Get('me/activity-logs')
   @ApiOperation({ summary: 'Lay lịch sử hoat dong cua nguoi dung hiện tại' })
-  getSelfActivityLogs(@Req() req: Request & { user?: { userId?: string } }, @Query('limit') limit?: string) {
-    return this.staffService.getActivityLogs(req.user!.userId!, limit ? Number(limit) : undefined)
+  getSelfActivityLogs(@Req() req: StaffRequest, @Query('limit') limit?: string) {
+    return this.staffService.getActivityLogs(req.user!.userId!, limit ? Number(limit) : undefined, req.user?.workspaceId)
   }
 
   // =========================================================================
@@ -130,8 +133,8 @@ export class StaffController {
   @Get(':id/documents')
   @Permissions('staff.read')
   @ApiOperation({ summary: 'Lấy danh sách tài liệu của nhân viên' })
-  getDocuments(@Param('id') id: string) {
-    return this.staffService.getDocuments(id)
+  getDocuments(@Param('id') id: string, @Req() req: StaffRequest) {
+    return this.staffService.getDocuments(id, req.user?.workspaceId)
   }
 
   @Post(':id/documents/upload')
@@ -166,6 +169,7 @@ export class StaffController {
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: UploadDocumentDto,
+    @Req() req: StaffRequest,
     @Query('currentUser') currentUser?: string,
   ) {
     validateUploadedFile(file, {
@@ -176,12 +180,13 @@ export class StaffController {
     })
     const asset = await this.storageService.uploadAsset({
       category: 'document',
+      workspaceId: req.user?.workspaceId,
       scope: 'documents',
       ownerType: 'EMPLOYEE_DOCUMENT',
       ownerId: id,
       fieldName: 'fileUrl',
       displayName: dto.description || dto.type || id,
-      uploadedById: currentUser || null,
+      uploadedById: req.user?.userId ?? null,
       file: {
         originalName: file.originalname,
         mimeType: file.mimetype,
@@ -190,18 +195,18 @@ export class StaffController {
       },
     })
     ;(file as any).storageAssetUrl = asset.url
-    return this.staffService.uploadDocument(id, currentUser || 'system', file, {
+    return this.staffService.uploadDocument(id, req.user?.userId ?? 'system', file, {
       type: dto.type as DocumentType,
       ...(dto.description && { description: dto.description }),
       ...(dto.expiresAt && { expiresAt: new Date(dto.expiresAt) }),
-    })
+    }, req.user?.workspaceId)
   }
 
   @Get(':id/documents/:docId')
   @Permissions('staff.read')
   @ApiOperation({ summary: 'Tải tài liệu của nhân viên (Proxy)' })
-  async downloadDocument(@Param('id') id: string, @Param('docId') docId: string, @Res() res: any) {
-    const doc = await this.staffService.getDocumentById(id, docId)
+  async downloadDocument(@Param('id') id: string, @Param('docId') docId: string, @Req() req: StaffRequest, @Res() res: any) {
+    const doc = await this.staffService.getDocumentById(id, docId, req.user?.workspaceId)
     try {
       if (doc.fileUrl.startsWith('http')) {
         const response = await fetch(doc.fileUrl)
@@ -236,8 +241,8 @@ export class StaffController {
   @Delete(':id/documents/:docId')
   @Permissions('staff.update')
   @ApiOperation({ summary: 'Xóa tài liệu của nhân viên' })
-  deleteDocument(@Param('id') id: string, @Param('docId') docId: string) {
-    return this.staffService.deleteDocument(id, docId)
+  deleteDocument(@Param('id') id: string, @Param('docId') docId: string, @Req() req: StaffRequest) {
+    return this.staffService.deleteDocument(id, docId, req.user?.workspaceId)
   }
 
   // =========================================================================
@@ -249,6 +254,7 @@ export class StaffController {
   @ApiOperation({ summary: 'Lấy chỉ số hiệu suất của nhân viên' })
   getPerformance(
     @Param('id') id: string,
+    @Req() req: StaffRequest,
     @Query('month') month?: string,
     @Query('year') year?: string,
   ) {
@@ -256,21 +262,22 @@ export class StaffController {
       id,
       month ? parseInt(month) : undefined,
       year ? parseInt(year) : undefined,
+      req.user?.workspaceId,
     )
   }
 
   @Get(':id/branch-roles')
   @Permissions('staff.read')
   @ApiOperation({ summary: 'Lấy vai trò theo chi nhánh của nhân viên' })
-  getBranchRoles(@Param('id') id: string) {
-    return this.staffService.getBranchRoles(id)
+  getBranchRoles(@Param('id') id: string, @Req() req: StaffRequest) {
+    return this.staffService.getBranchRoles(id, req.user?.workspaceId)
   }
 
   @Get(':id/activity-logs')
   @Permissions('staff.read')
   @ApiOperation({ summary: 'Lay lịch sử hoat dong cua nhân viên' })
-  getActivityLogs(@Param('id') id: string, @Query('limit') limit?: string) {
-    return this.staffService.getActivityLogs(id, limit ? Number(limit) : undefined)
+  getActivityLogs(@Param('id') id: string, @Req() req: StaffRequest, @Query('limit') limit?: string) {
+    return this.staffService.getActivityLogs(id, limit ? Number(limit) : undefined, req.user?.workspaceId)
   }
 
   // =========================================================================
@@ -282,6 +289,7 @@ export class StaffController {
   @ApiOperation({ summary: 'Lấy dữ liệu chấm công của nhân viên' })
   getAttendance(
     @Param('id') id: string,
+    @Req() req: StaffRequest,
     @Query('month') month?: string,
     @Query('year') year?: string,
   ) {
@@ -289,6 +297,7 @@ export class StaffController {
       id,
       month ? parseInt(month) : undefined,
       year ? parseInt(year) : undefined,
+      req.user?.workspaceId,
     )
   }
 
@@ -297,6 +306,7 @@ export class StaffController {
   @ApiOperation({ summary: 'Lấy bảng lương của nhân viên' })
   getSalary(
     @Param('id') id: string,
+    @Req() req: StaffRequest,
     @Query('month') month?: string,
     @Query('year') year?: string,
   ) {
@@ -304,6 +314,7 @@ export class StaffController {
       id,
       month ? parseInt(month) : undefined,
       year ? parseInt(year) : undefined,
+      req.user?.workspaceId,
     )
   }
 
@@ -314,22 +325,22 @@ export class StaffController {
   @Get(':id')
   @Permissions('staff.read')
   @ApiOperation({ summary: 'Lấy chi tiết nhân viên' })
-  findById(@Param('id') id: string) {
-    return this.staffService.findById(id)
+  findById(@Param('id') id: string, @Req() req: StaffRequest) {
+    return this.staffService.findById(id, req.user?.workspaceId)
   }
 
   @Patch(':id')
   @Permissions('staff.update')
   @ApiOperation({ summary: 'Cập nhật thông tin nhân viên' })
-  update(@Param('id') id: string, @Body() dto: UpdateStaffDto) {
-    return this.staffService.update(id, dto)
+  update(@Param('id') id: string, @Req() req: StaffRequest, @Body() dto: UpdateStaffDto) {
+    return this.staffService.update(id, dto, req.user?.workspaceId)
   }
 
   @Delete(':id')
   @UseGuards(SuperAdminGuard)
   @Permissions('staff.deactivate')
   @ApiOperation({ summary: 'Xóa vĩnh viễn nhân viên (chi SUPER_ADMIN)' })
-  deactivate(@Param('id') id: string) {
-    return this.staffService.hardDelete(id)
+  deactivate(@Param('id') id: string, @Req() req: StaffRequest) {
+    return this.staffService.hardDelete(id, req.user?.workspaceId)
   }
 }

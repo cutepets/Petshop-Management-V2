@@ -81,6 +81,7 @@ export interface SupplierQuickDraftItem {
 }
 
 export interface SupplierQuickDraftPayload {
+  workspaceId?: string | null
   supplierId?: string
   notes?: string
   items?: SupplierQuickDraftItem[]

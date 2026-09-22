@@ -14,7 +14,8 @@ export class DeletePetHandler implements ICommandHandler<DeletePetCommand> {
 
   async execute({ id, actor }: DeletePetCommand) {
     const pet = await this.accessPolicy.getAccessiblePetOrThrow(id, actor)
-    await this.petRepo.delete(pet.id)
+    if (actor.workspaceId) await this.petRepo.delete(pet.id, actor.workspaceId)
+    else await this.petRepo.delete(pet.id)
     return { success: true }
   }
 }

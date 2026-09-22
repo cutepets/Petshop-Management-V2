@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { Bot, Loader2, Send, Settings, X } from 'lucide-react'
 import Link from 'next/link'
 import { aiApi, type AiCredential, type AiMessage } from '@/lib/api/ai.api'
+import { ACTIVITY_REFRESH_INTERVAL_MS, activityRefreshController } from '@/lib/query/activity-refresh'
 
 const initialMessages: AiMessage[] = [{
   role: 'assistant',
@@ -18,6 +19,9 @@ export function AiChatWidget() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const runIdRef = useRef<string | null>(null)
+  const cancelledRef = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -31,7 +35,9 @@ export function AiChatWidget() {
     const refresh = () => { void load() }
     void load()
     window.addEventListener('ai-credentials-changed', refresh)
-    const interval = window.setInterval(refresh, 5000)
+    const interval = window.setInterval(() => {
+      if (activityRefreshController.isActive()) refresh()
+    }, ACTIVITY_REFRESH_INTERVAL_MS)
     return () => {
       active = false
       window.removeEventListener('ai-credentials-changed', refresh)
@@ -52,16 +58,34 @@ export function AiChatWidget() {
     setDraft('')
     setBusy(true)
     setError(null)
+    cancelledRef.current = false
+    const controller = new AbortController()
+    abortRef.current = controller
+    setMessages([...next, { role: 'assistant', content: '' }])
     try {
-      const response = await aiApi.chat({ provider: credential.provider, model: credential.model ?? 'default', messages: next })
-      setMessages([...next, { role: 'assistant', content: response.response.content }])
+      await aiApi.streamChat(
+        { provider: credential.provider, model: credential.model ?? 'default', messages: next },
+        (delta) => setMessages((current) => current.map((message, index) => index === current.length - 1 && message.role === 'assistant' ? { ...message, content: `${message.content}${delta}` } : message)),
+        { signal: controller.signal, onStarted: (runId) => { runIdRef.current = runId } },
+      )
     } catch (cause) {
+      if (cancelledRef.current) return
       const responseData = (cause as { response?: { data?: { message?: string | string[] } } })?.response?.data
       const responseMessage = Array.isArray(responseData?.message) ? responseData.message.join(', ') : responseData?.message
       setError(responseMessage || (cause instanceof Error ? cause.message : 'Không thể kết nối AI.'))
     } finally {
+      abortRef.current = null
+      runIdRef.current = null
       setBusy(false)
     }
+  }
+
+  const cancel = async () => {
+    cancelledRef.current = true
+    const runId = runIdRef.current
+    if (runId) await aiApi.cancelRun(runId).catch(() => undefined)
+    abortRef.current?.abort()
+    setError('AI request cancelled.')
   }
 
   if (!credential) return null
@@ -86,7 +110,7 @@ export function AiChatWidget() {
             {error && <p className="rounded-lg border border-red-500/20 bg-red-500/5 p-2 text-xs text-red-500">{error}</p>}
             <div ref={endRef} />
           </div>
-          <form onSubmit={send} className="border-t border-border/60 p-3"><div className="flex items-end gap-2 rounded-xl border border-border/60 bg-background-base p-2"><textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} rows={2} placeholder="Hỏi AI..." className="min-h-10 flex-1 resize-none bg-transparent px-1 py-1 text-sm text-foreground-base outline-none" /><button type="submit" disabled={busy || !draft.trim()} aria-label="Gửi câu hỏi" className="rounded-lg bg-primary-500 p-2.5 text-white disabled:opacity-40"><Send size={16} /></button></div></form>
+          <form onSubmit={send} className="border-t border-border/60 p-3"><div className="flex items-end gap-2 rounded-xl border border-border/60 bg-background-base p-2"><textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }} rows={2} placeholder="Hỏi AI..." className="min-h-10 flex-1 resize-none bg-transparent px-1 py-1 text-sm text-foreground-base outline-none" />{busy ? <button type="button" onClick={() => void cancel()} aria-label="Hủy yêu cầu AI" className="rounded-lg border border-red-500/30 p-2.5 text-red-500"><X size={16} /></button> : <button type="submit" disabled={!draft.trim()} aria-label="Gửi câu hỏi" className="rounded-lg bg-primary-500 p-2.5 text-white disabled:opacity-40"><Send size={16} /></button>}</div></form>
         </section>
       ) : null}
       <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? 'Đóng chat AI' : 'Mở chat AI'} className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg shadow-primary-500/30 transition-transform hover:scale-105"><Bot size={24} /></button>

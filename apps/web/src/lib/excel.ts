@@ -120,6 +120,25 @@ export async function importExcelToAoa(file: File): Promise<any[][]> {
   return result
 }
 
+export async function importExcelSheetsToAoa(file: File): Promise<Record<string, any[][]>> {
+  const arrayBuffer = await file.arrayBuffer()
+  const workbook = new ExcelJS.Workbook()
+  await workbook.xlsx.load(arrayBuffer)
+  const result: Record<string, any[][]> = {}
+
+  for (const worksheet of workbook.worksheets) {
+    const rows: any[][] = []
+    worksheet.eachRow({ includeEmpty: false }, (row) => {
+      const values = Array.isArray(row.values) ? row.values.slice(1) : []
+      const mapped = values.map((cell: any) => cell && typeof cell === 'object' && cell.result !== undefined ? cell.result : cell)
+      if (mapped.length > 0) rows.push(mapped)
+    })
+    result[worksheet.name] = rows
+  }
+
+  return result
+}
+
 // ── Internal ────────────────────────────────────────────────────────────────
 
 async function triggerDownload(workbook: ExcelJS.Workbook, fileName: string): Promise<void> {

@@ -42,7 +42,27 @@ describe('StockService', () => {
             const code2 = await (service as any).createReceiptNumber()
             expect(code2).toBe('PN2604001')
 
-            jest.useRealTimers()
-        })
+        jest.useRealTimers()
+      })
+    })
+
+    it('rejects a supplier outside the active workspace', async () => {
+        db.product = { count: jest.fn().mockResolvedValue(1) }
+        db.supplier = { findFirst: jest.fn().mockResolvedValue(null) }
+
+        await expect(service.createReceipt({
+            supplierId: 'supplier-other',
+            branchId: 'branch-1',
+            items: [{ productId: 'product-1', quantity: 1, unitCost: 100 }],
+        }, {
+            workspaceId: 'workspace-a',
+            role: 'ADMIN',
+            permissions: ['FULL_BRANCH_ACCESS'],
+            authorizedBranchIds: ['branch-1'],
+        } as any)).rejects.toThrow(/workspace/)
+
+        expect(db.supplier.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+            where: { id: 'supplier-other', workspaceId: 'workspace-a' },
+        }))
     })
 })

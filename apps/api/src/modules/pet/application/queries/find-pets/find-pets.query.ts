@@ -11,6 +11,7 @@ export class FindPetsQuery {
         public readonly actor?: {
             role?: string
             permissions?: string[]
+            workspaceId?: string | null
             branchId?: string | null
             authorizedBranchIds?: string[]
         },

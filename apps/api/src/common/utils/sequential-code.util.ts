@@ -9,6 +9,7 @@ type SequentialCodeOptions = {
   column: string
   prefix: string
   padLength?: number
+  workspaceId?: string | null
 }
 
 const IDENTIFIER_RE = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -36,10 +37,17 @@ export async function getNextSequentialCode(
   assertSafeIdentifier(column, 'column')
   assertSafePrefix(prefix)
 
+  const workspaceId = options.workspaceId?.trim() || null
+  if (workspaceId && !/^[A-Za-z0-9._:-]+$/.test(workspaceId)) {
+    throw new Error(`Invalid workspace id "${workspaceId}" for sequential code query`)
+  }
+  const workspacePredicate = workspaceId ? `\n    AND "workspaceId" = '${workspaceId}'` : ''
+
   const [result] = await db.$queryRawUnsafe<Array<{ maxNumber: number | bigint | null }>>(`
     SELECT MAX(CAST(SUBSTRING("${column}" FROM '([0-9]+)$') AS INTEGER)) AS "maxNumber"
     FROM "${table}"
     WHERE "${column}" ~ '^${prefix}[0-9]+$'
+    ${workspacePredicate}
   `)
 
   const lastNumber = Number(result?.maxNumber ?? 0)

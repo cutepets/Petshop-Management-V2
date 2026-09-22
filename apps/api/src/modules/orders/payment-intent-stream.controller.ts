@@ -9,9 +9,11 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import type { Request, Response } from 'express'
+import { randomUUID } from 'node:crypto'
 import type { JwtPayload } from '@petshop/shared'
 import { Permissions } from '../../common/decorators/permissions.decorator.js'
 import { PermissionsGuard } from '../../common/guards/permissions.guard.js'
+import { WorkspaceMembershipGuard } from '../../common/guards/workspace-membership.guard.js'
 import { JwtGuard } from '../auth/guards/jwt.guard.js'
 import { OrdersService } from './orders.service.js'
 import { PaymentIntentEventsService } from './payment-intent-events.service.js'
@@ -21,12 +23,19 @@ interface AuthenticatedRequest extends Request {
 }
 
 @Controller('payment-intents')
-@UseGuards(JwtGuard, PermissionsGuard)
+@UseGuards(JwtGuard, WorkspaceMembershipGuard, PermissionsGuard)
 export class PaymentIntentStreamController {
   constructor(
     private readonly ordersService: OrdersService,
     private readonly paymentIntentEvents: PaymentIntentEventsService,
   ) {}
+
+  @Get(':code')
+  @Permissions('order.read.all', 'order.read.assigned', 'order.pay')
+  async getPaymentIntent(@Param('code') code: string, @Req() req: AuthenticatedRequest) {
+    if (!req.user) throw new UnauthorizedException('Missing authenticated user')
+    return { intent: await this.ordersService.getPaymentIntentByCode(code, req.user) }
+  }
 
   @Get(':code/stream')
   @Permissions('order.read.all', 'order.read.assigned', 'order.pay')
@@ -48,6 +57,7 @@ export class PaymentIntentStreamController {
     res.flushHeaders?.()
 
     const writeEvent = (event: string, data: unknown) => {
+      res.write(`id: ${randomUUID()}\n`)
       res.write(`event: ${event}\n`)
       res.write(`data: ${JSON.stringify(data)}\n\n`)
     }

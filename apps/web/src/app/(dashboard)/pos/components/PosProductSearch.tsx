@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Search, ArrowLeft } from 'lucide-react';
 import { CatalogSearchResults } from '@/components/search/catalog-search-results';
-import { usePosProducts } from '@/components/search/use-commerce-search';
+import { usePosCombos, usePosProducts } from '@/components/search/use-commerce-search';
 import { useActiveTab, usePosStore } from '@/stores/pos.store';
 
 export interface PosProductSearchProps {
@@ -95,15 +95,16 @@ export function PosProductSearch({
   const isProgrammaticFocus = useRef(false);
 
   const { data: products = [], isLoading: loadingProducts } = usePosProducts(query, effectivePriceBookId);
+  const { data: combos = [], isLoading: loadingCombos } = usePosCombos(query, effectivePriceBookId);
 
-  const results = products
+  const results = [...products, ...combos]
     .filter((item: any) => {
       if (!outOfStockHidden) return true;
       const sellableQty = getSellableQuantity(item, effectiveBranchId);
       return sellableQty === null || sellableQty > 0;
     })
     .slice(0, 15);
-  const loading = loadingProducts;
+  const loading = loadingProducts || loadingCombos;
   const resolvedInputClassName =
     inputClassName ??
     (resultsVariant === 'kiosk'
@@ -137,6 +138,9 @@ export function PosProductSearch({
 
   const getCartQty = (catalogItem: any) => {
     return effectiveCartItems.reduce((total: number, cartItem: any) => {
+      if (catalogItem.entryType === 'combo') {
+        return cartItem.comboId === catalogItem.comboId ? total + (cartItem.quantity ?? 0) : total;
+      }
       const sameProduct =
         catalogItem.duration === undefined &&
         cartItem.productId === (catalogItem.productId ?? catalogItem.id) &&

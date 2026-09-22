@@ -193,6 +193,7 @@ export class PetController {
     })
     const asset = await this.storageService.uploadAsset({
       category: 'image',
+      workspaceId: req.user?.workspaceId,
       scope: 'pets',
       ownerType: 'PET',
       ownerId: id,
@@ -237,12 +238,14 @@ export class PetController {
   async uploadVaccinePhoto(
     @Param('id') _id: string,
     @UploadedFile() file: Express.Multer.File,
+    @Req() req?: AuthenticatedRequest,
   ) {
     validateUploadedFile(file, {
       ...petImageUploadValidation,
     })
     const asset = await this.storageService.uploadAsset({
       category: 'image',
+      workspaceId: req?.user?.workspaceId,
       scope: 'vaccines',
       ownerType: 'PET',
       ownerId: _id,
@@ -291,6 +294,7 @@ export class PetController {
         })
         return this.storageService.uploadAsset({
           category: 'image',
+          workspaceId: req.user?.workspaceId,
           scope: 'vaccines',
           ownerType: 'PET',
           ownerId: id,

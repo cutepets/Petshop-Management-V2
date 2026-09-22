@@ -89,8 +89,8 @@ describe('OrderReturnService', () => {
       id: 'order-1',
       orderNumber: 'DH260507003',
       status: 'COMPLETED',
-      completedAt: new Date('2026-05-07T04:00:00.000Z'),
-      createdAt: new Date('2026-05-07T03:00:00.000Z'),
+      completedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
       customerId: 'customer-1',
       customerName: 'Chi Thao',
       customer: { fullName: 'Chi Thao' },
@@ -159,8 +159,8 @@ describe('OrderReturnService', () => {
       id: 'order-1',
       orderNumber: 'DH260507003',
       status: 'COMPLETED',
-      completedAt: new Date('2026-05-07T04:00:00.000Z'),
-      createdAt: new Date('2026-05-07T03:00:00.000Z'),
+      completedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
       customerId: 'customer-1',
       customerName: 'Chi Thao',
       customer: { fullName: 'Chi Thao' },
@@ -204,5 +204,92 @@ describe('OrderReturnService', () => {
 
     expect(paymentService.updateCustomerDebt).toHaveBeenCalledWith(tx, 'customer-1', -90_000);
     expect(paymentService.createOrderTransaction).not.toHaveBeenCalled();
+  });
+
+  it('returns the existing request when a return idempotency key is replayed', async () => {
+    const { prisma, service } = buildService();
+    const existingRequest = { id: 'return-existing', status: 'PENDING', refundAmount: 90_000, items: [] };
+    prisma.order.findFirst.mockResolvedValue({
+      id: 'order-1',
+      status: 'COMPLETED',
+      branchId: 'branch-1',
+      items: [],
+    });
+    (prisma as any).orderReturnRequest = {
+      findFirst: jest.fn().mockResolvedValue(existingRequest),
+    };
+
+    const result = await service.createReturnRequest(
+      'order-1',
+      { type: 'PARTIAL', items: [] } as any,
+      'staff-1',
+      { workspaceId: 'workspace-a', authorizedBranchIds: ['branch-1'] } as any,
+      'return-key-1',
+    );
+
+    expect(result).toEqual(expect.objectContaining({
+      idempotent: true,
+      returnRequest: existingRequest,
+    }));
+    expect((prisma as any).orderReturnRequest.findFirst).toHaveBeenCalledWith({
+      where: { orderId: 'order-1', idempotencyKey: 'return-key-1' },
+      include: { items: true },
+    });
+  });
+
+  it('restores each Combo component proportionally and keeps partial return status', async () => {
+    const { prisma, service } = buildService();
+    const order = {
+      id: 'order-1',
+      orderNumber: 'DH260507004',
+      status: 'COMPLETED',
+      completedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
+      customerId: null,
+      customerName: 'Khach le',
+      customer: null,
+      branchId: 'branch-1',
+      items: [{
+        id: 'item-combo',
+        type: 'combo',
+        comboId: 'combo-1',
+        quantity: 5,
+        unitPrice: 500_000,
+        discountItem: 0,
+        description: 'Goi A/B/C',
+        comboComponents: [
+          { productId: 'product-a', productVariantId: null, quantityPerCombo: 1, quantity: 5 },
+          { productId: 'product-b', productVariantId: null, quantityPerCombo: 2, quantity: 10 },
+          { productId: 'product-c', productVariantId: null, quantityPerCombo: 3, quantity: 15 },
+        ],
+      }],
+    };
+    prisma.order.findFirst.mockResolvedValue(order);
+    (prisma.systemConfig.findFirst as jest.Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
+    (prisma as any).orderReturnRequest = { findMany: jest.fn().mockResolvedValue([]) };
+    const tx = {
+      orderReturnRequest: {
+        create: jest.fn().mockResolvedValue({ id: 'return-1', items: [] }),
+      },
+      order: {
+        update: jest.fn().mockResolvedValue({ id: 'order-1', status: 'PARTIALLY_REFUNDED' }),
+      },
+    };
+    prisma.$transaction.mockImplementation(async (callback: any) => callback(tx));
+
+    await service.createReturnRequest(
+      'order-1',
+      {
+        type: 'PARTIAL',
+        items: [{ orderItemId: 'item-combo', quantity: 2, action: 'RETURN' }],
+      } as any,
+      'staff-1',
+    );
+
+    expect((service as any).inventoryService.restoreProductBranchStock.mock.calls.map(([, payload]: any[]) => payload.quantity))
+      .toEqual([2, 4, 6]);
+    expect(tx.order.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ status: 'PARTIALLY_REFUNDED' }),
+    }));
   });
 });

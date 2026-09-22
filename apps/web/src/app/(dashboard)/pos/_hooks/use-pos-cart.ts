@@ -137,8 +137,29 @@ export function usePosCart() {
   }, []);
 
   const handleAddItem = useCallback((item: any) => {
-    const activePetId = activeTab?.activePetIds?.[0];
-    const cart = activeTab?.cart ?? [];
+  const activePetId = activeTab?.activePetIds?.[0];
+  const cart = activeTab?.cart ?? [];
+
+    if (item.entryType === 'combo' || item.comboId) {
+      const cartItem = {
+        id: `combo:${item.comboId}:${item.comboVersionId ?? 'published'}`,
+        comboId: item.comboId,
+        comboVersionId: item.comboVersionId,
+        description: `Combo: ${item.name ?? item.description}`,
+        sku: item.code ?? item.sku,
+        unitPrice: item.sellingPrice ?? item.price ?? 0,
+        type: 'combo',
+        unit: 'Combo',
+        image: item.image,
+        availableStock: item.availableStock,
+        branchStocks: item.branchStocks,
+        comboAvailability: item.comboAvailability,
+        components: item.components,
+      };
+      store.addItem(cartItem as any);
+      flashItem(cartItem.id);
+      return;
+    }
 
     if (isHotelService(item)) {
       const resolvedPetId = item.petId ?? item.petSnapshot?.id ?? activePetId;

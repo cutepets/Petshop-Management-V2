@@ -5,7 +5,7 @@ import { FileText, Package, Scissors, Trash2, ChevronDown } from 'lucide-react';
 import { getProductVariantOptionLabel, resolveProductVariantLabels } from '@petshop/shared';
 import { moneyRaw } from '@/app/(dashboard)/_shared/payment/payment.utils';
 import { resolveCartItemStockState } from '@/app/(dashboard)/_shared/cart/stock.utils';
-import { resolveCartUnitLabel } from '@/app/(dashboard)/_shared/cart/cart.utils';
+import { getCartItemDetailHref, resolveCartUnitLabel } from '@/app/(dashboard)/_shared/cart/cart.utils';
 import { buildCartConversionUnitOptions, resolveCartBaseUnitLabel } from '@/app/(dashboard)/_shared/cart/cart-unit-options';
 import { getCartItemWeightBandLabel } from '../../utils/pos.utils';
 import { clampPosUnitDiscount, isTempPosCartItem } from '../../utils/pos-cart-pricing';
@@ -81,6 +81,7 @@ export function PosCartRow({
         }
     });
     const displayTrueVariants = Array.from(displayTrueVariantMap.values());
+    const detailHref = getCartItemDetailHref(item);
 
     const removeItem = () =>
         callbacks ? callbacks.onRemoveItem(item.id) : store?.removeItem(item.id);
@@ -148,7 +149,18 @@ export function PosCartRow({
                                 }}
                             />
                         ) : (
-                            <span className="truncate shrink max-w-[220px]">{item.description}</span>
+                            detailHref ? (
+                                <a
+                                    href={detailHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="truncate shrink max-w-[220px] text-inherit transition-colors hover:text-primary-500 hover:underline"
+                                >
+                                    {item.description}
+                                </a>
+                            ) : (
+                                <span className="truncate shrink max-w-[220px]">{item.description}</span>
+                            )
                         )}
                         {displayTrueVariants.length > 0 ? (
                             <div className="relative inline-flex items-center shrink-0 group cursor-pointer">
@@ -308,7 +320,13 @@ export function PosCartRow({
                 <div className="flex-1 flex flex-col pr-8 min-w-0">
                     {/* Product name */}
                     <div className="font-semibold text-[15px] text-gray-800 leading-tight mb-0.5 truncate" title={item.description}>
-                        {item.description}
+                        {detailHref ? (
+                            <a href={detailHref} target="_blank" rel="noopener noreferrer" className="text-inherit hover:text-primary-500 hover:underline">
+                                {item.description}
+                            </a>
+                        ) : (
+                            item.description
+                        )}
                     </div>
 
                     {/* SKU + weight band */}

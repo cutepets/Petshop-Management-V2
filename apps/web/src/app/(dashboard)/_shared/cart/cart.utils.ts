@@ -62,6 +62,13 @@ export function getOrderServiceId(service: any) {
     return service?.entryType?.startsWith('pricing-') ? undefined : service?.id
 }
 
+export function getCartItemDetailHref(item: any) {
+    if (item?.comboId) return `/products/combos/${item.comboId}`
+    if (item?.productId) return `/products/${item.productId}`
+    if (item?.serviceId) return `/products/services/${item.serviceId}`
+    return null
+}
+
 export function inferSpaPackageCodeFromService(service: any) {
     const text = normalizeServiceText(`${service?.name ?? ''} ${service?.sku ?? ''}`)
     const hasBath = text.includes('tam')

@@ -111,14 +111,17 @@ export class OrderItemService {
       productVariantId?: string;
       serviceId?: string;
       serviceVariantId?: string;
+      comboId?: string;
+      comboVersionId?: string;
       description: string;
       type: string;
       quantity: number;
       isTemp?: boolean;
     },
   >(
-    tx: Pick<DatabaseService, 'product' | 'productVariant' | 'service' | 'serviceVariant'>,
+    tx: Pick<DatabaseService, 'product' | 'productVariant' | 'service' | 'serviceVariant' | 'combo' | 'comboVersion'>,
     items: T[],
+    workspaceId?: string | null,
   ): Promise<T[]> {
     const productIds = [...new Set(items.map((item) => item.productId).filter((value): value is string => Boolean(value)))];
     const productVariantIds = [
@@ -128,15 +131,35 @@ export class OrderItemService {
     const serviceVariantIds = [
       ...new Set(items.map((item) => item.serviceVariantId).filter((value): value is string => Boolean(value))),
     ];
+    const comboIds = [...new Set(items.map((item) => item.comboId).filter((value): value is string => Boolean(value)))];
+    const comboVersionIds = [...new Set(items.map((item) => item.comboVersionId).filter((value): value is string => Boolean(value)))];
 
-    const [directProducts, productVariants, directServices, serviceVariants] = await Promise.all([
-      productIds.length > 0 ? tx.product.findMany({ where: { id: { in: productIds } }, select: { id: true } }) : [],
+    const [directProducts, productVariants, directServices, serviceVariants, combos, comboVersions] = await Promise.all([
+      productIds.length > 0 ? tx.product.findMany({ where: { id: { in: productIds }, ...(workspaceId ? { workspaceId } : {}) }, select: { id: true } }) : [],
       productVariantIds.length > 0
-        ? tx.productVariant.findMany({ where: { id: { in: productVariantIds } }, select: { id: true, productId: true } })
+        ? tx.productVariant.findMany({ where: { id: { in: productVariantIds }, ...(workspaceId ? { product: { workspaceId } } : {}) }, select: { id: true, productId: true } })
         : [],
-      serviceIds.length > 0 ? tx.service.findMany({ where: { id: { in: serviceIds } }, select: { id: true } }) : [],
+      serviceIds.length > 0 ? tx.service.findMany({ where: { id: { in: serviceIds }, ...(workspaceId ? { workspaceId } : {}) }, select: { id: true } }) : [],
       serviceVariantIds.length > 0
-        ? tx.serviceVariant.findMany({ where: { id: { in: serviceVariantIds } }, select: { id: true, serviceId: true } })
+        ? tx.serviceVariant.findMany({ where: { id: { in: serviceVariantIds }, ...(workspaceId ? { service: { workspaceId } } : {}) }, select: { id: true, serviceId: true } })
+        : [],
+      comboIds.length > 0
+        ? tx.combo.findMany({ where: { id: { in: comboIds }, ...(workspaceId ? { workspaceId } : {}), isActive: true, deletedAt: null }, select: { id: true } })
+        : [],
+      comboIds.length > 0 || comboVersionIds.length > 0
+        ? tx.comboVersion.findMany({
+          where: {
+            status: 'PUBLISHED',
+            ...(workspaceId ? { combo: { workspaceId } } : {}),
+            OR: [
+              ...(comboIds.length > 0 ? [{ comboId: { in: comboIds } }] : []),
+              ...(comboVersionIds.length > 0 ? [{ id: { in: comboVersionIds } }] : []),
+            ],
+          },
+          include: {
+            components: true,
+          },
+        })
         : [],
     ]);
 
@@ -149,10 +172,10 @@ export class OrderItemService {
 
     const [inferredProducts, inferredServices] = await Promise.all([
       inferredProductIds.length > 0
-        ? tx.product.findMany({ where: { id: { in: inferredProductIds } }, select: { id: true } })
+        ? tx.product.findMany({ where: { id: { in: inferredProductIds }, ...(workspaceId ? { workspaceId } : {}) }, select: { id: true } })
         : [],
       inferredServiceIds.length > 0
-        ? tx.service.findMany({ where: { id: { in: inferredServiceIds } }, select: { id: true } })
+        ? tx.service.findMany({ where: { id: { in: inferredServiceIds }, ...(workspaceId ? { workspaceId } : {}) }, select: { id: true } })
         : [],
     ]);
 
@@ -163,11 +186,39 @@ export class OrderItemService {
     const serviceSet = new Set(services.map((item) => item.id));
     const productVariantMap = new Map(productVariants.map((item) => [item.id, item]));
     const serviceVariantMap = new Map(serviceVariants.map((item) => [item.id, item]));
+    const comboSet = new Set(combos.map((item) => item.id));
+    const typedComboVersions = comboVersions as Array<any>;
+    const comboVersionsByComboId = new Map<string, any[]>();
+    for (const version of typedComboVersions) {
+      const versions = comboVersionsByComboId.get(version.comboId) ?? [];
+      versions.push(version);
+      comboVersionsByComboId.set(version.comboId, versions);
+    }
 
     return items.map((item, index) => {
       const itemLabel = item.description?.trim() ? `"${item.description}"` : `muc ${index + 1}`;
       let productId = item.productId;
       let serviceId = item.serviceId;
+      let comboId = item.comboId;
+      let comboVersionId = item.comboVersionId;
+      const isComboItem = item.type === 'combo' || Boolean(comboId);
+
+      if (isComboItem) {
+        if (!comboId || !comboSet.has(comboId)) {
+          throw new BadRequestException(`Combo cua ${itemLabel} khong ton tai hoac da bi luu tru`);
+        }
+
+        const versions = comboVersionsByComboId.get(comboId) ?? [];
+        const selectedVersion = comboVersionId
+          ? versions.find((version: any) => version.id === comboVersionId)
+          : [...versions].sort((left: any, right: any) => right.version - left.version)[0];
+        if (!selectedVersion) {
+          throw new BadRequestException(`Combo cua ${itemLabel} chua co phien ban dang ban`);
+        }
+        comboVersionId = selectedVersion.id;
+        productId = undefined;
+        serviceId = undefined;
+      }
 
       if (item.productVariantId) {
         const variant = productVariantMap.get(item.productVariantId);
@@ -203,7 +254,7 @@ export class OrderItemService {
         throw new BadRequestException(`Dịch vụ của ${itemLabel} không tồn tại hoặc đã bị xóa`);
       }
 
-      if (item.type === 'product' && !productId && !item.isTemp) {
+      if (item.type === 'product' && !isComboItem && !productId && !item.isTemp) {
         throw new BadRequestException(`Muc ${itemLabel} dang la sản phẩm nhung thieu productId`);
       }
 
@@ -212,15 +263,23 @@ export class OrderItemService {
         throw new BadRequestException(`Số lượng cua ${itemLabel} không hợp lệ`);
       }
 
-      if ((item.type === 'product' || productId) && !Number.isInteger(quantity)) {
+      if ((item.type === 'product' || isComboItem || productId) && !Number.isInteger(quantity)) {
         throw new BadRequestException(`Số lượng sản phẩm cua ${itemLabel} phải là so nguyen`);
       }
 
-      if (item.type === 'service' && !serviceId) {
+      if (item.type === 'service' && !isComboItem && !serviceId) {
         throw new BadRequestException(`Muc ${itemLabel} dang la dịch vụ nhung thieu serviceId`);
       }
 
       const normalizedItem = { ...item } as T;
+      if (isComboItem) {
+        normalizedItem.type = 'combo';
+        normalizedItem.comboId = comboId;
+        normalizedItem.comboVersionId = comboVersionId;
+      } else {
+        delete normalizedItem.comboId;
+        delete normalizedItem.comboVersionId;
+      }
 
       if (productId) {
         normalizedItem.productId = productId;
@@ -257,9 +316,66 @@ export class OrderItemService {
       sku: 'sku' in item ? item.sku ?? null : null,
       serviceId: item.serviceId ?? null,
       serviceVariantId: item.serviceVariantId ?? null,
+      comboId: (item as any).comboId ?? null,
+      comboVersionId: (item as any).comboVersionId ?? null,
       petId: item.petId ?? null,
       isTemp: item.isTemp ?? false,
       tempLabel: item.tempLabel ?? null,
     };
+  }
+
+  async createComboItemComponents(
+    tx: DatabaseService,
+    orderItems: Array<{ id: string }>,
+    normalizedItems: Array<any>,
+  ) {
+    const comboItems = normalizedItems
+      .map((item, index) => ({ item, orderItem: orderItems[index] }))
+      .filter(({ item, orderItem }) => item.type === 'combo' && item.comboId && item.comboVersionId && orderItem?.id);
+    if (comboItems.length === 0) return;
+
+    const versionIds = [...new Set(comboItems.map(({ item }) => item.comboVersionId as string))];
+    const versions = await (tx as any).comboVersion.findMany({
+      where: { id: { in: versionIds } },
+      include: {
+        components: {
+          include: { product: true, productVariant: true },
+        },
+      },
+    });
+    const versionsById = new Map<string, any>(
+      versions.map((version: any): [string, any] => [version.id, version]),
+    );
+    const snapshotRows: any[] = [];
+
+    for (const { item, orderItem } of comboItems) {
+      const orderItemId = orderItem?.id;
+      if (!orderItemId) continue;
+      const version = versionsById.get(item.comboVersionId);
+      if (!version) throw new BadRequestException('Khong tim thay phien ban Combo de tao snapshot');
+
+      for (const component of version.components) {
+        snapshotRows.push({
+          orderItemId,
+          comboId: item.comboId,
+          comboVersionId: version.id,
+          productId: component.productId,
+          productVariantId: component.productVariantId ?? null,
+          quantityPerCombo: component.quantity,
+          quantity: Number(item.quantity) * component.quantity,
+          productNameSnapshot: component.product.name,
+          variantNameSnapshot: component.productVariant?.name ?? null,
+          skuSnapshot: component.productVariant?.sku ?? component.product.sku ?? null,
+          unitSnapshot: component.productVariant?.unitLabel ?? component.product.unit,
+          unitCostSnapshot: component.productVariant?.costPrice ?? component.product.costPrice ?? null,
+          selectionSnapshot: null,
+        });
+      }
+
+    }
+
+    if (snapshotRows.length > 0) {
+      await (tx as any).orderItemComponent.createMany({ data: snapshotRows });
+    }
   }
 }

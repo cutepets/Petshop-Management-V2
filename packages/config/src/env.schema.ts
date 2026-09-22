@@ -11,6 +11,7 @@ export const envSchema = z.object({
   WORKER_PORT: z.coerce.number().default(3002),
   WEB_PORT: z.coerce.number().default(3000),
   REDIS_URL: z.string().optional(),
+  QUEUE_RUNTIME: z.enum(['memory', 'redis']).default('memory'),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_FILE_SIZE: z.coerce.number().default(52428800), // 50MB

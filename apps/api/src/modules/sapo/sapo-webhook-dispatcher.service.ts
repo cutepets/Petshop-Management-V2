@@ -5,6 +5,7 @@ import { SapoSyncService } from './sapo-sync.service.js'
 
 interface DispatchInput {
   eventId: string
+  workspaceId: string
   topic: string
   payload: Record<string, any>
 }
@@ -30,9 +31,9 @@ export class SapoWebhookDispatcherService {
         this.logger.debug(`Skipping unsupported Sapo webhook topic: ${input.topic}`)
       }
 
-      await this.sapoSyncService.markSyncEventProcessed(input.eventId)
+      await this.sapoSyncService.markSyncEventProcessed(input.workspaceId, input.eventId)
     } catch (error: any) {
-      await this.sapoSyncService.markSyncEventFailed(input.eventId, error?.message ?? 'Unknown Sapo webhook error')
+      await this.sapoSyncService.markSyncEventFailed(input.workspaceId, input.eventId, error?.message ?? 'Unknown Sapo webhook error')
       throw error
     }
   }
@@ -40,22 +41,22 @@ export class SapoWebhookDispatcherService {
   private async dispatchProduct(input: DispatchInput) {
     const productId = this.pickId(input.payload, ['id', 'product_id'])
     if (!productId) return
-    const product = await this.sapoService.getProduct(productId)
-    await this.sapoSyncService.importCatalogProduct(SapoToCanonicalMapper.productToCatalog(product))
+    const product = await this.sapoService.getProduct(productId, input.workspaceId)
+    await this.sapoSyncService.importCatalogProduct(SapoToCanonicalMapper.productToCatalog(product), input.workspaceId)
   }
 
   private async dispatchOrder(input: DispatchInput) {
     const orderId = this.pickId(input.payload, ['id', 'order_id'])
     if (!orderId) return
-    const order = await this.sapoService.getOrder(orderId)
-    await this.sapoSyncService.recordOrderMirror(SapoToCanonicalMapper.orderToCommerce(order))
+    const order = await this.sapoService.getOrder(orderId, input.workspaceId)
+    await this.sapoSyncService.recordOrderMirror(SapoToCanonicalMapper.orderToCommerce(order), input.workspaceId)
   }
 
   private async dispatchInventory(input: DispatchInput) {
     const productId = this.pickId(input.payload, ['product_id', 'productId'])
     if (!productId) return
-    const product = await this.sapoService.getProduct(productId)
-    await this.sapoSyncService.importCatalogProduct(SapoToCanonicalMapper.productToCatalog(product))
+    const product = await this.sapoService.getProduct(productId, input.workspaceId)
+    await this.sapoSyncService.importCatalogProduct(SapoToCanonicalMapper.productToCatalog(product), input.workspaceId)
   }
 
   private isInventoryTopic(topic: string) {

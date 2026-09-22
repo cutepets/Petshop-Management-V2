@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import type { JwtPayload } from '@petshop/shared';
 import { DatabaseService } from '../../../database/database.service.js';
 import { OrderItemService } from '../domain/order-item.service.js';
 import { OrderNumberingService } from '../domain/order-numbering.service.js';
@@ -16,6 +17,9 @@ import {
 } from './order-hotel-checkin-confirmation.application.js';
 import { PromotionApplicationService } from '../../promotions/promotion-application.service.js';
 import { ServicePrepaymentsService } from '../../service-prepayments/service-prepayments.service.js';
+import { resolveTenantBranch } from '../../../common/security/tenant-scope.util.js';
+
+type AccessUser = Pick<JwtPayload, 'workspaceId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds' | 'userId'>;
 
 @Injectable()
 export class OrderCreateService {
@@ -46,7 +50,35 @@ export class OrderCreateService {
     return prismaError?.code === 'P2002' && fields.includes('orderNumber');
   }
 
-  async createOrder(data: CreateOrderDto, staffId: string): Promise<any> {
+  private isOrderIdempotencyError(error: unknown): boolean {
+    const prismaError = error as { code?: string; meta?: { target?: string[] | string } };
+    const target = prismaError?.meta?.target;
+    const fields = Array.isArray(target) ? target : typeof target === 'string' ? [target] : [];
+    return prismaError?.code === 'P2002' && fields.includes('idempotencyKey');
+  }
+
+  async createOrder(
+    data: CreateOrderDto,
+    staffId: string,
+    user?: AccessUser,
+    idempotencyKey?: string | null,
+  ): Promise<any> {
+    const scopedBranchId = user?.workspaceId
+      ? resolveTenantBranch(user, data.branchId ?? user.branchId)
+      : data.branchId ?? null;
+    if (user?.workspaceId && !scopedBranchId) {
+      throw new BadRequestException('Đơn hàng phải thuộc một chi nhánh trong workspace hiện tại');
+    }
+
+    const normalizedIdempotencyKey = idempotencyKey?.trim() || null;
+    if (normalizedIdempotencyKey && scopedBranchId) {
+      const existing = await this.prisma.order.findFirst({
+        where: { branchId: scopedBranchId, idempotencyKey: normalizedIdempotencyKey },
+        include: { items: true, payments: true, customer: true },
+      });
+      if (existing) return existing;
+    }
+
     const { items, payments = [], discount = 0, shippingFee = 0 } = data;
 
     if (!items || items.length === 0) {
@@ -57,11 +89,12 @@ export class OrderCreateService {
     const normalizedPayments = await this.paymentService.normalizePayments(this.prisma as any, payments);
     const promotionDraft = this.promotionApplication
       ? await this.promotionApplication.applyToOrderDraft({
-      branchId: data.branchId ?? null,
+      branchId: scopedBranchId,
       customerId: data.customerId ?? null,
       items: hotelConfirmedItems as any,
-      manualDiscount: data.manualDiscount ?? discount,
-      voucherCode: data.voucherCode ?? null,
+          manualDiscount: data.manualDiscount ?? discount,
+          voucherCode: data.voucherCode ?? null,
+          actor: user,
     })
       : {
         result: { enabled: false, previewToken: '', promotionDiscount: 0 } as any,
@@ -82,7 +115,9 @@ export class OrderCreateService {
     for (let attempt = 1; attempt <= OrderCreateService.ORDER_NUMBER_RETRY_LIMIT; attempt += 1) {
       try {
         return await this.prisma.$transaction(async (tx) => {
-          const normalizedItems = await this.orderItemService.validateAndNormalizeCreateItems(tx as any, orderItems);
+          const normalizedItems = user?.workspaceId
+            ? await this.orderItemService.validateAndNormalizeCreateItems(tx as any, orderItems, user.workspaceId)
+            : await this.orderItemService.validateAndNormalizeCreateItems(tx as any, orderItems);
           const orderNumber = await this.generateOrderNumberFor(tx as any);
 
           const order = await tx.order.create({
@@ -91,7 +126,8 @@ export class OrderCreateService {
               customerName: data.customerName,
               customerId: data.customerId ?? null,
               staffId,
-              branchId: data.branchId ?? null,
+              branchId: scopedBranchId,
+              idempotencyKey: normalizedIdempotencyKey,
               status: orderStatus as any,
               paymentStatus: paymentStatus as any,
               completedAt: orderStatus === 'COMPLETED' ? new Date() : null,
@@ -128,6 +164,14 @@ export class OrderCreateService {
             },
           });
 
+          if (typeof (this.orderItemService as any).createComboItemComponents === 'function') {
+            await (this.orderItemService as any).createComboItemComponents(
+              tx as any,
+              (order as any).items,
+              normalizedItems,
+            );
+          }
+
           await applyCreateOrderPostActions(
             {
               order: {
@@ -140,6 +184,7 @@ export class OrderCreateService {
                   id: item.id,
                   productId: item.productId ?? null,
                   productVariantId: item.productVariantId ?? null,
+                  comboId: item.comboId ?? null,
                   quantity: item.quantity,
                   subtotal: item.subtotal,
                   unitPrice: item.unitPrice,
@@ -156,13 +201,40 @@ export class OrderCreateService {
               paymentStatus,
               normalizedPayments,
               customerId: data.customerId ?? null,
-              branchId: data.branchId ?? null,
+              branchId: scopedBranchId,
               total,
               notes: data.notes ?? null,
               staffId,
             },
             {
               handleQuickProductItem: async ({ item, orderItem, order, branchId, orderStatus, staffId }) => {
+                if (item.comboId) {
+                  const components = await (tx as any).orderItemComponent.findMany({ where: { orderItemId: orderItem.id } });
+                  for (const component of components) {
+                    await this.inventoryService.deductProductBranchStock(tx as any, {
+                      branchId,
+                      productId: component.productId,
+                      productVariantId: component.productVariantId ?? null,
+                      quantity: Number(component.quantity ?? 0),
+                      orderId: order.id,
+                      staffId,
+                      reason: `Ban hang Combo don ${order.orderNumber}`,
+                    });
+                    await (tx as any).orderItemComponent.update({
+                      where: { id: component.id },
+                      data: { stockExportedAt: order.completedAt ?? new Date() },
+                    });
+                  }
+                  await tx.orderItem.update({
+                    where: { id: orderItem.id },
+                    data: {
+                      stockExportedAt: order.completedAt ?? new Date(),
+                      stockExportedBy: staffId,
+                    } as any,
+                  });
+                  return;
+                }
+
                 const product = await tx.product.findUnique({
                   where: { id: item.productId },
                 });
@@ -258,7 +330,7 @@ export class OrderCreateService {
                         order: {
                           id: order.id,
                           orderNumber: order.orderNumber,
-                          branchId: data.branchId ?? null,
+                          branchId: scopedBranchId,
                           customerId: data.customerId ?? null,
                           customerName: data.customerName,
                         },
@@ -335,14 +407,14 @@ export class OrderCreateService {
             const hotelPetId = getPrimaryHotelPetId(normalizedItems as any[], data.hotelCheckInConfirmation as any);
             const paymentMethod = data.hotelCheckInConfirmation.paymentMethod?.trim();
 
-            if (data.customerId && data.branchId && hotelPetId) {
+            if (data.customerId && scopedBranchId && hotelPetId) {
               if (!paymentMethod) {
                 throw new BadRequestException('Cần chọn hình thức cọc khi thu tiền cọc hotel');
               }
 
               const createdPrepayment = await this.prepaymentService.createPrepayment(
                 {
-                  branchId: data.branchId,
+                  branchId: scopedBranchId,
                   customerId: data.customerId,
                   petId: hotelPetId,
                   serviceType: 'HOTEL',
@@ -362,7 +434,7 @@ export class OrderCreateService {
                   orderId: order.id,
                   amount: Number(data.hotelCheckInConfirmation.depositAmount),
                   customerId: data.customerId,
-                  branchId: data.branchId,
+                  branchId: scopedBranchId,
                   petId: hotelPetId,
                   serviceType: 'HOTEL',
                   createdBy: staffId,
@@ -415,7 +487,7 @@ export class OrderCreateService {
                   orderId: order.id,
                   amount: application.amount,
                   customerId: data.customerId ?? undefined,
-                  branchId: data.branchId ?? undefined,
+                  branchId: scopedBranchId ?? undefined,
                   petId: hotelPetId,
                   serviceType: 'HOTEL',
                   createdBy: staffId,
@@ -428,6 +500,14 @@ export class OrderCreateService {
           return order;
         });
       } catch (error) {
+        if (this.isOrderIdempotencyError(error) && normalizedIdempotencyKey && scopedBranchId) {
+          const existing = await this.prisma.order.findFirst({
+            where: { branchId: scopedBranchId, idempotencyKey: normalizedIdempotencyKey },
+            include: { items: true, payments: true, customer: true },
+          });
+          if (existing) return existing;
+          throw new ConflictException('Idempotency key is already bound to another order');
+        }
         if (!this.isOrderNumberUniqueError(error) || attempt === OrderCreateService.ORDER_NUMBER_RETRY_LIMIT) {
           throw error;
         }

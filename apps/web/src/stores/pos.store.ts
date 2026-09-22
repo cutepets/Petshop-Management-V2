@@ -235,6 +235,13 @@ const compactCartItemForPersist = (item: CartItem): CartItem => {
     branchStocks: item.branchStocks,
   };
 
+  Object.assign(compactItem as any, {
+    comboId: (item as any).comboId,
+    comboVersionId: (item as any).comboVersionId,
+    entryType: (item as any).entryType,
+    components: (item as any).components,
+  });
+
   if (item.groomingDetails) {
     const { pricingSnapshot: _pricingSnapshot, ...groomingDetails } = item.groomingDetails;
     compactItem.groomingDetails = groomingDetails;

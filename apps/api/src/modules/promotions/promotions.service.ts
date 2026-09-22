@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { randomBytes } from 'crypto'
+import type { JwtPayload } from '@petshop/shared'
 import { DatabaseService } from '../../database/database.service.js'
+import { workspaceScope } from '../../common/security/tenant-scope.util.js'
 import { CreatePromotionDto, GenerateVouchersDto, PromotionPreviewDto, UpdatePromotionDto } from './dto/promotion.dto.js'
 import { PromotionApplicationService } from './promotion-application.service.js'
 
@@ -19,6 +21,8 @@ function normalizeScheduleRows(promotionId: string, schedules: CreatePromotionDt
     }))
 }
 
+type PromotionActor = Pick<JwtPayload, 'workspaceId'>
+
 @Injectable()
 export class PromotionsService {
   constructor(
@@ -26,8 +30,8 @@ export class PromotionsService {
     private readonly application: PromotionApplicationService,
   ) {}
 
-  async list(query: Record<string, unknown>) {
-    const where: Record<string, unknown> = {}
+  async list(query: Record<string, unknown>, actor?: PromotionActor) {
+    const where: Record<string, unknown> = { ...workspaceScope(actor) }
     if (query['status']) where['status'] = String(query['status']).toUpperCase()
     if (query['type']) where['type'] = String(query['type']).toUpperCase()
 
@@ -43,20 +47,24 @@ export class PromotionsService {
     return { success: true, data }
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, actor?: PromotionActor) {
     const promotion = await (this.db as any).promotion.findUnique({
       where: { id },
       include: { schedules: true, voucherBatches: true, voucherCodes: true, assets: true },
     })
+    if (promotion && actor?.workspaceId && promotion.workspaceId !== actor.workspaceId) {
+      throw new NotFoundException('Khong tim thay chuong trinh khuyen mai')
+    }
     if (!promotion) throw new NotFoundException('Không tim thay chuong trinh khuyen mai')
     return { success: true, data: promotion }
   }
 
-  async create(dto: CreatePromotionDto, staffId?: string | null) {
+  async create(dto: CreatePromotionDto, staffId?: string | null, actor?: PromotionActor) {
     const code = normalizeCode(dto.code)
     if (!code) throw new BadRequestException('Ma khuyen mai không hợp lệ')
     const created = await (this.db as any).promotion.create({
       data: {
+        ...workspaceScope(actor),
         code,
         name: dto.name.trim(),
         type: dto.type,
@@ -81,13 +89,13 @@ export class PromotionsService {
       await (this.db as any).promotionSchedule.createMany({ data: scheduleRows })
     }
     if (dto.voucherBatch && dto.type === 'VOUCHER') {
-      await this.generateVouchers({ promotionId: created.id, ...dto.voucherBatch }, staffId)
+      await this.generateVouchers({ promotionId: created.id, ...dto.voucherBatch }, staffId, actor)
     }
     return { success: true, data: created }
   }
 
-  async update(id: string, dto: UpdatePromotionDto, staffId?: string | null) {
-    await this.assertPromotionExists(id)
+  async update(id: string, dto: UpdatePromotionDto, staffId?: string | null, actor?: PromotionActor) {
+    await this.assertPromotionExists(id, actor)
     const data: Record<string, unknown> = { updatedBy: staffId ?? null }
     if (dto.code !== undefined) data['code'] = normalizeCode(dto.code)
     if (dto.name !== undefined) data['name'] = dto.name.trim()
@@ -114,13 +122,13 @@ export class PromotionsService {
       }
     }
     if (dto.voucherBatch && (dto.type === undefined || dto.type === 'VOUCHER')) {
-      await this.generateVouchers({ promotionId: id, ...dto.voucherBatch }, staffId)
+      await this.generateVouchers({ promotionId: id, ...dto.voucherBatch }, staffId, actor)
     }
     return { success: true, data: updated }
   }
 
-  async activate(id: string, staffId?: string | null) {
-    await this.assertPromotionExists(id)
+  async activate(id: string, staffId?: string | null, actor?: PromotionActor) {
+    await this.assertPromotionExists(id, actor)
     const data = await (this.db as any).promotion.update({
       where: { id },
       data: { status: 'ACTIVE', activatedAt: new Date(), updatedBy: staffId ?? null },
@@ -128,8 +136,8 @@ export class PromotionsService {
     return { success: true, data }
   }
 
-  async deactivate(id: string, staffId?: string | null) {
-    await this.assertPromotionExists(id)
+  async deactivate(id: string, staffId?: string | null, actor?: PromotionActor) {
+    await this.assertPromotionExists(id, actor)
     const data = await (this.db as any).promotion.update({
       where: { id },
       data: { status: 'PAUSED', updatedBy: staffId ?? null },
@@ -137,19 +145,20 @@ export class PromotionsService {
     return { success: true, data }
   }
 
-  async preview(dto: PromotionPreviewDto) {
+  async preview(dto: PromotionPreviewDto, actor?: PromotionActor) {
     const result = await this.application.preview({
       branchId: dto.branchId ?? null,
       customerId: dto.customerId ?? null,
       voucherCode: dto.voucherCode ?? null,
       manualDiscount: dto.manualDiscount ?? 0,
       items: dto.items ?? [],
+      actor,
     })
     return { success: true, data: result }
   }
 
-  async generateVouchers(dto: GenerateVouchersDto, staffId?: string | null) {
-    await this.assertPromotionExists(dto.promotionId)
+  async generateVouchers(dto: GenerateVouchersDto, staffId?: string | null, actor?: PromotionActor) {
+    await this.assertPromotionExists(dto.promotionId, actor)
     const prefix = normalizeCode(dto.prefix || 'VC')
     const quantity = Math.min(10_000, Math.max(1, Number(dto.quantity) || 1))
     const created = await (this.db as any).$transaction(async (tx: any) => {
@@ -179,8 +188,8 @@ export class PromotionsService {
     return { success: true, data: created }
   }
 
-  async listVouchers(query: Record<string, unknown>) {
-    const where: Record<string, unknown> = {}
+  async listVouchers(query: Record<string, unknown>, actor?: PromotionActor) {
+    const where: Record<string, unknown> = { promotion: workspaceScope(actor) }
     if (query['promotionId']) where['promotionId'] = String(query['promotionId'])
     if (query['status']) where['status'] = String(query['status']).toUpperCase()
     if (query['code']) where['code'] = { contains: String(query['code']).trim().toUpperCase() }
@@ -193,12 +202,15 @@ export class PromotionsService {
     return { success: true, data }
   }
 
-  async reportSummary() {
+  async reportSummary(actor?: PromotionActor) {
+    const promotionScope = workspaceScope(actor)
+    const redemptionScope = actor?.workspaceId ? { promotion: promotionScope } : undefined
     const [promotionCount, activeCount, redemptionCount, totals] = await Promise.all([
-      (this.db as any).promotion.count(),
-      (this.db as any).promotion.count({ where: { status: 'ACTIVE' } }),
-      (this.db as any).promotionRedemption.count(),
+      (this.db as any).promotion.count({ where: promotionScope }),
+      (this.db as any).promotion.count({ where: { ...promotionScope, status: 'ACTIVE' } }),
+      (this.db as any).promotionRedemption.count({ where: redemptionScope }),
       (this.db as any).promotionRedemption.aggregate({
+        where: redemptionScope,
         _sum: { discountAmount: true, giftValue: true },
       }),
     ])
@@ -214,8 +226,11 @@ export class PromotionsService {
     }
   }
 
-  private async assertPromotionExists(id: string) {
-    const promotion = await (this.db as any).promotion.findUnique({ where: { id }, select: { id: true } })
+  private async assertPromotionExists(id: string, actor?: PromotionActor) {
+    const promotion = await (this.db as any).promotion.findFirst({
+      where: { id, ...workspaceScope(actor) },
+      select: { id: true },
+    })
     if (!promotion) throw new NotFoundException('Không tim thay chuong trinh khuyen mai')
   }
 }

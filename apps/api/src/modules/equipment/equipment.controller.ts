@@ -199,7 +199,7 @@ export class EquipmentController {
   )
   async uploadImage(
     @UploadedFile() file: Express.Multer.File,
-    @Req() req: Request & { user?: { userId?: string } },
+    @Req() req: AuthenticatedRequest,
     @Body('displayName') displayName?: string,
   ) {
     if (!file) {
@@ -208,6 +208,7 @@ export class EquipmentController {
 
     const asset = await this.storageService.uploadAsset({
       category: 'image',
+      workspaceId: req.user?.workspaceId,
       scope: 'equipment',
       fieldName: 'imageUrl',
       displayName: displayName || null,

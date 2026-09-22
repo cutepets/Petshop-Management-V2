@@ -208,7 +208,7 @@ describe('AuthController (e2e)', () => {
       .send({})
       .expect(200)
 
-    expect(authService.logout).toHaveBeenCalledWith('user-1', 'cookie-refresh-token')
+    expect(authService.logout).toHaveBeenCalledWith('user-1', 'cookie-refresh-token', undefined, undefined)
     const cookies = getSetCookies(response)
     expect(cookies).toEqual(
       expect.arrayContaining([
@@ -222,7 +222,7 @@ describe('AuthController (e2e)', () => {
   it('returns the authenticated user for /auth/me', async () => {
     const response = await request(app.getHttpServer()).get('/auth/me').expect(200)
 
-    expect(authService.getMe).toHaveBeenCalledWith('user-1')
+    expect(authService.getMe).toHaveBeenCalledWith('user-1', undefined)
     expect(response.body).toEqual(authUser)
   })
 

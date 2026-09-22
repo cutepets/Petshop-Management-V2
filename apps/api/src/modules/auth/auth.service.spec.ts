@@ -72,6 +72,49 @@ describe('AuthService', () => {
     expect(result.refreshToken).toBe('refresh-token-1')
   })
 
+  it('retries refresh token persistence after a token uniqueness collision', async () => {
+    const db = {
+      user: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'user-1',
+          username: 'admin',
+          fullName: 'Admin',
+          branchId: 'branch-1',
+          avatar: null,
+          passwordHash: bcrypt.hashSync('secret', 4),
+          status: 'WORKING',
+          branch: { id: 'branch-1', name: 'Main', address: null, isActive: true },
+          authorizedBranches: [],
+          role: { code: 'ADMIN', permissions: ['FULL_BRANCH_ACCESS'] },
+        }),
+      },
+      branch: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'branch-1', name: 'Main', address: null, isActive: true },
+        ]),
+      },
+      refreshToken: {
+        create: jest.fn()
+          .mockRejectedValueOnce({ code: 'P2002', meta: { target: ['token'] } })
+          .mockResolvedValueOnce(undefined),
+      },
+    } as any
+    const jwt = {
+      sign: jest.fn()
+        .mockReturnValueOnce('access-token')
+        .mockReturnValueOnce('refresh-token-1')
+        .mockReturnValueOnce('refresh-token-2'),
+      decode: jest.fn().mockReturnValue({ exp: 1_900_000_000 }),
+    } as any
+
+    const result = await new AuthService(db, jwt).login({ username: 'admin', password: 'secret' })
+
+    expect(db.refreshToken.create).toHaveBeenCalledTimes(2)
+    expect(jwt.sign).toHaveBeenCalledTimes(3)
+    expect(jwt.sign.mock.calls[1][0].jti).not.toBe(jwt.sign.mock.calls[2][0].jti)
+    expect(result.refreshToken).toBe('refresh-token-2')
+  })
+
   it('logs in with a staff phone number through the username field', async () => {
     const db = {
       user: {
@@ -274,6 +317,19 @@ describe('AuthService', () => {
         },
       },
     })
+  })
+
+  it('supports explicit session, workspace, and user revocation scopes', async () => {
+    const db = { refreshToken: { deleteMany: jest.fn() } } as any
+    const service = new AuthService(db, {} as any)
+
+    await service.revokeSession('user-1', 'session-1')
+    await service.revokeWorkspaceSessions('user-1', 'workspace-1')
+    await service.revokeUserSessions('user-1')
+
+    expect(db.refreshToken.deleteMany).toHaveBeenNthCalledWith(1, { where: { userId: 'user-1', sessionId: 'session-1' } })
+    expect(db.refreshToken.deleteMany).toHaveBeenNthCalledWith(2, { where: { userId: 'user-1', workspaceId: 'workspace-1' } })
+    expect(db.refreshToken.deleteMany).toHaveBeenNthCalledWith(3, { where: { userId: 'user-1' } })
   })
 
   it('returns google link status in getMe', async () => {

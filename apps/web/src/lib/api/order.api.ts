@@ -16,7 +16,9 @@ export interface CreateOrderPayload {
     unitPrice: number;
     discountItem?: number;
     vatRate?: number;
-    type: 'product' | 'service' | 'hotel' | 'grooming';
+    type: 'product' | 'service' | 'combo' | 'hotel' | 'grooming';
+    comboId?: string;
+    comboVersionId?: string;
     isPromotionGift?: boolean;
     promotionRedemptionId?: string;
     promotionSnapshot?: Record<string, unknown>;

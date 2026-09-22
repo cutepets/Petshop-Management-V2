@@ -48,13 +48,13 @@ log "Build number: $BUILD_NUMBER"
 echo ''
 echo '🔨 Step 2/6: Building Docker images (3-5 minutes)...'
 cd "$PROJECT_DIR"
-docker compose -f "$COMPOSE_FILE" build api web || fail 'Docker build failed'
+docker compose -f "$COMPOSE_FILE" build api worker web || fail 'Docker build failed'
 log 'Images built successfully'
 
 # Step 3: Recreate containers
 echo ''
 echo '🚀 Step 3/6: Recreating containers...'
-docker compose -f "$COMPOSE_FILE" up -d --force-recreate api web || fail 'Container recreate failed'
+docker compose -f "$COMPOSE_FILE" up -d --force-recreate api worker web || fail 'Container recreate failed'
 log 'Containers recreated'
 
 if docker compose -f "$COMPOSE_FILE" exec -T web sh -lc "grep -R 'localhost:3001' /app/apps/web/.next/static >/dev/null 2>&1"; then
@@ -79,12 +79,19 @@ log 'Migrations applied'
 echo ''
 echo '🏥 Step 6/6: Health check...'
 API_HEALTH=$(curl -sf http://127.0.0.1:3003/api/health 2>/dev/null || echo 'FAIL')
+WORKER_READY=$(docker compose -f "$COMPOSE_FILE" exec -T worker wget -q -O - http://127.0.0.1:3002/ready 2>/dev/null || echo 'FAIL')
 WEB_STATUS=$(curl -so /dev/null -w '%{http_code}' http://127.0.0.1:3002/ 2>/dev/null || echo '000')
 
 if echo "$API_HEALTH" | grep -q 'healthy'; then
   log "API: healthy"
 else
   fail "API health check failed: $API_HEALTH"
+fi
+
+if echo "$WORKER_READY" | grep -q 'ready'; then
+  log "Worker: ready"
+else
+  fail "Worker readiness check failed: $WORKER_READY"
 fi
 
 if [ "$WEB_STATUS" = '307' ] || [ "$WEB_STATUS" = '200' ]; then

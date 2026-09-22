@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import type { JwtPayload } from '@petshop/shared';
 import { DatabaseService } from '../../../database/database.service.js';
@@ -16,8 +16,9 @@ import {
   resolveRequestedPaymentIntentAmount,
 } from '../policies/order-workflow.policy.js';
 import { OrderPaymentService } from './order-payment.service.js';
+import { branchScope } from '../../../common/security/tenant-scope.util.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>;
 
 const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
 const PAYMENT_INTENT_TTL_MS = 15 * 60 * 1000;
@@ -33,6 +34,13 @@ export class OrderPaymentIntentService {
 
   private assertOrderScope(order: { branchId?: string | null }, user?: AccessUser) {
     this.accessService.assertOrderScope(order, user);
+  }
+
+  private isIdempotencyConflict(error: unknown) {
+    const prismaError = error as { code?: string; meta?: { target?: string[] | string } };
+    const target = prismaError?.meta?.target;
+    const fields = Array.isArray(target) ? target : typeof target === 'string' ? [target] : [];
+    return prismaError?.code === 'P2002' && fields.includes('idempotencyKey');
   }
 
   private getVietnamNow(date = new Date()) {
@@ -170,7 +178,7 @@ export class OrderPaymentIntentService {
 
   async listPaymentIntents(id: string, user?: AccessUser): Promise<OrderPaymentIntentView[]> {
     const order = await this.prisma.order.findFirst({
-      where: { OR: [{ id }, { orderNumber: id }] },
+      where: { OR: [{ id }, { orderNumber: id }], ...branchScope(user) },
       select: {
         id: true,
         branchId: true,
@@ -244,9 +252,14 @@ export class OrderPaymentIntentService {
     return this.mapPaymentIntentView(paymentIntent);
   }
 
-  async createPaymentIntent(id: string, dto: CreatePaymentIntentDto, user?: AccessUser): Promise<OrderPaymentIntentView> {
+  async createPaymentIntent(
+    id: string,
+    dto: CreatePaymentIntentDto,
+    user?: AccessUser,
+    idempotencyKey?: string | null,
+  ): Promise<OrderPaymentIntentView> {
     const order = await this.prisma.order.findFirst({
-      where: { OR: [{ id }, { orderNumber: id }] },
+      where: { OR: [{ id }, { orderNumber: id }], ...branchScope(user) },
       select: {
         id: true,
         orderNumber: true,
@@ -263,9 +276,22 @@ export class OrderPaymentIntentService {
     if (!order) throw new NotFoundException('Không tim thay đơn hàng');
     assertOrderCanCreatePaymentIntent(order);
     const requestedAmount = resolveRequestedPaymentIntentAmount(order, dto.amount);
+    const normalizedIdempotencyKey = idempotencyKey?.trim() || null;
 
-    const paymentMethod = await this.prisma.paymentMethod.findUnique({
-      where: { id: dto.paymentMethodId },
+    if (normalizedIdempotencyKey) {
+      const existing = await this.prisma.paymentIntent.findFirst({
+        where: { orderId: order.id, idempotencyKey: normalizedIdempotencyKey },
+      });
+      if (existing) {
+        if (existing.paymentMethodId !== dto.paymentMethodId || Number(existing.amount) !== requestedAmount) {
+          throw new ConflictException('Idempotency key is already bound to a different payment intent');
+        }
+        return this.hydratePaymentIntent(existing.id);
+      }
+    }
+
+    const paymentMethod = await this.prisma.paymentMethod.findFirst({
+      where: { id: dto.paymentMethodId, ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}) },
       select: {
         id: true,
         name: true,
@@ -286,6 +312,7 @@ export class OrderPaymentIntentService {
         qrBankBin: true,
         qrTemplate: true,
         transferNotePrefix: true,
+        workspaceId: true,
       },
     });
 
@@ -329,36 +356,48 @@ export class OrderPaymentIntentService {
     const createdAt = new Date();
     const expiresAt = new Date(createdAt.getTime() + PAYMENT_INTENT_TTL_MS);
 
-    const created = await this.prisma.$transaction(async (tx) => {
-      await this.expirePendingPaymentIntents(tx as any, {
-        orderId: id,
-        paymentMethodId: paymentMethod.id,
-      });
-
-      return tx.paymentIntent.create({
-        data: {
-          code,
+    let created;
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        await this.expirePendingPaymentIntents(tx as any, {
           orderId: order.id,
-          branchId: order.branchId ?? null,
           paymentMethodId: paymentMethod.id,
-          amount: requestedAmount,
-          currency: 'VND',
-          status: 'PENDING',
-          provider: 'VIETQR',
-          transferContent,
-          qrUrl,
-          qrPayload,
-          expiresAt,
-          metadata: {
-            orderNumber: order.orderNumber,
-            customerName: order.customerName,
-            paymentMethodName: paymentMethod.name,
-            branchCode: branch.code,
-            template: paymentMethod.qrTemplate ?? null,
-          },
-        } as any,
+        });
+
+        return tx.paymentIntent.create({
+          data: {
+            code,
+            idempotencyKey: normalizedIdempotencyKey,
+            orderId: order.id,
+            branchId: order.branchId ?? null,
+            paymentMethodId: paymentMethod.id,
+            amount: requestedAmount,
+            currency: 'VND',
+            status: 'PENDING',
+            provider: 'VIETQR',
+            transferContent,
+            qrUrl,
+            qrPayload,
+            expiresAt,
+            metadata: {
+              orderNumber: order.orderNumber,
+              customerName: order.customerName,
+              paymentMethodName: paymentMethod.name,
+              branchCode: branch.code,
+              template: paymentMethod.qrTemplate ?? null,
+            },
+          } as any,
+        });
       });
-    });
+    } catch (error) {
+      if (this.isIdempotencyConflict(error) && normalizedIdempotencyKey) {
+        const existing = await this.prisma.paymentIntent.findFirst({
+          where: { orderId: order.id, idempotencyKey: normalizedIdempotencyKey },
+        });
+        if (existing) return this.hydratePaymentIntent(existing.id);
+      }
+      throw error;
+    }
 
     return this.hydratePaymentIntent(created.id);
   }

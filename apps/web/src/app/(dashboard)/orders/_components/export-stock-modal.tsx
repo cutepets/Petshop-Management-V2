@@ -8,6 +8,7 @@ type OrderItemForExport = {
   type?: string
   description?: string
   productId?: string | null
+  comboId?: string | null
   isTemp?: boolean
   stockExportedAt?: string | Date | null
   groomingSession?: {
@@ -102,7 +103,7 @@ export function ExportStockModal({
     Boolean(item.hotelStay),
   )
   const exportableProductItems = items.filter((item) =>
-    item.type === 'product' && item.productId && !item.isTemp && !item.stockExportedAt,
+    ((item.type === 'product' && item.productId) || item.comboId) && !item.isTemp && !item.stockExportedAt,
   )
   const serviceConfirmations = buildServiceConfirmations(serviceItems)
   const hasServiceItems = serviceItems.length > 0

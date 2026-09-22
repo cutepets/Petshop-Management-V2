@@ -128,6 +128,17 @@ export type AiCostMetrics = {
   currency: string
 }
 
+export type AiConversation = {
+  id: string
+  workspaceId: string
+  userId: string
+  title: string | null
+  archivedAt: string | null
+  createdAt: string
+  updatedAt: string
+  messages: Array<{ id: string; sequence: number; role: AiMessage['role']; content: string; createdAt: string }>
+}
+
 export type DiagnosticFinding = {
   id: string
   layer: 'frontend' | 'backend' | 'infra' | 'data'
@@ -187,12 +198,13 @@ export const aiApi = {
     unwrap<AiToolResult>((await api.post(`/ai/tools/${encodeURIComponent(name)}`, input)).data),
   chat: async (payload: { provider?: string; model?: string; definitionId?: string; conversationId?: string; messages: AiMessage[]; toolCalls?: Array<{ toolName: string; arguments?: Record<string, unknown> }> }) =>
     unwrap<AiChatResult>((await api.post('/ai/chat', payload)).data),
-  streamChat: async (payload: { provider?: string; model?: string; definitionId?: string; conversationId?: string; messages: AiMessage[]; toolCalls?: Array<{ toolName: string; arguments?: Record<string, unknown> }> }, onDelta: (content: string) => void) => {
+  streamChat: async (payload: { provider?: string; model?: string; definitionId?: string; conversationId?: string; messages: AiMessage[]; toolCalls?: Array<{ toolName: string; arguments?: Record<string, unknown> }> }, onDelta: (content: string) => void, options: { signal?: AbortSignal; onStarted?: (runId: string) => void } = {}) => {
     const response = await fetch(`${API_URL}/api/ai/chat/stream`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: options.signal,
     })
     if (!response.ok) throw new Error(`AI stream failed (HTTP ${response.status})`)
     const reader = response.body?.getReader()
@@ -207,7 +219,8 @@ export const aiApi = {
       for (const event of events) {
         const line = event.split('\n').find((value) => value.startsWith('data: '))
         if (!line) continue
-        const parsed = JSON.parse(line.slice(6)) as { type: string; content?: string; result?: AiChatResult; message?: string }
+        const parsed = JSON.parse(line.slice(6)) as { type: string; content?: string; result?: AiChatResult; message?: string; runId?: string }
+        if (parsed.type === 'started' && parsed.runId) options.onStarted?.(parsed.runId)
         if (parsed.type === 'delta' && parsed.content) onDelta(parsed.content)
         if (parsed.type === 'completed' && parsed.result) completed = parsed.result
         if (parsed.type === 'error') throw new Error(parsed.message ?? 'AI stream failed')
@@ -225,6 +238,11 @@ export const aiApi = {
     if (!completed) throw new Error('AI stream ended without a completed result')
     return completed as AiChatResult
   },
+  cancelRun: async (id: string) => unwrap<AiRun>((await api.post(`/ai/runs/${encodeURIComponent(id)}/cancel`)).data),
+  resumeRun: async (id: string) => unwrap<AiChatResult>((await api.post(`/ai/runs/${encodeURIComponent(id)}/resume`)).data),
   getCostMetrics: async () => unwrap<AiCostMetrics>((await api.get('/ai/metrics/cost')).data),
+  listConversations: async (params: { page?: number; limit?: number; includeArchived?: boolean } = {}) => unwrap<{ data: AiConversation[]; page: number; limit: number; hasMore: boolean }>((await api.get('/ai/conversations', { params })).data),
+  getConversation: async (id: string) => unwrap<AiConversation>((await api.get(`/ai/conversations/${encodeURIComponent(id)}`)).data),
+  updateConversation: async (id: string, payload: { title?: string; archived?: boolean }) => unwrap<AiConversation>((await api.patch(`/ai/conversations/${encodeURIComponent(id)}`, payload)).data),
   getDiagnostics: async () => unwrap<DiagnosticsReport>((await api.get('/ai/diagnostics')).data),
 }

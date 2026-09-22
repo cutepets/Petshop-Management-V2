@@ -6,6 +6,25 @@ describe('SettingsService google auth config', () => {
     jest.restoreAllMocks()
   })
 
+  it('scopes payment method reads to the actor workspace', async () => {
+    const db = {
+      paymentMethod: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'cash-a', code: 'SYS_CASH', isSystem: true, type: 'CASH', isActive: true }),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    } as any
+    const service = new SettingsService(db)
+
+    await service.findAllPaymentMethods({ workspaceId: 'workspace-a' })
+
+    expect(db.paymentMethod.findFirst).toHaveBeenCalledWith({
+      where: { code: 'SYS_CASH', workspaceId: 'workspace-a' },
+    })
+    expect(db.paymentMethod.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { workspaceId: 'workspace-a' } }),
+    )
+  })
+
   it('returns branch Sapo location IDs from external entity mapping', async () => {
     const db = {
       branch: {
@@ -22,10 +41,11 @@ describe('SettingsService google auth config', () => {
     } as any
     const service = new SettingsService(db)
 
-    const result = await service.findAllBranches()
+    const result = await service.findAllBranches('workspace-a')
 
     expect(db.externalEntityMap.findMany).toHaveBeenCalledWith({
       where: {
+        workspaceId: 'workspace-a',
         provider: 'SAPO',
         entityType: 'LOCATION',
         localId: { in: ['branch-1', 'branch-2'] },
@@ -61,28 +81,7 @@ describe('SettingsService google auth config', () => {
         name: 'Tô Hiếu',
       },
     })
-    expect(db.externalEntityMap.upsert).toHaveBeenCalledWith({
-      where: {
-        provider_entityType_externalId: {
-          provider: 'SAPO',
-          entityType: 'LOCATION',
-          externalId: '54943',
-        },
-      },
-      create: {
-        provider: 'SAPO',
-        entityType: 'LOCATION',
-        externalId: '54943',
-        localId: 'branch-1',
-        confidence: 1,
-        syncStatus: 'SYNCED',
-      },
-      update: {
-        localId: 'branch-1',
-        confidence: 1,
-        syncStatus: 'SYNCED',
-      },
-    })
+    expect(db.externalEntityMap.upsert).not.toHaveBeenCalled()
   })
 
   it('normalizes allowed Google domain when a root URL is pasted', async () => {
@@ -377,7 +376,7 @@ describe('Xây dựng thương hiệu công khai của SettingService', () => {
     await expect(service.getPublicBranding()).resolves.toEqual({
       success: true,
       data: {
-        shopName: 'ShopName',
+        shopName: 'PetShop',
         shopLogo: null,
       },
     })

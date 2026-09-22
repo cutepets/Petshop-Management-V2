@@ -7,9 +7,10 @@ type DbClient = Record<string, any>
 export class SapoModePolicyService {
   constructor(private readonly db: DatabaseService) {}
 
-  async assertLocalCatalogWriteAllowed() {
+  async assertLocalCatalogWriteAllowed(workspaceId: string) {
     const activeSapoConnection = await (this.db as DbClient)['externalConnection'].findFirst({
       where: {
+        workspaceId: workspaceId.trim(),
         provider: 'SAPO',
         isActive: true,
         mode: 'SAPO_LINKED',

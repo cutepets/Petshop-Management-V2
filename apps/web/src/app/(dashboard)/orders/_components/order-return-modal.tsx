@@ -58,7 +58,9 @@ export function OrderReturnModal({
 }: OrderReturnModalProps) {
     const allItems: any[] = order?.items ?? []
     // Fix 1: Chỉ hiện sản phẩm vật lý — backend không xử lý đổi/trả cho dịch vụ
-    const items: any[] = allItems.filter((item: any) => item.type === 'product' && getReturnableQuantity(item) > 0)
+    const items: any[] = allItems.filter((item: any) => (
+        (item.type === 'product' || item.type === 'combo' || item.comboId) && getReturnableQuantity(item) > 0
+    ))
 
     const initStates = () =>
         Object.fromEntries(

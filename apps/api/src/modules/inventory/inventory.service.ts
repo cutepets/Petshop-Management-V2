@@ -5,7 +5,7 @@
   BadRequestException,
 } from '@nestjs/common'
 import { Prisma } from '@petshop/database'
-import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared'
+import { buildProductVariantName, isConversionVariant, resolveProductVariantLabels } from '@petshop/shared'
 import { DatabaseService } from '../../database/database.service.js'
 import {
   normalizeBulkDeleteIds,
@@ -31,6 +31,17 @@ import {
   type ProductImportPreviewResult,
   type ProductImportRequest,
 } from './product-excel.js'
+import type {
+  ServiceExcelRow,
+  ServiceExcelRowType,
+  ServiceExportRequest,
+  ServiceImportPreviewResult,
+  ServiceImportRequest,
+} from './service-excel.js'
+import type { JwtPayload } from '@petshop/shared'
+import { workspaceScope } from '../../common/security/tenant-scope.util.js'
+
+type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>
 
 function normalizeSearchValue(value?: string | null) {
   return `${value ?? ''}`
@@ -108,6 +119,83 @@ export interface FindProductsDto {
   limit?: number
 }
 
+type NormalizedServiceExcelRow = {
+  rowNumber: number
+  groupCode: string
+  rowType: ServiceExcelRowType
+  code: string
+  name?: string
+  price?: number
+  costPrice?: number
+  durationMinutes?: number
+  unit?: string
+  vat?: number
+  type?: string
+  categoryId?: string
+  description?: string
+  isActive?: boolean
+  imageUrl?: string
+}
+
+type ServiceImportGroup = {
+  groupCode: string
+  rows: NormalizedServiceExcelRow[]
+  service: any | null
+  messages: string[]
+}
+
+function normalizeExcelText(value: unknown) {
+  const text = `${value ?? ''}`.trim()
+  return text || undefined
+}
+
+function normalizeExcelNumber(value: unknown) {
+  if (value === null || value === undefined || value === '') return undefined
+  const parsed = typeof value === 'number' ? value : Number(`${value}`.replace(/,/g, '').trim())
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
+function normalizeExcelBoolean(value: unknown) {
+  if (value === null || value === undefined || value === '') return undefined
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'number') return value !== 0
+  const normalized = `${value}`.trim().toLowerCase()
+  if (['true', '1', 'yes', 'y', 'x', 'active', 'dang ban', 'đang bán', 'co', 'có'].includes(normalized)) return true
+  if (['false', '0', 'no', 'n', 'inactive', 'ngung ban', 'ngừng bán', 'khong', 'không'].includes(normalized)) return false
+  return undefined
+}
+
+function normalizeServiceExcelRow(row: ServiceExcelRow, rowNumber: number): NormalizedServiceExcelRow {
+  const groupCode = normalizeExcelText(row.groupCode)?.toUpperCase() ?? ''
+  const code = normalizeExcelText(row.code)?.toUpperCase() ?? ''
+  const rawRowType = normalizeExcelText(row.rowType)?.toUpperCase()
+  const rowType: ServiceExcelRowType = rawRowType === 'VARIANT' ? 'VARIANT' : 'SERVICE'
+  return {
+    rowNumber,
+    groupCode,
+    rowType,
+    code,
+    name: normalizeExcelText(row.name),
+    price: normalizeExcelNumber(row.price),
+    costPrice: normalizeExcelNumber(row.costPrice),
+    durationMinutes: normalizeExcelNumber(row.durationMinutes),
+    unit: normalizeExcelText(row.unit),
+    vat: normalizeExcelNumber(row.vat),
+    type: normalizeExcelText(row.type)?.toUpperCase(),
+    categoryId: normalizeExcelText(row.categoryId),
+    description: normalizeExcelText(row.description),
+    isActive: normalizeExcelBoolean(row.isActive),
+    imageUrl: normalizeExcelText(row.imageUrl),
+  }
+}
+
+export interface FindAiInventoryDto {
+  search?: string
+  branchId?: string
+  branchName?: string
+  limit?: number
+}
+
 export interface CreateProductDto {
   name: string
   sku?: string
@@ -176,9 +264,17 @@ export interface CreateServiceDto {
   name: string
   type: string
   description?: string
-  basePrice: number
+  price?: number
+  basePrice?: number
+  code?: string
+  categoryId?: string
+  costPrice?: number
+  duration?: number
+  durationMinutes?: number
+  vat?: number
   unit?: string
   image?: string
+  isActive?: boolean
 }
 
 export interface UpdateServiceDto extends Partial<CreateServiceDto> {}
@@ -215,9 +311,51 @@ function sumBranchStock(
   }, 0)
 }
 
+function getProductDisplayStockRows(product: { branchStocks?: any[]; variants?: any[] }, branchId?: string) {
+  const productRows = (Array.isArray(product.branchStocks) ? product.branchStocks : [])
+    .filter((row) => !row?.productVariantId)
+  const variants = Array.isArray(product.variants) ? product.variants : []
+  const trueVariants = variants.filter((variant) => !isConversionVariant(variant))
+
+  const rows =
+    variants.length === 1 && trueVariants.length === 1
+      ? [...productRows, ...(Array.isArray(trueVariants[0].branchStocks) ? trueVariants[0].branchStocks : [])]
+      : trueVariants.length > 0
+        ? trueVariants.flatMap((variant) => Array.isArray(variant.branchStocks) ? variant.branchStocks : [])
+        : productRows
+
+  return branchId ? rows.filter((row) => row?.branchId === branchId) : rows
+}
+
 function toQuantity(value: unknown) {
   const quantity = Number(value ?? 0)
   return Number.isFinite(quantity) ? quantity : 0
+}
+
+function buildProductInventorySummary(
+  product: { branchStocks?: any[]; variants?: any[]; minStock?: number | null },
+  branchId?: string | null,
+) {
+  const branchTotals = new Map<string, { onHand: number; reserved: number; incoming: number; min: number }>()
+
+  for (const row of getProductDisplayStockRows(product, branchId ?? undefined)) {
+    const key = row?.branchId ?? 'UNASSIGNED'
+    const current = branchTotals.get(key) ?? { onHand: 0, reserved: 0, incoming: 0, min: 0 }
+    current.onHand += toQuantity(row?.stock)
+    current.reserved += toQuantity(row?.reservedStock)
+    current.incoming += toQuantity(row?.incomingStock ?? row?.incoming ?? row?.onTheWay)
+    current.min += toQuantity(row?.minStock)
+    branchTotals.set(key, current)
+  }
+
+  const totals = [...branchTotals.values()]
+  return {
+    onHand: totals.reduce((sum, row) => sum + row.onHand, 0),
+    reserved: totals.reduce((sum, row) => sum + row.reserved, 0),
+    sellable: totals.reduce((sum, row) => sum + Math.max(0, row.onHand - row.reserved), 0),
+    incoming: totals.reduce((sum, row) => sum + row.incoming, 0),
+    min: toQuantity(product.minStock),
+  }
 }
 
 function buildBranchMetricKey(
@@ -425,7 +563,7 @@ export class InventoryService {
     const searchTokens = tokenizeSearch(query.search)
     const haystack = searchTokens.length > 0 ? buildProductSearchHaystack(product) : ''
     const productBrand = normalizeSearchValue(product.brand)
-    const totalStock = sumBranchStock(product.branchStocks, query.branchId)
+    const totalStock = sumBranchStock(getProductDisplayStockRows(product, query.branchId))
     const minStock = Number(product.minStock ?? 0)
     const saleStatus = `${query.saleStatus ?? ''}`.trim().toLowerCase()
     const stockStatus = `${query.stockStatus ?? ''}`.trim().toLowerCase()
@@ -443,7 +581,7 @@ export class InventoryService {
     return true
   }
 
-  private async listProducts(query: FindProductsDto, options?: { paginate?: boolean }) {
+  private async listProducts(query: FindProductsDto, options?: { paginate?: boolean }, user?: AccessUser) {
     const {
       search,
       category,
@@ -461,12 +599,17 @@ export class InventoryService {
     const searchTokens = tokenizeSearch(search)
     const saleStatus = `${query.saleStatus ?? ''}`.trim().toLowerCase()
     const stockStatus = `${query.stockStatus ?? ''}`.trim().toLowerCase()
-    const where: any = {}
+    const where: any = { ...workspaceScope(user) }
 
     if (category) where.category = { contains: category, mode: 'insensitive' }
     if (brand) where.brand = { contains: brand, mode: 'insensitive' }
     if (supplierId) where.supplierId = supplierId
-    if (branchId) where.branchStocks = { some: { branchId } }
+    if (branchId) {
+      where.OR = [
+        { branchStocks: { some: { branchId } } },
+        { variants: { some: { branchStocks: { some: { branchId } } } } },
+      ]
+    }
     if (tags) where.tags = { contains: tags, mode: 'insensitive' }
     if (status === 'DELETED') {
       where.deletedAt = { not: null }
@@ -512,6 +655,10 @@ export class InventoryService {
     }
 
     data = await this.enrichProductsInventoryQuantities(data, branchId ?? null)
+    data = data.map((product: any) => ({
+      ...product,
+      inventorySummary: buildProductInventorySummary(product, branchId ?? null),
+    }))
 
     return {
       success: true,
@@ -525,8 +672,94 @@ export class InventoryService {
 
   // â”€â”€â”€ Products â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  async findAllProducts(query: FindProductsDto) {
-    return this.listProducts(query, { paginate: true })
+  async findAllProducts(query: FindProductsDto, user?: AccessUser) {
+    return this.listProducts(query, { paginate: true }, user)
+  }
+
+  async findProductsForAi(query: FindAiInventoryDto, allowedBranchIds?: string[], user?: AccessUser) {
+    const limit = Math.min(Math.max(Number(query.limit ?? 50), 1), 50)
+    const allowed = allowedBranchIds?.length ? new Set(allowedBranchIds) : undefined
+    const requestedBranchId = query.branchId?.trim() || undefined
+    const requestedBranchName = normalizeSearchValue(query.branchName)
+    const branches = await this.db.branch.findMany({
+      where: {
+        isActive: true,
+        ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+        ...(requestedBranchId ? { id: requestedBranchId } : {}),
+        ...(allowed ? { id: { in: [...allowed] } } : {}),
+      },
+      select: { id: true, code: true, name: true },
+      orderBy: { name: 'asc' },
+    })
+    const matchingBranches = requestedBranchName
+      ? branches.filter((branch) => {
+          const name = normalizeSearchValue(branch.name)
+          const code = normalizeSearchValue(branch.code)
+          return name === requestedBranchName || code === requestedBranchName || name.includes(requestedBranchName)
+        })
+      : branches
+
+    if ((requestedBranchName || requestedBranchId) && matchingBranches.length === 0) {
+      return { success: true, data: [], total: 0, branches: [], requestedBranch: query.branchName }
+    }
+
+    const selectedBranchIds = new Set(
+      (requestedBranchId ? branches.filter((branch) => branch.id === requestedBranchId) : matchingBranches).map((branch) => branch.id),
+    )
+    const products = await this.listProducts({ search: query.search, page: 1, limit }, { paginate: false }, user)
+    const searchTokens = tokenizeSearch(query.search)
+    const relevantProducts = (products.data as any[]).filter((product) => {
+      if (searchTokens.length === 0) return true
+      return searchTokens.every((token) => buildProductSearchHaystack(product).includes(token))
+    })
+    const branchMap = new Map(matchingBranches.map((branch) => [branch.id, branch]))
+    const findings: Array<Record<string, unknown>> = []
+    const observedAt = new Date().toISOString()
+
+    for (const product of relevantProducts) {
+      const productIdentity = {
+        id: product.id,
+        name: product.name,
+        sku: product.sku ?? null,
+        unit: product.unit ?? null,
+      }
+      const addRows = (rows: any[] | undefined, variant?: any) => {
+        for (const row of Array.isArray(rows) ? rows : []) {
+          if (selectedBranchIds.size > 0 && !selectedBranchIds.has(row.branchId)) continue
+          const branch = branchMap.get(row.branchId)
+          if (!branch) continue
+          const onHand = toQuantity(row.stock)
+          const reserved = toQuantity(row.reservedStock)
+          findings.push({
+            product: productIdentity,
+            variant: variant
+              ? { id: variant.id, name: variant.name, sku: variant.sku ?? null, variantLabel: variant.variantLabel ?? null, unitLabel: variant.unitLabel ?? null }
+              : null,
+            branch,
+            stock: {
+              onHand,
+              reserved,
+              available: Math.max(0, onHand - reserved),
+              incoming: toQuantity(row.incomingStock ?? row.incoming),
+              min: toQuantity(row.minStock),
+            },
+            observedAt,
+          })
+        }
+      }
+      const variants = Array.isArray(product.variants) ? product.variants : []
+      const hasVariantStock = variants.some((variant: any) => Array.isArray(variant.branchStocks) && variant.branchStocks.length > 0)
+      if (!hasVariantStock) addRows(product.branchStocks)
+      for (const variant of variants) addRows(variant.branchStocks, variant)
+    }
+
+    return {
+      success: true,
+      data: findings.slice(0, limit),
+      total: findings.length,
+      branches: matchingBranches,
+      requestedBranch: query.branchName ?? query.branchId ?? null,
+    }
   }
 
   async legacyFindAllProducts(query: FindProductsDto) {
@@ -1162,9 +1395,9 @@ export class InventoryService {
           : 'Không co nhom sản phẩm hợp lệ de xu ly.',
     }
   }
-  async findProductById(id: string) {
-    const product = await this.db.product.findUnique({
-      where: { id },
+  async findProductById(id: string, user?: AccessUser) {
+    const product = await this.db.product.findFirst({
+      where: { id, ...workspaceScope(user) },
       // @ts-ignore â€” Prisma nested include type limitation: `variants.include.branchStocks.include.branch` not reflected
       include: {
         variants: { include: { branchStocks: { include: { branch: true } } } },
@@ -1173,14 +1406,21 @@ export class InventoryService {
     })
     if (!product) throw new NotFoundException('Không tìm thấy sản phẩm')
     const [enrichedProduct] = await this.enrichProductsInventoryQuantities([product])
-    return { success: true, data: enrichedProduct }
+    return {
+      success: true,
+      data: {
+        ...enrichedProduct,
+        inventorySummary: buildProductInventorySummary(enrichedProduct),
+      },
+    }
   }
 
-  async createProduct(dto: CreateProductDto) {
+  async createProduct(dto: CreateProductDto, user?: AccessUser) {
     const nextGroupCode = `${dto.groupCode ?? dto.sku ?? ''}`.trim() || null
     if (nextGroupCode) {
       const exists = await this.db.product.findFirst({
         where: {
+          ...workspaceScope(user),
           OR: [{ groupCode: nextGroupCode }, { sku: nextGroupCode }],
         },
       })
@@ -1188,6 +1428,7 @@ export class InventoryService {
     }
     const productData: any = {
       ...dto,
+      ...workspaceScope(user),
       groupCode: nextGroupCode,
       sku: nextGroupCode,
     }
@@ -1209,8 +1450,8 @@ export class InventoryService {
     return { success: true, data: product }
   }
 
-  async updateProduct(id: string, dto: UpdateProductDto) {
-    await this.findProductById(id)
+  async updateProduct(id: string, dto: UpdateProductDto, user?: AccessUser) {
+    await this.findProductById(id, user)
     const nextGroupCode =
       dto.groupCode === undefined && dto.sku === undefined
         ? undefined
@@ -1218,6 +1459,7 @@ export class InventoryService {
     if (nextGroupCode) {
       const exists = await this.db.product.findFirst({
         where: {
+          ...workspaceScope(user),
           id: { not: id },
           OR: [{ groupCode: nextGroupCode }, { sku: nextGroupCode }],
         },
@@ -1233,9 +1475,9 @@ export class InventoryService {
     return { success: true, data: updated }
   }
 
-  async removeProduct(id: string) {
-    const product = await this.db.product.findUnique({
-      where: { id },
+  async removeProduct(id: string, user?: AccessUser) {
+    const product = await this.db.product.findFirst({
+      where: { id, ...workspaceScope(user) },
       include: {
         variants: { select: { id: true } },
       },
@@ -1283,8 +1525,8 @@ export class InventoryService {
     return { success: true, message: 'Xóa vĩnh viễn sản phẩm thành công' }
   }
 
-  async restoreProduct(id: string) {
-    const product = await this.db.product.findUnique({ where: { id } })
+  async restoreProduct(id: string, user?: AccessUser) {
+    const product = await this.db.product.findFirst({ where: { id, ...workspaceScope(user) } })
     if (!product) throw new NotFoundException('Không tìm thấy sản phẩm')
     if (!product.deletedAt)
       return { success: true, message: 'Sản phẩm đang ở trạng thái hoạt động' }
@@ -1353,12 +1595,12 @@ export class InventoryService {
     return { success: true, message: 'Khôi phục sản phẩm thành công' }
   }
 
-  async bulkRemoveProducts(ids: unknown) {
+  async bulkRemoveProducts(ids: unknown, user?: AccessUser) {
     const normalizedIds = normalizeBulkDeleteIds(ids)
-    return runBulkDelete(normalizedIds, (id) => this.removeProduct(id))
+    return runBulkDelete(normalizedIds, (id) => this.removeProduct(id, user))
   }
 
-  async bulkUpdateProducts(ids: unknown, updates: BulkUpdateProductDto) {
+  async bulkUpdateProducts(ids: unknown, updates: BulkUpdateProductDto, user?: AccessUser) {
     const normalizedIds = normalizeBulkUpdateIds(ids)
     const payload = sanitizeBulkUpdatePayload<BulkUpdateProductDto>(updates, [
       'category',
@@ -1371,14 +1613,14 @@ export class InventoryService {
       'isActive',
     ])
     const result = await this.db.product.updateMany({
-      where: { id: { in: normalizedIds } },
+      where: { id: { in: normalizedIds }, ...workspaceScope(user) },
       data: payload as any,
     })
     return { success: true, updatedIds: normalizedIds, updatedCount: result.count }
   }
 
-  async batchCreateVariants(productId: string, variants: CreateVariantDto[]) {
-    const product = await this.findProductById(productId)
+  async batchCreateVariants(productId: string, variants: CreateVariantDto[], user?: AccessUser) {
+    const product = await this.findProductById(productId, user)
     const created = await this.db.$transaction(
       variants.map((v) =>
         this.db.productVariant.create({
@@ -1389,9 +1631,9 @@ export class InventoryService {
     return { success: true, data: created }
   }
 
-  async updateVariant(vid: string, dto: Partial<CreateVariantDto>) {
-    const variant = await this.db.productVariant.findUnique({
-      where: { id: vid },
+  async updateVariant(vid: string, dto: Partial<CreateVariantDto>, user?: AccessUser) {
+    const variant = await this.db.productVariant.findFirst({
+      where: { id: vid, ...(user?.workspaceId ? { product: { workspaceId: user.workspaceId } } : {}) },
       include: { product: true },
     })
     if (!variant) throw new NotFoundException('Không tìm thấy phiên bản sản phẩm')
@@ -1402,8 +1644,8 @@ export class InventoryService {
     return { success: true, data: updated }
   }
 
-  async removeVariant(vid: string) {
-    const variant = await this.db.productVariant.findUnique({ where: { id: vid } })
+  async removeVariant(vid: string, user?: AccessUser) {
+    const variant = await this.db.productVariant.findFirst({ where: { id: vid, ...(user?.workspaceId ? { product: { workspaceId: user.workspaceId } } : {}) } })
     if (!variant) throw new NotFoundException('Không tìm thấy phiên bản sản phẩm')
     try {
       await this.db.productVariant.delete({ where: { id: vid } })
@@ -1418,10 +1660,10 @@ export class InventoryService {
 
   // â”€â”€â”€ Services â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  async findAllServices(query: FindServicesDto) {
+  async findAllServices(query: FindServicesDto, user?: AccessUser) {
     const { search, type, page = 1, limit = 20 } = query
     const skip = (Number(page) - 1) * Number(limit)
-    const where: any = {}
+    const where: any = { ...workspaceScope(user), deletedAt: null }
 
     if (search) {
       where.name = { contains: search, mode: 'insensitive' }
@@ -1449,54 +1691,310 @@ export class InventoryService {
     }
   }
 
-  async findServiceById(id: string) {
-    const service = await this.db.service.findUnique({
-      where: { id },
-      include: { variants: true },
+  async exportServices(body: ServiceExportRequest = {}, user?: AccessUser) {
+    const includeInactive = body.includeInactive === true
+    const services = await this.db.service.findMany({
+      where: {
+        ...workspaceScope(user),
+        deletedAt: null,
+        ...(includeInactive ? {} : { isActive: true }),
+      },
+      orderBy: [{ name: 'asc' }, { code: 'asc' }],
+      include: {
+        variants: {
+          where: { deletedAt: null, ...(includeInactive ? {} : { isActive: true }) },
+          orderBy: [{ name: 'asc' }, { code: 'asc' }],
+        },
+      },
+    })
+
+    const rows = services.flatMap((service: any) => [
+      {
+        itemType: 'SERVICE',
+        groupCode: service.code ?? service.id,
+        rowType: 'SERVICE',
+        code: service.code ?? service.id,
+        name: service.name,
+        price: service.price,
+        costPrice: service.costPrice,
+        durationMinutes: service.durationMinutes ?? service.duration,
+        unit: service.unit,
+        vat: service.vat,
+        type: service.type,
+        categoryId: service.categoryId,
+        description: service.description,
+        isActive: service.isActive,
+        imageUrl: service.image,
+      },
+      ...(service.variants ?? []).map((variant: any) => ({
+        itemType: 'SERVICE',
+        groupCode: service.code ?? service.id,
+        rowType: 'VARIANT',
+        code: variant.code ?? variant.id,
+        name: variant.name,
+        price: variant.price,
+        costPrice: variant.costPrice,
+        durationMinutes: variant.durationMinutes ?? variant.duration,
+        isActive: variant.isActive,
+      })),
+    ])
+
+    return {
+      success: true,
+      data: {
+        rows,
+        summary: { serviceCount: services.length, rowCount: rows.length, includeInactive },
+      },
+    }
+  }
+
+  async previewServiceImport(body: ServiceImportRequest, user?: AccessUser) {
+    const groups = await this.analyzeServiceImport(body, user)
+    return { success: true, data: this.buildServiceImportPreview(body.mode, groups) }
+  }
+
+  async commitServiceImport(body: ServiceImportRequest, user?: AccessUser) {
+    const groups = await this.analyzeServiceImport(body, user)
+    const validGroups = groups.filter((group) => group.messages.length === 0)
+    if (validGroups.length === 0) {
+      throw new BadRequestException('Không có nhóm dịch vụ hợp lệ để nhập')
+    }
+
+    await this.db.$transaction(async (tx) => {
+      for (const group of validGroups) {
+        const base = group.rows.find((row) => row.rowType === 'SERVICE')!
+        const serviceData = {
+          ...(base.name === undefined ? {} : { name: base.name }),
+          ...(base.type === undefined ? {} : { type: base.type }),
+          ...(base.price === undefined ? {} : { price: base.price }),
+          ...(base.costPrice === undefined ? {} : { costPrice: base.costPrice }),
+          ...(base.durationMinutes === undefined ? {} : { durationMinutes: base.durationMinutes }),
+          ...(base.unit === undefined ? {} : { unit: base.unit }),
+          ...(base.vat === undefined ? {} : { vat: base.vat }),
+          ...(base.categoryId === undefined ? {} : { categoryId: base.categoryId }),
+          ...(base.description === undefined ? {} : { description: base.description }),
+          ...(base.imageUrl === undefined ? {} : { image: base.imageUrl }),
+          ...(base.isActive === undefined ? {} : { isActive: base.isActive }),
+        }
+
+        const service = body.mode === 'create'
+          ? await tx.service.create({
+              data: {
+                workspaceId: user?.workspaceId,
+                code: group.groupCode,
+                name: base.name!,
+                type: base.type ?? 'OTHER',
+                price: base.price ?? 0,
+                ...serviceData,
+              } as any,
+            })
+          : await tx.service.update({
+              where: { id: group.service!.id },
+              data: serviceData as any,
+            })
+
+        const existingVariants = new Map<string, any>(
+          (group.service?.variants ?? []).filter((variant: any) => variant.code).map((variant: any) => [variant.code, variant]),
+        )
+        for (const row of group.rows.filter((item) => item.rowType === 'VARIANT')) {
+          const variantData = {
+            ...(row.name === undefined ? {} : { name: row.name }),
+            ...(row.price === undefined ? {} : { price: row.price }),
+            ...(row.costPrice === undefined ? {} : { costPrice: row.costPrice }),
+            ...(row.durationMinutes === undefined ? {} : { durationMinutes: row.durationMinutes }),
+            ...(row.isActive === undefined ? {} : { isActive: row.isActive }),
+          }
+          const existingVariant = existingVariants.get(row.code)
+          if (existingVariant) {
+            await tx.serviceVariant.update({ where: { id: existingVariant.id }, data: variantData as any })
+          } else {
+            await tx.serviceVariant.create({
+              data: {
+                serviceId: service.id,
+                code: row.code,
+                name: row.name!,
+                price: row.price ?? 0,
+                ...variantData,
+              } as any,
+            })
+          }
+        }
+      }
+    })
+
+    return {
+      success: true,
+      message: `Đã nhập ${validGroups.length} nhóm dịch vụ`,
+      data: this.buildServiceImportPreview(body.mode, validGroups),
+    }
+  }
+
+  private async analyzeServiceImport(body: ServiceImportRequest, user?: AccessUser): Promise<ServiceImportGroup[]> {
+    const rows = (body.rows ?? []).map((row, index) => normalizeServiceExcelRow(row, index + 2))
+    const groupsByCode = new Map<string, ServiceImportGroup>()
+    for (const row of rows) {
+      const group = groupsByCode.get(row.groupCode) ?? {
+        groupCode: row.groupCode,
+        rows: [],
+        service: null,
+        messages: [],
+      }
+      group.rows.push(row)
+      groupsByCode.set(row.groupCode, group)
+    }
+
+    const services = await this.db.service.findMany({
+      where: { ...workspaceScope(user), deletedAt: null },
+      include: { variants: { where: { deletedAt: null } } },
+    })
+    const serviceByCode = new Map(services.filter((service: any) => service.code).map((service: any) => [service.code.toUpperCase(), service]))
+    const variantByCode = new Map<string, any>()
+    for (const service of services as any[]) {
+      for (const variant of service.variants ?? []) {
+        if (variant.code) variantByCode.set(variant.code.toUpperCase(), { ...variant, serviceId: service.id })
+      }
+    }
+
+    for (const group of groupsByCode.values()) {
+      if (!group.groupCode) group.messages.push('Thiếu Mã chính.')
+      const baseRows = group.rows.filter((row) => row.rowType === 'SERVICE')
+      if (baseRows.length !== 1) group.messages.push('Mỗi Mã chính phải có đúng một dòng dịch vụ gốc.')
+      const base = baseRows[0]
+      if (base && base.code !== group.groupCode) group.messages.push('Mã dịch vụ gốc phải trùng Mã chính.')
+      if (body.mode === 'update') {
+        group.service = serviceByCode.get(group.groupCode) ?? null
+        if (!group.service) group.messages.push(`Không tìm thấy dịch vụ có Mã chính ${group.groupCode}.`)
+      } else if (serviceByCode.has(group.groupCode)) {
+        group.messages.push(`Mã chính ${group.groupCode} đã tồn tại.`)
+      }
+
+      const seenCodes = new Set<string>()
+      for (const row of group.rows) {
+        if (!row.code) group.messages.push(`Dòng ${row.rowNumber}: thiếu mã dòng.`)
+        if (row.code && seenCodes.has(row.code)) group.messages.push(`Dòng ${row.rowNumber}: mã dòng bị trùng trong file.`)
+        if (row.code) seenCodes.add(row.code)
+        if (row.name === undefined && (body.mode === 'create' || row.rowType === 'VARIANT')) group.messages.push(`Dòng ${row.rowNumber}: thiếu tên.`)
+        if (body.mode === 'create' && row.price === undefined) group.messages.push(`Dòng ${row.rowNumber}: thiếu giá bán.`)
+        if (row.price !== undefined && row.price < 0) group.messages.push(`Dòng ${row.rowNumber}: giá bán không hợp lệ.`)
+        if (row.vat !== undefined && row.vat < 0) group.messages.push(`Dòng ${row.rowNumber}: VAT không hợp lệ.`)
+
+        const existingVariant = row.code ? variantByCode.get(row.code) : undefined
+        if (existingVariant && group.service && existingVariant.serviceId !== group.service.id) {
+          group.messages.push(`Dòng ${row.rowNumber}: mã biến thể thuộc dịch vụ khác.`)
+        }
+        if (body.mode === 'create' && row.code && (serviceByCode.has(row.code) || variantByCode.has(row.code))) {
+          group.messages.push(`Dòng ${row.rowNumber}: mã dòng đã tồn tại.`)
+        }
+      }
+    }
+
+    return Array.from(groupsByCode.values())
+  }
+
+  private buildServiceImportPreview(mode: ServiceImportRequest['mode'], groups: ServiceImportGroup[]): ServiceImportPreviewResult {
+    const items = groups.flatMap((group) => group.rows.map((row) => ({
+      rowNumber: row.rowNumber,
+      groupCode: group.groupCode,
+      code: row.code,
+      rowType: row.rowType,
+      action: (group.messages.length === 0 ? mode : 'skip') as 'create' | 'update' | 'skip',
+      messages: group.messages,
+    })))
+    const validRows = items.filter((item) => item.action !== 'skip').length
+    const createCount = groups.filter((group) => group.messages.length === 0 && mode === 'create').reduce((sum, group) => sum + group.rows.length, 0)
+    const updateCount = groups.filter((group) => group.messages.length === 0 && mode === 'update').reduce((sum, group) => sum + group.rows.length, 0)
+    const skipCount = items.length - validRows
+    return {
+      mode,
+      canCommit: validRows > 0,
+      summary: {
+        totalRows: items.length,
+        validRows,
+        skippedRows: skipCount,
+        errorCount: groups.reduce((sum, group) => sum + (group.messages.length > 0 ? group.messages.length : 0), 0),
+        warningCount: 0,
+        groupCount: groups.length,
+        createCount,
+        updateCount,
+        skipCount,
+      },
+      items,
+      groups: groups.map((group) => ({
+        groupCode: group.groupCode,
+        rowCount: group.rows.length,
+        valid: group.messages.length === 0,
+        action: group.messages.length === 0 ? mode : 'skip',
+        messages: Array.from(new Set(group.messages)),
+      })),
+    }
+  }
+
+  async findServiceById(id: string, user?: AccessUser) {
+    const service = await this.db.service.findFirst({
+      where: { id, deletedAt: null, ...workspaceScope(user) },
+      include: { variants: { where: { deletedAt: null } } },
     })
     if (!service) throw new NotFoundException('Không tìm thấy dịch vụ')
     return { success: true, data: service }
   }
 
-  async createService(dto: CreateServiceDto) {
-    const service = await this.db.service.create({ data: dto as any })
+  async createService(dto: CreateServiceDto, user?: AccessUser) {
+    const { basePrice, price, ...serviceData } = dto
+    const service = await this.db.service.create({
+      data: {
+        ...serviceData,
+        price: Number(price ?? basePrice ?? 0),
+        durationMinutes: dto.durationMinutes ?? dto.duration ?? null,
+        ...workspaceScope(user),
+      } as any,
+    })
     return { success: true, data: service }
   }
 
-  async updateService(id: string, dto: UpdateServiceDto) {
-    await this.findServiceById(id)
-    const updated = await this.db.service.update({ where: { id }, data: dto as any })
+  async updateService(id: string, dto: UpdateServiceDto, user?: AccessUser) {
+    await this.findServiceById(id, user)
+    const { basePrice, price, ...serviceData } = dto
+    const updated = await this.db.service.update({
+      where: { id },
+      data: {
+        ...serviceData,
+        ...(price !== undefined || basePrice !== undefined ? { price: Number(price ?? basePrice) } : {}),
+        ...(dto.durationMinutes !== undefined || dto.duration !== undefined
+          ? { durationMinutes: dto.durationMinutes ?? dto.duration }
+          : {}),
+      } as any,
+    })
     return { success: true, data: updated }
   }
 
-  async removeService(id: string) {
-    await this.findServiceById(id)
-    await this.db.service.delete({ where: { id } })
+  async removeService(id: string, user?: AccessUser) {
+    await this.findServiceById(id, user)
+    await this.db.service.update({ where: { id }, data: { isActive: false, deletedAt: new Date() } })
     return { success: true, message: 'Xóa dịch vụ thành công' }
   }
 
-  async bulkRemoveServices(ids: unknown) {
+  async bulkRemoveServices(ids: unknown, user?: AccessUser) {
     const normalizedIds = normalizeBulkDeleteIds(ids)
-    return runBulkDelete(normalizedIds, (id) => this.removeService(id))
+    return runBulkDelete(normalizedIds, (id) => this.removeService(id, user))
   }
 
-  async batchCreateServiceVariants(serviceId: string, variants: CreateVariantDto[]) {
-    await this.findServiceById(serviceId)
+  async batchCreateServiceVariants(serviceId: string, variants: CreateVariantDto[], user?: AccessUser) {
+    await this.findServiceById(serviceId, user)
     const created = await this.db.$transaction(
       variants.map((v) => this.db.serviceVariant.create({ data: { ...v, serviceId } as any })),
     )
     return { success: true, data: created }
   }
 
-  async updateServiceVariant(vid: string, dto: Partial<CreateVariantDto>) {
-    const variant = await this.db.serviceVariant.findUnique({ where: { id: vid } })
+  async updateServiceVariant(vid: string, dto: Partial<CreateVariantDto>, user?: AccessUser) {
+    const variant = await this.db.serviceVariant.findFirst({ where: { id: vid, ...(user?.workspaceId ? { service: { workspaceId: user.workspaceId } } : {}) } })
     if (!variant) throw new NotFoundException('Không tìm thấy phiên bản dịch vụ')
     const updated = await this.db.serviceVariant.update({ where: { id: vid }, data: dto as any })
     return { success: true, data: updated }
   }
 
-  async removeServiceVariant(vid: string) {
-    const variant = await this.db.serviceVariant.findUnique({ where: { id: vid } })
+  async removeServiceVariant(vid: string, user?: AccessUser) {
+    const variant = await this.db.serviceVariant.findFirst({ where: { id: vid, ...(user?.workspaceId ? { service: { workspaceId: user.workspaceId } } : {}) } })
     if (!variant) throw new NotFoundException('Không tìm thấy phiên bản dịch vụ')
     await this.db.serviceVariant.delete({ where: { id: vid } })
     return { success: true, message: 'Xóa phiên bản dịch vụ thành công' }
@@ -1504,82 +2002,262 @@ export class InventoryService {
 
   // â”€â”€â”€ Dictionaries (Category, Brand, Unit, PriceBook) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  async findAllCategories() {
-    const data = await this.db.category.findMany({ orderBy: { createdAt: 'desc' } })
+  async findAllCategories(user?: AccessUser) {
+    const data = await this.db.category.findMany({
+      where: workspaceScope(user),
+      orderBy: { createdAt: 'desc' },
+    })
     return { success: true, data }
   }
 
-  async createCategory(dto: any) {
-    const created = await this.db.category.create({ data: dto })
+  async createCategory(dto: any, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    const name = `${dto?.name ?? ''}`.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của danh mục')
+    if (!name) throw new BadRequestException('Tên danh mục là bắt buộc')
+
+    const created = await this.db.category.create({
+      data: {
+        workspaceId,
+        name,
+        parentId: dto?.parentId ?? null,
+        description: dto?.description ?? null,
+        targetSpecies: dto?.targetSpecies ?? null,
+        isActive: dto?.isActive ?? true,
+      },
+    })
     return { success: true, data: created }
   }
 
-  async updateCategory(id: string, dto: any) {
-    const updated = await this.db.category.update({ where: { id }, data: dto })
+  async updateCategory(id: string, dto: any, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của danh mục')
+    const existing = await this.db.category.findFirst({ where: { id, workspaceId } })
+    if (!existing) throw new NotFoundException('Không tìm thấy danh mục')
+
+    const name = dto?.name === undefined ? undefined : `${dto.name ?? ''}`.trim()
+    if (name !== undefined && !name) throw new BadRequestException('Tên danh mục là bắt buộc')
+    const updated = await this.db.category.update({
+      where: { id },
+      data: {
+        ...(name !== undefined ? { name } : {}),
+        ...(dto?.parentId !== undefined ? { parentId: dto.parentId } : {}),
+        ...(dto?.description !== undefined ? { description: dto.description } : {}),
+        ...(dto?.targetSpecies !== undefined ? { targetSpecies: dto.targetSpecies } : {}),
+        ...(dto?.isActive !== undefined ? { isActive: dto.isActive } : {}),
+      },
+    })
     return { success: true, data: updated }
   }
 
-  async removeCategory(id: string) {
+  async removeCategory(id: string, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của danh mục')
+    const existing = await this.db.category.findFirst({ where: { id, workspaceId } })
+    if (!existing) throw new NotFoundException('Không tìm thấy danh mục')
     await this.db.category.delete({ where: { id } })
     return { success: true, message: 'Xóa danh mục thành công' }
   }
 
-  async findAllBrands() {
-    const data = await this.db.brand.findMany({ orderBy: { createdAt: 'desc' } })
+  async findAllBrands(user?: AccessUser) {
+    const data = await this.db.brand.findMany({
+      where: workspaceScope(user),
+      orderBy: { createdAt: 'desc' },
+    })
     return { success: true, data }
   }
 
-  async createBrand(dto: any) {
-    const created = await this.db.brand.create({ data: dto })
-    return { success: true, data: created }
+  async createBrand(dto: any, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    const name = `${dto?.name ?? ''}`.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của thương hiệu')
+    if (!name) throw new BadRequestException('Tên thương hiệu là bắt buộc')
+
+    const findExisting = () => this.db.brand.findFirst({
+      where: {
+        workspaceId,
+        name: { equals: name, mode: 'insensitive' },
+      },
+    })
+    const existing = await findExisting()
+    if (existing) return { success: true, data: existing }
+
+    try {
+      const created = await this.db.brand.create({
+        data: {
+          workspaceId,
+          name,
+          description: dto?.description ?? null,
+          isActive: dto?.isActive ?? true,
+        },
+      })
+      return { success: true, data: created }
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const conflicting = await findExisting()
+        if (conflicting) return { success: true, data: conflicting }
+      }
+      throw error
+    }
   }
 
-  async updateBrand(id: string, dto: any) {
-    const updated = await this.db.brand.update({ where: { id }, data: dto })
+  async updateBrand(id: string, dto: any, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của thương hiệu')
+    const existing = await this.db.brand.findFirst({ where: { id, workspaceId } })
+    if (!existing) throw new NotFoundException('Không tìm thấy thương hiệu')
+
+    const name = dto?.name === undefined ? undefined : `${dto.name ?? ''}`.trim()
+    if (name !== undefined && !name) throw new BadRequestException('Tên thương hiệu là bắt buộc')
+    const updated = await this.db.brand.update({
+      where: { id },
+      data: {
+        ...(name !== undefined ? { name } : {}),
+        ...(dto?.description !== undefined ? { description: dto.description } : {}),
+        ...(dto?.isActive !== undefined ? { isActive: dto.isActive } : {}),
+      },
+    })
     return { success: true, data: updated }
   }
 
-  async removeBrand(id: string) {
+  async removeBrand(id: string, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của thương hiệu')
+    const existing = await this.db.brand.findFirst({ where: { id, workspaceId } })
+    if (!existing) throw new NotFoundException('Không tìm thấy thương hiệu')
     await this.db.brand.delete({ where: { id } })
     return { success: true, message: 'Xóa nhãn hiệu thành công' }
   }
 
-  async findAllUnits() {
-    const data = await this.db.unit.findMany({ orderBy: { createdAt: 'desc' } })
+  async findAllUnits(user?: AccessUser) {
+    const data = await this.db.unit.findMany({
+      where: workspaceScope(user),
+      orderBy: { createdAt: 'desc' },
+    })
     return { success: true, data }
   }
 
-  async createUnit(dto: any) {
-    const created = await this.db.unit.create({ data: dto })
-    return { success: true, data: created }
+  async createUnit(dto: any, user?: AccessUser) {
+    const name = `${dto?.name ?? ''}`.trim()
+    const workspaceId = user?.workspaceId?.trim()
+
+    if (!name) throw new BadRequestException('Tên đơn vị tính là bắt buộc')
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của đơn vị tính')
+
+    const findExisting = () => this.db.unit.findFirst({
+      where: {
+        workspaceId,
+        name: { equals: name, mode: 'insensitive' },
+      },
+    })
+
+    const existing = await findExisting()
+    if (existing) return { success: true, data: existing }
+
+    try {
+      const created = await this.db.unit.create({
+        data: {
+          workspaceId,
+          name,
+          description: dto?.description ?? null,
+          isActive: dto?.isActive ?? true,
+        },
+      })
+      return { success: true, data: created }
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const conflicting = await findExisting()
+        if (conflicting) return { success: true, data: conflicting }
+      }
+      throw error
+    }
   }
 
-  async updateUnit(id: string, dto: any) {
-    const updated = await this.db.unit.update({ where: { id }, data: dto })
+  async updateUnit(id: string, dto: any, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của đơn vị tính')
+    const existing = await this.db.unit.findFirst({ where: { id, workspaceId } })
+    if (!existing) throw new NotFoundException('Không tìm thấy đơn vị tính')
+
+    const name = dto?.name === undefined ? undefined : `${dto.name ?? ''}`.trim()
+    if (name !== undefined && !name) throw new BadRequestException('Tên đơn vị tính là bắt buộc')
+    const updated = await this.db.unit.update({
+      where: { id },
+      data: {
+        ...(name !== undefined ? { name } : {}),
+        ...(dto?.description !== undefined ? { description: dto.description } : {}),
+        ...(dto?.isActive !== undefined ? { isActive: dto.isActive } : {}),
+      },
+    })
     return { success: true, data: updated }
   }
 
-  async removeUnit(id: string) {
+  async removeUnit(id: string, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của đơn vị tính')
+    const existing = await this.db.unit.findFirst({ where: { id, workspaceId } })
+    if (!existing) throw new NotFoundException('Không tìm thấy đơn vị tính')
     await this.db.unit.delete({ where: { id } })
     return { success: true, message: 'Xóa đơn vị tính thành công' }
   }
 
-  async findAllPriceBooks() {
-    const data = await this.db.priceBook.findMany({ orderBy: { sortOrder: 'asc' } })
+  async findAllPriceBooks(user?: AccessUser) {
+    const data = await this.db.priceBook.findMany({
+      where: workspaceScope(user),
+      orderBy: { sortOrder: 'asc' },
+    })
     return { success: true, data }
   }
 
-  async createPriceBook(dto: any) {
-    const created = await this.db.priceBook.create({ data: dto })
+  async createPriceBook(dto: any, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    const name = `${dto?.name ?? ''}`.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của bảng giá')
+    if (!name) throw new BadRequestException('Tên bảng giá là bắt buộc')
+
+    const created = await this.db.priceBook.create({
+      data: {
+        workspaceId,
+        name,
+        channel: `${dto?.channel ?? 'GENERAL'}`.trim() || 'GENERAL',
+        branchIds: dto?.branchIds ?? null,
+        isDefault: dto?.isDefault ?? false,
+        isActive: dto?.isActive ?? true,
+        sortOrder: Number.isFinite(Number(dto?.sortOrder)) ? Number(dto.sortOrder) : 0,
+      },
+    })
     return { success: true, data: created }
   }
 
-  async updatePriceBook(id: string, dto: any) {
-    const updated = await this.db.priceBook.update({ where: { id }, data: dto })
+  async updatePriceBook(id: string, dto: any, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của bảng giá')
+    const existing = await this.db.priceBook.findFirst({ where: { id, workspaceId } })
+    if (!existing) throw new NotFoundException('Không tìm thấy bảng giá')
+
+    const name = dto?.name === undefined ? undefined : `${dto.name ?? ''}`.trim()
+    if (name !== undefined && !name) throw new BadRequestException('Tên bảng giá là bắt buộc')
+    const updated = await this.db.priceBook.update({
+      where: { id },
+      data: {
+        ...(name !== undefined ? { name } : {}),
+        ...(dto?.channel !== undefined ? { channel: dto.channel } : {}),
+        ...(dto?.branchIds !== undefined ? { branchIds: dto.branchIds } : {}),
+        ...(dto?.isDefault !== undefined ? { isDefault: dto.isDefault } : {}),
+        ...(dto?.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        ...(dto?.sortOrder !== undefined && Number.isFinite(Number(dto.sortOrder))
+          ? { sortOrder: Number(dto.sortOrder) }
+          : {}),
+      },
+    })
     return { success: true, data: updated }
   }
 
-  async removePriceBook(id: string) {
+  async removePriceBook(id: string, user?: AccessUser) {
+    const workspaceId = user?.workspaceId?.trim()
+    if (!workspaceId) throw new BadRequestException('Không xác định được workspace của bảng giá')
+    const existing = await this.db.priceBook.findFirst({ where: { id, workspaceId } })
+    if (!existing) throw new NotFoundException('Không tìm thấy bảng giá')
     await this.db.priceBook.delete({ where: { id } })
     return { success: true, message: 'Xóa bảng giá thành công' }
   }

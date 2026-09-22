@@ -272,6 +272,13 @@ export function getDisplayBranchStocks(
 
   const trueVariants = getTrueVariants(variants)
   if (trueVariants.length > 0) {
+    if (variants.length === 1) {
+      return aggregateBranchStocks([
+        ...productRows,
+        ...getDisplayBranchStocks(product, trueVariants[0].id),
+      ])
+    }
+
     return aggregateBranchStocks(
       trueVariants.flatMap((variant) => getDisplayBranchStocks(product, variant.id)),
     )

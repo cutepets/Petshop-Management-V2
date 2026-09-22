@@ -108,7 +108,7 @@ export function hasRemainingReturnableProductQuantity(
   currentQuantityByItemId = new Map<string, number>(),
 ) {
   return orderItems.some((item) => {
-    if (item.type !== 'product') return false
+    if (item.type !== 'product' && item.type !== 'combo') return false
     const consumed = (returnedQuantityByItemId.get(item.id) ?? 0) + (currentQuantityByItemId.get(item.id) ?? 0)
     return Math.max(0, Number(item.quantity ?? 0) - consumed) > 0
   })

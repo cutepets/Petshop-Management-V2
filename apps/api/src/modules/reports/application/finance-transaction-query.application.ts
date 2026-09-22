@@ -1,5 +1,6 @@
 type QueryOptions = {
   branchIdFilter?: unknown
+  workspaceId?: string | null
   where: any
   openingWhere: any
   includeMeta: boolean
@@ -13,6 +14,10 @@ export async function runFinanceTransactionQuery(
   options: QueryOptions,
 ) {
   const skip = (pagination.page - 1) * pagination.limit
+  const transactionScope = {
+    ...(options.branchIdFilter !== undefined ? { branchId: options.branchIdFilter } : {}),
+    ...(options.workspaceId ? { branch: { workspaceId: options.workspaceId } } : {}),
+  }
 
   const listPromise = Promise.all([
     db.transaction.findMany({
@@ -53,6 +58,7 @@ export async function runFinanceTransactionQuery(
         db.branch.findMany({
           where: {
             isActive: true,
+            ...(options.workspaceId ? { workspaceId: options.workspaceId } : {}),
             ...(options.branchIdFilter !== undefined ? { id: options.branchIdFilter } : {}),
           },
           select: { id: true, name: true },
@@ -61,7 +67,7 @@ export async function runFinanceTransactionQuery(
         db.user.findMany({
           where: {
             transactions: {
-              some: options.branchIdFilter !== undefined ? { branchId: options.branchIdFilter } : {},
+              some: transactionScope,
             },
           },
           select: { id: true, fullName: true },
@@ -69,7 +75,7 @@ export async function runFinanceTransactionQuery(
         }),
         db.transaction.findMany({
           where: {
-            ...(options.branchIdFilter !== undefined ? { branchId: options.branchIdFilter } : {}),
+            ...transactionScope,
             OR: [{ paymentAccountId: { not: null } }, { paymentMethod: { not: null } }],
           },
           select: {
@@ -81,7 +87,7 @@ export async function runFinanceTransactionQuery(
         }),
         db.transaction.findMany({
           where: {
-            ...(options.branchIdFilter !== undefined ? { branchId: options.branchIdFilter } : {}),
+            ...transactionScope,
           },
           select: { source: true },
           distinct: ['source'],

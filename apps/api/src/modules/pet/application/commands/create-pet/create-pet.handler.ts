@@ -24,7 +24,9 @@ export class CreatePetHandler implements ICommandHandler<CreatePetCommand> {
 
     const branch = await this.referenceLookup.resolveBranchIdentity(requestedBranchId ?? actor.branchId ?? null)
     const customer = await this.accessPolicy.getAccessibleCustomerOrThrow(dto.customerId, actor)
-    const petCode = await this.petRepo.nextCode()
+    const petCode = actor.workspaceId
+      ? await this.petRepo.nextCode(actor.workspaceId)
+      : await this.petRepo.nextCode()
 
     const entity = PetEntity.create({
       petCode,
@@ -39,7 +41,9 @@ export class CreatePetHandler implements ICommandHandler<CreatePetCommand> {
       customerId: customer.id,
     })
 
-    const saved = await this.petRepo.save(entity)
+    const saved = actor.workspaceId
+      ? await this.petRepo.save(entity, actor.workspaceId)
+      : await this.petRepo.save(entity)
     return { success: true, data: saved.toSnapshot() }
   }
 }

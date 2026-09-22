@@ -6,6 +6,7 @@ import { parseVariantConversionUnit, parseConversionRate, resolveProductVariantL
 import { orderApi } from '@/lib/api/order.api'
 import { api } from '@/lib/api'
 import { resolveCatalogProductPricing } from '@/app/(dashboard)/pos/utils/customer-pricing'
+import { createActivityQueryMeta } from '@/lib/query/activity-refresh'
 
 const buildSearchableText = (values: unknown[]): string =>
   values
@@ -15,7 +16,6 @@ const buildSearchableText = (values: unknown[]): string =>
 
 const normalizeSearchTerm = (value?: string) => value?.trim().toLowerCase() ?? ''
 const getMonthlySoldCount = (entry: any) => Number(entry?.salesMetrics?.monthQuantitySold ?? 0)
-
 const compareProductEntries = (search?: string) => {
   const normalizedSearch = normalizeSearchTerm(search)
 
@@ -210,12 +210,16 @@ export function useCatalogProducts(search?: string, priceBookId?: string) {
       const products = data.products ?? []
       return {
         // Danh sách hiển thị bình thường (không có conversion entries riêng lᮧ)
+        combos: data.combos ?? [],
         displayEntries: flattenProductEntries(products),
         // Danh sách đầy đủ gồm cả conversion variants — dùng cho lookup exact barcode/SKU
         allEntries: flattenAllEntries(products),
       }
     },
-    staleTime: 5 * 60_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    meta: createActivityQueryMeta(),
   })
 
   const sortedAndFiltered = useMemo(() => {
@@ -284,6 +288,30 @@ export function useCatalogServices(search?: string) {
   })
 }
 
+export function useCatalogCombos(search?: string, priceBookId?: string) {
+  const catalogQuery = useQuery({
+    queryKey: ['pos', 'catalog'],
+    queryFn: () => orderApi.getCatalog(),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    meta: createActivityQueryMeta(),
+  })
+
+  const combos = useMemo(() => {
+    const entries = (catalogQuery.data?.combos ?? []).map((combo: any) => resolveCatalogProductPricing(combo, priceBookId))
+    if (!search?.trim()) return entries
+    return entries.filter((combo: any) => matchSearch(search, [combo.name, combo.code, combo.description].filter(Boolean).join(' ')))
+  }, [catalogQuery.data, priceBookId, search])
+
+  return {
+    data: combos,
+    isLoading: catalogQuery.isLoading,
+    isError: catalogQuery.isError,
+    refetch: catalogQuery.refetch,
+  }
+}
+
 export function useCustomerSearch(query: string) {
   return useQuery({
     queryKey: ['customers', 'search', query],
@@ -302,4 +330,8 @@ export function useCustomerDetail(id: string | undefined) {
   })
 }
 
-export { useCatalogProducts as usePosProducts, useCatalogServices as usePosServices }
+export {
+  useCatalogProducts as usePosProducts,
+  useCatalogServices as usePosServices,
+  useCatalogCombos as usePosCombos,
+}

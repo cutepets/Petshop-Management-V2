@@ -146,6 +146,32 @@ describe('ReportsService overview dashboard', () => {
     expect(result.data.purchase).toBeDefined()
   })
 
+  it('adds workspace scope to branch-backed report queries', async () => {
+    const db = createOverviewDbMock()
+    const service = new ReportsService(db)
+
+    await (service as any).getOverview(
+      {
+        role: 'SUPER_ADMIN',
+        workspaceId: 'workspace-a',
+        permissions: ['FULL_BRANCH_ACCESS'],
+        authorizedBranchIds: ['branch-1'],
+      },
+      undefined,
+      '2026-04-01',
+      '2026-04-30',
+    )
+
+    expect(db.order.aggregate.mock.calls[0][0].where).toEqual(expect.objectContaining({
+      branchId: 'branch-1',
+      branch: { workspaceId: 'workspace-a' },
+    }))
+    expect(db.customer.count.mock.calls[0][0].where).toEqual(expect.objectContaining({
+      workspaceId: 'workspace-a',
+      branchId: 'branch-1',
+    }))
+  })
+
   it('rejects managers requesting a branch outside their authorized scope', async () => {
     const db = createOverviewDbMock()
     const service = new ReportsService(db)

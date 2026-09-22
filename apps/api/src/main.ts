@@ -10,9 +10,12 @@ import { NestExpressApplication } from '@nestjs/platform-express'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { json, urlencoded } from 'express'
 import type { NextFunction, Request, Response } from 'express'
+import { randomUUID } from 'node:crypto'
 import helmet from 'helmet'
 import { join } from 'path'
 import { AppModule } from './app.module.js'
+import { GlobalExceptionFilter } from './common/filters/global-exception.filter.js'
+import { RequestMetricsService } from './common/observability/request-metrics.service.js'
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -30,6 +33,19 @@ async function bootstrap() {
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     next()
   })
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const rawRequestId = req.headers['x-request-id']
+    const requestId = Array.isArray(rawRequestId) ? rawRequestId[0] : rawRequestId
+    const normalizedRequestId = typeof requestId === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(requestId.trim())
+      ? requestId.trim()
+      : randomUUID()
+    ;(req as Request & { requestId?: string }).requestId = normalizedRequestId
+    res.setHeader('x-request-id', normalizedRequestId)
+    next()
+  })
+
+  app.use(app.get(RequestMetricsService).middleware)
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     const normalizedPath = req.path.toLowerCase()
@@ -76,6 +92,8 @@ async function bootstrap() {
       transformOptions: { enableImplicitConversion: true },
     }),
   )
+
+  app.useGlobalFilters(new GlobalExceptionFilter())
 
   app.enableCors({
     origin: (origin, callback) => {

@@ -19,10 +19,11 @@ export type ParsedProductExcelFile = {
 }
 
 export const BASE_PRODUCT_EXCEL_COLUMNS: ProductExcelColumn[] = [
-  { key: 'groupCode', header: 'Mã nhóm SP*', width: 18 },
-  { key: 'rowType', header: 'Loại dòng*', width: 16 },
+  { key: 'groupCode', header: 'Mã chính*', width: 18 },
+  { key: 'rowType', header: 'Tính chất SP*', width: 16 },
   { key: 'sku', header: 'SKU*', width: 20 },
   { key: 'sourceSku', header: 'SKU nguồn quy đổi', width: 20 },
+  { key: 'conversionRate', header: 'Tỷ lệ quy đổi', width: 14 },
   { key: 'productName', header: 'Tên sản phẩm', width: 28 },
   { key: 'attributeName1', header: 'Tên phân loại 1', width: 18 },
   { key: 'attributeValue1', header: 'Giá trị phân loại 1', width: 18 },
@@ -31,7 +32,6 @@ export const BASE_PRODUCT_EXCEL_COLUMNS: ProductExcelColumn[] = [
   { key: 'attributeName3', header: 'Tên phân loại 3', width: 18 },
   { key: 'attributeValue3', header: 'Giá trị phân loại 3', width: 18 },
   { key: 'rowUnit', header: 'Đơn vị dòng', width: 14 },
-  { key: 'conversionRate', header: 'Tỷ lệ quy đổi', width: 14 },
   { key: 'barcode', header: 'Mã vạch', width: 18 },
   { key: 'category', header: 'Danh mục', width: 18 },
   { key: 'brand', header: 'Thương hiệu', width: 18 },
@@ -48,6 +48,11 @@ export const BASE_PRODUCT_EXCEL_COLUMNS: ProductExcelColumn[] = [
 ]
 
 const REQUIRED_COLUMN_KEYS = new Set<BaseProductExcelColumnKey>(['groupCode', 'rowType', 'sku'])
+
+const HEADER_ALIASES: Partial<Record<BaseProductExcelColumnKey, string[]>> = {
+  groupCode: ['Mã nhóm SP'],
+  rowType: ['Loại dòng'],
+}
 
 function normalizeHeader(value: unknown) {
   return `${value ?? ''}`
@@ -183,15 +188,32 @@ export async function exportProductWorkbook(params: {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+export async function downloadProductTemplate() {
+  await exportProductWorkbook({
+    rows: [{ groupCode: '', rowType: 'VARIANT', sku: '' }],
+    guideRows: [
+      ['Cột', 'Ý nghĩa'],
+      ['Mã chính*', 'Mã gom các dòng của cùng một sản phẩm.'],
+      ['Tính chất SP*', 'VARIANT cho dòng bán chính, CONVERSION cho dòng quy đổi.'],
+      ['SKU*', 'Mã SKU của dòng sản phẩm.'],
+    ],
+    fileName: 'mau-san-pham.xlsx',
+  })
+}
+
 export async function parseProductExcel(file: File): Promise<ParsedProductExcelFile> {
   const aoa = await importExcelToAoa(file)
   if (aoa.length === 0) {
     return { rows: [], includedColumns: [], priceBookHeaders: [] }
   }
 
-  const staticHeaderLookup = new Map(
-    BASE_PRODUCT_EXCEL_COLUMNS.map((column) => [normalizeHeader(column.header), column]),
-  )
+  const staticHeaderLookup = new Map<string, ProductExcelColumn>()
+  for (const column of BASE_PRODUCT_EXCEL_COLUMNS) {
+    staticHeaderLookup.set(normalizeHeader(column.header), column)
+    for (const alias of HEADER_ALIASES[column.key] ?? []) {
+      staticHeaderLookup.set(normalizeHeader(alias), column)
+    }
+  }
   let headerRowIndex = -1
   let staticHeaderIndexes = new Map<BaseProductExcelColumnKey, number>()
   let priceBookHeaders: Array<{ header: string; index: number }> = []

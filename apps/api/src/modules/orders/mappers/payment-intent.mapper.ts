@@ -2,6 +2,7 @@ export type OrderPaymentIntentView = {
   id: string
   code: string
   orderId?: string | null
+  branchId?: string | null
   paymentMethodId: string
   amount: number
   currency: string
@@ -39,6 +40,7 @@ export function mapOrderPaymentIntentView(paymentIntent: any): OrderPaymentInten
     id: paymentIntent.id,
     code: paymentIntent.code,
     orderId: paymentIntent.orderId ?? null,
+    branchId: paymentIntent.branchId ?? null,
     paymentMethodId: paymentIntent.paymentMethodId,
     amount: Number(paymentIntent.amount) || 0,
     currency: paymentIntent.currency,

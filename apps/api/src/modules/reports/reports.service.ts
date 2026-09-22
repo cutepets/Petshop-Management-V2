@@ -206,6 +206,17 @@ export class ReportsService {
     return scopedBranchIds.length === 1 ? scopedBranchIds[0] : { in: scopedBranchIds }
   }
 
+  private getWorkspaceScope(user?: BranchScopedUser) {
+    return user?.workspaceId ? { workspaceId: user.workspaceId } : {}
+  }
+
+  private getBranchScope(user: BranchScopedUser | undefined, branchIdFilter?: unknown): Record<string, any> {
+    return {
+      ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}),
+      ...(user?.workspaceId ? { branch: { workspaceId: user.workspaceId } } : {}),
+    }
+  }
+
   private getOverviewScope(user?: BranchScopedUser, requestedBranchId?: string | null): OverviewScope {
     const scopedBranchIds = getScopedBranchIds(user, requestedBranchId)
     return {
@@ -268,7 +279,10 @@ export class ReportsService {
       if (rawRefId) orderWhere.push({ id: rawRefId })
       if (rawRefNumber) orderWhere.push({ orderNumber: rawRefNumber })
       const order = await this.db.order.findFirst({
-        where: { OR: orderWhere },
+        where: {
+          OR: orderWhere,
+          ...(params.user?.workspaceId ? { branch: { workspaceId: params.user.workspaceId } } : {}),
+        },
         select: { id: true, orderNumber: true, branchId: true },
       })
 
@@ -289,7 +303,10 @@ export class ReportsService {
     if (rawRefId) receiptWhere.push({ id: rawRefId })
     if (rawRefNumber) receiptWhere.push({ receiptNumber: rawRefNumber })
     const receipt = await this.db.stockReceipt.findFirst({
-      where: { OR: receiptWhere },
+      where: {
+        OR: receiptWhere,
+        ...(params.user?.workspaceId ? { branch: { workspaceId: params.user.workspaceId } } : {}),
+      },
       select: { id: true, receiptNumber: true, branchId: true },
     })
 
@@ -306,7 +323,11 @@ export class ReportsService {
     }
   }
 
-  private async resolvePaymentAccount(paymentMethod?: string | null, paymentAccountId?: string | null) {
+  private async resolvePaymentAccount(
+    paymentMethod?: string | null,
+    paymentAccountId?: string | null,
+    user?: BranchScopedUser,
+  ) {
     const normalizedMethod = paymentMethod?.trim().toUpperCase() || null
     const normalizedAccountId = paymentAccountId?.trim() || null
 
@@ -318,8 +339,11 @@ export class ReportsService {
       }
     }
 
-    const account = await this.db.paymentMethod.findUnique({
-      where: { id: normalizedAccountId },
+    const account = await this.db.paymentMethod.findFirst({
+      where: {
+        id: normalizedAccountId,
+        ...this.getWorkspaceScope(user),
+      },
       select: {
         id: true,
         name: true,
@@ -365,6 +389,7 @@ export class ReportsService {
     const branchIdFilter = this.getBranchIdFilter(options?.user, query.branchId ?? options?.requestedBranchId)
     return buildFinanceTransactionWhere(query, {
       branchIdFilter,
+      workspaceId: options?.user?.workspaceId,
       beforeDate: options?.beforeDate,
       searchableFields: SEARCHABLE_FIELDS,
       legacyPaymentMethodTypes: LEGACY_PAYMENT_METHOD_TYPES,
@@ -394,21 +419,27 @@ export class ReportsService {
 
   private buildCustomerBranchScope(user?: BranchScopedUser, requestedBranchId?: string | null) {
     const scopedBranchIds = getScopedBranchIds(user, requestedBranchId)
-    if (!scopedBranchIds) return null
+    const workspaceScope = this.getWorkspaceScope(user)
+    if (!scopedBranchIds) return Object.keys(workspaceScope).length > 0 ? workspaceScope : null
 
     const branchIdFilter = scopedBranchIds.length === 1 ? scopedBranchIds[0] : { in: scopedBranchIds }
 
     return {
-      OR: [
-        { branchId: branchIdFilter },
+      AND: [
+        workspaceScope,
         {
-          AND: [
-            { branchId: null },
+          OR: [
+            { branchId: branchIdFilter },
             {
-              OR: [
-                { orders: { some: { branchId: { in: scopedBranchIds } } } },
-                { hotelStays: { some: { branchId: { in: scopedBranchIds } } } },
-                { pets: { some: { branchId: { in: scopedBranchIds } } } },
+              AND: [
+                { branchId: null },
+                {
+                  OR: [
+                    { orders: { some: { branchId: { in: scopedBranchIds } } } },
+                    { hotelStays: { some: { branchId: { in: scopedBranchIds } } } },
+                    { pets: { some: { branchId: { in: scopedBranchIds } } } },
+                  ],
+                },
               ],
             },
           ],
@@ -465,11 +496,15 @@ export class ReportsService {
     const { from, to } = this.resolveDateRange(dateFrom, dateTo)
     const last30Days = new Date()
     last30Days.setDate(last30Days.getDate() - 30)
+    const workspaceScope = this.getWorkspaceScope(user)
 
     const suppliers = await this.db.supplier.findMany({
-      ...(branchIdFilter !== undefined
-        ? { where: { stockReceipts: { some: { branchId: branchIdFilter } } } }
-        : {}),
+      where: {
+        ...workspaceScope,
+        ...(branchIdFilter !== undefined
+          ? { stockReceipts: { some: { ...this.getBranchScope(user, branchIdFilter) } } }
+          : {}),
+      },
       select: {
         id: true,
         code: true,
@@ -478,7 +513,7 @@ export class ReportsService {
         isActive: true,
         stockReceipts: {
           where: {
-            ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}),
+            ...this.getBranchScope(user, branchIdFilter),
             ...(from || to
               ? {
                   createdAt: {
@@ -592,8 +627,11 @@ export class ReportsService {
     const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate())
     const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1)
     const branchIdFilter = this.getBranchIdFilter(user, requestedBranchId)
-    const branchScope = branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}
-    const customerBranchWhere = branchIdFilter !== undefined ? { branchId: branchIdFilter } : null
+    const branchScope = this.getBranchScope(user, branchIdFilter)
+    const customerBranchWhere = {
+      ...this.getWorkspaceScope(user),
+      ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}),
+    }
 
     const [
       todayOrders,
@@ -614,12 +652,12 @@ export class ReportsService {
         _sum: { total: true },
         _count: true,
       }),
-      customerBranchWhere ? this.db.customer.count({ where: customerBranchWhere }) : this.db.customer.count(),
+      this.db.customer.count({ where: customerBranchWhere }),
       this.db.customer.count({
-        where: { ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}), createdAt: { gte: startOfMonth } },
+        where: { ...customerBranchWhere, createdAt: { gte: startOfMonth } },
       }),
       this.db.branchStock.count({
-        where: { ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}), stock: { lte: 5 } },
+      where: { ...this.getBranchScope(user, branchIdFilter), stock: { lte: 5 } },
       }),
       this.db.groomingSession.count({ where: { ...branchScope, status: { in: ['PENDING', 'IN_PROGRESS'] } } }),
       this.db.hotelStay.count({ where: { ...branchScope, status: 'CHECKED_IN' } } as any),
@@ -654,7 +692,7 @@ export class ReportsService {
     const startDate = from ?? fallbackFrom
     const endDate = to ?? fallbackTo
     const { scopedBranchIds, branchIdFilter } = this.getOverviewScope(user, requestedBranchId)
-    const branchScope = branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}
+    const branchScope = this.getBranchScope(user, branchIdFilter)
     const dateScope = { createdAt: { gte: startDate, lte: endDate } }
     const role = user?.role ?? 'SYSTEM'
     const isStaffRestricted = role === 'STAFF'
@@ -695,6 +733,7 @@ export class ReportsService {
       canReadCustomers
         ? this.db.customer.count({
             where: {
+              ...this.getWorkspaceScope(user),
               ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}),
               ...dateScope,
             },
@@ -835,7 +874,7 @@ export class ReportsService {
     const { from, to } = this.resolveDateRange(dateFrom, dateTo)
     const today = new Date()
     const branchIdFilter = this.getBranchIdFilter(user, requestedBranchId)
-    const branchScope = branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}
+    const branchScope = this.getBranchScope(user, branchIdFilter)
 
     const startDate = from ?? new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1))
     const endDate = to ?? new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999)
@@ -876,10 +915,11 @@ export class ReportsService {
   ) {
     const branchIdFilter = this.getBranchIdFilter(user, requestedBranchId)
     const { from, to } = this.resolveDateRange(dateFrom, dateTo)
+    const orderScope = this.getBranchScope(user, branchIdFilter)
     const orders = await this.db.order.groupBy({
       by: ['customerId'] as any,
       where: {
-        ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}),
+        ...orderScope,
         ...(from || to
           ? {
               createdAt: {
@@ -898,7 +938,7 @@ export class ReportsService {
 
     const customerIds = orders.map((o: any) => o.customerId).filter(Boolean)
     const customers = await this.db.customer.findMany({
-      where: { id: { in: customerIds } },
+      where: { ...this.getWorkspaceScope(user), id: { in: customerIds } },
       select: { id: true, fullName: true, phone: true, customerCode: true },
     })
 
@@ -920,6 +960,7 @@ export class ReportsService {
   ) {
     const branchIdFilter = this.getBranchIdFilter(user, requestedBranchId)
     const { from, to } = this.resolveDateRange(dateFrom, dateTo)
+    const orderScope = this.getBranchScope(user, branchIdFilter)
     const items = await this.db.orderItem.groupBy({
       by: ['productId'] as any,
       where: {
@@ -928,7 +969,7 @@ export class ReportsService {
           ? {
               order: {
                 is: {
-                  ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}),
+                  ...orderScope,
                   ...(from || to
                     ? {
                         createdAt: {
@@ -949,7 +990,7 @@ export class ReportsService {
 
     const productIds = items.map((i: any) => i.productId).filter(Boolean)
     const products = await this.db.product.findMany({
-      where: { id: { in: productIds } },
+      where: { ...this.getWorkspaceScope(user), id: { in: productIds } },
       select: { id: true, name: true, sku: true },
     })
 
@@ -970,6 +1011,7 @@ export class ReportsService {
   ) {
     const branchIdFilter = this.getBranchIdFilter(user, requestedBranchId)
     const { from, to } = this.resolveDateRange(dateFrom, dateTo)
+    const orderScope = this.getBranchScope(user, branchIdFilter)
 
     const items = await this.db.orderItem.findMany({
       where: {
@@ -980,7 +1022,7 @@ export class ReportsService {
         ],
         order: {
           is: {
-            ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}),
+            ...orderScope,
             ...(from || to
               ? {
                   createdAt: {
@@ -1146,6 +1188,7 @@ export class ReportsService {
     const branchIdFilter = this.getBranchIdFilter(user, requestedBranchId)
     const rows = await this.db.branchStock.findMany({
       where: {
+        ...(user?.workspaceId && branchIdFilter === undefined ? { branch: { workspaceId: user.workspaceId } } : {}),
         ...(branchIdFilter !== undefined ? { branchId: branchIdFilter } : {}),
         stock: { lte: 5 },
       },
@@ -1273,6 +1316,7 @@ export class ReportsService {
       { page, limit, includeMeta },
       {
         branchIdFilter,
+        workspaceId: user?.workspaceId,
         where,
         openingWhere,
         includeMeta,

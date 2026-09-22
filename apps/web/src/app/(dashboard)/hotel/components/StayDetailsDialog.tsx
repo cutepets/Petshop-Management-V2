@@ -27,6 +27,7 @@ import { hotelApi, type HotelStay, type HotelStayHealthLog, type HotelStayOrderI
 import { settingsApi } from '@/lib/api/settings.api'
 import { printHotelStay } from '@/lib/hotel-print'
 import { formatCurrency } from '@/lib/utils'
+import { createActivityQueryMeta } from '@/lib/query/activity-refresh'
 import { buildHotelStayCancelNotes, canCancelHotelStayInDialog } from './stay-details-dialog.utils'
 
 interface ChargeLine {
@@ -966,7 +967,7 @@ export default function StayDetailsDialog({
       }),
     enabled: canFetchCurrentPreview,
     retry: false,
-    refetchInterval: canFetchCurrentPreview ? 60_000 : false,
+    meta: createActivityQueryMeta(60_000),
   })
   const currentPreview = stay?.status === 'CHECKED_IN' ? currentPriceQuery.data : null
   const priceLines = getDisplayPriceLines(stay, currentPreview)

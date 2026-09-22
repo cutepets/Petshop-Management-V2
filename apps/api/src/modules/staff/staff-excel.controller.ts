@@ -29,8 +29,8 @@ export class StaffExcelController {
 
   @Get('excel-export')
   @Permissions('staff.read')
-  async exportExcel(@Res() res: Response) {
-    const buffer = await this.staffExcelService.exportWorkbook()
+  async exportExcel(@Res() res: Response, @Req() req: { user?: StaffExcelUser }) {
+    const buffer = await this.staffExcelService.exportWorkbook(req.user?.workspaceId)
     const filename = `nhan-vien-${new Date().toISOString().slice(0, 10)}.xlsx`
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)

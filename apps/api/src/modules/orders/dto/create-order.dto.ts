@@ -265,6 +265,14 @@ export class CreateOrderItemDto {
 
   @IsString()
   @IsOptional()
+  comboId?: string;
+
+  @IsString()
+  @IsOptional()
+  comboVersionId?: string;
+
+  @IsString()
+  @IsOptional()
   petId?: string;
 
   @IsString()
@@ -295,7 +303,7 @@ export class CreateOrderItemDto {
 
   @IsString()
   @IsNotEmpty()
-  @IsIn(['product', 'service', 'hotel', 'grooming'])
+  @IsIn(['product', 'service', 'combo', 'hotel', 'grooming'])
   type!: string;
 
   @ValidateNested()

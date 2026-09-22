@@ -10,7 +10,7 @@ describe('SapoModePolicyService', () => {
     }
     const service = new SapoModePolicyService(db as any)
 
-    await expect(service.assertLocalCatalogWriteAllowed()).resolves.toBeUndefined()
+    await expect(service.assertLocalCatalogWriteAllowed('workspace-a')).resolves.toBeUndefined()
   })
 
   it('blocks local catalog writes in Sapo-linked mode', async () => {
@@ -21,6 +21,6 @@ describe('SapoModePolicyService', () => {
     }
     const service = new SapoModePolicyService(db as any)
 
-    await expect(service.assertLocalCatalogWriteAllowed()).rejects.toBeInstanceOf(ConflictException)
+    await expect(service.assertLocalCatalogWriteAllowed('workspace-a')).rejects.toBeInstanceOf(ConflictException)
   })
 })

@@ -75,7 +75,7 @@ describe('SapoSyncService', () => {
         },
       ],
       inventoryPositions: [],
-    })
+    }, 'workspace-a')
 
     expect(tx.product.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -88,13 +88,15 @@ describe('SapoSyncService', () => {
     expect(tx.externalEntityMap.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          provider_entityType_externalId: {
+          workspaceId_provider_entityType_externalId: {
+            workspaceId: 'workspace-a',
             provider: 'SAPO',
             entityType: 'PRODUCT',
             externalId: '1003',
           },
         },
         create: expect.objectContaining({
+          workspaceId: 'workspace-a',
           localId: 'local-product-1',
           confidence: 1,
           syncStatus: 'SYNCED',
@@ -106,7 +108,7 @@ describe('SapoSyncService', () => {
   it('mirrors Sapo orders into local order and only creates product lines with variant mapping', async () => {
     const tx = buildTx()
     tx.externalEntityMap.findUnique.mockImplementation(async ({ where }) => {
-      const key = where.provider_entityType_externalId
+      const key = where.workspaceId_provider_entityType_externalId
       if (key.entityType === 'ORDER') return null
       if (key.entityType === 'LOCATION' && key.externalId === '54943') return { localId: 'branch-1' }
       if (key.entityType === 'PRODUCT' && key.externalId === '1001') return { localId: 'local-product-1' }
@@ -152,7 +154,7 @@ describe('SapoSyncService', () => {
           metadata: { source: 'sapo' },
         },
       ],
-    })
+    }, 'workspace-a')
 
     expect(tx.order.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -184,6 +186,7 @@ describe('SapoSyncService', () => {
     const service = new SapoSyncService(db as any)
 
     await service.upsertConnection({
+      workspaceId: 'workspace-a',
       tenantDomain: 'cutepets-pk.mysapogo.com',
       mode: 'SAPO_LINKED',
       scopes: ['read_products', 'read_orders'],
@@ -191,12 +194,14 @@ describe('SapoSyncService', () => {
 
     expect(tx.externalConnection.upsert).toHaveBeenCalledWith({
       where: {
-        provider_tenantDomain: {
+        workspaceId_provider_tenantDomain: {
+          workspaceId: 'workspace-a',
           provider: 'SAPO',
           tenantDomain: 'cutepets-pk.mysapogo.com',
         },
       },
       create: expect.objectContaining({
+        workspaceId: 'workspace-a',
         provider: 'SAPO',
         tenantDomain: 'cutepets-pk.mysapogo.com',
         mode: 'SAPO_LINKED',

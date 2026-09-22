@@ -80,7 +80,10 @@ async function resolveManualReference(
     if (rawRefId) orderWhere.push({ id: rawRefId })
     if (rawRefNumber) orderWhere.push({ orderNumber: rawRefNumber })
     const order = await db.order.findFirst({
-      where: { OR: orderWhere },
+      where: {
+        OR: orderWhere,
+        ...(params.user?.workspaceId ? { branch: { workspaceId: params.user.workspaceId } } : {}),
+      },
       select: { id: true, orderNumber: true, branchId: true },
     })
 
@@ -96,7 +99,10 @@ async function resolveManualReference(
   if (rawRefId) receiptWhere.push({ id: rawRefId })
   if (rawRefNumber) receiptWhere.push({ receiptNumber: rawRefNumber })
   const receipt = await db.stockReceipt.findFirst({
-    where: { OR: receiptWhere },
+    where: {
+      OR: receiptWhere,
+      ...(params.user?.workspaceId ? { branch: { workspaceId: params.user.workspaceId } } : {}),
+    },
     select: { id: true, receiptNumber: true, branchId: true },
   })
 
@@ -108,7 +114,12 @@ async function resolveManualReference(
   return { refType: 'STOCK_RECEIPT' as const, refId: receipt.id, refNumber: receipt.receiptNumber }
 }
 
-async function resolvePaymentAccount(db: any, paymentMethod?: string | null, paymentAccountId?: string | null) {
+async function resolvePaymentAccount(
+  db: any,
+  paymentMethod?: string | null,
+  paymentAccountId?: string | null,
+  user?: BranchScopedUser,
+) {
   const normalizedMethod = paymentMethod?.trim().toUpperCase() || null
   const normalizedAccountId = paymentAccountId?.trim() || null
 
@@ -120,8 +131,11 @@ async function resolvePaymentAccount(db: any, paymentMethod?: string | null, pay
     }
   }
 
-  const account = await db.paymentMethod.findUnique({
-    where: { id: normalizedAccountId },
+  const account = await db.paymentMethod.findFirst({
+    where: {
+      id: normalizedAccountId,
+      ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+    },
     select: {
       id: true,
       name: true,
@@ -176,7 +190,7 @@ export async function createManualFinanceTransaction(
     refNumber: dto.refNumber,
     user,
   })
-  const paymentAccount = await resolvePaymentAccount(db, dto.paymentMethod, dto.paymentAccountId)
+  const paymentAccount = await resolvePaymentAccount(db, dto.paymentMethod, dto.paymentAccountId, user)
   const writableBranchId = resolveWritableBranchId(user, dto.branchId ?? requestedBranchId)
   const branch = writableBranchId
     ? await db.branch.findUnique({
@@ -302,7 +316,7 @@ export async function updateFinanceTransaction(
   const shouldUpdatePaymentAccount =
     allowCoreEdit && (dto.paymentMethod !== undefined || dto.paymentAccountId !== undefined || dto.paymentAccountLabel !== undefined)
   const paymentAccount = shouldUpdatePaymentAccount
-    ? await resolvePaymentAccount(db, dto.paymentMethod ?? existing.paymentMethod, dto.paymentAccountId)
+    ? await resolvePaymentAccount(db, dto.paymentMethod ?? existing.paymentMethod, dto.paymentAccountId, user)
     : null
 
   const updated = await db.transaction.update({

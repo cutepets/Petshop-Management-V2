@@ -291,7 +291,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
   const selectedCustomerPhone = customerDetail?.phone || order?.customer?.phone || ''
   const selectedCustomerAddress = customerDetail?.address || order?.customer?.address || ''
   const canEditCurrentOrder =
-    mode === 'detail' && canUpdateOrder && !isOrderReadonly(order?.status)
+    mode === 'detail' && canUpdateOrder && !isOrderReadonly(order?.status) && !order?.stockExportedAt
   const actionFlags = {
     canAccessOrders,
     canUpdateOrder,
@@ -714,7 +714,10 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
       if (!sourceId) return
       router.push(`/orders/new?copyFrom=${encodeURIComponent(sourceId)}`)
     },
-    handleStartEdit: () => setIsEditing(true),
+    handleStartEdit: () => {
+      if (!canEditCurrentOrder) return
+      setIsEditing(true)
+    },
     handleSelectCustomer: (customer: any) => {
       setDraft((current) => ({
         ...current,

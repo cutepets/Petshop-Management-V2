@@ -9,9 +9,9 @@ import type {
 export class PrismaPetReadModel implements IPetReadModel {
   constructor(private readonly db: DatabaseService) {}
 
-  async getPetDetail(petId: string): Promise<Record<string, unknown> | null> {
+  async getPetDetail(petId: string, workspaceId?: string | null): Promise<Record<string, unknown> | null> {
     const pet = await (this.db.pet as any).findUnique({
-      where: { id: petId },
+      where: { id: petId, ...(workspaceId ? { workspaceId } : {}) },
       include: {
         customer: { select: { id: true, fullName: true, phone: true } },
         weightLogs: { orderBy: { date: 'desc' }, take: 10 },

@@ -17,7 +17,9 @@ export class FindPetHandler implements IQueryHandler<FindPetQuery> {
 
   async execute({ id, actor }: FindPetQuery) {
     const petIdentity = await this.accessPolicy.getAccessiblePetOrThrow(id, actor)
-    const pet = await this.petReadModel.getPetDetail(petIdentity.id)
+    const pet = actor?.workspaceId
+      ? await this.petReadModel.getPetDetail(petIdentity.id, actor.workspaceId)
+      : await this.petReadModel.getPetDetail(petIdentity.id)
     if (!pet) throw new NotFoundException('Không tìm thấy thú cưng')
     return { success: true, data: pet }
   }

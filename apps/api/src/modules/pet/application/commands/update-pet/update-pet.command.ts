@@ -18,7 +18,7 @@ export class UpdatePetCommand {
             microchipId?: string | null
             customerId?: string | null
         },
-        public readonly actor: Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>,
+        public readonly actor: Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>,
         public readonly requestedBranchId?: string | null,
     ) { }
 }

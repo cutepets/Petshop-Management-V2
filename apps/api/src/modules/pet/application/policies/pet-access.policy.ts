@@ -15,6 +15,7 @@ import {
 
 export interface PetActor {
   userId?: string
+  workspaceId?: string | null
   role?: string
   permissions?: string[]
   branchId?: string | null
@@ -24,6 +25,7 @@ export interface PetActor {
 export interface PetAccessScope {
   restricted: boolean
   authorizedBranchIds: string[]
+  workspaceId?: string | null
 }
 
 @Injectable()
@@ -43,6 +45,7 @@ export class PetAccessPolicy {
 
   shouldRestrictToPetBranches(actor?: PetActor): boolean {
     if (!actor) return false
+    if (actor.workspaceId) return true
     if (actor.role === 'SUPER_ADMIN' || actor.role === 'ADMIN') return false
     return !this.resolvePermissions(actor).has('branch.access.all')
   }
@@ -51,6 +54,7 @@ export class PetAccessPolicy {
     return {
       restricted: this.shouldRestrictToPetBranches(actor),
       authorizedBranchIds: this.getAuthorizedBranchIds(actor),
+      workspaceId: actor?.workspaceId ?? null,
     }
   }
 
@@ -77,7 +81,7 @@ export class PetAccessPolicy {
     const pet = await this.referenceLookup.findAccessiblePetIdentity(idOrCode, this.getScope(actor))
     if (pet) return pet
 
-    const exists = await this.referenceLookup.petExists(idOrCode)
+    const exists = await this.referenceLookup.petExists(idOrCode, this.getScope(actor))
     if (exists) {
       throw new ForbiddenException('Bạn chỉ được truy cập dữ liệu thuộc chi nhánh được phân quyền')
     }
@@ -89,7 +93,7 @@ export class PetAccessPolicy {
     const customer = await this.referenceLookup.findAccessibleCustomerById(customerId, this.getScope(actor))
     if (customer) return customer
 
-    const exists = await this.referenceLookup.customerExists(customerId)
+    const exists = await this.referenceLookup.customerExists(customerId, this.getScope(actor))
     if (exists) {
       throw new ForbiddenException('Khách hàng không thuộc phạm vi chi nhánh được phân quyền')
     }

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Info } from 'lucide-react'
 import type { CartStockPopoverProps } from './cart.types'
+import { getCartItemDetailHref } from './cart.utils'
 
 function getBranchId(row: any) {
     return row.branchId ?? row.branch?.id
@@ -30,6 +31,7 @@ export function CartStockPopover({ item, currentTrueVariant, activeBranches }: C
         : null
     const headerName = currentVariantObj?.name || item.description
     const headerSku = item.sku || currentVariantObj?.sku || currentTrueVariant?.sku || 'N/A'
+    const detailHref = getCartItemDetailHref(item)
     const rawTarget = currentTrueVariant ?? item
     const hasTargetBranchStocks = Array.isArray(rawTarget.branchStocks) && rawTarget.branchStocks.length > 0
     const target = hasTargetBranchStocks
@@ -44,7 +46,8 @@ export function CartStockPopover({ item, currentTrueVariant, activeBranches }: C
             reservedStock: rawTarget.reservedStock ?? (item as any).reservedStock,
         }
     const branchStocks = Array.isArray(target.branchStocks) ? target.branchStocks : []
-    const isService = item.type !== 'product'
+    const isCombo = item.type === 'combo' || Boolean((item as any).comboId)
+    const isService = item.type !== 'product' && !isCombo
     const fallback = isService ? '∞' : '—'
     const totalStock = target.stock ?? (
         branchStocks.length > 0
@@ -63,13 +66,18 @@ export function CartStockPopover({ item, currentTrueVariant, activeBranches }: C
             <div className="invisible pointer-events-none absolute left-1/2 top-full z-100 mt-2 w-[340px] -translate-x-[40%] p-0 opacity-0 transition-all duration-200 before:absolute before:-top-4 before:left-0 before:h-4 before:w-full group-hover/stock:visible group-hover/stock:pointer-events-auto group-hover/stock:opacity-100">
                 <div className="h-full w-full overflow-hidden rounded-xl border border-border bg-background shadow-2xl">
                     <div className="border-b border-border bg-background-secondary/80 px-4 py-3">
-                        <Link
-                            href={item.productId ? `/products/${item.productId}` : '#'}
-                            target="_blank"
-                            className="block cursor-pointer text-[13px] font-bold leading-tight text-foreground transition-colors hover:text-primary-500 hover:underline"
-                        >
-                            {headerName}
-                        </Link>
+                        {detailHref ? (
+                            <Link
+                                href={detailHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block cursor-pointer text-[13px] font-bold leading-tight text-foreground transition-colors hover:text-primary-500 hover:underline"
+                            >
+                                {headerName}
+                            </Link>
+                        ) : (
+                            <div className="text-[13px] font-bold leading-tight text-foreground">{headerName}</div>
+                        )}
                         <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-foreground-muted">
                             {headerSku}
                         </div>

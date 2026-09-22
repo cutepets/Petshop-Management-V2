@@ -46,6 +46,7 @@ export class OrderLifecycleService {
         items: {
           include: {
             product: true,
+            comboComponents: true,
           },
         },
         customer: true,
@@ -154,7 +155,7 @@ export class OrderLifecycleService {
         } as any,
         include: {
           customer: true,
-          items: { include: { product: true, service: true } },
+          items: { include: { product: true, service: true, comboComponents: true } },
           payments: true,
         },
       });
@@ -178,12 +179,26 @@ export class OrderLifecycleService {
       await this.inventoryService.applyCompletedProductSalesDelta(tx as any, {
         completedAt: completed.completedAt ?? now,
         branchId: completed.branchId ?? null,
-        items: completed.items.map((item) => ({
-          productId: item.productId!,
-          productVariantId: item.productVariantId,
-          quantity: item.quantity,
-          subtotal: item.subtotal,
-        })),
+        items: completed.items.flatMap((item) => {
+          if (item.comboId) {
+            return (item.comboComponents ?? []).map((component) => ({
+              productId: component.productId,
+              productVariantId: component.productVariantId,
+              quantity: component.quantity,
+              subtotal: component.unitCostSnapshot
+                ? Number(component.unitCostSnapshot) * Number(component.quantity)
+                : 0,
+            }));
+          }
+          return item.productId
+            ? [{
+              productId: item.productId,
+              productVariantId: item.productVariantId,
+              quantity: item.quantity,
+              subtotal: item.subtotal,
+            }]
+            : [];
+        }),
       });
 
       return completed;
@@ -193,7 +208,7 @@ export class OrderLifecycleService {
   async cancelOrder(id: string, dto: CancelOrderDto, staffId: string, user?: AccessUser): Promise<any> {
     const order = await this.prisma.order.findUnique({
       where: { id },
-      include: { items: true },
+      include: { items: { include: { comboComponents: true } } },
     });
     if (order) this.assertOrderScope(order, user);
     if (!order) throw new NotFoundException('Không tim thay đơn hàng');
@@ -207,6 +222,21 @@ export class OrderLifecycleService {
       );
       if (!hasService) {
         for (const item of order.items) {
+          if (item.type === 'combo' || (item as any).comboId) {
+            const components = (item as any).comboComponents ?? [];
+            for (const component of components) {
+              await this.inventoryService.restoreProductBranchStock(tx as any, {
+                branchId: order.branchId ?? null,
+                productId: component.productId,
+                productVariantId: component.productVariantId ?? null,
+                quantity: Number(component.quantity ?? 0),
+                orderId: order.id,
+                staffId,
+                reason: `Hoan tra Combo do huy don ${order.orderNumber}`,
+              });
+            }
+            continue;
+          }
           if (!item.productId) continue;
           await this.inventoryService.restoreProductBranchStock(tx as any, {
             branchId: order.branchId ?? null,
@@ -284,6 +314,7 @@ export class OrderLifecycleService {
           include: {
             groomingSession: true,
             hotelStay: true,
+            comboComponents: true,
           },
         },
       },
@@ -333,9 +364,14 @@ export class OrderLifecycleService {
     }
 
     const now = new Date();
-    const exportableItems = order.items.filter(
-      (item: any) => item.type === 'product' && item.productId && !(item as any).isTemp && !(item as any).stockExportedAt,
-    );
+    const exportableItems = order.items.filter((item: any) => (
+      (
+        (item.type === 'product' && item.productId)
+        || item.comboId
+      )
+      && !(item as any).isTemp
+      && !(item as any).stockExportedAt
+    ));
     const pendingTempCount = order.items.filter((item: any) => item.type === 'product' && (item as any).isTemp).length;
 
     if (exportableItems.length === 0 && pendingTempCount === 0 && !hasServiceItems) {
@@ -372,6 +408,35 @@ export class OrderLifecycleService {
       }
 
       for (const item of exportableItems) {
+        if (item.type === 'combo' || item.comboId) {
+          const components = Array.isArray(item.comboComponents)
+            ? item.comboComponents
+            : await (tx as any).orderItemComponent.findMany({ where: { orderItemId: item.id } });
+          if (components.length === 0) {
+            throw new BadRequestException(`Combo ${item.description ?? item.comboId} chua co snapshot thanh phan`);
+          }
+          for (const component of components) {
+            if (component.stockExportedAt) continue;
+            await this.inventoryService.deductProductBranchStock(tx as any, {
+              branchId: order.branchId ?? null,
+              productId: component.productId,
+              productVariantId: component.productVariantId ?? null,
+              quantity: Number(component.quantity ?? 0),
+              orderId: id,
+              staffId,
+              reason: order.linkedReturnId ? `Xuat kho don doi #${order.orderNumber}` : `Xuat kho don #${order.orderNumber}`,
+            });
+            await (tx as any).orderItemComponent.update({
+              where: { id: component.id },
+              data: { stockExportedAt: now },
+            });
+          }
+          await (tx as any).orderItem.update({
+            where: { id: item.id },
+            data: { stockExportedAt: now, stockExportedBy: staffId } as any,
+          });
+          continue;
+        }
         await this.inventoryService.deductProductBranchStock(tx as any, {
           branchId: order.branchId ?? null,
           productId: item.productId!,

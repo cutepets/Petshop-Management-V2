@@ -13,6 +13,7 @@ import {
   isConversionVariant as isConversionVariantValue,
   sumBranchStockRows,
 } from '@/lib/inventory-conversion-stock'
+import { isSingleProductVariantSet } from '@/lib/inventory-history'
 import type {
   BranchStock,
   ExtraCostRow,
@@ -376,9 +377,13 @@ export function applyVariantSelection(item: SelectedItem, variantId: string): Se
 
 export function normalizeProduct(product: any): SelectedItem {
   const variants = normalizeProductVariantOptions(product.name, product.variants)
-  const defaultVariant = getTrueVariants(variants)[0] ?? variants[0] ?? null
-  const defaultBranchStocks = getDisplayBranchStocks(product, defaultVariant?.id ?? null) as BranchStock[]
   const baseDisplayBranchStocks = getDisplayBranchStocks(product) as BranchStock[]
+  const defaultVariant = isSingleProductVariantSet(variants)
+    ? null
+    : getTrueVariants(variants)[0] ?? variants[0] ?? null
+  const defaultBranchStocks = defaultVariant
+    ? getDisplayBranchStocks(product, defaultVariant.id) as BranchStock[]
+    : baseDisplayBranchStocks
 
   const defaultLabels = defaultVariant ? getNormalizedVariantLabels(product.name, defaultVariant) : null
   return {
@@ -423,7 +428,7 @@ export function normalizeProduct(product: any): SelectedItem {
           ? Number(product.stock)
           : null,
     baseMonthlySellThrough: product.monthlySellThrough ?? null,
-    baseBranchStocks: Array.isArray(product.branchStocks) ? product.branchStocks : [],
+    baseBranchStocks: baseDisplayBranchStocks,
   }
 }
 

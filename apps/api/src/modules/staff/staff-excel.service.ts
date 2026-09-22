@@ -149,13 +149,16 @@ function emptySummary(): StaffExcelSummary {
 export class StaffExcelService {
   constructor(private readonly db: DatabaseService) {}
 
-  async exportWorkbook() {
+  async exportWorkbook(workspaceId?: string | null) {
     const ExcelJS = await import('exceljs')
     const workbook = new ExcelJS.default.Workbook()
     const sheet = workbook.addWorksheet(STAFF_SHEET)
     this.addHeader(sheet, STAFF_COLUMNS)
     const users = await (this.db as any).user.findMany({
-      where: { username: { not: ROOT_SYSTEM_USERNAME } },
+      where: {
+        username: { not: ROOT_SYSTEM_USERNAME },
+        ...(workspaceId ? { workspaceMemberships: { some: { workspaceId, status: 'ACTIVE' } } } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       include: {
         role: { select: { name: true } },
@@ -208,7 +211,7 @@ export class StaffExcelService {
             data: this.toPrismaData(row.data, 'update'),
           })
         } else {
-          await tx.user.create({
+          const created = await tx.user.create({
             data: {
               username: row.username,
               passwordHash: passwordHash!,
@@ -217,6 +220,18 @@ export class StaffExcelService {
               ...this.toPrismaData(row.data, 'create'),
             },
           })
+
+          if (params.user?.workspaceId && tx.workspaceMembership) {
+            await tx.workspaceMembership.create({
+              data: {
+                workspaceId: params.user.workspaceId,
+                userId: created.id,
+                roleId: (row.data.roleId as string | undefined) ?? null,
+                status: 'ACTIVE',
+                isOwner: false,
+              },
+            })
+          }
         }
       }
     }, STAFF_IMPORT_TRANSACTION_OPTIONS)
@@ -262,9 +277,9 @@ export class StaffExcelService {
 
     const rows = this.readRows(sheet, STAFF_COLUMNS, errors, warnings)
     const [existingUsers, roles, branches] = await Promise.all([
-      this.loadExistingUsers(rows),
+      this.loadExistingUsers(rows, user?.workspaceId),
       this.loadLookup('role'),
-      this.loadLookup('branch'),
+      this.loadLookup('branch', user?.workspaceId),
     ])
     this.normalizeRows(rows, existingUsers, roles, branches, payload, errors)
     this.validatePermissions(payload, errors, user)
@@ -299,7 +314,7 @@ export class StaffExcelService {
     return rows
   }
 
-  private async loadExistingUsers(rows: Array<{ values: Record<string, unknown> }>) {
+  private async loadExistingUsers(rows: Array<{ values: Record<string, unknown> }>, workspaceId?: string | null) {
     const ids = new Set<string>()
     const usernames = new Set<string>()
     const phones = new Set<string>()
@@ -316,6 +331,7 @@ export class StaffExcelService {
     }
     const users = await (this.db as any).user.findMany({
       where: {
+        ...(workspaceId ? { workspaceMemberships: { some: { workspaceId, status: 'ACTIVE' } } } : {}),
         OR: [
           ...(ids.size ? [{ id: { in: [...ids] } }] : []),
           ...(usernames.size ? [{ username: { in: [...usernames] } }] : []),
@@ -331,8 +347,11 @@ export class StaffExcelService {
     }
   }
 
-  private async loadLookup(kind: 'role' | 'branch') {
-    const rows = await (this.db as any)[kind].findMany({ select: { id: true, name: true, code: true } })
+  private async loadLookup(kind: 'role' | 'branch', workspaceId?: string | null) {
+    const rows = await (this.db as any)[kind].findMany({
+      where: kind === 'branch' && workspaceId ? { workspaceId } : undefined,
+      select: { id: true, name: true, code: true },
+    })
     const byName = new Map<string, string>()
     const duplicates = new Set<string>()
     for (const row of rows) {

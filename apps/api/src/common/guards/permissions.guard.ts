@@ -1,8 +1,8 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
-import { getRolePermissions, hasAnyPermission, resolvePermissions } from '@petshop/auth'
 import { PERMISSIONS_KEY } from '../decorators/permissions.decorator.js'
 import type { JwtPayload } from '@petshop/shared'
+import { hasAnyActorPermission } from '../security/permission-policy.util.js'
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -22,14 +22,6 @@ export class PermissionsGuard implements CanActivate {
       return false
     }
 
-    if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN' || user.permissions?.includes('FULL_BRANCH_ACCESS')) {
-        return true
-    }
-
-    const userPermissions = resolvePermissions([
-      ...(user.permissions || []),
-      ...getRolePermissions(user.role as any),
-    ])
-    return hasAnyPermission(userPermissions, requiredPermissions)
+    return hasAnyActorPermission(user, requiredPermissions)
   }
 }

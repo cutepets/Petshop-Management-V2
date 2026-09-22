@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { inventoryApi } from '@/lib/api/inventory.api'
 import { PRICE_BOOK_QUERY_KEY, extractPriceBooks } from '@/lib/price-books'
 import { findParentTrueVariant, getDisplayBranchStocks, getResolvedVariantLabels, groupVariantsWithConversions, parseConversionRate } from '@/lib/inventory-conversion-stock'
-import { buildInventoryHistoryRows, isSingleProductVariantSet, mergeInventoryHistoryStockRows } from '@/lib/inventory-history'
+import { buildInventoryHistoryRows } from '@/lib/inventory-history'
 import { ProductFormModal } from '../../_components/product-form-modal'
 import { settingsApi } from '@/lib/api'
 import { useAuthorization } from '@/hooks/useAuthorization'
@@ -156,13 +156,8 @@ function mergeBranchRowsWithBranches(rows: BranchStockRow[], branches: BranchOpt
 
 function buildDetailTree(product: any) {
   const rawVariants = Array.isArray(product.variants) ? product.variants : []
-  const isSingleProductVariant = isSingleProductVariantSet(rawVariants)
-  const singleVariantBranchStocks = normalizeBranchStocks(rawVariants[0]?.branchStocks as BranchStockRow[] | undefined)
-  const productBranchStocks = normalizeBranchStocks(product.branchStocks as BranchStockRow[] | undefined)
-    .filter((row) => !row.productVariantId)
-  const rootBranchStocks = isSingleProductVariant
-    ? mergeInventoryHistoryStockRows(productBranchStocks, singleVariantBranchStocks) as BranchStockRow[]
-    : normalizeBranchStocks(getDisplayBranchStocks(product) as BranchStockRow[])
+  const isSingleProductVariant = rawVariants.length === 1 && !parseConversionRate(rawVariants[0]?.conversions)
+  const rootBranchStocks = normalizeBranchStocks(getDisplayBranchStocks(product) as BranchStockRow[])
 
   const detailItems: DetailItem[] = rawVariants.map((variant: any) => {
     const conversionRate = parseConversionRate(variant.conversions)
@@ -201,7 +196,9 @@ function buildDetailTree(product: any) {
     barcode: product.barcode,
     image: product.image,
     price: product.price,
-    priceBookPrices: parsePriceBookPrices(product.priceBookPrices),
+    priceBookPrices: parsePriceBookPrices(
+      product.priceBookPrices ?? (rawVariants.length === 1 ? rawVariants[0]?.priceBookPrices : null),
+    ),
     displayUnit: product.unit,
     conversionRate: null,
     formula: null,
@@ -797,8 +794,9 @@ function ProductHistoryTab({
   const branches = branchesRes ?? []
 
   const { data, isLoading } = useQuery({
-    queryKey: ['product-history', productId, selectedBranchId],
+    queryKey: ['product-history', productId, sourceVariantId ?? 'all', selectedBranchId],
     queryFn: () => inventoryApi.getProductTransactions(productId, {
+      variantId: sourceVariantId ?? undefined,
       branchId: selectedBranchId || undefined,
     }),
   })

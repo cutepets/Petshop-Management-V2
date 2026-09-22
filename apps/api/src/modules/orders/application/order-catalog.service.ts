@@ -1,7 +1,16 @@
 import { Injectable } from '@nestjs/common';
+import type { JwtPayload } from '@petshop/shared';
 import { DatabaseService } from '../../../database/database.service.js';
+import { getScopedBranchIds } from '../../../common/utils/branch-scope.util.js';
+import {
+  buildComboStockLookupPlan,
+  calculateFixedComboAvailabilityByBranch,
+  resolveComboComponentStock,
+  type ComboBranchAvailabilityInput,
+} from '../../combo/combo-availability.js';
 
 type SalesMetrics = ReturnType<OrderCatalogService['createEmptySalesMetrics']>;
+type AccessUser = Pick<JwtPayload, 'workspaceId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
 
 @Injectable()
 export class OrderCatalogService {
@@ -107,9 +116,13 @@ export class OrderCatalogService {
     return { byProductId, byVariantId };
   }
 
-  async getProducts() {
+  async getProducts(user?: AccessUser) {
     const products = await this.prisma.product.findMany({
-      where: { isActive: true, deletedAt: null },
+      where: {
+        ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+        isActive: true,
+        deletedAt: null,
+      },
       include: {
         variants: {
           where: { isActive: true, deletedAt: null },
@@ -144,11 +157,144 @@ export class OrderCatalogService {
     });
   }
 
-  async getServices() {
+  async getServices(user?: AccessUser) {
     return this.prisma.service.findMany({
-      where: { isActive: true },
-      include: { variants: { where: { isActive: true } } },
+      where: {
+        ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+        isActive: true,
+        deletedAt: null,
+      },
+      include: { variants: { where: { isActive: true, deletedAt: null } } },
       orderBy: { name: 'asc' },
+    });
+  }
+
+  async getCombos(user?: AccessUser) {
+    const combos = await this.prisma.combo.findMany({
+      where: {
+        ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+        isActive: true,
+        deletedAt: null,
+      },
+      include: {
+        versions: {
+          where: { status: 'PUBLISHED' },
+          orderBy: { version: 'desc' },
+          take: 1,
+          include: {
+            components: {
+              orderBy: { sortOrder: 'asc' },
+              include: {
+                product: { select: { id: true, name: true, sku: true, unit: true, costPrice: true } },
+                productVariant: { select: { id: true, name: true, sku: true, unitLabel: true, costPrice: true } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    const components = combos.flatMap((combo) => {
+      const version = combo.versions[0];
+      return version?.components.map((component) => ({
+        id: component.id,
+        productId: component.productId,
+        productVariantId: component.productVariantId,
+      })) ?? [];
+    });
+    const productIds = [...new Set(components.map((component) => component.productId))];
+    const products = productIds.length === 0
+      ? []
+      : await this.prisma.product.findMany({
+          where: {
+            ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+            id: { in: productIds },
+          },
+          select: {
+            id: true,
+            variants: {
+              where: { isActive: true, deletedAt: null },
+              select: { id: true, conversions: true },
+            },
+          },
+        }) ?? [];
+    const stockLookup = buildComboStockLookupPlan(components, products);
+    // POS can switch branches without refetching the catalog. Return every
+    // authorized branch so the client can resolve the active branch locally.
+    const branchIds = user
+      ? getScopedBranchIds(user as any)
+      : null;
+    const stocks = stockLookup.keys.length === 0
+      ? []
+      : await this.prisma.branchStock.findMany({
+          where: {
+            ...(branchIds ? { branchId: { in: branchIds } } : {}),
+            OR: stockLookup.keys.map((key) => ({
+              productId: key.productId,
+              productVariantId: key.productVariantId ?? null,
+            })),
+          },
+        select: { branchId: true, productId: true, productVariantId: true, stock: true, reservedStock: true },
+      });
+    const stockByKey = new Map<string, { stock: number; reservedStock: number }>();
+    for (const stock of stocks) {
+      const key = `${stock.branchId}:${stock.productId ?? ''}:${stock.productVariantId ?? ''}`;
+      const current = stockByKey.get(key) ?? { stock: 0, reservedStock: 0 };
+      current.stock += stock.stock;
+      current.reservedStock += stock.reservedStock;
+      stockByKey.set(key, current);
+    }
+
+    const availabilityBranchIds = branchIds ?? [...new Set(stocks.map((stock) => stock.branchId).filter(Boolean))] as string[];
+
+    return combos.flatMap((combo) => {
+      const version = combo.versions[0];
+      if (!version) return [];
+      const branchInputs: ComboBranchAvailabilityInput[] = availabilityBranchIds.map((branchId) => ({
+        branchId,
+        components: version.components.map((component) => {
+          const stock = resolveComboComponentStock(
+            stockByKey,
+            branchId,
+            component,
+            stockLookup.mergeBaseStockComponentIds.has(component.id),
+          );
+          return {
+            key: component.id,
+            name: component.productVariant?.name ?? component.product.name,
+            quantityPerCombo: component.quantity,
+            stock: stock.stock,
+            reservedStock: stock.reservedStock,
+          };
+        }),
+      }));
+      const availability = calculateFixedComboAvailabilityByBranch(branchInputs);
+      return [{
+        id: combo.id,
+        entryId: `combo:${combo.id}:${version.id}`,
+        entryType: 'combo',
+        type: 'product',
+        comboId: combo.id,
+        comboVersionId: version.id,
+        code: combo.code,
+        sku: combo.code,
+        name: combo.name,
+        description: combo.description,
+        image: combo.image,
+        price: version.basePrice,
+        sellingPrice: version.basePrice,
+        priceBookPrices: version.priceBookPrices,
+        availableStock: version.components.length > 0 ? availability.availableCombos : null,
+        branchStocks: availability.branches.map((branch) => ({
+          branchId: branch.branchId,
+          stock: branch.onHandCombos,
+          reservedStock: branch.reservedCombos,
+          availableStock: branch.availableCombos,
+        })),
+        comboAvailability: availability,
+        components: version.components,
+      }];
     });
   }
 }

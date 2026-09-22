@@ -19,7 +19,9 @@ describe('OrderInventoryService', () => {
     },
     branchStock: {
       findFirst: jest.fn().mockResolvedValue(branchStock),
+      findUnique: jest.fn().mockResolvedValue(branchStock),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       create: jest.fn(),
     },
     stockTransaction: {
@@ -104,8 +106,8 @@ describe('OrderInventoryService', () => {
       staffId: 'staff-1',
     });
 
-    expect(tx.branchStock.update).toHaveBeenCalledWith({
-      where: { id: 'stock-1' },
+    expect(tx.branchStock.updateMany).toHaveBeenCalledWith({
+      where: { id: 'stock-1', stock: { gte: 3 } },
       data: { stock: { decrement: 3 } },
     });
     expect(tx.stockTransaction.create).toHaveBeenCalledWith({
@@ -123,6 +125,25 @@ describe('OrderInventoryService', () => {
         referenceType: 'ORDER',
       }),
     });
+  });
+
+  it('rejects a concurrent deduction when the conditional stock update loses the race', async () => {
+    const tx = buildStockTx({ id: 'stock-1', stock: 1 });
+    tx.branchStock.updateMany.mockResolvedValue({ count: 0 });
+    tx.branchStock.findUnique.mockResolvedValue({ stock: 0 });
+    const service = new OrderInventoryService({ getProducts: jest.fn() } as any);
+
+    await expect(
+      service.deductProductBranchStock(tx as any, {
+        branchId: 'branch-1',
+        productId: 'product-1',
+        quantity: 1,
+        orderId: 'order-1',
+        reason: 'Xuat ban',
+        staffId: 'staff-1',
+      }),
+    ).rejects.toThrow('Ton kho khong du');
+    expect(tx.stockTransaction.create).not.toHaveBeenCalled();
   });
 
   it('restores branch stock and records an IN stock transaction', async () => {

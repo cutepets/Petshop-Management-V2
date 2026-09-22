@@ -10,6 +10,8 @@ describe('SapoController gateway webhook', () => {
     }
     const sapoSyncService = {
       getGatewayForwardSecret: jest.fn(async () => 'gateway-secret'),
+      findConnectionByGatewaySecret: jest.fn(async () => ({ workspaceId: 'workspace-a' })),
+      findConnectionForTenant: jest.fn(async () => ({ workspaceId: 'workspace-a' })),
       recordSyncEvent: jest.fn(async () => ({ status: 'RECEIVED' })),
     }
     const sapoWebhookDispatcher = {
@@ -60,12 +62,14 @@ describe('SapoController gateway webhook', () => {
     await controller.handleGatewayWebhook(response, signature, payload)
 
     expect(sapoSyncService.recordSyncEvent).toHaveBeenCalledWith({
+      workspaceId: 'workspace-a',
       externalEventId: 'gateway:products/update:10',
       topic: 'products/update',
       payload,
     })
     expect(sapoWebhookDispatcher.dispatch).toHaveBeenCalledWith({
       eventId: 'gateway:products/update:10',
+      workspaceId: 'workspace-a',
       topic: 'products/update',
       payload,
     })

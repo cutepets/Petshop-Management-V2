@@ -22,7 +22,9 @@ import { memoryStorage } from 'multer'
 import { Permissions } from '../../common/decorators/permissions.decorator.js'
 import { Roles } from '../../common/decorators/roles.decorator.js'
 import { PermissionsGuard } from '../../common/guards/permissions.guard.js'
+import { WorkspaceMembershipGuard } from '../../common/guards/workspace-membership.guard.js'
 import { RolesGuard } from '../../common/guards/roles.guard.js'
+import { getActorContext } from '../../common/security/actor-context.js'
 import {
   createMemoryUploadOptions,
   deleteUploadedFile,
@@ -33,6 +35,7 @@ import {
   validateUploadedFile,
 } from '../../common/utils/upload.util.js'
 import type { Request, Response } from 'express'
+import type { JwtPayload } from '@petshop/shared'
 import { JwtGuard } from '../auth/guards/jwt.guard'
 import { PaymentWebhookService } from '../orders/payment-webhook.service.js'
 import { QueueService } from '../queue/queue.service'
@@ -68,6 +71,7 @@ type GoogleDriveOAuthStatePayload = {
   nonce: string
   exp: number
 }
+type SettingsRequest = Request & { user?: JwtPayload }
 
 @ApiTags('Settings')
 @Controller()
@@ -83,7 +87,7 @@ export class PublicSettingsController {
 
 @ApiTags('Settings')
 @Controller()
-@UseGuards(JwtGuard, PermissionsGuard)
+@UseGuards(JwtGuard, WorkspaceMembershipGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class SettingsController {
   constructor(
@@ -206,15 +210,15 @@ export class SettingsController {
 
   @Get('settings/configs')
   @ApiOperation({ summary: 'Lấy cấu hình hệ thống' })
-  getConfigs() {
-    return this.settingsService.getConfigs()
+  getConfigs(@Req() req: SettingsRequest) {
+    return this.settingsService.getConfigs(req.user)
   }
 
   @Put('settings/configs')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Cập nhật cấu hình hệ thống' })
-  updateConfigs(@Body() dto: UpdateConfigDto) {
-    return this.settingsService.updateConfigs(dto)
+  updateConfigs(@Body() dto: UpdateConfigDto, @Req() req: SettingsRequest) {
+    return this.settingsService.updateConfigs(dto, req.user)
   }
 
   @Post('settings/google-drive/test')
@@ -289,10 +293,10 @@ export class SettingsController {
   @ApiOperation({ summary: 'Tao backup mot-file dang .appbak' })
   async exportBackup(
     @Body() dto: CreateBackupDto,
-    @Req() req: Request & { user?: { userId?: string } },
+    @Req() req: SettingsRequest,
     @Res() res: Response,
   ) {
-    const result = await this.backupService.exportBackup(dto, req.user?.userId ?? null)
+    const result = await this.backupService.exportBackup(dto, req.user?.userId ?? null, req.user?.workspaceId)
 
     if (result.kind === 'download') {
       res.setHeader('Content-Type', APP_BACKUP_MIME_TYPE)
@@ -349,6 +353,7 @@ export class SettingsController {
   restoreBackup(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: RestoreBackupDto,
+    @Req() req: SettingsRequest,
   ) {
     if (!file) {
       throw new BadRequestException('Không tim thay file backup')
@@ -363,56 +368,57 @@ export class SettingsController {
       dto.password,
       this.parseBackupModules(dto.modules),
       dto.strategy ?? 'replace_selected',
+      req.user?.workspaceId,
     )
   }
 
   @Get('settings/print-templates')
   @Permissions('settings.app.read')
   @ApiOperation({ summary: 'Lấy cấu hình mẫu in' })
-  getPrintTemplates() {
-    return this.settingsService.findAllPrintTemplates()
+  getPrintTemplates(@Req() req: SettingsRequest) {
+    return this.settingsService.findAllPrintTemplates(req.user)
   }
 
   @Get('settings/print-templates/:type')
   @Permissions('settings.app.read')
   @ApiOperation({ summary: 'Lấy chi tiết mẫu in theo type' })
-  getPrintTemplateByType(@Param('type') type: string) {
-    return this.settingsService.getPrintTemplate(type)
+  getPrintTemplateByType(@Param('type') type: string, @Req() req: SettingsRequest) {
+    return this.settingsService.getPrintTemplate(type, req.user)
   }
 
   @Put('settings/print-templates/:type')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Cập nhật cấu hình mẫu in' })
-  updatePrintTemplate(@Param('type') type: string, @Body() dto: UpdatePrintTemplateDto) {
-    return this.settingsService.updatePrintTemplate(type, dto)
+  updatePrintTemplate(@Param('type') type: string, @Body() dto: UpdatePrintTemplateDto, @Req() req: SettingsRequest) {
+    return this.settingsService.updatePrintTemplate(type, dto, req.user)
   }
 
   @Get('settings/cashbook-categories')
   @Permissions('report.cashbook')
   @ApiOperation({ summary: 'Danh sach danh mục sổ quỹ' })
-  findAllCashbookCategories(@Query('type') type?: string) {
-    return this.settingsService.findAllCashbookCategories(type)
+  findAllCashbookCategories(@Query('type') type: string | undefined, @Req() req: SettingsRequest) {
+    return this.settingsService.findAllCashbookCategories(type, req.user)
   }
 
   @Post('settings/cashbook-categories')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Tao danh mục sổ quỹ' })
-  createCashbookCategory(@Body() dto: CreateCashbookCategoryDto) {
-    return this.settingsService.createCashbookCategory(dto)
+  createCashbookCategory(@Body() dto: CreateCashbookCategoryDto, @Req() req: SettingsRequest) {
+    return this.settingsService.createCashbookCategory(dto, req.user)
   }
 
   @Put('settings/cashbook-categories/:id')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Cập nhật danh mục sổ quỹ' })
-  updateCashbookCategory(@Param('id') id: string, @Body() dto: UpdateCashbookCategoryDto) {
-    return this.settingsService.updateCashbookCategory(id, dto)
+  updateCashbookCategory(@Param('id') id: string, @Body() dto: UpdateCashbookCategoryDto, @Req() req: SettingsRequest) {
+    return this.settingsService.updateCashbookCategory(id, dto, req.user)
   }
 
   @Delete('settings/cashbook-categories/:id')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Xóa danh mục sổ quỹ' })
-  removeCashbookCategory(@Param('id') id: string) {
-    return this.settingsService.removeCashbookCategory(id)
+  removeCashbookCategory(@Param('id') id: string, @Req() req: SettingsRequest) {
+    return this.settingsService.removeCashbookCategory(id, req.user)
   }
 
   @Get('settings/payment-methods')
@@ -427,8 +433,8 @@ export class SettingsController {
     'sales_channel.pos',
   )
   @ApiOperation({ summary: 'Danh sach phương thức thanh toán' })
-  findAllPaymentMethods() {
-    return this.settingsService.findAllPaymentMethods()
+  findAllPaymentMethods(@Req() req: SettingsRequest) {
+    return this.settingsService.findAllPaymentMethods(req.user)
   }
 
   @Get('settings/payment-options')
@@ -442,49 +448,50 @@ export class SettingsController {
     'sales_channel.pos',
   )
   @ApiOperation({ summary: 'Cấu hình hành vi thanh toán' })
-  getPaymentOptions() {
-    return this.settingsService.getPaymentOptions()
+  getPaymentOptions(@Req() req: SettingsRequest) {
+    return this.settingsService.getPaymentOptions(req.user)
   }
 
   @Put('settings/payment-options')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Cập nhật cấu hình hành vi thanh toán' })
-  updatePaymentOptions(@Body() dto: UpdatePaymentOptionsDto) {
-    return this.settingsService.updatePaymentOptions(dto)
+  updatePaymentOptions(@Body() dto: UpdatePaymentOptionsDto, @Req() req: SettingsRequest) {
+    return this.settingsService.updatePaymentOptions(dto, req.user)
   }
 
   @Get('settings/payment-webhook-secrets')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Danh sach key webhook chuyển khoản' })
-  findAllPaymentWebhookSecrets() {
-    return this.settingsService.findAllPaymentWebhookSecrets()
+  findAllPaymentWebhookSecrets(@Req() req: SettingsRequest) {
+    return this.settingsService.findAllPaymentWebhookSecrets(req.user)
   }
 
   @Post('settings/payment-webhook-secrets')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Tao key webhook chuyển khoản' })
-  createPaymentWebhookSecret(@Body() dto: CreatePaymentWebhookSecretDto) {
-    return this.settingsService.createPaymentWebhookSecret(dto)
+  createPaymentWebhookSecret(@Body() dto: CreatePaymentWebhookSecretDto, @Req() req: SettingsRequest) {
+    return this.settingsService.createPaymentWebhookSecret(dto, req.user)
   }
 
   @Delete('settings/payment-webhook-secrets/:id')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Thu hoi key webhook chuyển khoản' })
-  removePaymentWebhookSecret(@Param('id') id: string) {
-    return this.settingsService.removePaymentWebhookSecret(id)
+  removePaymentWebhookSecret(@Param('id') id: string, @Req() req: SettingsRequest) {
+    return this.settingsService.removePaymentWebhookSecret(id, req.user)
   }
 
   @Post('settings/payment-webhook-secrets/test')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Test webhook va ghi vao hang doi giao dich ngan hang' })
-  testPaymentWebhook(@Body() dto: TestPaymentWebhookDto) {
-    return this.paymentWebhookService.testBankTransferWebhook(dto.provider, dto.payload)
+  testPaymentWebhook(@Body() dto: TestPaymentWebhookDto, @Req() req: SettingsRequest) {
+    return this.paymentWebhookService.testBankTransferWebhook(dto.provider, dto.payload, req.user?.workspaceId)
   }
 
   @Get('settings/bank-transactions')
   @Permissions('settings.payment.manage', 'report.cashbook')
   @ApiOperation({ summary: 'Danh sach giao dich ngan hang da nhan' })
   listBankTransactions(
+    @Req() req: SettingsRequest,
     @Query('scope') scope?: string,
     @Query('status') status?: string,
     @Query('search') search?: string,
@@ -493,39 +500,41 @@ export class SettingsController {
       scope?: string
       status?: string
       search?: string
+      workspaceId?: string | null
     } = {}
     if (scope !== undefined) params.scope = scope
     if (status !== undefined) params.status = status
     if (search !== undefined) params.search = search
+    params.workspaceId = req.user?.workspaceId
     return this.paymentWebhookService.listBankTransactions(params)
   }
 
   @Delete('settings/bank-transactions/:id')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Xóa dữ liệu test webhook trong hàng đợi giao dịch ngân hàng' })
-  removeBankTransaction(@Param('id') id: string) {
-    return this.paymentWebhookService.removeTestBankTransaction(id)
+  removeBankTransaction(@Param('id') id: string, @Req() req: SettingsRequest) {
+    return this.paymentWebhookService.removeTestBankTransaction(id, req.user?.workspaceId)
   }
 
   @Post('settings/payment-methods')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Tao phương thức thanh toán' })
-  createPaymentMethod(@Body() dto: CreatePaymentMethodDto) {
-    return this.settingsService.createPaymentMethod(dto)
+  createPaymentMethod(@Body() dto: CreatePaymentMethodDto, @Req() req: SettingsRequest) {
+    return this.settingsService.createPaymentMethod(dto, req.user)
   }
 
   @Put('settings/payment-methods/:id')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Cập nhật phương thức thanh toán' })
-  updatePaymentMethod(@Param('id') id: string, @Body() dto: UpdatePaymentMethodDto) {
-    return this.settingsService.updatePaymentMethod(id, dto)
+  updatePaymentMethod(@Param('id') id: string, @Body() dto: UpdatePaymentMethodDto, @Req() req: SettingsRequest) {
+    return this.settingsService.updatePaymentMethod(id, dto, req.user)
   }
 
   @Delete('settings/payment-methods/:id')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Xóa phương thức thanh toán' })
-  removePaymentMethod(@Param('id') id: string) {
-    return this.settingsService.removePaymentMethod(id)
+  removePaymentMethod(@Param('id') id: string, @Req() req: SettingsRequest) {
+    return this.settingsService.removePaymentMethod(id, req.user)
   }
 
   @Get('settings/bank-transfer-accounts')
@@ -540,85 +549,85 @@ export class SettingsController {
     'sales_channel.pos',
   )
   @ApiOperation({ summary: 'Danh sach tài khoản chuyển khoản' })
-  findAllBankTransferAccounts() {
-    return this.settingsService.findAllBankTransferAccounts()
+  findAllBankTransferAccounts(@Req() req: SettingsRequest) {
+    return this.settingsService.findAllBankTransferAccounts(req.user)
   }
 
   @Post('settings/bank-transfer-accounts')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Tao tài khoản chuyển khoản' })
-  createBankTransferAccount(@Body() dto: CreateBankTransferAccountDto) {
-    return this.settingsService.createBankTransferAccount(dto)
+  createBankTransferAccount(@Body() dto: CreateBankTransferAccountDto, @Req() req: SettingsRequest) {
+    return this.settingsService.createBankTransferAccount(dto, req.user)
   }
 
   @Put('settings/bank-transfer-accounts/:id')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Cập nhật tài khoản chuyển khoản' })
-  updateBankTransferAccount(@Param('id') id: string, @Body() dto: UpdateBankTransferAccountDto) {
-    return this.settingsService.updateBankTransferAccount(id, dto)
+  updateBankTransferAccount(@Param('id') id: string, @Body() dto: UpdateBankTransferAccountDto, @Req() req: SettingsRequest) {
+    return this.settingsService.updateBankTransferAccount(id, dto, req.user)
   }
 
   @Delete('settings/bank-transfer-accounts/:id')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Xóa tài khoản chuyển khoản' })
-  removeBankTransferAccount(@Param('id') id: string) {
-    return this.settingsService.removeBankTransferAccount(id)
+  removeBankTransferAccount(@Param('id') id: string, @Req() req: SettingsRequest) {
+    return this.settingsService.removeBankTransferAccount(id, req.user)
   }
 
   @Get('settings/branches')
   @Permissions('branch.read')
   @ApiOperation({ summary: 'Danh sách chi nhánh' })
-  findAllBranches() {
-    return this.settingsService.findAllBranches()
+  findAllBranches(@Req() req: SettingsRequest) {
+    return this.settingsService.findAllBranches(req.user?.workspaceId)
   }
 
   @Post('settings/branches')
   @Permissions('branch.create')
   @ApiOperation({ summary: 'Tạo chi nhánh mới' })
-  createBranch(@Body() dto: CreateBranchDto) {
-    return this.settingsService.createBranch(dto)
+  createBranch(@Body() dto: CreateBranchDto, @Req() req: SettingsRequest) {
+    return this.settingsService.createBranch(dto, req.user?.workspaceId)
   }
 
   @Put('settings/branches/:id')
   @Permissions('branch.update')
   @ApiOperation({ summary: 'Cập nhật chi nhánh' })
-  updateBranch(@Param('id') id: string, @Body() dto: UpdateBranchDto) {
-    return this.settingsService.updateBranch(id, dto)
+  updateBranch(@Param('id') id: string, @Body() dto: UpdateBranchDto, @Req() req: SettingsRequest) {
+    return this.settingsService.updateBranch(id, dto, req.user?.workspaceId)
   }
 
   @Delete('settings/branches/:id')
   @Permissions('branch.delete')
   @ApiOperation({ summary: 'Xóa chi nhánh' })
-  removeBranch(@Param('id') id: string) {
-    return this.settingsService.removeBranch(id)
+  removeBranch(@Param('id') id: string, @Req() req: SettingsRequest) {
+    return this.settingsService.removeBranch(id, req.user?.workspaceId)
   }
 
   @Get('customer-groups')
   @Permissions('settings.app.read')
   @ApiOperation({ summary: 'Danh sách nhóm khách hàng' })
-  findAllCustomerGroups() {
-    return this.settingsService.findAllCustomerGroups()
+  findAllCustomerGroups(@Req() req: SettingsRequest) {
+    return this.settingsService.findAllCustomerGroups(req.user)
   }
 
   @Post('customer-groups')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Tạo nhóm khách hàng mới' })
-  createCustomerGroup(@Body() dto: any) {
-    return this.settingsService.createCustomerGroup(dto)
+  createCustomerGroup(@Body() dto: any, @Req() req: SettingsRequest) {
+    return this.settingsService.createCustomerGroup(dto, req.user)
   }
 
   @Put('customer-groups/:id')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Cập nhật nhóm khách hàng' })
-  updateCustomerGroup(@Param('id') id: string, @Body() dto: any) {
-    return this.settingsService.updateCustomerGroup(id, dto)
+  updateCustomerGroup(@Param('id') id: string, @Body() dto: any, @Req() req: SettingsRequest) {
+    return this.settingsService.updateCustomerGroup(id, dto, req.user)
   }
 
   @Delete('customer-groups/:id')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Xóa nhóm khách hàng' })
-  removeCustomerGroup(@Param('id') id: string) {
-    return this.settingsService.removeCustomerGroup(id)
+  removeCustomerGroup(@Param('id') id: string, @Req() req: SettingsRequest) {
+    return this.settingsService.removeCustomerGroup(id, req.user)
   }
 
   @Get('activity-logs')
@@ -653,7 +662,7 @@ export class SettingsController {
   )
   async uploadImage(
     @UploadedFile() file: Express.Multer.File,
-    @Req() req: Request & { user?: { userId?: string } },
+    @Req() req: SettingsRequest,
     @Body('scope') scope?: any,
     @Body('ownerType') ownerType?: string,
     @Body('ownerId') ownerId?: string,
@@ -670,6 +679,7 @@ export class SettingsController {
 
     const asset = await this.storageService.uploadAsset({
       category: 'image',
+      workspaceId: req.user?.workspaceId,
       scope: scope || null,
       ownerType: ownerType || null,
       ownerId: ownerId || null,
@@ -705,7 +715,7 @@ export class SettingsController {
   )
   async uploadFile(
     @UploadedFile() file: Express.Multer.File,
-    @Req() req: Request & { user?: { userId?: string } },
+    @Req() req: SettingsRequest,
     @Body('scope') scope?: any,
     @Body('ownerType') ownerType?: string,
     @Body('ownerId') ownerId?: string,
@@ -722,6 +732,7 @@ export class SettingsController {
 
     const asset = await this.storageService.uploadAsset({
       category: 'document',
+      workspaceId: req.user?.workspaceId,
       scope: scope || null,
       ownerType: ownerType || null,
       ownerId: ownerId || null,
@@ -742,11 +753,12 @@ export class SettingsController {
   @Delete('upload/file')
   @Permissions('settings.app.update', 'supplier.create', 'supplier.update')
   @ApiOperation({ summary: 'Xóa tài liệu đã upload' })
-  async deleteFile(@Body('url') url: string) {
+  async deleteFile(@Body('url') url: string, @Req() req: SettingsRequest) {
+    const actor = getActorContext(req as any)
     await this.queueService.enqueueUploadCleanup({
       url,
       reason: 'settings.upload.delete',
-    })
+    }, actor)
 
     const deletedAsset = await this.storageService.deleteAssetByUrl({ url })
     if (!deletedAsset) {
@@ -762,8 +774,9 @@ export class SettingsController {
   @Get('settings/storage/assets')
   @Permissions('settings.app.read')
   @ApiOperation({ summary: 'Danh sach file upload trong DB/Driver' })
-  listStorageAssets(@Query() query: any) {
+  listStorageAssets(@Query() query: any, @Req() req: SettingsRequest) {
     return this.storageService.listAssets({
+      workspaceId: req.user?.workspaceId,
       status: query.status,
       category: query.category,
       provider: query.provider,
@@ -776,36 +789,37 @@ export class SettingsController {
   @Post('settings/storage/assets/scan')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Quet va dong bo reference file dang được su dung' })
-  scanStorageAssets(@Body('dryRun') dryRun?: boolean) {
+  scanStorageAssets(@Body('dryRun') dryRun?: boolean, @Req() req?: SettingsRequest) {
     return this.storageService.scanAssetReferences({ dryRun: Boolean(dryRun) })
   }
 
   @Post('settings/storage/assets/cleanup')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Don file orphan qua han giu lai' })
-  cleanupStorageAssets(@Body('retentionDays') retentionDays?: number) {
-    return this.storageService.cleanupOrphanedAssets({ retentionDays: Number(retentionDays ?? 30) })
+  cleanupStorageAssets(@Body('retentionDays') retentionDays?: number, @Req() req?: SettingsRequest) {
+    const actor = getActorContext(req as any)
+    return this.queueService.enqueueStorageOrphanCleanup({ retentionDays: Number(retentionDays ?? 30), limit: 100 }, actor)
   }
 
   @Post('settings/storage/assets/bulk-delete')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Xóa vĩnh viễn nhiều file upload theo ID' })
-  bulkDeleteStorageAssets(@Body('ids') ids?: string[]) {
-    return this.storageService.bulkDeleteAssets(Array.isArray(ids) ? ids : [])
+  bulkDeleteStorageAssets(@Body('ids') ids?: string[], @Req() req?: SettingsRequest) {
+    return this.storageService.bulkDeleteAssets(Array.isArray(ids) ? ids : [], req?.user?.workspaceId)
   }
 
   @Post('settings/storage/assets/orphan')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Danh dau file không con ket noi' })
-  markStorageAssetOrphaned(@Body('url') url: string) {
-    return this.storageService.markAssetOrphaned(url)
+  markStorageAssetOrphaned(@Body('url') url: string, @Req() req?: SettingsRequest) {
+    return this.storageService.markAssetOrphaned(url, req?.user?.workspaceId)
   }
 
   @Post('settings/storage/assets/:id/orphan')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Danh dau file không con ket noi theo ID' })
-  markStorageAssetOrphanedById(@Param('id') id: string) {
-    return this.storageService.markAssetOrphanedById(id)
+  markStorageAssetOrphanedById(@Param('id') id: string, @Req() req?: SettingsRequest) {
+    return this.storageService.markAssetOrphanedById(id, req?.user?.workspaceId)
   }
 
   @Post('settings/storage/assets/:id/restore')
@@ -814,34 +828,35 @@ export class SettingsController {
   restoreStorageAsset(
     @Param('id') id: string,
     @Body() body: { entityType?: string; entityId?: string; fieldName?: string },
+    @Req() req?: SettingsRequest,
   ) {
     return this.storageService.restoreAssetReference(id, {
       entityType: String(body.entityType ?? '').trim(),
       entityId: String(body.entityId ?? '').trim(),
       fieldName: String(body.fieldName ?? '').trim(),
-    })
+    }, req?.user?.workspaceId)
   }
 
   @Delete('settings/storage/assets')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Xóa vĩnh viễn file upload' })
-  deleteStorageAsset(@Body('url') url: string) {
-    return this.storageService.deleteAssetByUrl({ url })
+  deleteStorageAsset(@Body('url') url: string, @Req() req?: SettingsRequest) {
+    return this.storageService.deleteAssetByUrl({ url, workspaceId: req?.user?.workspaceId })
   }
 
   @Delete('settings/storage/assets/:id')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Xóa vĩnh viễn file upload theo ID' })
-  deleteStorageAssetById(@Param('id') id: string) {
-    return this.storageService.deleteAssetById(id)
+  deleteStorageAssetById(@Param('id') id: string, @Req() req?: SettingsRequest) {
+    return this.storageService.deleteAssetById(id, req?.user?.workspaceId)
   }
 
   // ─── Module Config ──────────────────────────────────────────────────────────
 
   @Get('settings/modules')
   @ApiOperation({ summary: 'Lấy danh sách module' })
-  async getModules() {
-    return this.settingsService.getModules()
+  async getModules(@Req() req: SettingsRequest) {
+    return this.settingsService.getModules(req.user)
   }
 
   @Patch('settings/modules/:key')
@@ -850,8 +865,9 @@ export class SettingsController {
   async toggleModule(
     @Param('key') key: string,
     @Body('isActive') isActive: boolean,
+    @Req() req: SettingsRequest,
   ) {
-    return this.settingsService.toggleModule(key, isActive)
+    return this.settingsService.toggleModule(key, isActive, req.user)
   }
 
   // ─── About ──────────────────────────────────────────────────────────────────
@@ -859,16 +875,16 @@ export class SettingsController {
   @Get('settings/features/promotions')
   @Permissions('settings.app.read', 'promotions.read')
   @ApiOperation({ summary: 'Lay trang thai module khuyen mai' })
-  async getPromotionsFeature() {
-    const active = await this.settingsService.isModuleActive('promotions')
+  async getPromotionsFeature(@Req() req: SettingsRequest) {
+    const active = await this.settingsService.isModuleActive('promotions', req.user)
     return { success: true, data: { enabled: active } }
   }
 
   @Patch('settings/features/promotions')
   @Permissions('settings.app.update', 'promotions.manage')
   @ApiOperation({ summary: 'Bat/tat module khuyen mai' })
-  async togglePromotionsFeature(@Body('enabled') enabled: boolean) {
-    return this.settingsService.toggleModule('promotions', Boolean(enabled))
+  async togglePromotionsFeature(@Body('enabled') enabled: boolean, @Req() req: SettingsRequest) {
+    return this.settingsService.toggleModule('promotions', Boolean(enabled), req.user)
   }
 
   @Get('settings/about')

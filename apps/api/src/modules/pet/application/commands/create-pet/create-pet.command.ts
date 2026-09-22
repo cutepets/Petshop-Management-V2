@@ -12,7 +12,7 @@ export class CreatePetCommand {
             dateOfBirth?: string | null
             weight?: number | null
         },
-        public readonly actor: Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>,
+        public readonly actor: Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>,
         public readonly requestedBranchId?: string | null,
     ) { }
 }

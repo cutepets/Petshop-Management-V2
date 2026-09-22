@@ -111,7 +111,9 @@ export interface AdjustCustomerPointsDto {
   reason?: string
 }
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>
+type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'> & {
+  workspaceId?: string | null
+}
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
@@ -155,10 +157,14 @@ export class CustomerService {
     }
   }
 
-  private shouldRestrictToCustomerBranches(_user?: AccessUser): boolean {
-    // Customers are shared globally: any branch can search/select/sell to the
-    // same customer. Permission checks stay at the controller level.
-    return false
+  private shouldRestrictToCustomerBranches(user?: AccessUser): boolean {
+    // Legacy requests without a workspace claim keep the old single-tenant
+    // behavior. Authenticated SaaS requests are always workspace-scoped.
+    return Boolean(user?.workspaceId)
+  }
+
+  private resolveWorkspaceId(user?: AccessUser): string {
+    return user?.workspaceId?.trim() || 'workspace_default'
   }
 
   private buildBranchCustomerScope(user?: AccessUser, requestedBranchId?: string | null): any {
@@ -213,9 +219,12 @@ export class CustomerService {
 
   private mergeCustomerScope(where: Record<string, any>, user?: AccessUser, requestedBranchId?: string | null): any {
     const scope = this.buildBranchCustomerScope(user, requestedBranchId)
-    if (!scope) return where
-    if (Object.keys(where).length === 0) return scope
-    return { AND: [where, scope] }
+    const workspaceScope = user?.workspaceId ? { workspaceId: user.workspaceId } : null
+    const scopes = [workspaceScope, scope].filter(Boolean)
+    if (scopes.length === 0) return where
+    const combinedScope = scopes.length === 1 ? scopes[0] : { AND: scopes }
+    if (Object.keys(where).length === 0) return combinedScope
+    return { AND: [where, combinedScope] }
   }
 
   private async assertCustomerScope(id: string, user?: AccessUser) {
@@ -428,17 +437,20 @@ export class CustomerService {
   // ── Create ─────────────────────────────────────────────────────────────────
   async create(dto: CreateCustomerDto, user?: AccessUser, requestedBranchId?: string) {
     if (dto.phone) {
-      const exists = await this.db.customer.findUnique({ where: { phone: dto.phone } })
+      const exists = await this.db.customer.findFirst({
+        where: { workspaceId: this.resolveWorkspaceId(user), phone: dto.phone },
+      })
       if (exists) throw new ConflictException(`Số điện thoại "${dto.phone}" đã được sử dụng`)
     }
 
-    const customerCode = await this._nextCustomerCode()
+    const workspaceId = this.resolveWorkspaceId(user)
+    const customerCode = await this._nextCustomerCode(workspaceId)
     const branchId = await this.resolveWriteBranchId(user, requestedBranchId)
 
     let groupId = dto.groupId || null
     if (!groupId) {
       const defaultGroup = await this.db.customerGroup.findFirst({
-        where: { isDefault: true, isActive: true },
+        where: { isDefault: true, isActive: true, workspaceId },
         select: { id: true }
       })
       if (defaultGroup) {
@@ -448,6 +460,7 @@ export class CustomerService {
 
     const customer = await this.db.customer.create({
       data: {
+        workspaceId,
         branchId,
         customerCode,
         fullName: dto.fullName,
@@ -479,11 +492,18 @@ export class CustomerService {
   // ── Update ─────────────────────────────────────────────────────────────────
   async update(id: string, dto: UpdateCustomerDto, user?: AccessUser) {
     await this.assertCustomerScope(id, user)
-    const customer = await this.db.customer.findUnique({ where: { id } })
+    const customer = user?.workspaceId
+      ? await this.db.customer.findFirst({ where: { id, workspaceId: user.workspaceId } })
+      : await this.db.customer.findUnique({ where: { id } })
     if (!customer) throw new NotFoundException('Không tìm thấy khách hàng')
 
     if (dto.phone && dto.phone !== customer.phone) {
-      const exists = await this.db.customer.findUnique({ where: { phone: dto.phone } })
+      const exists = await this.db.customer.findFirst({
+        where: {
+          phone: dto.phone,
+          ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+        },
+      })
       if (exists) throw new ConflictException('Số điện thoại đã tồn tại trong hệ thống')
     }
 
@@ -524,7 +544,12 @@ export class CustomerService {
     }
 
     return (this.db as any).$transaction(async (tx: any) => {
-      const customer = await tx.customer.findUnique({ where: { id }, select: { id: true, points: true } })
+      const customer = user?.workspaceId
+        ? await tx.customer.findFirst({
+          where: { id, workspaceId: user.workspaceId },
+          select: { id: true, points: true },
+        })
+        : await tx.customer.findUnique({ where: { id }, select: { id: true, points: true } })
       if (!customer) throw new NotFoundException('Không tìm thấy khách hàng')
       const balanceBefore = Math.max(0, Number(customer.points ?? 0) || 0)
       const balanceAfter = balanceBefore + delta
@@ -554,7 +579,9 @@ export class CustomerService {
   // ── Delete (safe — check relations first) ──────────────────────────────────
   async remove(id: string, user?: AccessUser) {
     await this.assertCustomerScope(id, user)
-    const customer = await this.db.customer.findUnique({ where: { id } })
+    const customer = user?.workspaceId
+      ? await this.db.customer.findFirst({ where: { id, workspaceId: user.workspaceId } })
+      : await this.db.customer.findUnique({ where: { id } })
     if (!customer) throw new NotFoundException('Không tìm thấy khách hàng')
 
     if (user?.role === 'SUPER_ADMIN') {
@@ -661,7 +688,7 @@ export class CustomerService {
     }
 
     const result = await this.db.customer.updateMany({
-      where: { id: { in: normalizedIds } },
+      where: this.mergeCustomerScope({ id: { in: normalizedIds } }, user),
       data: payload as any,
     })
 
@@ -670,11 +697,12 @@ export class CustomerService {
 
   // ─── Private helpers ───────────────────────────────────────────────────────
 
-  private async _nextCustomerCode(): Promise<string> {
+  private async _nextCustomerCode(workspaceId?: string | null): Promise<string> {
     return getNextSequentialCode(this.db, {
       table: 'customers',
       column: 'customerCode',
       prefix: 'KH',
+      workspaceId,
     })
   }
 

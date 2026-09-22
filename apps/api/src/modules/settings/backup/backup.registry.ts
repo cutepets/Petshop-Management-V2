@@ -7,6 +7,7 @@ import type {
 } from './backup.types.js'
 
 type BackupDbClient = Record<string, any>
+export type BackupScope = { workspaceId: string }
 
 type BackupModelSpec = {
   dataset: string
@@ -29,8 +30,8 @@ export interface BackupModuleDefinition {
   dependencies: BackupModuleId[]
   keepsFileRefs: boolean
   supportedImportVersions: number[]
-  export(db: BackupDbClient): Promise<BackupModuleExportResult>
-  clearForRestore(db: BackupDbClient): Promise<void>
+  export(db: BackupDbClient, scope?: BackupScope): Promise<BackupModuleExportResult>
+  clearForRestore(db: BackupDbClient, scope?: BackupScope): Promise<void>
   restore(db: BackupDbClient, moduleVersion: number, datasets: Record<string, unknown[]>): Promise<void>
 }
 
@@ -54,6 +55,101 @@ function createPrismaBackedModule(config: {
   keepsFileRefs?: boolean
   models: BackupModelSpec[]
 }) {
+  const tenantWhere = (delegate: string, scope?: BackupScope) => {
+    if (!scope) return undefined
+
+    const workspace = { workspaceId: scope.workspaceId }
+    const directWorkspaceDelegates = new Set([
+      'bankTransferAccount',
+      'cashbookCategory',
+      'customer',
+      'customerGroup',
+      'moduleConfig',
+      'paymentMethod',
+      'paymentWebhookSecret',
+      'priceBook',
+      'printTemplate',
+      'product',
+      'service',
+      'supplier',
+      'systemConfig',
+      'storedAsset',
+      'category',
+      'brand',
+      'unit',
+      'pet',
+    ])
+    const branchDelegates = new Set([
+      'branch',
+      'order',
+      'groomingSession',
+      'hotelStay',
+      'stockReceipt',
+      'stockReceiptReceive',
+      'supplierPayment',
+      'supplierReturn',
+      'supplierReturnRefund',
+      'stockTransaction',
+      'branchStock',
+      'transaction',
+      'servicePrepayment',
+      'paymentIntent',
+      'shiftSession',
+      'cashVaultEntry',
+      'equipmentLocationPreset',
+      'equipment',
+      'stockCountSession',
+      'staffSchedule',
+      'attendanceRecord',
+      'leaveRequest',
+      'payrollPeriod',
+      'productSalesDaily',
+      'promotionRedemption',
+      'hotelPriceRule',
+    ])
+    const relationScopes: Record<string, Record<string, unknown>> = {
+      petWeightLog: { pet: workspace },
+      petVaccination: { pet: workspace },
+      petHealthNote: { pet: workspace },
+      petTimeline: { pet: workspace },
+      productVariant: { product: workspace },
+      serviceVariant: { service: workspace },
+      serviceWeightBand: { service: workspace },
+      orderItem: { order: { branch: workspace } },
+      orderPayment: { order: { branch: workspace } },
+      orderTimeline: { order: { branch: workspace } },
+      orderReturnRequest: { order: { branch: workspace } },
+      orderReturnItem: { orderReturnRequest: { order: { branch: workspace } } },
+      groomingTimeline: { session: { branch: workspace } },
+      hotelStayTimeline: { stay: { branch: workspace } },
+      hotelStayHealthLog: { stay: { branch: workspace } },
+      hotelStayChargeLine: { hotelStay: { branch: workspace } },
+      hotelStayAdjustment: { hotelStay: { branch: workspace } },
+      stockReceiptItem: { receipt: { branch: workspace } },
+      stockReceiptReceiveItem: { receive: { branch: workspace } },
+      supplierPaymentAllocation: { payment: { branch: workspace } },
+      supplierReturnItem: { supplierReturn: { branch: workspace } },
+      storedAssetReference: { asset: workspace },
+      customerPointHistory: { customer: workspace },
+    }
+
+    if (directWorkspaceDelegates.has(delegate)) return workspace
+    if (branchDelegates.has(delegate)) return { branch: workspace }
+    if (relationScopes[delegate]) return relationScopes[delegate]
+
+    throw new BadRequestException(
+      `Backup module chua co tenant scope cho dataset ${delegate}`,
+    )
+  }
+
+  const scopedArgs = (model: BackupModelSpec, scope?: BackupScope) => {
+    const where = tenantWhere(model.delegate, scope)
+    if (!model.where && !where) return undefined
+    if (!where) return { where: model.where }
+    if (!model.where) return { where }
+    return { where: { AND: [model.where, where] } }
+  }
+
   const definition: BackupModuleDefinition = {
     moduleId: config.moduleId,
     label: config.label,
@@ -61,16 +157,14 @@ function createPrismaBackedModule(config: {
     dependencies: config.dependencies,
     keepsFileRefs: config.keepsFileRefs ?? false,
     supportedImportVersions: [config.moduleVersion],
-    async export(db) {
+    async export(db, scope) {
       const datasets: Record<string, unknown[]> = {}
       const recordCounts: Record<string, number> = {}
       let containsSecrets = false
 
       for (const model of config.models) {
         const delegate = getDelegate(db, model.delegate)
-        const records = await delegate.findMany(
-          model.where ? { where: model.where } : undefined,
-        )
+        const records = await delegate.findMany(scopedArgs(model, scope))
         const normalized = records.map((record: any) => {
           const transformed = model.exportTransform
             ? model.exportTransform(record)
@@ -97,10 +191,10 @@ function createPrismaBackedModule(config: {
         containsSecrets,
       }
     },
-    async clearForRestore(db) {
+    async clearForRestore(db, scope) {
       for (const model of [...config.models].reverse()) {
         const delegate = getDelegate(db, model.delegate)
-        await delegate.deleteMany(model.where ? { where: model.where } : undefined)
+        await delegate.deleteMany(scopedArgs(model, scope))
       }
     },
     async restore(db, moduleVersion, datasets) {

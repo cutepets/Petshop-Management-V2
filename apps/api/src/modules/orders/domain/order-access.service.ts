@@ -2,7 +2,9 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { resolvePermissions } from '@petshop/auth';
 import type { JwtPayload } from '@petshop/shared';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'> & {
+  workspaceId?: string | null;
+};
 
 @Injectable()
 export class OrderAccessService {
@@ -16,6 +18,7 @@ export class OrderAccessService {
 
   shouldRestrictToOrderBranches(user?: AccessUser): boolean {
     if (!user) return false;
+    if (user.workspaceId) return true;
     if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') return false;
 
     const permissions = this.resolveUserPermissions(user);
@@ -23,6 +26,14 @@ export class OrderAccessService {
   }
 
   assertOrderScope(order: { branchId?: string | null }, user?: AccessUser) {
+    if (user?.workspaceId) {
+      const branchIds = this.getAuthorizedBranchIds(user);
+      if (!order.branchId || !branchIds.includes(order.branchId)) {
+        throw new ForbiddenException('Access to data outside the active workspace is forbidden');
+      }
+      return;
+    }
+
     if (!this.shouldRestrictToOrderBranches(user)) return;
 
     const branchIds = this.getAuthorizedBranchIds(user);

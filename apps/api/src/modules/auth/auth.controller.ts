@@ -20,6 +20,7 @@ import type { JwtPayload, LoginResponse } from '@petshop/shared'
 import { AuthService } from './auth.service.js'
 import { RefreshTokenDto } from './dto/refresh.dto.js'
 import { LoginDto } from './dto/login.dto.js'
+import { SwitchWorkspaceDto } from './dto/switch-workspace.dto.js'
 import { JwtGuard } from './guards/jwt.guard.js'
 import { GoogleAuthService } from './google-auth.service.js'
 
@@ -400,7 +401,12 @@ export class AuthController {
     @Body() dto: RefreshTokenDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.authService.logout(req.user.userId, dto.refreshToken ?? getCookieValue(req, 'refresh_token'))
+    await this.authService.logout(
+      req.user.userId,
+      dto.refreshToken ?? getCookieValue(req, 'refresh_token'),
+      req.user.sessionId,
+      req.user.workspaceId,
+    )
     this.clearAuthCookies(res)
     return { success: true }
   }
@@ -410,7 +416,30 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Lay thong tin nguoi dung hiện tại' })
   getMe(@Req() req: AuthenticatedRequest) {
-    return this.authService.getMe(req.user.userId)
+    return this.authService.getMe(req.user.userId, req.user.workspaceId)
+  }
+
+  @Get('workspaces')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Lay danh sach workspace nguoi dung duoc phep truy cap' })
+  getWorkspaces(@Req() req: AuthenticatedRequest) {
+    return this.authService.getWorkspaces(req.user.userId)
+  }
+
+  @Post('switch-workspace')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Chuyen workspace cho phien dang nhap hien tai' })
+  async switchWorkspace(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: SwitchWorkspaceDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const auth = await this.authService.createSessionForUserId(req.user.userId, dto.workspaceId)
+    this.setAuthCookies(res, auth)
+    return { success: true, user: auth.user }
   }
 
   @Patch('preferences')
@@ -435,7 +464,7 @@ export class AuthController {
     @Req() req: AuthenticatedRequest,
     @Body() body: { branchId: string | null },
   ) {
-    await this.authService.updateDefaultBranch(req.user.userId, body.branchId ?? null)
+    await this.authService.updateDefaultBranch(req.user.userId, req.user.workspaceId, body.branchId ?? null)
     return { success: true }
   }
 }

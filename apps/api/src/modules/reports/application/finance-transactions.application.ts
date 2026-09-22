@@ -19,6 +19,7 @@ type CapabilityOptions = {
 
 type BuildWhereOptions = {
   branchIdFilter?: unknown
+  workspaceId?: string | null
   beforeDate?: Date
   searchableFields: readonly string[]
   legacyPaymentMethodTypes: Set<string>
@@ -121,6 +122,7 @@ export function buildFinanceTransactionWhere(
   if (query.type && query.type !== 'ALL') where.type = query.type
   if (query.createdById) where.staffId = query.createdById
   if (options.branchIdFilter !== undefined) where.branchId = options.branchIdFilter
+  if (options.workspaceId) where.branch = { workspaceId: options.workspaceId }
   if (query.paymentMethod?.trim()) {
     const normalizedPaymentFilter = query.paymentMethod.trim()
     const upperPaymentFilter = normalizedPaymentFilter.toUpperCase()

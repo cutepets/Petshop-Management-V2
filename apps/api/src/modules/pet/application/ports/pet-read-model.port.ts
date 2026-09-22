@@ -4,7 +4,7 @@ export interface ActivePetServicesView {
 }
 
 export interface IPetReadModel {
-  getPetDetail(petId: string): Promise<Record<string, unknown> | null>
+  getPetDetail(petId: string, workspaceId?: string | null): Promise<Record<string, unknown> | null>
   getActivePetServices(petId: string): Promise<ActivePetServicesView>
 }
 

@@ -32,6 +32,7 @@ import { resolveCartItemStockState } from '@/app/(dashboard)/_shared/cart/stock.
 import type { CartItemCallbacks } from '@/app/(dashboard)/_shared/cart/cart.types'
 import { CartStockPopover } from '@/app/(dashboard)/_shared/cart/CartStockPopover'
 import { buildCartConversionUnitOptions, resolveCartBaseUnitLabel } from '@/app/(dashboard)/_shared/cart/cart-unit-options'
+import { resolveComboComponents } from '@/app/(dashboard)/_shared/cart/combo-display.utils'
 import { getCartItemWeightBandLabel } from '@/app/(dashboard)/pos/utils/pos.utils'
 import { buildServiceImageMap, resolveCartServiceImage } from './service-image.utils'
 import { buildOrderServiceDetailHref } from './order-service-links'
@@ -100,6 +101,7 @@ export type OrderCartItemsProps = {
     branchId?: string
     branches: any[]
     orderStatus?: string
+    isEditing?: boolean
     selectedRowIndex: number
     noteEditingId: string | null
     setNoteEditingId: (id: string | null) => void
@@ -140,6 +142,27 @@ const getVariantLabelText = (productName: string, variant: any) => {
 const BLOCKED_TEMP_SWAP_STATUSES = new Set(['CANCELLED'])
 const BLOCKED_ORDER_SWAP_STATUSES = new Set(['CANCELLED', 'COMPLETED'])
 const BLOCKED_GROOMING_SWAP_STATUSES = new Set(['CANCELLED', 'COMPLETED'])
+
+function ComboComponentsList({ item, mobile = false }: { item: CartItem; mobile?: boolean }) {
+    const components = resolveComboComponents(item)
+    if (components.length === 0) return null
+
+    return (
+        <div className={mobile ? 'mt-1.5 border-l-2 border-primary-500/25 pl-2.5' : 'mt-1 border-l-2 border-primary-500/25 pl-2.5'}>
+            <div className="space-y-0.5">
+                {components.map((component) => (
+                    <div key={component.key} className="flex min-w-0 items-baseline gap-1 text-[11px] text-foreground-muted">
+                        <span className="shrink-0 text-primary-500/70">-</span>
+                        <span className="min-w-0 truncate" title={component.name}>{component.name}</span>
+                        <span className="shrink-0 font-medium text-foreground-muted/80">
+                            x{component.quantity}{component.unit ? ` ${component.unit}` : ''}
+                        </span>
+                    </div>
+                ))}
+            </div>
+        </div>
+    )
+}
 
 function getCartItemServiceRole(item: CartItem) {
     const details = (item as any).groomingDetails
@@ -190,6 +213,7 @@ export function OrderCartItems({
     branchId,
     branches,
     orderStatus,
+    isEditing = true,
     selectedRowIndex,
     noteEditingId,
     setNoteEditingId,
@@ -234,6 +258,7 @@ export function OrderCartItems({
                     branchId={branchId}
                     activeBranches={activeBranches}
                     orderStatus={orderStatus}
+                    isEditing={isEditing}
                     selectedRowIndex={selectedRowIndex}
                     noteEditingId={noteEditingId}
                     setNoteEditingId={setNoteEditingId}
@@ -255,6 +280,7 @@ type OrderCartRowProps = {
     branchId?: string
     activeBranches: any[]
     orderStatus?: string
+    isEditing?: boolean
     selectedRowIndex: number
     noteEditingId: string | null
     setNoteEditingId: (id: string | null) => void
@@ -270,6 +296,7 @@ export function OrderCartRow({
     branchId,
     activeBranches,
     orderStatus,
+    isEditing = true,
     selectedRowIndex,
     noteEditingId,
     setNoteEditingId,
@@ -361,13 +388,15 @@ export function OrderCartRow({
 
                 {/* Delete — trước ảnh */}
                 <div className="flex justify-center pt-1.5">
-                    <button
-                        onClick={() => callbacks.onRemoveItem(item.id)}
-                        className="rounded p-1 text-foreground-muted/40 opacity-0 transition-all group-hover:opacity-100 hover:bg-rose-500/10 hover:text-rose-500 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary-500"
-                        title="Xóa"
-                    >
-                        <Trash2 size={14} />
-                    </button>
+                    {isEditing ? (
+                        <button
+                            onClick={() => callbacks.onRemoveItem(item.id)}
+                            className="rounded p-1 text-foreground-muted/40 opacity-0 transition-all group-hover:opacity-100 hover:bg-rose-500/10 hover:text-rose-500 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary-500"
+                            title="Xóa"
+                        >
+                            <Trash2 size={14} />
+                        </button>
+                    ) : null}
                 </div>
 
                 {/* Product */}
@@ -501,25 +530,33 @@ export function OrderCartRow({
                                         className="h-5 w-40 rounded border border-amber-300 bg-amber-50/20 px-1.5 text-[11px] text-amber-700 placeholder:text-foreground-muted/40 outline-none focus:border-amber-500 transition-colors"
                                     />
                                 ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => setNoteEditingId(item.id)}
-                                        className="flex items-center gap-1 transition-colors"
-                                        title={item.itemNotes ? 'Sửa ghi chú' : 'Thêm ghi chú'}
-                                    >
-                                        {item.itemNotes ? (
-                                            <span className="flex items-center gap-1 italic text-amber-600 text-[11px]">
-                                                <FileText size={10} className="shrink-0" />
-                                                <span className="truncate max-w-[180px]">{item.itemNotes}</span>
-                                            </span>
-                                        ) : (
-                                            <FileText size={10} className="text-foreground-muted/30 hover:text-foreground-muted transition-colors" />
-                                        )}
-                                    </button>
+                                    isEditing ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => setNoteEditingId(item.id)}
+                                            className="flex items-center gap-1 transition-colors"
+                                            title={item.itemNotes ? 'Sửa ghi chú' : 'Thêm ghi chú'}
+                                        >
+                                            {item.itemNotes ? (
+                                                <span className="flex items-center gap-1 italic text-amber-600 text-[11px]">
+                                                    <FileText size={10} className="shrink-0" />
+                                                    <span className="truncate max-w-[180px]">{item.itemNotes}</span>
+                                                </span>
+                                            ) : (
+                                                <FileText size={10} className="text-foreground-muted/30 hover:text-foreground-muted transition-colors" />
+                                            )}
+                                        </button>
+                                    ) : item.itemNotes ? (
+                                        <span className="flex items-center gap-1 italic text-amber-600 text-[11px]">
+                                            <FileText size={10} className="shrink-0" />
+                                            <span className="truncate max-w-[180px]">{item.itemNotes}</span>
+                                        </span>
+                                    ) : null
                                 )}
                             </div>
                         </div>
                     </div>
+                    <ComboComponentsList item={item} />
                 </div>
 
                 {/* ĐVT column — conversion dropdown nếu có, otherwise plain text */}
@@ -530,7 +567,8 @@ export function OrderCartRow({
                                 className={`max-w-full appearance-none bg-transparent text-center text-[12px] font-semibold outline-none cursor-pointer pr-4 pl-2 transition-colors ${isCurrentConversion
                                     ? 'text-primary-600 hover:text-primary-700'
                                     : 'text-foreground-muted hover:text-foreground'
-                                    }`}
+                                }`}
+                                disabled={!isEditing}
                                 value={isCurrentConversion ? item.productVariantId : 'base'}
                                 onChange={(e) => {
                                     if (e.target.value === 'base') updateVariant(currentTrueVariant ? currentTrueVariant.id : 'base')
@@ -552,7 +590,7 @@ export function OrderCartRow({
 
                 {/* Quantity */}
                 <div className="flex justify-end pt-1">
-                    <OrderQuantityControl item={item} isOverSellableQty={isOverSellableQty} callbacks={callbacks} />
+                    <OrderQuantityControl item={item} isEditing={isEditing} isOverSellableQty={isOverSellableQty} callbacks={callbacks} />
                 </div>
 
                 {/* Unit price */}
@@ -571,6 +609,7 @@ export function OrderCartRow({
                         onClose={() => setDiscountEditingId(null)}
                         onOpen={() => setDiscountEditingId(item.id)}
                         callbacks={callbacks}
+                        isEditing={isEditing}
                     />
                 </div>
 
@@ -605,6 +644,7 @@ export function OrderCartRow({
                             <div className="relative inline-flex cursor-pointer items-center">
                                 <select
                                     className="appearance-none bg-transparent text-primary-600 text-[13px] font-semibold pr-4 outline-none cursor-pointer"
+                                    disabled={!isEditing}
                                     value={currentTrueVariant?.id || (!isCurrentConversion && item.productVariantId) || ''}
                                     onChange={(e) => updateVariant(e.target.value)}
                                 >
@@ -619,6 +659,7 @@ export function OrderCartRow({
                             <div className="relative inline-flex cursor-pointer items-center">
                                 <select
                                     className="appearance-none bg-transparent text-foreground-muted text-[13px] font-semibold pr-4 outline-none cursor-pointer"
+                                    disabled={!isEditing}
                                     value={isCurrentConversion ? item.productVariantId : 'base'}
                                     onChange={(e) => {
                                         if (e.target.value === 'base') updateVariant(currentTrueVariant ? currentTrueVariant.id : 'base')
@@ -636,6 +677,7 @@ export function OrderCartRow({
                     </div>
                     <div className="text-[11px] text-foreground-muted">{item.sku || 'N/A'} {weightBandLabel ? `• ${weightBandLabel}` : ''}</div>
 
+                    <ComboComponentsList item={item} mobile />
                     <OrderDiscountEditor
                         item={item}
                         discountedUnitPrice={discountedUnitPrice}
@@ -645,19 +687,22 @@ export function OrderCartRow({
                         onClose={() => setDiscountEditingId(null)}
                         onOpen={() => setDiscountEditingId(item.id)}
                         callbacks={callbacks}
+                        isEditing={isEditing}
                         mobile
                     />
                 </div>
 
-                <button
-                    onClick={() => callbacks.onRemoveItem(item.id)}
-                    className="absolute right-2 top-2 rounded p-1 text-foreground-muted/50 hover:text-rose-500 focus-visible:ring-2 focus-visible:ring-primary-500"
-                >
-                    <X size={18} />
-                </button>
+                {isEditing ? (
+                    <button
+                        onClick={() => callbacks.onRemoveItem(item.id)}
+                        className="absolute right-2 top-2 rounded p-1 text-foreground-muted/50 hover:text-rose-500 focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                        <X size={18} />
+                    </button>
+                ) : null}
 
                 <div className="absolute bottom-2 right-2">
-                    <OrderQuantityControl item={item} isOverSellableQty={isOverSellableQty} callbacks={callbacks} mobile />
+                    <OrderQuantityControl item={item} isEditing={isEditing} isOverSellableQty={isOverSellableQty} callbacks={callbacks} mobile />
                 </div>
             </div>
         </div>
@@ -668,11 +713,13 @@ export function OrderCartRow({
 
 function OrderQuantityControl({
     item,
+    isEditing = true,
     isOverSellableQty,
     callbacks,
     mobile = false,
 }: {
     item: CartItem
+    isEditing?: boolean
     isOverSellableQty: boolean
     callbacks: CartItemCallbacks
     mobile?: boolean
@@ -692,20 +739,21 @@ function OrderQuantityControl({
     }
 
     const isLockedHotelLine = item.type === 'hotel' && !isHotelExtraLine(item)
+    const isDisabled = !isEditing || isLockedHotelLine
     const size = mobile ? 'px-2.5 py-1.5' : 'px-2 py-1'
 
     return (
         <div
             className={[
                 'flex items-center rounded border overflow-hidden transition-colors',
-                isLockedHotelLine ? 'border-border bg-background-secondary/60 opacity-60' :
+                isDisabled ? 'border-border bg-background-secondary/60 opacity-60' :
                     isOverSellableQty ? 'border-rose-500/60 bg-rose-500/5' :
                         'border-border bg-background focus-within:border-primary-500',
                 mobile ? 'h-8' : 'h-7',
             ].join(' ')}
         >
             <button
-                disabled={isLockedHotelLine}
+                disabled={isDisabled}
                 onClick={() => {
                     const next = roundCartQuantity(Math.max(step, (item.quantity ?? step) - step), step)
                     callbacks.onUpdateQuantity(item.id, next)
@@ -717,7 +765,7 @@ function OrderQuantityControl({
             </button>
             <input
                 type="text"
-                disabled={isLockedHotelLine}
+                disabled={isDisabled}
                 inputMode="decimal"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -732,7 +780,7 @@ function OrderQuantityControl({
                 ].join(' ')}
             />
             <button
-                disabled={isLockedHotelLine}
+                disabled={isDisabled}
                 onClick={() => {
                     const next = roundCartQuantity((item.quantity ?? step) + step, step)
                     callbacks.onUpdateQuantity(item.id, next)
@@ -757,6 +805,7 @@ export function OrderDiscountEditor({
     onClose,
     onOpen,
     callbacks,
+    isEditing = true,
     mobile = false,
 }: {
     item: CartItem
@@ -767,13 +816,14 @@ export function OrderDiscountEditor({
     onClose: () => void
     onOpen: () => void
     callbacks: CartItemCallbacks
+    isEditing?: boolean
     mobile?: boolean
 }) {
     const update = (v: number) => callbacks.onUpdateDiscountItem(item.id, v)
 
     return (
         <>
-            {isOpen && (
+            {isEditing && isOpen && (
                 <>
                     <div className="fixed inset-0 z-40" onClick={onClose} />
                     <div className="absolute top-full right-0 z-50 mt-1.5 w-64 rounded-xl border border-border bg-background p-4 shadow-xl animate-in fade-in zoom-in-95 duration-150">
@@ -828,13 +878,17 @@ export function OrderDiscountEditor({
 
             {mobile ? (
                 <div>
-                    <button
-                        type="button"
-                        onClick={onOpen}
-                        className="border-b border-dashed border-border pb-0.5 text-[14px] font-medium text-foreground hover:border-primary-500 transition-colors"
-                    >
-                        {moneyRaw(discountedUnitPrice)}
-                    </button>
+                    {isEditing ? (
+                        <button
+                            type="button"
+                            onClick={onOpen}
+                            className="border-b border-dashed border-border pb-0.5 text-[14px] font-medium text-foreground hover:border-primary-500 transition-colors"
+                        >
+                            {moneyRaw(discountedUnitPrice)}
+                        </button>
+                    ) : (
+                        <span className="text-[14px] font-medium text-foreground">{moneyRaw(discountedUnitPrice)}</span>
+                    )}
                     {itemDiscountAmount > 0 && (
                         <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-amber-500">
                             <span>-{itemDiscountPercent}%</span>
@@ -842,7 +896,7 @@ export function OrderDiscountEditor({
                         </div>
                     )}
                 </div>
-            ) : (
+            ) : isEditing ? (
                 <button
                     type="button"
                     onClick={onOpen}
@@ -861,6 +915,13 @@ export function OrderDiscountEditor({
                         </span>
                     )}
                 </button>
+            ) : (
+                <div className="flex flex-col items-end gap-0.5">
+                    <span className="text-[13px] font-medium text-foreground">
+                        {itemDiscountAmount > 0 ? <span className="text-amber-600">{money(itemDiscountAmount)}</span> : <span className="inline-block h-[20px] w-4" />}
+                    </span>
+                    {itemDiscountAmount > 0 && <span className="text-[10px] font-semibold text-amber-500 bg-amber-500/8 px-1 py-0.5 rounded">-{itemDiscountPercent}%</span>}
+                </div>
             )}
         </>
     )
@@ -871,7 +932,8 @@ export function OrderDiscountEditor({
 function OrderStockInfo({ item, currentTrueVariant, activeBranches }: { item: CartItem; currentTrueVariant: any; activeBranches: any[] }) {
     const targetStockInfo = currentTrueVariant ?? item
     const branchStocks = Array.isArray((targetStockInfo as any).branchStocks) ? (targetStockInfo as any).branchStocks : []
-    const isService = item.type !== 'product'
+    const isCombo = item.type === 'combo' || Boolean((item as any).comboId)
+    const isService = item.type !== 'product' && !isCombo
     const defaultFallback = isService ? '∞' : '—'
     const headerName = (item as any).currentVariantObj?.name || item.description
     const headerSku = item.sku || currentTrueVariant?.sku || 'N/A'

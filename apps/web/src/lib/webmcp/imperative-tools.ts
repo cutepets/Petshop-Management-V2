@@ -59,7 +59,7 @@ export const imperativeToolDefinitions: ImperativeToolDefinition[] = [
     backendTool: 'run_readonly_diagnostics',
     inputSchema: { type: 'object', additionalProperties: false, properties: { branchId: { type: 'string', maxLength: 100 } } },
   },
-]
+].filter((definition) => definition.backendTool !== 'list_sync_conflicts')
 
 function isAiToolResult(value: unknown): value is AiToolResult {
   if (!value || typeof value !== 'object') return false
@@ -68,9 +68,20 @@ function isAiToolResult(value: unknown): value is AiToolResult {
 }
 
 async function executeImperativeTool(definition: ImperativeToolDefinition, input: Record<string, unknown>) {
-  const result = await aiApi.executeTool(definition.backendTool, input)
-  if (!isAiToolResult(result)) throw new Error('WebMCP tool returned an invalid response shape')
-  return result
+  return new Promise<AiToolResult>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('WebMCP tool timed out')), 15_000)
+    aiApi.executeTool(definition.backendTool, input).then((result) => {
+      clearTimeout(timer)
+      if (!isAiToolResult(result)) {
+        reject(new Error('WebMCP tool returned an invalid response shape'))
+        return
+      }
+      resolve(result)
+    }).catch((error) => {
+      clearTimeout(timer)
+      reject(error)
+    })
+  })
 }
 
 export function registerImperativeTools() {

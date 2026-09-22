@@ -122,6 +122,8 @@ export function buildDraftFromOrder(order: any): OrderDraft {
         orderItemId: item.id,
         productId: item.productId ?? undefined,
         productVariantId: item.productVariantId ?? undefined,
+        comboId: item.comboId ?? undefined,
+        comboVersionId: item.comboVersionId ?? undefined,
         serviceId: item.serviceId ?? undefined,
         serviceVariantId: item.serviceVariantId ?? undefined,
         petId: item.petId ?? undefined,
@@ -133,7 +135,9 @@ export function buildDraftFromOrder(order: any): OrderDraft {
         vatRate: Number(item.vatRate) || 0,
         type: item.type || 'product',
         image: item.image || '',
-        unit: item.unit || productVariant?.unitLabel || item.product?.unit || 'cai',
+        unit: item.comboId || item.type === 'combo'
+          ? 'Combo'
+          : item.unit || productVariant?.unitLabel || item.product?.unit || 'cai',
         baseUnit: item.product?.unit ?? item.unit ?? undefined,
         quantity: hotelFields?.quantity ?? (Number(item.quantity) || 1),
         variantName,
@@ -145,7 +149,10 @@ export function buildDraftFromOrder(order: any): OrderDraft {
         totalStock: stockRows.length > 0 ? stockRows.reduce((sum: number, row: any) => sum + getBranchStock(row), 0) : item.product?.totalStock ?? item.totalStock ?? item.product?.stock ?? item.stock ?? undefined,
         availableStock: stockRows.length > 0 ? stockRows.reduce((sum: number, row: any) => sum + getBranchAvailable(row), 0) : item.product?.availableStock ?? item.availableStock ?? undefined,
         trading: item.product?.trading ?? item.trading ?? undefined,
-        isTemp: item.isTemp === true || (item.type === 'product' && !item.productId && !item.productVariantId),
+        components: Array.isArray(item.comboComponents) && item.comboComponents.length > 0
+          ? item.comboComponents
+          : item.comboDisplayComponents ?? item.components ?? undefined,
+        isTemp: item.isTemp === true || (item.type === 'product' && !item.comboId && !item.productId && !item.productVariantId),
         tempLabel: item.tempLabel ?? undefined,
         hotelStayId: hotelFields?.hotelStayId ?? item.hotelStayId ?? undefined,
         hotelStay: hotelFields?.hotelStay ?? item.hotelStay ?? undefined,
@@ -304,7 +311,7 @@ export function canRefundCurrentOrder(order: any, canRefundOrder: boolean) {
 
 export function canReturnCurrentOrder(order: any, hasPermission: boolean) {
   const hasReturnableProduct = (order?.items ?? []).some((item: any) => (
-    item?.type === 'product' &&
+    (item?.type === 'product' || item?.type === 'combo' || item?.comboId) &&
     Number(item?.returnAvailability?.returnableQuantity ?? item?.quantity ?? 0) > 0
   ))
   return Boolean(hasPermission && ['COMPLETED', 'PARTIALLY_REFUNDED'].includes(order?.status ?? '') && hasReturnableProduct)

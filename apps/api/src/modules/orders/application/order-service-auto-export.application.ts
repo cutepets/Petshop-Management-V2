@@ -65,8 +65,10 @@ export async function autoExportPaidServiceOnlyOrder(
     || Boolean(item.hotelStay),
   );
   const hasPhysicalProductItems = items.some((item: any) =>
-    item.type === 'product'
-    && Boolean(item.productId)
+    (
+      (item.type === 'product' && Boolean(item.productId))
+      || (item.type === 'combo' && Boolean(item.comboId))
+    )
     && item.isTemp !== true,
   );
 

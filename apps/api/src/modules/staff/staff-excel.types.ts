@@ -1,5 +1,6 @@
 export type StaffExcelUser = {
   userId?: string
+  workspaceId?: string | null
   role?: string
   permissions?: string[]
   branchId?: string | null

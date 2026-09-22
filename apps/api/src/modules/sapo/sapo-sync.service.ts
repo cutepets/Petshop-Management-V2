@@ -10,21 +10,43 @@ type DbClient = Record<string, any>
 export class SapoSyncService {
   constructor(private readonly db: DatabaseService) {}
 
-  async getConnection() {
+  async getConnection(workspaceId: string) {
     return (this.db as DbClient)['externalConnection'].findFirst({
-      where: { provider: PROVIDER, isActive: true },
+      where: { workspaceId: this.requireWorkspaceId(workspaceId), provider: PROVIDER, isActive: true },
       orderBy: { updatedAt: 'desc' },
     })
   }
 
-  async getGatewayForwardSecret() {
-    const connection = await this.getConnection()
+  async findConnectionForTenant(tenantDomain: string) {
+    const connections = await (this.db as DbClient)['externalConnection'].findMany({
+      where: { provider: PROVIDER, tenantDomain, isActive: true },
+      take: 2,
+    })
+    return connections.length === 1 ? connections[0] : null
+  }
+
+  async findConnectionByGatewaySecret(secret: string) {
+    if (!secret.trim()) return null
+    const connections = await (this.db as DbClient)['externalConnection'].findMany({
+      where: { provider: PROVIDER, isActive: true },
+      select: { id: true, workspaceId: true, metadata: true },
+    })
+    return connections.find((connection: any) => {
+      const metadata = this.asRecord(connection.metadata)
+      const gateway = this.asRecord(metadata.gateway)
+      return gateway.forwardSecret === secret
+    }) ?? null
+  }
+
+  async getGatewayForwardSecret(workspaceId: string) {
+    const connection = await this.getConnection(workspaceId)
     const metadata = this.asRecord(connection?.metadata)
     const gateway = this.asRecord(metadata.gateway)
     return typeof gateway.forwardSecret === 'string' ? gateway.forwardSecret : ''
   }
 
   async upsertConnection(input: {
+    workspaceId: string
     tenantDomain: string
     mode: 'INDEPENDENT' | 'SAPO_LINKED'
     accessTokenEnc?: string | null
@@ -37,12 +59,14 @@ export class SapoSyncService {
 
       return (tx as DbClient)['externalConnection'].upsert({
         where: {
-          provider_tenantDomain: {
+          workspaceId_provider_tenantDomain: {
+            workspaceId: this.requireWorkspaceId(input.workspaceId),
             provider: PROVIDER,
             tenantDomain: input.tenantDomain,
           },
         },
         create: {
+          workspaceId: this.requireWorkspaceId(input.workspaceId),
           provider: PROVIDER,
           tenantDomain: input.tenantDomain,
           accessTokenEnc: input.accessTokenEnc ?? null,
@@ -99,11 +123,13 @@ export class SapoSyncService {
     }
   }
 
-  async importLocation(location: CanonicalLocation) {
+  async importLocation(location: CanonicalLocation, workspaceId: string) {
+    const scopedWorkspaceId = this.requireWorkspaceId(workspaceId)
     return this.db.$transaction(async (tx) => {
       const branch = await (tx as DbClient)['branch'].upsert({
-        where: { code: location.code },
+        where: { workspaceId_code: { workspaceId: scopedWorkspaceId, code: location.code } },
         create: {
+          workspaceId: scopedWorkspaceId,
           code: location.code,
           name: location.name,
           address: location.address,
@@ -119,14 +145,15 @@ export class SapoSyncService {
         },
       })
 
-      await this.upsertEntityMap(tx, 'LOCATION', location.externalId, branch.id, 1)
+      await this.upsertEntityMap(tx, scopedWorkspaceId, 'LOCATION', location.externalId, branch.id, 1)
       return branch
     })
   }
 
-  async importCatalogProduct(catalog: CanonicalCatalogImport) {
+  async importCatalogProduct(catalog: CanonicalCatalogImport, workspaceId: string) {
+    const scopedWorkspaceId = this.requireWorkspaceId(workspaceId)
     return this.db.$transaction(async (tx) => {
-      const productMap = await this.findEntityMap(tx, 'PRODUCT', catalog.product.externalId)
+      const productMap = await this.findEntityMap(tx, scopedWorkspaceId, 'PRODUCT', catalog.product.externalId)
       const firstVariant = catalog.variants[0]
       const productData = {
         name: catalog.product.name,
@@ -148,13 +175,13 @@ export class SapoSyncService {
             where: { id: productMap.localId },
             data: productData,
           })
-        : await (tx as DbClient)['product'].create({ data: productData })
+        : await (tx as DbClient)['product'].create({ data: { ...productData, workspaceId: scopedWorkspaceId } })
 
-      await this.upsertEntityMap(tx, 'PRODUCT', catalog.product.externalId, product.id, 1)
+      await this.upsertEntityMap(tx, scopedWorkspaceId, 'PRODUCT', catalog.product.externalId, product.id, 1)
 
       const importedVariants = []
       for (const variant of catalog.variants) {
-        const variantMap = await this.findEntityMap(tx, 'VARIANT', variant.externalId)
+        const variantMap = await this.findEntityMap(tx, scopedWorkspaceId, 'VARIANT', variant.externalId)
         const variantData = {
           productId: product.id,
           name: variant.name,
@@ -175,15 +202,15 @@ export class SapoSyncService {
             })
           : await (tx as DbClient)['productVariant'].create({ data: variantData })
 
-        await this.upsertEntityMap(tx, 'VARIANT', variant.externalId, localVariant.id, 1)
+        await this.upsertEntityMap(tx, scopedWorkspaceId, 'VARIANT', variant.externalId, localVariant.id, 1)
         importedVariants.push(localVariant)
       }
 
       for (const position of catalog.inventoryPositions) {
-        const variantMap = await this.findEntityMap(tx, 'VARIANT', position.externalVariantId)
-        const locationMap = await this.findEntityMap(tx, 'LOCATION', position.externalLocationId)
+        const variantMap = await this.findEntityMap(tx, scopedWorkspaceId, 'VARIANT', position.externalVariantId)
+        const locationMap = await this.findEntityMap(tx, scopedWorkspaceId, 'LOCATION', position.externalLocationId)
         if (!variantMap || !locationMap) {
-          await this.createConflict(tx, 'INVENTORY', `${position.externalVariantId}:${position.externalLocationId}`, {
+          await this.createConflict(tx, scopedWorkspaceId, 'INVENTORY', `${position.externalVariantId}:${position.externalLocationId}`, {
             reason: 'Missing variant or location map',
             position,
           })
@@ -216,14 +243,15 @@ export class SapoSyncService {
     })
   }
 
-  async recordOrderMirror(orderImport: CanonicalOrderImport) {
+  async recordOrderMirror(orderImport: CanonicalOrderImport, workspaceId: string) {
+    const scopedWorkspaceId = this.requireWorkspaceId(workspaceId)
     return this.db.$transaction(async (tx) => {
-      const existing = await this.findEntityMap(tx, 'ORDER', orderImport.order.externalId)
+      const existing = await this.findEntityMap(tx, scopedWorkspaceId, 'ORDER', orderImport.order.externalId)
       const locationMap = orderImport.order.externalLocationId
-        ? await this.findEntityMap(tx, 'LOCATION', orderImport.order.externalLocationId)
+        ? await this.findEntityMap(tx, scopedWorkspaceId, 'LOCATION', orderImport.order.externalLocationId)
         : null
       if (orderImport.order.externalLocationId && !locationMap) {
-        await this.createConflict(tx, 'ORDER', orderImport.order.externalId, {
+        await this.createConflict(tx, scopedWorkspaceId, 'ORDER', orderImport.order.externalId, {
           reason: 'Missing location map',
           externalLocationId: orderImport.order.externalLocationId,
         })
@@ -255,14 +283,14 @@ export class SapoSyncService {
       const createdLines = []
       for (const line of orderImport.lines) {
         const variantMap = line.externalVariantId
-          ? await this.findEntityMap(tx, 'VARIANT', line.externalVariantId)
+          ? await this.findEntityMap(tx, scopedWorkspaceId, 'VARIANT', line.externalVariantId)
           : null
         const productMap = line.externalProductId
-          ? await this.findEntityMap(tx, 'PRODUCT', line.externalProductId)
+          ? await this.findEntityMap(tx, scopedWorkspaceId, 'PRODUCT', line.externalProductId)
           : null
 
         if (!variantMap && line.externalVariantId) {
-          await this.createConflict(tx, 'ORDER_LINE', line.externalId, {
+          await this.createConflict(tx, scopedWorkspaceId, 'ORDER_LINE', line.externalId, {
             reason: 'Missing product variant map',
             line,
           })
@@ -289,7 +317,7 @@ export class SapoSyncService {
         )
       }
 
-      await this.upsertEntityMap(tx, 'ORDER', orderImport.order.externalId, order.id, 1)
+      await this.upsertEntityMap(tx, scopedWorkspaceId, 'ORDER', orderImport.order.externalId, order.id, 1)
       return {
         localId: order.id,
         order: orderImport.order,
@@ -305,16 +333,19 @@ export class SapoSyncService {
     return 'UNPAID'
   }
 
-  async recordSyncEvent(input: { externalEventId: string; topic: string; payload: unknown }) {
+  async recordSyncEvent(input: { workspaceId: string; externalEventId: string; topic: string; payload: unknown }) {
+    const workspaceId = this.requireWorkspaceId(input.workspaceId)
     const payloadText = JSON.stringify(input.payload)
     return (this.db as DbClient)['externalSyncEvent'].upsert({
       where: {
-        provider_externalEventId: {
+        workspaceId_provider_externalEventId: {
+          workspaceId,
           provider: PROVIDER,
           externalEventId: input.externalEventId,
         },
       },
       create: {
+        workspaceId,
         provider: PROVIDER,
         externalEventId: input.externalEventId,
         topic: input.topic,
@@ -328,9 +359,10 @@ export class SapoSyncService {
     })
   }
 
-  async listSyncEvents(params: { status?: string; topic?: string; limit?: number } = {}) {
+  async listSyncEvents(workspaceId: string, params: { status?: string; topic?: string; limit?: number } = {}) {
     return (this.db as DbClient)['externalSyncEvent'].findMany({
       where: {
+        workspaceId: this.requireWorkspaceId(workspaceId),
         provider: PROVIDER,
         ...(params.status ? { status: params.status } : {}),
         ...(params.topic ? { topic: params.topic } : {}),
@@ -340,9 +372,10 @@ export class SapoSyncService {
     })
   }
 
-  async listConflicts(params: { status?: string; limit?: number } = {}) {
+  async listConflicts(workspaceId: string, params: { status?: string; limit?: number } = {}) {
     return (this.db as DbClient)['externalSyncConflict'].findMany({
       where: {
+        workspaceId: this.requireWorkspaceId(workspaceId),
         provider: PROVIDER,
         ...(params.status ? { status: params.status } : {}),
       },
@@ -351,10 +384,11 @@ export class SapoSyncService {
     })
   }
 
-  async markSyncEventProcessed(externalEventId: string) {
+  async markSyncEventProcessed(workspaceId: string, externalEventId: string) {
     return (this.db as DbClient)['externalSyncEvent'].update({
       where: {
-        provider_externalEventId: {
+        workspaceId_provider_externalEventId: {
+          workspaceId: this.requireWorkspaceId(workspaceId),
           provider: PROVIDER,
           externalEventId,
         },
@@ -367,10 +401,11 @@ export class SapoSyncService {
     })
   }
 
-  async markSyncEventFailed(externalEventId: string, errorMessage: string) {
+  async markSyncEventFailed(workspaceId: string, externalEventId: string, errorMessage: string) {
     return (this.db as DbClient)['externalSyncEvent'].update({
       where: {
-        provider_externalEventId: {
+        workspaceId_provider_externalEventId: {
+          workspaceId: this.requireWorkspaceId(workspaceId),
           provider: PROVIDER,
           externalEventId,
         },
@@ -382,10 +417,11 @@ export class SapoSyncService {
     })
   }
 
-  private async findEntityMap(tx: unknown, entityType: string, externalId: string) {
+  private async findEntityMap(tx: unknown, workspaceId: string, entityType: string, externalId: string) {
     return (tx as DbClient)['externalEntityMap'].findUnique({
       where: {
-        provider_entityType_externalId: {
+        workspaceId_provider_entityType_externalId: {
+          workspaceId: this.requireWorkspaceId(workspaceId),
           provider: PROVIDER,
           entityType,
           externalId,
@@ -396,6 +432,7 @@ export class SapoSyncService {
 
   private async upsertEntityMap(
     tx: unknown,
+    workspaceId: string,
     entityType: string,
     externalId: string,
     localId: string,
@@ -403,13 +440,15 @@ export class SapoSyncService {
   ) {
     return (tx as DbClient)['externalEntityMap'].upsert({
       where: {
-        provider_entityType_externalId: {
+        workspaceId_provider_entityType_externalId: {
+          workspaceId: this.requireWorkspaceId(workspaceId),
           provider: PROVIDER,
           entityType,
           externalId,
         },
       },
       create: {
+        workspaceId: this.requireWorkspaceId(workspaceId),
         provider: PROVIDER,
         entityType,
         externalId,
@@ -425,9 +464,10 @@ export class SapoSyncService {
     })
   }
 
-  private async createConflict(tx: unknown, entityType: string, externalId: string, details: unknown) {
+  private async createConflict(tx: unknown, workspaceId: string, entityType: string, externalId: string, details: unknown) {
     return (tx as DbClient)['externalSyncConflict'].create({
       data: {
+        workspaceId: this.requireWorkspaceId(workspaceId),
         provider: PROVIDER,
         entityType,
         externalId,
@@ -452,5 +492,11 @@ export class SapoSyncService {
       return value as Record<string, any>
     }
     return {}
+  }
+
+  private requireWorkspaceId(workspaceId: string | null | undefined): string {
+    const normalized = workspaceId?.trim()
+    if (!normalized) throw new Error('Workspace context is required for Sapo integration data')
+    return normalized
   }
 }

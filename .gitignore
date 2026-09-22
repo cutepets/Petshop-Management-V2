@@ -26,7 +26,8 @@ npm-debug.log*
 pnpm-debug.log*
 
 # Editor
-.vscode/
+.vscode/*
+!.vscode/mcp.json
 .idea/
 *.swp
 *.swo

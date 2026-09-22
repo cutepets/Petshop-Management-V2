@@ -4,6 +4,35 @@ export type ProductExcelRowType = 'VARIANT' | 'CONVERSION'
 export type ProductImportMode = 'update' | 'create'
 export type ProductExportScope = 'all' | 'filtered' | 'selected' | 'page'
 
+export type ServiceExcelRowType = 'SERVICE' | 'VARIANT'
+export type ServiceImportMode = 'update' | 'create'
+
+export interface ServiceExcelRow {
+  itemType?: string | null
+  groupCode?: string | null
+  rowType?: ServiceExcelRowType | string | null
+  code?: string | null
+  name?: string | null
+  price?: number | string | null
+  costPrice?: number | string | null
+  durationMinutes?: number | string | null
+  unit?: string | null
+  vat?: number | string | null
+  type?: string | null
+  categoryId?: string | null
+  description?: string | null
+  isActive?: boolean | string | number | null
+  imageUrl?: string | null
+}
+
+export interface ServiceImportPreviewResult {
+  mode: ServiceImportMode
+  canCommit: boolean
+  summary: { totalRows: number; validRows: number; skippedRows: number; errorCount: number; warningCount: number; groupCount: number; createCount: number; updateCount: number; skipCount: number }
+  items: Array<{ rowNumber: number; groupCode: string; code: string; rowType: ServiceExcelRowType; action: 'create' | 'update' | 'skip'; messages: string[] }>
+  groups: Array<{ groupCode: string; rowCount: number; valid: boolean; action: 'create' | 'update' | 'skip'; messages: string[] }>
+}
+
 export interface ProductExcelRow {
   groupCode?: string | null
   rowType?: ProductExcelRowType | null
@@ -105,6 +134,18 @@ export const inventoryApi = {
     api.post(`/inventory/products/${productId}/variants/batch`, body).then(res => res.data),
 
   getCategories: () => api.get('/inventory/categories').then(res => res.data),
+  getServices: (params?: { search?: string; type?: string; page?: number; limit?: number }) =>
+    api.get('/inventory/services', { params }).then(res => res.data),
+  getService: (id: string) => api.get(`/inventory/services/${id}`).then(res => res.data),
+  createService: (data: any) => api.post('/inventory/services', data).then(res => res.data),
+  updateService: (id: string, data: any) => api.put(`/inventory/services/${id}`, data).then(res => res.data),
+  deleteService: (id: string) => api.delete(`/inventory/services/${id}`).then(res => res.data),
+  exportServices: (body: { includeInactive?: boolean } = {}) =>
+    api.post('/inventory/services/export', body).then(res => res.data),
+  previewServiceImport: (body: { mode: ServiceImportMode; rows: ServiceExcelRow[] }) =>
+    api.post<{ success: boolean; data: ServiceImportPreviewResult }>('/inventory/services/import/preview', body).then(res => res.data),
+  commitServiceImport: (body: { mode: ServiceImportMode; rows: ServiceExcelRow[] }) =>
+    api.post<{ success: boolean; data: ServiceImportPreviewResult; message?: string }>('/inventory/services/import/commit', body).then(res => res.data),
   createCategory: (data: any) => api.post('/inventory/categories', data).then(res => res.data),
   getBrands: () => api.get('/inventory/brands').then(res => res.data),
   createBrand: (data: any) => api.post('/inventory/brands', data).then(res => res.data),

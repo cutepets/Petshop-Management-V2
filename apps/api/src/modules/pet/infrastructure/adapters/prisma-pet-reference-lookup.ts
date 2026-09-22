@@ -33,17 +33,17 @@ export class PrismaPetReferenceLookup implements IPetReferenceLookup {
     })
   }
 
-  async petExists(idOrCode: string): Promise<boolean> {
+  async petExists(idOrCode: string, scope: PetAccessScope): Promise<boolean> {
     const pet = await this.db.pet.findFirst({
-      where: this.buildPetIdentityWhere(idOrCode),
+      where: this.mergePetScope(this.buildPetIdentityWhere(idOrCode), scope),
       select: { id: true },
     })
     return Boolean(pet)
   }
 
-  async customerExists(customerId: string): Promise<boolean> {
-    const customer = await this.db.customer.findUnique({
-      where: { id: customerId },
+  async customerExists(customerId: string, scope: PetAccessScope): Promise<boolean> {
+    const customer = await this.db.customer.findFirst({
+      where: this.mergeCustomerScope({ id: customerId }, scope) ?? { id: customerId },
       select: { id: true },
     })
     return Boolean(customer)
@@ -65,6 +65,7 @@ export class PrismaPetReferenceLookup implements IPetReferenceLookup {
 
     const customerScope = this.buildCustomerScope(scope)
     return {
+      ...(scope.workspaceId ? { workspaceId: scope.workspaceId } : {}),
       OR: [
         { branchId: { in: scope.authorizedBranchIds } },
         {
@@ -81,6 +82,7 @@ export class PrismaPetReferenceLookup implements IPetReferenceLookup {
     if (!scope.restricted) return null
 
     return {
+      ...(scope.workspaceId ? { workspaceId: scope.workspaceId } : {}),
       OR: [
         { branchId: { in: scope.authorizedBranchIds } },
         {
@@ -97,5 +99,14 @@ export class PrismaPetReferenceLookup implements IPetReferenceLookup {
         },
       ],
     }
+  }
+
+  private mergeCustomerScope(
+    where: Prisma.CustomerWhereInput,
+    scope: PetAccessScope,
+  ): Prisma.CustomerWhereInput {
+    const customerScope = this.buildCustomerScope(scope)
+    if (!customerScope) return where
+    return { AND: [where, customerScope] }
   }
 }

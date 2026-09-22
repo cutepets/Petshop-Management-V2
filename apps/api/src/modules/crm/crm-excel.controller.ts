@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Query, Req, Res, UploadedFile, UseGuards, 
 import { FileInterceptor } from '@nestjs/platform-express'
 import type { Response } from 'express'
 import { Permissions } from '../../common/decorators/permissions.decorator.js'
+import { WorkspaceMembershipGuard } from '../../common/guards/workspace-membership.guard.js'
 import { PermissionsGuard } from '../../common/guards/permissions.guard.js'
 import {
   createMemoryUploadOptions,
@@ -28,7 +29,7 @@ function scopeValue(scope?: string): CrmExcelScope {
 }
 
 @Controller('crm')
-@UseGuards(JwtGuard, PermissionsGuard)
+@UseGuards(JwtGuard, WorkspaceMembershipGuard, PermissionsGuard)
 export class CrmExcelController {
   constructor(private readonly crmExcelService: CrmExcelService) {}
 

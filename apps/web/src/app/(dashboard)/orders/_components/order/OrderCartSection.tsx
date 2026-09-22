@@ -49,6 +49,8 @@ export function OrderCartSection({
                 productId: item.productId ?? undefined,
                 serviceId: item.serviceId ?? undefined,
                 productVariantId: item.productVariantId ?? undefined,
+                comboId: item.comboId ?? undefined,
+                comboVersionId: item.comboVersionId ?? undefined,
                 description: item.description,
                 sku: item.sku ?? undefined,
                 image: item.image ?? undefined,
@@ -62,6 +64,8 @@ export function OrderCartSection({
                 branchStocks: item.branchStocks ?? undefined,
                 stock: item.stock ?? undefined,
                 availableStock: item.availableStock ?? undefined,
+                components: item.components ?? undefined,
+                comboAvailability: item.comboAvailability ?? undefined,
                 hotelDetails: item.hotelDetails ?? undefined,
                 hotelStayId: item.hotelStayId ?? undefined,
                 hotelStay: item.hotelStay ?? undefined,
@@ -118,6 +122,7 @@ export function OrderCartSection({
                 branchId={draft.branchId ?? undefined}
                 branches={branches}
                 orderStatus={orderStatus}
+                isEditing={isEditing}
                 selectedRowIndex={selectedRowIndex}
                 noteEditingId={noteEditingId}
                 setNoteEditingId={setNoteEditingId}

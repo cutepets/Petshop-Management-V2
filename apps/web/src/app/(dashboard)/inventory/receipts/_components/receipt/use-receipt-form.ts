@@ -28,7 +28,7 @@ import type {
   SupplierQuickDraftPayload,
   SupplierQuickForm,
 } from './receipt.types'
-import { LOCAL_RECEIPT_DRAFT_KEY, SUPPLIER_RECEIPT_DRAFT_KEY } from './receipt.constants'
+import { getWorkspaceReceiptDraftKey, LOCAL_RECEIPT_DRAFT_KEY, SUPPLIER_RECEIPT_DRAFT_KEY } from './receipt.constants'
 import { compactLocalReceiptDraftItems, type LocalReceiptDraftItem } from './receipt-draft'
 import {
   applyVariantSelection,
@@ -60,6 +60,7 @@ export interface UseReceiptFormOptions {
 
 interface LocalReceiptDraftPayload {
   version: 1
+  workspaceId?: string | null
   updatedAt: string
   branchId: string
   supplierId: string
@@ -145,7 +146,9 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
   const searchPanelRef = useRef<HTMLDivElement>(null)
   const supplierPanelRef = useRef<HTMLDivElement>(null)
   const exportMenuRef = useRef<HTMLDivElement>(null)
-  const hydratedSupplierDraftRef = useRef(false)
+  const hydratedSupplierDraftRef = useRef<string | null>(null)
+  const draftWorkspaceRef = useRef<string | null>(null)
+  const draftHydratedWorkspaceRef = useRef<string | null>(null)
   const hydratedReceiptRef = useRef<string | null>(null)
   const warnedLocalDraftQuotaRef = useRef(false)
   const scanRequestRef = useRef(0)
@@ -156,6 +159,9 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
   const activeBranchId = useAuthStore((s) => s.activeBranchId)
   const allowedBranches = useAuthStore((s) => s.allowedBranches)
   const user = useAuthStore((s) => s.user)
+  const workspaceId = user?.workspaceId ?? null
+  const localReceiptDraftKey = getWorkspaceReceiptDraftKey(LOCAL_RECEIPT_DRAFT_KEY, workspaceId)
+  const supplierReceiptDraftKey = getWorkspaceReceiptDraftKey(SUPPLIER_RECEIPT_DRAFT_KEY, workspaceId)
 
   const { hasPermission, isLoading: isAuthLoading } = useAuthorization()
   const canReadReceipt = hasPermission('stock_receipt.read')
@@ -241,7 +247,7 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
   })
 
   const { data: productSearchRes, isFetching: isSearchingSuggestions } = useQuery({
-    queryKey: ['inventory', 'products', 'receipt-search', deferredSearch],
+    queryKey: ['inventory', 'products', 'receipt-search', workspaceId, deferredSearch],
     queryFn: () =>
       inventoryApi.getProducts({
         search: deferredSearch,
@@ -255,7 +261,7 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
   })
 
   const { data: stockSearchRes } = useQuery({
-    queryKey: ['stock', 'products', 'receipt-search-metrics', deferredSearch, branchId],
+    queryKey: ['stock', 'products', 'receipt-search-metrics', workspaceId, deferredSearch, branchId],
     queryFn: () =>
       stockApi.getProducts({
         search: deferredSearch,
@@ -885,12 +891,36 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
   }, [activeBranchId, allowedBranches, branchId])
 
   useEffect(() => {
-    if (isExistingReceipt || hydratedSupplierDraftRef.current) return
-    hydratedSupplierDraftRef.current = true
+    if (isExistingReceipt || draftWorkspaceRef.current === workspaceId) return
 
-    const rawSupplierDraft = window.localStorage.getItem(SUPPLIER_RECEIPT_DRAFT_KEY)
+    draftWorkspaceRef.current = workspaceId
+    hydratedSupplierDraftRef.current = null
+    draftHydratedWorkspaceRef.current = null
+    setBranchId(activeBranchId ?? allowedBranches[0]?.id ?? '')
+    setSupplierId('')
+    setSupplierQuery('')
+    setNotes('')
+    setSearch('')
+    setItems([])
+    setReceiptDiscount(0)
+    setReceiptTax(0)
+    setExtraCosts([])
+    setShowExtraCosts(false)
+    setSplitDuplicateLines(false)
+    setIsLocalDraftHydrated(false)
+  }, [activeBranchId, allowedBranches, isExistingReceipt, workspaceId])
+
+  useEffect(() => {
+    if (isExistingReceipt || !workspaceId || hydratedSupplierDraftRef.current === supplierReceiptDraftKey) return
+    hydratedSupplierDraftRef.current = supplierReceiptDraftKey
+
+    // Discard pre-workspace drafts so a product id cannot cross tenant boundaries.
+    window.localStorage.removeItem(SUPPLIER_RECEIPT_DRAFT_KEY)
+    window.localStorage.removeItem(LOCAL_RECEIPT_DRAFT_KEY)
+
+    const rawSupplierDraft = window.localStorage.getItem(supplierReceiptDraftKey)
     if (rawSupplierDraft) {
-      window.localStorage.removeItem(SUPPLIER_RECEIPT_DRAFT_KEY)
+      window.localStorage.removeItem(supplierReceiptDraftKey)
 
       try {
         const parsed = JSON.parse(rawSupplierDraft) as SupplierQuickDraftPayload
@@ -902,6 +932,7 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
         if (parsed.supplierId) setSupplierId(String(parsed.supplierId))
         if (parsed.notes) setNotes(String(parsed.notes))
         if (draftItems.length > 0) setItems(draftItems)
+        draftHydratedWorkspaceRef.current = workspaceId
         setIsLocalDraftHydrated(true)
         return
       } catch {
@@ -909,8 +940,9 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
       }
     }
 
-    const rawLocalDraft = window.localStorage.getItem(LOCAL_RECEIPT_DRAFT_KEY)
+    const rawLocalDraft = window.localStorage.getItem(localReceiptDraftKey)
     if (!rawLocalDraft) {
+      draftHydratedWorkspaceRef.current = workspaceId
       setIsLocalDraftHydrated(true)
       return
     }
@@ -927,6 +959,7 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
       setReceiptTax(Math.max(0, Number(parsed.receiptTax ?? 0)))
       setExtraCosts(Array.isArray(parsed.extraCosts) ? parsed.extraCosts : [])
       setShowExtraCosts(Boolean(parsed.showExtraCosts))
+      draftHydratedWorkspaceRef.current = workspaceId
       setSplitDuplicateLines(Boolean(parsed.splitDuplicateLines))
       toast.success('Da khoi phuc phiếu nhập tam luu tren may nay.')
       setIsLocalDraftHydrated(true)
@@ -934,7 +967,7 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
       // eslint-disable-next-line no-unreachable
       toast.success('Đã khôi phục phiếu nhập tạm lưu trên máy này.')
     } catch {
-      window.localStorage.removeItem(LOCAL_RECEIPT_DRAFT_KEY)
+      window.localStorage.removeItem(localReceiptDraftKey)
       toast.error('Không đọc được bản nháp phiếu nhập tạm lưu.')
       setIsLocalDraftHydrated(true)
       return
@@ -943,18 +976,24 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
     }
     // eslint-disable-next-line no-unreachable
     setIsLocalDraftHydrated(true)
-  }, [isExistingReceipt])
+  }, [isExistingReceipt, localReceiptDraftKey, supplierReceiptDraftKey, workspaceId])
 
   useEffect(() => {
-    if (isExistingReceipt || !isLocalDraftHydrated) return
+    if (
+      isExistingReceipt ||
+      !workspaceId ||
+      !isLocalDraftHydrated ||
+      draftHydratedWorkspaceRef.current !== workspaceId
+    ) return
 
     if (!hasCreateDraftContent) {
-      window.localStorage.removeItem(LOCAL_RECEIPT_DRAFT_KEY)
+      window.localStorage.removeItem(localReceiptDraftKey)
       return
     }
 
     const payload: LocalReceiptDraftPayload = {
       version: 1,
+      workspaceId,
       updatedAt: new Date().toISOString(),
       branchId,
       supplierId,
@@ -969,12 +1008,12 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
     }
 
     try {
-      window.localStorage.setItem(LOCAL_RECEIPT_DRAFT_KEY, JSON.stringify(payload))
+      window.localStorage.setItem(localReceiptDraftKey, JSON.stringify(payload))
       warnedLocalDraftQuotaRef.current = false
     } catch (error) {
       try {
-        window.localStorage.removeItem(LOCAL_RECEIPT_DRAFT_KEY)
-        window.localStorage.setItem(LOCAL_RECEIPT_DRAFT_KEY, JSON.stringify(payload))
+        window.localStorage.removeItem(localReceiptDraftKey)
+        window.localStorage.setItem(localReceiptDraftKey, JSON.stringify(payload))
         warnedLocalDraftQuotaRef.current = false
         return
       } catch {
@@ -995,10 +1034,12 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
     isExistingReceipt,
     isLocalDraftHydrated,
     items,
+    localReceiptDraftKey,
     notes,
     showExtraCosts,
     splitDuplicateLines,
     supplierId,
+    workspaceId,
     supplierQuery,
     taxAmount,
   ])
@@ -1109,7 +1150,6 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
         const response = await inventoryApi.getProducts({
           search: query,
           limit: 8,
-          branchId: branchId || undefined,
         })
         if (scanRequestRef.current !== requestId) return
         const results = getProducts(response).map((product: any) => attachStockMetrics(product))
@@ -1328,7 +1368,6 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
       const response = await inventoryApi.getProducts({
         search: query,
         limit: 8,
-        branchId: branchId || undefined,
       })
       const results = getProducts(response)
       if (results.length === 0) {
@@ -1641,7 +1680,7 @@ export function useReceiptForm({ mode = 'create', receiptId }: UseReceiptFormOpt
     },
     onSuccess: ({ receiptId: savedReceiptId, action, nextEditSessions, receiptData }) => {
       if (action === 'create') {
-        window.localStorage.removeItem(LOCAL_RECEIPT_DRAFT_KEY)
+        window.localStorage.removeItem(localReceiptDraftKey)
       }
       queryClient.invalidateQueries({ queryKey: ['receipts'] })
       queryClient.invalidateQueries({ queryKey: ['suppliers'] })
