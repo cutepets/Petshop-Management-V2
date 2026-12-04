@@ -1,11 +1,13 @@
 # Staff Module - Backend API Documentation
 
 ## Overview
+
 Module quản lý nhân viên với đầy đủ tính năng: CRUD, Documents, Attendance, Salary, Performance.
 
 ---
 
 ## Base URL
+
 ```
 /api/staff
 ```
@@ -13,7 +15,9 @@ Module quản lý nhân viên với đầy đủ tính năng: CRUD, Documents, A
 ---
 
 ## Authentication
+
 Tất cả endpoints yêu cầu:
+
 - **JWT Token** trong header: `Authorization: Bearer <token>`
 - **Permissions** tương ứng
 
@@ -22,12 +26,15 @@ Tất cả endpoints yêu cầu:
 ## 1. Staff CRUD Operations
 
 ### 1.1 Get All Staff
+
 ```http
 GET /api/staff
 ```
+
 **Permission:** `staff.read`
 
 **Response:**
+
 ```json
 [
   {
@@ -54,9 +61,11 @@ GET /api/staff
 ---
 
 ### 1.2 Get Staff by ID
+
 ```http
 GET /api/staff/:id
 ```
+
 **Permission:** `staff.read`
 
 **Response:** Same as above + `authorizedBranches`, `joinDate`, `dob`, `identityCode`, etc.
@@ -64,16 +73,19 @@ GET /api/staff/:id
 ---
 
 ### 1.3 Create Staff
+
 ```http
 POST /api/staff
 ```
+
 **Permission:** `staff.create`
 
 **Body:**
+
 ```json
 {
   "username": "nv001",
-  "password": "Petshop@123",  // optional, default: Petshop@123
+  "password": "Petshop@123", // optional, default: Petshop@123
   "fullName": "Nguyễn Văn A",
   "role": "role-id",
   "phone": "0912345678",
@@ -97,9 +109,11 @@ POST /api/staff
 ---
 
 ### 1.4 Update Staff
+
 ```http
 PATCH /api/staff/:id
 ```
+
 **Permission:** `staff.update`
 
 **Body:** (Same fields as Create, all optional)
@@ -107,9 +121,11 @@ PATCH /api/staff/:id
 ---
 
 ### 1.5 Deactivate Staff
+
 ```http
 DELETE /api/staff/:id
 ```
+
 **Permission:** `staff.deactivate`
 
 **Action:** Sets status to `RESIGNED`
@@ -119,12 +135,15 @@ DELETE /api/staff/:id
 ## 2. Document Management
 
 ### 2.1 Get Documents
+
 ```http
 GET /api/staff/:id/documents
 ```
+
 **Permission:** `staff.read`
 
 **Response:**
+
 ```json
 [
   {
@@ -145,6 +164,7 @@ GET /api/staff/:id/documents
 ```
 
 **Document Types:**
+
 - `CCCD_FRONT` - CCCD mặt trước
 - `CCCD_BACK` - CCCD mặt sau
 - `APPLICATION` - Hồ sơ xin việc
@@ -157,13 +177,16 @@ GET /api/staff/:id/documents
 ---
 
 ### 2.2 Upload Document
+
 ```http
 POST /api/staff/:id/documents/upload
 Content-Type: multipart/form-data
 ```
+
 **Permission:** `staff.update`
 
 **Form Data:**
+
 ```
 file: <binary>
 type: CCCD_FRONT
@@ -173,10 +196,12 @@ currentUser: admin-username (optional, default: system)
 ```
 
 **Validation:**
+
 - Max file size: 10MB
 - Allowed types: image/jpeg, image/png, image/webp, application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document
 
 **Response:**
+
 ```json
 {
   "id": "doc-id",
@@ -197,9 +222,11 @@ currentUser: admin-username (optional, default: system)
 ---
 
 ### 2.3 Delete Document
+
 ```http
 DELETE /api/staff/:id/documents/:docId
 ```
+
 **Permission:** `staff.update`
 
 **Action:** Soft delete (sets `isActive = false`)
@@ -209,16 +236,20 @@ DELETE /api/staff/:id/documents/:docId
 ## 3. Performance Metrics
 
 ### 3.1 Get Performance
+
 ```http
 GET /api/staff/:id/performance?month=4&year=2026
 ```
+
 **Permission:** `staff.read`
 
 **Query Parameters:**
+
 - `month` (optional): 1-12, default: current month
 - `year` (optional): YYYY, default: current year
 
 **Response:**
+
 ```json
 {
   "monthlyRevenue": 50000000,
@@ -230,6 +261,7 @@ GET /api/staff/:id/performance?month=4&year=2026
 ```
 
 **Data Sources:**
+
 - `monthlyRevenue`: Sum of `Order.total` where `status = COMPLETED`
 - `monthlyOrders`: Count of completed orders
 - `monthlySpaSessions`: Count of `GroomingSession` where `status = COMPLETED`
@@ -239,12 +271,15 @@ GET /api/staff/:id/performance?month=4&year=2026
 ## 4. Branch Roles
 
 ### 4.1 Get Branch Roles
+
 ```http
 GET /api/staff/:id/branch-roles
 ```
+
 **Permission:** `staff.read`
 
 **Response:**
+
 ```json
 [
   {
@@ -265,16 +300,20 @@ GET /api/staff/:id/branch-roles
 ## 5. Attendance / Timekeeping
 
 ### 5.1 Get Attendance
+
 ```http
 GET /api/staff/:id/attendance?month=4&year=2026
 ```
+
 **Permission:** `staff.read`
 
 **Query Parameters:**
+
 - `month` (optional): 1-12
 - `year` (optional): YYYY
 
 **Response:**
+
 ```json
 {
   "month": 4,
@@ -307,6 +346,7 @@ GET /api/staff/:id/attendance?month=4&year=2026
 ```
 
 **Data Source:** `ShiftSession` model
+
 - Filters by `staffId` and `openedAt` in month
 - Calculates hours from `openedAt` to `closedAt`
 - Aggregates `collectedAmount` for revenue
@@ -316,16 +356,20 @@ GET /api/staff/:id/attendance?month=4&year=2026
 ## 6. Salary Calculation
 
 ### 6.1 Get Salary
+
 ```http
 GET /api/staff/:id/salary?month=4&year=2026
 ```
+
 **Permission:** `staff.read`
 
 **Query Parameters:**
+
 - `month` (optional): 1-12
 - `year` (optional): YYYY
 
 **Response:**
+
 ```json
 {
   "month": 4,
@@ -360,8 +404,9 @@ GET /api/staff/:id/salary?month=4&year=2026
 ```
 
 **Salary Calculation Formula:**
+
 ```
-Net Salary = (Base Salary / 26 * Actual Working Days) 
+Net Salary = (Base Salary / 26 * Actual Working Days)
            + (Grooming Revenue * Commission Rate / 100)
            + Full Attendance Bonus (500K if 100% shifts completed)
            + Revenue Bonus (1M if revenue > 50M)
@@ -369,6 +414,7 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 ```
 
 **Data Sources:**
+
 - `baseSalary`, `spaCommissionRate`: From `User` model
 - `workingDays`, `totalHours`: From `ShiftSession` aggregation
 - `groomingRevenue`: Sum of `GroomingSession.price` where `status = COMPLETED`
@@ -379,6 +425,7 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 ## Error Responses
 
 ### 404 Not Found
+
 ```json
 {
   "statusCode": 404,
@@ -387,6 +434,7 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 ```
 
 ### 400 Bad Request
+
 ```json
 {
   "statusCode": 400,
@@ -395,6 +443,7 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 ```
 
 ### 403 Forbidden
+
 ```json
 {
   "statusCode": 403,
@@ -403,6 +452,7 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 ```
 
 ### 409 Conflict
+
 ```json
 {
   "statusCode": 409,
@@ -415,6 +465,7 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 ## Database Models
 
 ### User
+
 - `id`, `staffCode`, `username`, `fullName`, `passwordHash`
 - `baseSalary`, `spaCommissionRate`, `employmentType`
 - `shiftStart`, `shiftEnd`, `joinDate`, `branchId`
@@ -423,23 +474,27 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 - Relations: `branch`, `role`, `authorizedBranches`, `documents`
 
 ### EmployeeDocument
+
 - `id`, `userId`, `type` (enum), `fileName`, `fileUrl`
 - `fileSize`, `mimeType`, `description`, `uploadedAt`
 - `uploadedBy`, `expiresAt`, `isActive`
 - Relation: `user`
 
 ### ShiftSession
+
 - `id`, `staffId`, `branchId`, `openedAt`, `closedAt`
 - `collectedAmount`, `orderCount`, `differenceAmount`
 - `status` (OPEN, CLOSED), `reviewStatus`
 - Relation: `staff`, `branch`
 
 ### GroomingSession
+
 - `id`, `staffId`, `status`, `startTime`, `endTime`
 - `price`, `petId`, `serviceId`
 - Relation: `staff`, `pet`
 
 ### Order
+
 - `id`, `staffId`, `status`, `total`, `createdAt`
 - Relation: `staff`
 
@@ -447,23 +502,25 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 
 ## Permissions
 
-| Permission | Description | Used By |
-|------------|-------------|---------|
-| `staff.read` | View staff info | GET all endpoints |
-| `staff.create` | Create new staff | POST /staff |
-| `staff.update` | Update staff info | PATCH /staff, Document upload/delete |
-| `staff.deactivate` | Deactivate staff | DELETE /staff |
-| `role.read` | View roles | (Optional, for role dropdowns) |
+| Permission         | Description       | Used By                              |
+| ------------------ | ----------------- | ------------------------------------ |
+| `staff.read`       | View staff info   | GET all endpoints                    |
+| `staff.create`     | Create new staff  | POST /staff                          |
+| `staff.update`     | Update staff info | PATCH /staff, Document upload/delete |
+| `staff.deactivate` | Deactivate staff  | DELETE /staff                        |
+| `role.read`        | View roles        | (Optional, for role dropdowns)       |
 
 ---
 
 ## File Storage
 
 ### Current Implementation
+
 - Files stored at: `/uploads/documents/{userId}/{timestamp}-{filename}`
 - File URL format: `/uploads/documents/{userId}/{filename}`
 
 ### TODO for Production
+
 1. Integrate cloud storage (AWS S3, Cloudinary, GCS)
 2. Create file serving endpoint: `GET /uploads/documents/:userId/:filename`
 3. Add file compression for images
@@ -473,13 +530,16 @@ Net Salary = (Base Salary / 26 * Actual Working Days)
 ---
 
 ## Rate Limiting
+
 - Global: 100 requests / 60 seconds per IP
 - Configured in `app.module.ts` via `ThrottlerModule`
 
 ---
 
 ## Swagger Documentation
+
 Available at: `http://localhost:3000/api/docs`
+
 - All endpoints documented with request/response examples
 - Try it out feature enabled for testing
 

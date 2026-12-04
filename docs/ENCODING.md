@@ -1,5 +1,6 @@
 # ENCODING STANDARD — Petshop Management V2
-# ⚠️  AI AGENTS: READ THIS BEFORE TOUCHING ANY FILE IN THIS PROJECT
+
+# ⚠️ AI AGENTS: READ THIS BEFORE TOUCHING ANY FILE IN THIS PROJECT
 
 ## Mandatory Rule: All Files = UTF-8
 
@@ -17,6 +18,7 @@ that breaks the UI and is very hard to detect.
 ## AI Tool Instructions (Critical)
 
 ### When reading files:
+
 ```python
 # Python
 with open(filepath, 'r', encoding='utf-8') as f: ...
@@ -29,6 +31,7 @@ Get-Content file.ts -Encoding UTF8
 ```
 
 ### When writing files:
+
 ```python
 # Python
 with open(filepath, 'w', encoding='utf-8') as f: ...
@@ -37,6 +40,7 @@ with open(filepath, 'w', encoding='utf-8') as f: ...
 ```
 
 ### When running Python scripts:
+
 ```bash
 # Always use UTF-8 mode on Windows:
 python -X utf8 script.py
@@ -46,15 +50,15 @@ python -X utf8 script.py
 
 ## What's Protected at Each Layer
 
-| Layer | Mechanism | File |
-|-------|-----------|------|
-| Editor | EditorConfig `charset=utf-8` | `.editorconfig` |
-| Git | `.gitattributes` + `working-tree-encoding=UTF-8` | `.gitattributes` |
-| Pre-commit | Husky → `check-utf8.mjs` (blocks mojibake) | `.husky/pre-commit` |
-| API responses | Express middleware `Content-Type: charset=utf-8` | `apps/api/src/main.ts` |
-| Database | PostgreSQL `INITDB_ARGS=--encoding=UTF8` | `docker-compose.yml` |
-| Source schema | Comment header in `schema.prisma` | `packages/database/prisma/schema.prisma` |
-| Frontend | Next.js default (UTF-8), verified by pre-commit | `apps/web/` |
+| Layer         | Mechanism                                        | File                                     |
+| ------------- | ------------------------------------------------ | ---------------------------------------- |
+| Editor        | EditorConfig `charset=utf-8`                     | `.editorconfig`                          |
+| Git           | `.gitattributes` + `working-tree-encoding=UTF-8` | `.gitattributes`                         |
+| Pre-commit    | Husky → `check-utf8.mjs` (blocks mojibake)       | `.husky/pre-commit`                      |
+| API responses | Express middleware `Content-Type: charset=utf-8` | `apps/api/src/main.ts`                   |
+| Database      | PostgreSQL `INITDB_ARGS=--encoding=UTF8`         | `docker-compose.yml`                     |
+| Source schema | Comment header in `schema.prisma`                | `packages/database/prisma/schema.prisma` |
+| Frontend      | Next.js default (UTF-8), verified by pre-commit  | `apps/web/`                              |
 
 ---
 
@@ -70,7 +74,7 @@ if (status === OrderStatus.COMPLETED) { ... }
 
 ```typescript
 // ❌ NEVER use magic string labels in code
-throw new Error('Không tìm thấy đơn hàng')  // buried in business logic
+throw new Error('Không tìm thấy đơn hàng') // buried in business logic
 
 // ✅ DO centralize messages
 import { MSG } from '@/constants/messages'
