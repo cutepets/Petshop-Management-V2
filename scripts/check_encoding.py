@@ -5,7 +5,7 @@ Scans all Python scripts + checks TypeScript/JS files for Buffer/fs usage withou
 import os
 import re
 
-root = r'c:\Dev2\Petshop_Management_V2'
+root = r'c:\Dev2\projects\Petshop-Management-V2'
 exclude_dirs = {'node_modules', '.git', '.turbo', 'dist', 'build', '.next', 'uploads', '__pycache__'}
 
 issues = []

@@ -1,6 +1,6 @@
 import re
 
-fp = r'c:\Dev2\Petshop_Management_V2\apps\web\src\app\(dashboard)\pos\page.tsx'
+fp = r'c:\Dev2\projects\Petshop-Management-V2\apps\web\src\app\(dashboard)\pos\page.tsx'
 with open(fp, 'r', encoding='utf-8') as f:
     content = f.read()
 

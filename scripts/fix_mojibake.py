@@ -10,7 +10,7 @@ Fix: re-encode each string from latin-1 back to bytes, then decode as utf-8.
 import os
 import re
 
-ROOT = r'c:\Dev2\Petshop_Management_V2'
+ROOT = r'c:\Dev2\projects\Petshop-Management-V2'
 
 # Only these specific files confirmed broken
 TARGET_FILES = [

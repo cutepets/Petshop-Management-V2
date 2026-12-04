@@ -4,7 +4,7 @@ Each replacement is exact-match on the broken line content → correct line cont
 """
 import os
 
-ROOT = r'c:\Dev2\Petshop_Management_V2'
+ROOT = r'c:\Dev2\projects\Petshop-Management-V2'
 
 # Format: (file_rel_path, [(broken_fragment, correct_fragment), ...])
 FIXES = [

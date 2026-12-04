@@ -11,7 +11,7 @@ Checks:
 import os
 import re
 
-ROOT = r'c:\Dev2\Petshop_Management_V2'
+ROOT = r'c:\Dev2\projects\Petshop-Management-V2'
 
 # Only scan these source directories
 SCAN_DIRS = [
