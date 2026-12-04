@@ -6,7 +6,7 @@
 ## 1. Local setup
 
 ```powershell
-Set-Location C:\Dev2\Petshop_Management_V2
+Set-Location C:\Dev2\projects\Petshop-Management-V2
 pnpm install
 pnpm infra:up
 pnpm db:generate
