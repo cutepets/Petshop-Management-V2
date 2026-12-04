@@ -33,8 +33,8 @@ export function resolveComboComponents(item: any): ComboDisplayComponent[] {
         name: String(name).trim(),
         quantity: Number.isFinite(quantity) ? quantity : 0,
         totalQuantity: Number.isFinite(totalQuantity) ? totalQuantity : 0,
-        unit: component.unitSnapshot ?? variant.unitLabel ?? product.unit ?? undefined,
-        sku: component.skuSnapshot ?? variant.sku ?? product.sku ?? undefined,
+        unit: component.unitSnapshot ?? variant.unit ?? variant.unitLabel ?? undefined,
+        sku: component.skuSnapshot ?? variant.sku ?? undefined,
       }
     })
     .filter((component: ComboDisplayComponent) => component.name && component.quantity > 0)

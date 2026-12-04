@@ -248,8 +248,6 @@ function buildProductSearchHaystack(product: Record<string, any>) {
   return normalizeSearchValue(
     [
       product.name,
-      product.sku,
-      product.barcode,
       product.category,
       product.brand,
       product.importName,
@@ -271,8 +269,6 @@ function buildInventoryEntitySearchHaystack(product: Record<string, any>, varian
   return normalizeSearchValue(
     [
       product.name,
-      product.sku,
-      product.barcode,
       product.category,
       product.brand,
       product.importName,
@@ -2347,14 +2343,15 @@ export class StockService {
               variantName: variantLabel ?? null,
               unitLabel: unitLabel ?? null,
               displayName: displayName || `${product.name} - ${variant?.sku ?? 'Phiên bản'}`,
-              sku: variant.sku || product.sku,
+              sku: variant.sku,
               image: variant.image || product.image,
-              unit: product.unit,
+              unit: variant.unit,
               category: product.category,
               brand: product.brand,
-              minStockFallback: toInt(product.minStock),
+              minStockFallback: toNumber(variant.minStock),
               source: variant,
               searchHaystack: buildInventoryEntitySearchHaystack(product, variant),
+              lastCountShift: variant.lastCountShift ?? null,
             }
           })
       }
@@ -2369,19 +2366,19 @@ export class StockService {
           variantName: null,
           unitLabel: null,
           displayName: product.name,
-          sku: product.sku,
-          image: product.image,
-          unit: product.unit,
+           sku: null,
+           image: product.image,
+           unit: null,
           category: product.category,
           brand: product.brand,
-          minStockFallback: toInt(product.minStock),
+           minStockFallback: 0,
           source: {
             branchStocks: Array.isArray(product.branchStocks)
               ? product.branchStocks.filter((row: any) => !row?.productVariantId)
               : [],
           },
           searchHaystack: buildInventoryEntitySearchHaystack(product, null),
-          lastCountShift: product.lastCountShift ?? null,
+           lastCountShift: null,
         },
       ]
     })
@@ -2679,12 +2676,12 @@ export class StockService {
             key,
             productId: item.productId,
             productVariantId: item.productVariantId ?? null,
-            sku: item.productVariant?.sku || item.product?.sku || null,
+            sku: item.productVariant?.sku || null,
             name:
               buildProductVariantName(item.product?.name ?? 'Sản phẩm', variantLabel, unitLabel) ||
               item.product?.name ||
               'Sản phẩm',
-            unit: item.product?.unit || 'cái',
+            unit: item.productVariant?.unit || item.productVariant?.unitLabel || 'cái',
             totalQty: quantity,
             lastUnitPrice: toNumber(item.unitPrice),
             lastOrderAt: rowDate,

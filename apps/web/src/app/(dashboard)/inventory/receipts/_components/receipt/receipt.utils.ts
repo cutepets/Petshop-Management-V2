@@ -13,7 +13,6 @@ import {
   isConversionVariant as isConversionVariantValue,
   sumBranchStockRows,
 } from '@/lib/inventory-conversion-stock'
-import { isSingleProductVariantSet } from '@/lib/inventory-history'
 import type {
   BranchStock,
   ExtraCostRow,
@@ -119,12 +118,13 @@ export function findExactProductMatch(products: any[], rawQuery: string) {
   if (!q) return null
 
   for (const product of products) {
-    const rootMatched = [product.name, product.sku, product.barcode]
+    const baseVariant = getTrueVariants(product.variants)[0] ?? null
+    const rootMatched = [product.name, baseVariant?.sku, baseVariant?.barcode]
       .filter(Boolean)
       .some((value: any) => `${value}`.trim().toLowerCase() === q)
 
     if (rootMatched) {
-      return { product, productVariantId: null as string | null }
+      return { product, productVariantId: baseVariant?.id ?? null }
     }
 
     if (Array.isArray(product.variants)) {
@@ -378,9 +378,7 @@ export function applyVariantSelection(item: SelectedItem, variantId: string): Se
 export function normalizeProduct(product: any): SelectedItem {
   const variants = normalizeProductVariantOptions(product.name, product.variants)
   const baseDisplayBranchStocks = getDisplayBranchStocks(product) as BranchStock[]
-  const defaultVariant = isSingleProductVariantSet(variants)
-    ? null
-    : getTrueVariants(variants)[0] ?? variants[0] ?? null
+  const defaultVariant = getTrueVariants(variants)[0] ?? variants[0] ?? null
   const defaultBranchStocks = defaultVariant
     ? getDisplayBranchStocks(product, defaultVariant.id) as BranchStock[]
     : baseDisplayBranchStocks
@@ -390,11 +388,11 @@ export function normalizeProduct(product: any): SelectedItem {
     lineId: createLineId(),
     productId: product.id,
     productVariantId: defaultVariant?.id ?? null,
-    barcode: defaultVariant?.barcode ?? product.barcode ?? null,
-    sku: defaultVariant?.sku ?? product.sku ?? null,
+    barcode: defaultVariant?.barcode ?? null,
+    sku: defaultVariant?.sku ?? null,
     name: product.name,
     image: product.image ?? null,
-    unit: product.unit ?? null,
+    unit: defaultVariant?.unit ?? defaultVariant?.unitLabel ?? null,
     sellingPrice: Number(
       defaultVariant?.sellingPrice ?? defaultVariant?.price ?? product.price ?? product.salePrice ?? 0,
     ),
@@ -417,9 +415,9 @@ export function normalizeProduct(product: any): SelectedItem {
     variantName: defaultLabels?.variantLabel ?? null,
     variantLabel: defaultLabels?.variantLabel ?? null,
     unitLabel: defaultLabels?.unitLabel ?? null,
-    baseSku: product.sku ?? null,
-    baseBarcode: product.barcode ?? null,
-    baseUnit: product.unit ?? null,
+    baseSku: defaultVariant?.sku ?? null,
+    baseBarcode: defaultVariant?.barcode ?? null,
+    baseUnit: defaultVariant?.unit ?? defaultVariant?.unitLabel ?? null,
     baseUnitCost: Number(product.costPrice ?? 0),
     baseTotalStock:
       baseDisplayBranchStocks.length > 0

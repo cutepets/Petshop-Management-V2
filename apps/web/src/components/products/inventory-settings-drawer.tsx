@@ -24,12 +24,15 @@ import {
   Star,
   Tags,
   Trash2,
-
   X,
 } from 'lucide-react'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { api } from '@/lib/api'
-import { PRICE_BOOK_QUERY_KEY, invalidatePriceBookQueries, extractPriceBooks } from '@/lib/price-books'
+import {
+  PRICE_BOOK_QUERY_KEY,
+  invalidatePriceBookQueries,
+  extractPriceBooks,
+} from '@/lib/price-books'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
 
@@ -54,17 +57,17 @@ type CardHeaderProps = {
 
 function CardHeader({ title, subtitle, count, icon: Icon }: CardHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-border/50 px-5 py-4">
+    <div className="border-border/50 flex items-start justify-between gap-4 border-b px-5 py-4">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-500/10 text-primary-500">
+        <div className="bg-primary-500/10 text-primary-500 mt-0.5 flex h-10 w-10 items-center justify-center rounded-2xl">
           <Icon size={18} />
         </div>
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-foreground-base">{title}</h2>
-          <p className="mt-1 text-sm text-foreground-muted">{subtitle}</p>
+          <h2 className="text-foreground-base text-lg font-bold">{title}</h2>
+          <p className="text-foreground-muted mt-1 text-sm">{subtitle}</p>
         </div>
       </div>
-      <div className="inline-flex min-w-8 items-center justify-center rounded-full bg-primary-500/10 px-2.5 py-1 text-xs font-bold text-primary-500">
+      <div className="bg-primary-500/10 text-primary-500 inline-flex min-w-8 items-center justify-center rounded-full px-2.5 py-1 text-xs font-bold">
         {count}
       </div>
     </div>
@@ -89,8 +92,8 @@ function PaginationControls({
   if (totalPages <= 1) return null
 
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-3">
-      <span className="text-xs text-foreground-muted">
+    <div className="border-border/50 flex items-center justify-between gap-3 border-t pt-3">
+      <span className="text-foreground-muted text-xs">
         Trang {page}/{totalPages}
       </span>
       <div className="flex items-center gap-2">
@@ -98,7 +101,7 @@ function PaginationControls({
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
-          className="inline-flex h-8 items-center rounded-xl border border-border px-3 text-xs font-semibold text-foreground transition-colors disabled:opacity-40 hover:border-primary-500 hover:text-primary-500"
+          className="border-border text-foreground hover:border-primary-500 hover:text-primary-500 inline-flex h-8 items-center rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-40"
         >
           Trước
         </button>
@@ -106,7 +109,7 @@ function PaginationControls({
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
-          className="inline-flex h-8 items-center rounded-xl border border-border px-3 text-xs font-semibold text-foreground transition-colors disabled:opacity-40 hover:border-primary-500 hover:text-primary-500"
+          className="border-border text-foreground hover:border-primary-500 hover:text-primary-500 inline-flex h-8 items-center rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-40"
         >
           Sau
         </button>
@@ -218,17 +221,23 @@ function TagDictionaryCard({
   }
 
   return (
-    <div data-hotkey-scope className="overflow-hidden rounded-3xl border border-border/70 bg-background-secondary shadow-sm">
+    <div
+      data-hotkey-scope
+      className="border-border/70 bg-background-secondary overflow-hidden rounded-3xl border shadow-sm"
+    >
       <CardHeader title={title} subtitle={subtitle} count={items.length} icon={Icon} />
 
       <div className="space-y-3 p-5">
         <div className="relative">
-          <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-foreground-muted" />
+          <Search
+            size={16}
+            className="text-foreground-muted pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
+          />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={`Tìm ${title.toLowerCase()}...`}
-            className="h-12 w-full rounded-2xl border border-border bg-background pl-11 pr-4 text-sm outline-none transition-colors focus:border-primary-500"
+            className="border-border bg-background focus:border-primary-500 h-12 w-full rounded-2xl border pl-11 pr-4 text-sm outline-none transition-colors"
           />
         </div>
 
@@ -238,19 +247,23 @@ function TagDictionaryCard({
             onClick={submitCreate}
             disabled={createMutation.isPending}
             data-hotkey-enter
-            className="inline-flex items-center gap-2 rounded-2xl border border-primary-500/30 bg-primary-500/10 px-4 py-2 text-sm font-semibold text-primary-400 transition-colors hover:bg-primary-500/15 disabled:opacity-60"
+            className="border-primary-500/30 bg-primary-500/10 text-primary-400 hover:bg-primary-500/15 inline-flex items-center gap-2 rounded-2xl border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60"
           >
-            {createMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
+            {createMutation.isPending ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <Plus size={15} />
+            )}
             {addLabel} &quot;{search.trim()}&quot;
           </button>
         )}
 
         {isLoading ? (
-          <div className="flex h-20 items-center justify-center text-foreground-muted">
+          <div className="text-foreground-muted flex h-20 items-center justify-center">
             <Loader2 size={18} className="animate-spin" />
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/60 px-4 py-5 text-sm text-foreground-muted">
+          <div className="border-border/60 text-foreground-muted rounded-2xl border border-dashed px-4 py-5 text-sm">
             {search.trim() ? 'Không tìm thấy mục phù hợp.' : `Chưa có ${title.toLowerCase()} nào.`}
           </div>
         ) : (
@@ -258,7 +271,7 @@ function TagDictionaryCard({
             {filteredItems.map((item) => (
               <div
                 key={item.id}
-                className="inline-flex max-w-full items-center gap-2 rounded-full border border-border/60 bg-background px-3 py-2 text-sm"
+                className="border-border/60 bg-background inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-2 text-sm"
               >
                 {editingItemId === item.id ? (
                   <>
@@ -274,15 +287,16 @@ function TagDictionaryCard({
                           setEditingName('')
                         }
                       }}
-                      className="h-7 w-28 rounded-lg bg-background-secondary px-2 text-sm outline-none focus:ring-1 focus:ring-primary-500"
+                      className="bg-background-secondary focus:ring-primary-500 h-7 w-28 rounded-lg px-2 text-sm outline-none focus:ring-1"
                       autoFocus
                     />
                     <button
                       type="button"
                       onClick={async () => {
-                        if (editingName.trim()) updateMutation.mutate({ id: item.id, name: editingName.trim() })
+                        if (editingName.trim())
+                          updateMutation.mutate({ id: item.id, name: editingName.trim() })
                       }}
-                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-primary-500 transition-colors hover:bg-primary-500/10"
+                      className="text-primary-500 hover:bg-primary-500/10 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors"
                     >
                       <Check size={12} />
                     </button>
@@ -292,14 +306,14 @@ function TagDictionaryCard({
                         setEditingItemId(null)
                         setEditingName('')
                       }}
-                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
+                      className="text-foreground-muted hover:bg-background-secondary hover:text-foreground inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors"
                     >
                       <X size={12} />
                     </button>
                   </>
                 ) : (
                   <>
-                    <span className="truncate font-medium text-foreground">{item.name}</span>
+                    <span className="text-foreground truncate font-medium">{item.name}</span>
                     {canUpdate ? (
                       <button
                         type="button"
@@ -307,7 +321,7 @@ function TagDictionaryCard({
                           setEditingItemId(item.id)
                           setEditingName(item.name)
                         }}
-                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-background-secondary hover:text-primary-500"
+                        className="text-foreground-muted hover:bg-background-secondary hover:text-primary-500 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors"
                       >
                         <Pencil size={11} />
                       </button>
@@ -316,9 +330,10 @@ function TagDictionaryCard({
                       <button
                         type="button"
                         onClick={async () => {
-                          if (await confirmDialog(`Xóa "${item.name}"?`)) deleteMutation.mutate(item.id)
+                          if (await confirmDialog(`Xóa "${item.name}"?`))
+                            deleteMutation.mutate(item.id)
                         }}
-                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
+                        className="text-foreground-muted inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-red-500/10 hover:text-red-400"
                       >
                         <X size={12} />
                       </button>
@@ -379,7 +394,7 @@ function CategoryCard({
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || 'Không thể thêm danh mục')
-    }
+    },
   })
 
   const updateMutation = useMutation({
@@ -395,7 +410,7 @@ function CategoryCard({
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || 'Không thể cập nhật danh mục')
-    }
+    },
   })
 
   const deleteMutation = useMutation({
@@ -409,34 +424,46 @@ function CategoryCard({
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || 'Không thể xóa danh mục')
-    }
+    },
   })
 
   return (
-    <div data-hotkey-scope className="flex flex-col overflow-hidden rounded-3xl border border-border/70 bg-background-secondary shadow-sm mb-6">
-      <CardHeader title="Danh mục sản phẩm" subtitle="Phân loại theo loài" count={items.length} icon={Tags} />
+    <div
+      data-hotkey-scope
+      className="border-border/70 bg-background-secondary mb-6 flex flex-col overflow-hidden rounded-3xl border shadow-sm"
+    >
+      <CardHeader
+        title="Danh mục sản phẩm"
+        subtitle="Phân loại theo loài"
+        count={items.length}
+        icon={Tags}
+      />
 
-      <div className="flex-1 space-y-3 p-5 overflow-y-auto">
+      <div className="flex-1 space-y-3 overflow-y-auto p-5">
         {canCreate && (
-          <div className="rounded-2xl border border-primary-500/30 bg-primary-500/5 p-2">
+          <div className="border-primary-500/30 bg-primary-500/5 rounded-2xl border p-2">
             <div className="flex items-center gap-2">
               <select
                 value={draftSpecies}
-                onChange={e => setDraftSpecies(e.target.value as any)}
-                className="h-11 w-28 shrink-0 rounded-xl border border-border bg-background px-3 text-sm outline-none transition-colors focus:border-primary-500"
+                onChange={(e) => setDraftSpecies(e.target.value as any)}
+                className="border-border bg-background focus:border-primary-500 h-11 w-28 shrink-0 rounded-xl border px-3 text-sm outline-none transition-colors"
               >
-                {SPECIES_LIST.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                {SPECIES_LIST.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
               </select>
               <input
                 value={draftName}
-                onChange={e => setDraftName(e.target.value)}
-                onKeyDown={e => {
+                onChange={(e) => setDraftName(e.target.value)}
+                onKeyDown={(e) => {
                   if (e.key === 'Enter' && draftName.trim()) {
                     createMutation.mutate({ name: draftName.trim(), targetSpecies: draftSpecies })
                   }
                 }}
                 placeholder="Thêm danh mục mới..."
-                className="h-11 flex-1 min-w-0 rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
+                className="border-border bg-background focus:border-primary-500 h-11 min-w-0 flex-1 rounded-xl border px-4 text-sm outline-none transition-colors"
               />
               <button
                 type="button"
@@ -446,9 +473,13 @@ function CategoryCard({
                     createMutation.mutate({ name: draftName.trim(), targetSpecies: draftSpecies })
                   }
                 }}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-white hover:bg-primary-600 transition-colors"
+                className="bg-primary-500 hover:bg-primary-600 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white transition-colors"
               >
-                {createMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                {createMutation.isPending ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Plus size={16} />
+                )}
               </button>
             </div>
           </div>
@@ -456,57 +487,72 @@ function CategoryCard({
 
         <div className="space-y-5 pt-2">
           {isLoading ? (
-            <div className="flex h-20 items-center justify-center text-foreground-muted">
+            <div className="text-foreground-muted flex h-20 items-center justify-center">
               <Loader2 size={18} className="animate-spin" />
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border/80 px-4 py-8 text-center text-sm text-foreground-muted">
+            <div className="border-border/80 text-foreground-muted rounded-xl border border-dashed px-4 py-8 text-center text-sm">
               Chưa có danh mục nào.
             </div>
           ) : (
-            SPECIES_LIST.map(sp => {
-              const list = items.filter(b => b.targetSpecies === sp.value || (!b.targetSpecies && sp.value === 'OTHER'))
+            SPECIES_LIST.map((sp) => {
+              const list = items.filter(
+                (b) => b.targetSpecies === sp.value || (!b.targetSpecies && sp.value === 'OTHER'),
+              )
               if (list.length === 0) return null
               return (
                 <div key={sp.value} className="space-y-2">
-                  <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-foreground-muted">{sp.label}</h4>
+                  <h4 className="text-foreground-muted text-[11px] font-bold uppercase tracking-[0.16em]">
+                    {sp.label}
+                  </h4>
                   <div className="flex flex-wrap gap-2">
-                    {list.map(b => (
-                      <div key={b.id} className="group inline-flex max-w-full items-center gap-2 rounded-full border border-border/60 bg-background px-3 py-1.5 text-sm transition-colors hover:border-primary-500/30">
+                    {list.map((b) => (
+                      <div
+                        key={b.id}
+                        className="border-border/60 bg-background hover:border-primary-500/30 group inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors"
+                      >
                         {editingItemId === b.id ? (
                           <div className="flex items-center gap-1">
                             <input
                               value={editingName}
-                              onChange={e => setEditingName(e.target.value)}
-                              onKeyDown={e => {
+                              onChange={(e) => setEditingName(e.target.value)}
+                              onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
-                                  if (editingName.trim()) updateMutation.mutate({ id: b.id, name: editingName.trim() })
+                                  if (editingName.trim())
+                                    updateMutation.mutate({ id: b.id, name: editingName.trim() })
                                 }
                                 if (e.key === 'Escape') setEditingItemId(null)
                               }}
-                              className="h-7 w-32 rounded bg-background-secondary px-2 text-sm outline-none focus:ring-1 focus:ring-primary-500"
+                              className="bg-background-secondary focus:ring-primary-500 h-7 w-32 rounded px-2 text-sm outline-none focus:ring-1"
                               autoFocus
                             />
                             <button
                               onClick={async () => {
-                                if (editingName.trim()) updateMutation.mutate({ id: b.id, name: editingName.trim() })
+                                if (editingName.trim())
+                                  updateMutation.mutate({ id: b.id, name: editingName.trim() })
                               }}
                               className="text-primary-500 hover:text-primary-400"
                             >
                               <Check size={14} />
                             </button>
-                            <button onClick={() => setEditingItemId(null)} className="text-foreground-muted hover:text-foreground">
+                            <button
+                              onClick={() => setEditingItemId(null)}
+                              className="text-foreground-muted hover:text-foreground"
+                            >
                               <X size={14} />
                             </button>
                           </div>
                         ) : (
                           <>
-                            <span className="truncate font-medium text-foreground">{b.name}</span>
-                            <div className="-mr-1.5 ml-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span className="text-foreground truncate font-medium">{b.name}</span>
+                            <div className="-mr-1.5 ml-1 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                               {canUpdate && (
                                 <button
-                                  onClick={async () => { setEditingItemId(b.id); setEditingName(b.name) }}
-                                  className="flex h-5 w-5 items-center justify-center rounded-full text-foreground-muted hover:bg-background-secondary hover:text-primary-500"
+                                  onClick={async () => {
+                                    setEditingItemId(b.id)
+                                    setEditingName(b.name)
+                                  }}
+                                  className="text-foreground-muted hover:bg-background-secondary hover:text-primary-500 flex h-5 w-5 items-center justify-center rounded-full"
                                 >
                                   <Pencil size={11} />
                                 </button>
@@ -514,9 +560,10 @@ function CategoryCard({
                               {canDelete && (
                                 <button
                                   onClick={async () => {
-                                    if (await confirmDialog(`Xóa danh mục "${b.name}"?`)) deleteMutation.mutate(b.id)
+                                    if (await confirmDialog(`Xóa danh mục "${b.name}"?`))
+                                      deleteMutation.mutate(b.id)
                                   }}
-                                  className="flex h-5 w-5 items-center justify-center rounded-full text-foreground-muted hover:bg-red-500/10 hover:text-red-500"
+                                  className="text-foreground-muted flex h-5 w-5 items-center justify-center rounded-full hover:bg-red-500/10 hover:text-red-500"
                                 >
                                   <Trash2 size={11} />
                                 </button>
@@ -537,14 +584,7 @@ function CategoryCard({
   )
 }
 
-
-function PriceBookCard({
-  canRead,
-  canManage,
-}: {
-  canRead: boolean
-  canManage: boolean
-}) {
+function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: boolean }) {
   const queryClient = useQueryClient()
   const endpoint = '/inventory/price-books'
   const queryKey = PRICE_BOOK_QUERY_KEY
@@ -560,18 +600,15 @@ function PriceBookCard({
       return extractPriceBooks(res)
     },
   })
-  const orderedItems = useMemo(
-    () => {
-      const items: DictionaryItem[] = Array.isArray(rawItems) ? rawItems : []
-      return [...items].sort((left, right) => {
-        const leftOrder = left.sortOrder ?? Number.MAX_SAFE_INTEGER
-        const rightOrder = right.sortOrder ?? Number.MAX_SAFE_INTEGER
-        if (leftOrder !== rightOrder) return leftOrder - rightOrder
-        return left.name.localeCompare(right.name, 'vi')
-      })
-    },
-    [rawItems]
-  )
+  const orderedItems = useMemo(() => {
+    const items: DictionaryItem[] = Array.isArray(rawItems) ? rawItems : []
+    return [...items].sort((left, right) => {
+      const leftOrder = left.sortOrder ?? Number.MAX_SAFE_INTEGER
+      const rightOrder = right.sortOrder ?? Number.MAX_SAFE_INTEGER
+      if (leftOrder !== rightOrder) return leftOrder - rightOrder
+      return left.name.localeCompare(right.name, 'vi')
+    })
+  }, [rawItems])
 
   const createMutation = useMutation({
     mutationFn: async (name: string) => {
@@ -614,7 +651,13 @@ function PriceBookCard({
   })
 
   const deleteMutation = useMutation({
-    mutationFn: async ({ id, remainingItems }: { id: string; remainingItems: DictionaryItem[] }) => {
+    mutationFn: async ({
+      id,
+      remainingItems,
+    }: {
+      id: string
+      remainingItems: DictionaryItem[]
+    }) => {
       await api.delete(`${endpoint}/${id}`)
 
       if (remainingItems.length > 0) {
@@ -626,8 +669,8 @@ function PriceBookCard({
               sortOrder: index,
               isDefault: index === 0,
               isActive: item.isActive ?? true,
-            })
-          )
+            }),
+          ),
         )
       }
     },
@@ -650,8 +693,8 @@ function PriceBookCard({
             sortOrder: index,
             isDefault: index === 0,
             isActive: item.isActive ?? true,
-          })
-        )
+          }),
+        ),
       )
     },
     onSuccess: () => {
@@ -677,18 +720,26 @@ function PriceBookCard({
   const pagedItems = orderedItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   return (
-    <div data-hotkey-scope className="overflow-hidden rounded-3xl border border-border/70 bg-background-secondary shadow-sm">
-      <CardHeader title="Bảng giá bán" subtitle="Giá lẻ, giá sỉ, giá đại lý..." count={orderedItems.length} icon={BadgeDollarSign} />
+    <div
+      data-hotkey-scope
+      className="border-border/70 bg-background-secondary overflow-hidden rounded-3xl border shadow-sm"
+    >
+      <CardHeader
+        title="Bảng giá bán"
+        subtitle="Giá lẻ, giá sỉ, giá đại lý..."
+        count={orderedItems.length}
+        icon={BadgeDollarSign}
+      />
 
       <div className="space-y-3 p-5">
         {canManage ? (
-          <div className="rounded-2xl border border-primary-500/30 bg-primary-500/5 p-2">
+          <div className="border-primary-500/30 bg-primary-500/5 rounded-2xl border p-2">
             <div className="flex items-center gap-2">
               <input
                 value={draftName}
                 onChange={(event) => setDraftName(event.target.value)}
                 placeholder="Thêm bảng giá..."
-                className="h-11 flex-1 rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
+                className="border-border bg-background focus:border-primary-500 h-11 flex-1 rounded-xl border px-4 text-sm outline-none transition-colors"
               />
               <button
                 type="button"
@@ -698,40 +749,46 @@ function PriceBookCard({
                   createMutation.mutate(value)
                 }}
                 data-hotkey-enter
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500 text-white"
+                className="bg-primary-500 inline-flex h-11 w-11 items-center justify-center rounded-xl text-white"
               >
-                {createMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                {createMutation.isPending ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Check size={16} />
+                )}
               </button>
             </div>
           </div>
         ) : null}
 
         {isLoading ? (
-          <div className="flex h-20 items-center justify-center text-foreground-muted">
+          <div className="text-foreground-muted flex h-20 items-center justify-center">
             <Loader2 size={18} className="animate-spin" />
           </div>
         ) : !canRead ? (
-          <div className="rounded-2xl border border-dashed border-border/60 px-4 py-5 text-sm text-foreground-muted">
+          <div className="border-border/60 text-foreground-muted rounded-2xl border border-dashed px-4 py-5 text-sm">
             Bạn không có quyền xem bảng giá.
           </div>
         ) : orderedItems.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/60 px-4 py-5 text-sm text-foreground-muted">
+          <div className="border-border/60 text-foreground-muted rounded-2xl border border-dashed px-4 py-5 text-sm">
             Chưa có bảng giá nào.
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="overflow-hidden rounded-2xl border border-border/50">
+            <div className="border-border/50 overflow-hidden rounded-2xl border">
               {pagedItems.map((item) => {
-                const absoluteIndex = orderedItems.findIndex((candidate) => candidate.id === item.id)
+                const absoluteIndex = orderedItems.findIndex(
+                  (candidate) => candidate.id === item.id,
+                )
 
                 return (
-                  <div key={item.id} className="border-b border-border/40 last:border-b-0">
+                  <div key={item.id} className="border-border/40 border-b last:border-b-0">
                     {editingItemId === item.id && canManage ? (
-                      <div className="flex items-center gap-2 bg-background-secondary/50 px-4 py-3">
+                      <div className="bg-background-secondary/50 flex items-center gap-2 px-4 py-3">
                         <input
                           value={editingName}
                           onChange={(e) => setEditingName(e.target.value)}
-                          className="h-10 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none transition-colors focus:border-primary-500"
+                          className="border-border bg-background focus:border-primary-500 h-10 flex-1 rounded-xl border px-3 text-sm outline-none transition-colors"
                           autoFocus
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
@@ -744,8 +801,10 @@ function PriceBookCard({
                         />
                         <button
                           type="button"
-                          onClick={() => updateMutation.mutate({ id: item.id, name: editingName.trim() })}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-white"
+                          onClick={() =>
+                            updateMutation.mutate({ id: item.id, name: editingName.trim() })
+                          }
+                          className="bg-primary-500 inline-flex h-10 w-10 items-center justify-center rounded-xl text-white"
                         >
                           <Check size={15} />
                         </button>
@@ -755,50 +814,59 @@ function PriceBookCard({
                             setEditingItemId(null)
                             setEditingName('')
                           }}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-foreground-muted transition-colors hover:bg-background"
+                          className="border-border text-foreground-muted hover:bg-background inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors"
                         >
                           <X size={15} />
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-3 bg-background px-4 py-3 last:border-b-0">
+                      <div className="bg-background flex items-center gap-3 px-4 py-3 last:border-b-0">
                         {canManage ? (
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div className="flex shrink-0 items-center gap-1">
                             <button
                               type="button"
                               onClick={() => moveItem(absoluteIndex, -1)}
                               disabled={absoluteIndex === 0 || reorderMutation.isPending}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-foreground-muted transition-colors disabled:opacity-40 hover:text-foreground"
+                              className="border-border text-foreground-muted hover:text-foreground inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors disabled:opacity-40"
                             >
                               <ArrowUp size={13} />
                             </button>
                             <button
                               type="button"
                               onClick={() => moveItem(absoluteIndex, 1)}
-                              disabled={absoluteIndex === orderedItems.length - 1 || reorderMutation.isPending}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-foreground-muted transition-colors disabled:opacity-40 hover:text-foreground"
+                              disabled={
+                                absoluteIndex === orderedItems.length - 1 ||
+                                reorderMutation.isPending
+                              }
+                              className="border-border text-foreground-muted hover:text-foreground inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors disabled:opacity-40"
                             >
                               <ArrowDown size={13} />
                             </button>
                           </div>
                         ) : null}
 
-                        <div className="flex-1 min-w-0 flex items-center gap-2">
-                          <div className="truncate text-sm font-semibold text-foreground">{item.name}</div>
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <div className="text-foreground truncate text-sm font-semibold">
+                            {item.name}
+                          </div>
                           {absoluteIndex === 0 && (
-                            <Star size={16} fill="currentColor" className="text-amber-400 shrink-0" />
+                            <Star
+                              size={16}
+                              fill="currentColor"
+                              className="shrink-0 text-amber-400"
+                            />
                           )}
                         </div>
 
                         {canManage ? (
-                          <div className="flex justify-end gap-1 shrink-0">
+                          <div className="flex shrink-0 justify-end gap-1">
                             <button
                               type="button"
                               onClick={async () => {
                                 setEditingItemId(item.id)
                                 setEditingName(item.name)
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
+                              className="text-foreground-muted hover:bg-background-secondary hover:text-foreground inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
                             >
                               <Pencil size={14} />
                             </button>
@@ -808,11 +876,13 @@ function PriceBookCard({
                                 if (await confirmDialog(`Xóa "${item.name}"?`)) {
                                   deleteMutation.mutate({
                                     id: item.id,
-                                    remainingItems: orderedItems.filter((candidate) => candidate.id !== item.id),
+                                    remainingItems: orderedItems.filter(
+                                      (candidate) => candidate.id !== item.id,
+                                    ),
                                   })
                                 }
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
+                              className="text-foreground-muted inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-red-500/10 hover:text-red-400"
                             >
                               <Trash2 size={14} />
                             </button>
@@ -832,7 +902,6 @@ function PriceBookCard({
     </div>
   )
 }
-
 
 interface InventorySettingsDrawerProps {
   isOpen: boolean
@@ -869,7 +938,7 @@ export function InventorySettingsDrawer({ isOpen, onClose }: InventorySettingsDr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 app-modal-overlay z-50"
+            className="app-modal-overlay fixed inset-0 z-50"
           />
 
           <motion.div
@@ -877,37 +946,39 @@ export function InventorySettingsDrawer({ isOpen, onClose }: InventorySettingsDr
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 h-full w-[900px] max-w-screen glass-panel border-l border-white/10 z-50 overflow-y-auto flex flex-col"
+            className="max-w-screen glass-panel fixed right-0 top-0 z-50 flex h-full w-[900px] flex-col overflow-y-auto border-l border-white/10"
             style={{ boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.4)' }}
           >
-            <div className="flex items-center justify-between p-6 border-b border-white/5 sticky top-0 bg-background/70 backdrop-blur-xl z-10">
-              <div className="flex items-center gap-3 text-primary-400">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary-500/20 bg-primary-500/10 text-primary-500">
+            <div className="bg-background/70 sticky top-0 z-10 flex items-center justify-between border-b border-white/5 p-6 backdrop-blur-xl">
+              <div className="text-primary-400 flex items-center gap-3">
+                <div className="border-primary-500/20 bg-primary-500/10 text-primary-500 flex h-10 w-10 items-center justify-center rounded-xl border">
                   <SettingsIcon size={20} />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-lg text-foreground-base">Cấu hình kho hàng</h2>
-                  <p className="text-sm text-foreground-muted">Quản lý danh mục, quy đổi và bảng giá</p>
+                  <h2 className="text-foreground-base text-lg font-semibold">Cấu hình kho hàng</h2>
+                  <p className="text-foreground-muted text-sm">
+                    Quản lý danh mục, quy đổi và bảng giá
+                  </p>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 rounded-full hover:bg-white/10 text-foreground-muted transition-colors"
+                className="text-foreground-muted rounded-full p-2 transition-colors hover:bg-white/10"
                 title="Đóng"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="p-6 flex-1 space-y-8 pb-12">
+            <div className="flex-1 space-y-8 p-6 pb-12">
               <div className="grid gap-5 xl:grid-cols-2">
                 {canReadProducts ? (
                   <TagDictionaryCard
                     endpoint="/inventory/units"
                     queryKey={['settings', 'inventory', 'units']}
                     syncQueryKeys={[['units']]}
-                    title="Đơn vị bán"
-                    subtitle="cái, kg, hộp, túi..."
+                    title="Đơn vị đo lường"
+                    subtitle="g, kg, ml, L, cái, hộp, túi..."
                     addLabel="Thêm đơn vị"
                     icon={Scale}
                     canCreate={canCreateProducts}
@@ -930,15 +1001,22 @@ export function InventorySettingsDrawer({ isOpen, onClose }: InventorySettingsDr
                   />
                 ) : null}
                 {canReadProducts ? (
-                  <CategoryCard canCreate={canCreateProducts} canUpdate={canUpdateProducts} canDelete={canDeleteProducts} />
+                  <CategoryCard
+                    canCreate={canCreateProducts}
+                    canUpdate={canUpdateProducts}
+                    canDelete={canDeleteProducts}
+                  />
                 ) : null}
-                <PriceBookCard canRead={canReadProducts || canManagePricing} canManage={canManagePricing} />
+                <PriceBookCard
+                  canRead={canReadProducts || canManagePricing}
+                  canManage={canManagePricing}
+                />
               </div>
             </div>
           </motion.div>
         </>
       )}
     </AnimatePresence>,
-    document.body
+    document.body,
   )
 }

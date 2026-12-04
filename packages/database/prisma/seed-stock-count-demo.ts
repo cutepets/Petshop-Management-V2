@@ -71,8 +71,11 @@ type BranchStockRow = {
     id: string
     name: string
     category: string | null
-    lastCountShift: ShiftKey | null
   }
+  variant: {
+    id: string
+    lastCountShift: ShiftKey | null
+  } | null
 }
 
 function getWeekNumber(date: Date) {
@@ -203,8 +206,8 @@ async function clearSomeProductShiftsForSuggestionDemo() {
   }
 
   if (selectedIds.length > 0) {
-    await prisma.product.updateMany({
-      where: { id: { in: selectedIds } },
+    await prisma.productVariant.updateMany({
+      where: { productId: { in: selectedIds } },
       data: { lastCountShift: null },
     })
   }
@@ -226,6 +229,11 @@ async function loadBranchRows(branchId: string) {
           id: true,
           name: true,
           category: true,
+        },
+      },
+      variant: {
+        select: {
+          id: true,
           lastCountShift: true,
         },
       },
@@ -248,22 +256,23 @@ async function ensureProductAssignments(rows: BranchStockRow[]) {
   >()
 
   for (const row of rows) {
-    const current = products.get(row.productId)
+    const assignmentKey = row.productVariantId ?? row.productId
+    const current = products.get(assignmentKey)
     if (current) {
       current.rowCount += 1
     } else {
-      products.set(row.productId, {
-        id: row.product.id,
+      products.set(assignmentKey, {
+        id: assignmentKey,
         category: row.product.category,
-        lastCountShift: row.product.lastCountShift,
+        lastCountShift: row.variant?.lastCountShift ?? null,
         rowCount: 1,
       })
     }
 
-    if (row.product.lastCountShift) {
+    if (row.variant?.lastCountShift) {
       loadByShift.set(
-        row.product.lastCountShift,
-        (loadByShift.get(row.product.lastCountShift) ?? 0) + 1,
+        row.variant.lastCountShift,
+        (loadByShift.get(row.variant.lastCountShift) ?? 0) + 1,
       )
     }
   }
@@ -283,7 +292,7 @@ async function ensureProductAssignments(rows: BranchStockRow[]) {
   for (const shift of SHIFT_SEQUENCE) {
     const productIds = updatesByShift.get(shift)!
     if (productIds.length === 0) continue
-    await prisma.product.updateMany({
+    await prisma.productVariant.updateMany({
       where: { id: { in: productIds } },
       data: { lastCountShift: shift },
     })
@@ -441,7 +450,7 @@ async function createSessionForBranch(
   }
 
   for (const row of rows) {
-    const shift = row.product.lastCountShift as ShiftKey | null
+    const shift = row.variant?.lastCountShift as ShiftKey | null
     if (!shift) continue
     assignments.get(shift)!.push(row)
   }

@@ -223,7 +223,7 @@ export function UnifiedHotelPricingPanel({
                             value={band.label}
                             onChange={(event) => onBandChange(index, { label: event.target.value })}
                             placeholder="Tên hạng cân"
-                            className="h-10 w-full rounded-xl border border-border bg-background-base px-3 text-sm font-bold text-foreground outline-none focus:border-primary-500"
+                            className="h-10 w-full rounded-xl border border-border bg-background-secondary px-3 text-sm font-bold text-foreground outline-none focus:border-primary-500"
                           />
                         ) : (
                           <p className="truncate text-sm font-black text-foreground">{band.label || 'Hạng cân mới'}</p>
@@ -238,7 +238,7 @@ export function UnifiedHotelPricingPanel({
                             onChange={(event) => onBandChange(index, { minWeight: event.target.value })}
                             disabled={!canEditHotelPricing}
                             inputMode="decimal"
-                            className="h-9 w-14 rounded-xl border border-border bg-background-base px-2 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+                            className="h-9 w-14 rounded-xl border border-border bg-background-secondary px-2 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                           />
                         </div>
                         <div className="flex items-center gap-1">
@@ -249,7 +249,7 @@ export function UnifiedHotelPricingPanel({
                             disabled={!canEditHotelPricing}
                             inputMode="decimal"
                             placeholder="∞"
-                            className="h-9 w-14 rounded-xl border border-border bg-background-base px-2 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+                            className="h-9 w-14 rounded-xl border border-border bg-background-secondary px-2 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                           />
                         </div>
                       </div>
@@ -281,7 +281,7 @@ export function UnifiedHotelPricingPanel({
                             value={skuValue}
                             onChange={(event) => onDraftChange(band.key, 'REGULAR', speciesOption.value, { sku: event.target.value })}
                             placeholder=""
-                            className="w-full max-w-[80px] rounded border border-border bg-background-base py-1 text-center text-[11px] font-black uppercase tracking-[0.14em] text-primary-500 placeholder:text-foreground-muted/30 outline-none transition-colors hover:border-primary-500 focus:border-primary-500"
+                            className="w-full max-w-[80px] rounded border border-border bg-background-secondary py-1 text-center text-[11px] font-black uppercase tracking-[0.14em] text-primary-500 placeholder:text-foreground-muted/30 outline-none transition-colors hover:border-primary-500 focus:border-primary-500"
                           />
                         ) : (
                           <span className="text-[11px] font-black uppercase tracking-[0.14em] text-primary-500 whitespace-nowrap">

@@ -1,22 +1,38 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Box, Copy, History, Layers, Package, Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Box,
+  Copy,
+  History,
+  Layers,
+  Package,
+  Pencil,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react'
 import dayjs from 'dayjs'
 import { toast } from 'sonner'
 import { inventoryApi } from '@/lib/api/inventory.api'
 import { PRICE_BOOK_QUERY_KEY, extractPriceBooks } from '@/lib/price-books'
-import { findParentTrueVariant, getDisplayBranchStocks, getResolvedVariantLabels, groupVariantsWithConversions, parseConversionRate } from '@/lib/inventory-conversion-stock'
+import {
+  findParentTrueVariant,
+  getDisplayBranchStocks,
+  getResolvedVariantLabels,
+  groupVariantsWithConversions,
+  formatQuantity,
+  parseConversionRate,
+} from '@/lib/inventory-conversion-stock'
 import { buildInventoryHistoryRows } from '@/lib/inventory-history'
 import { ProductFormModal } from '../../_components/product-form-modal'
 import { settingsApi } from '@/lib/api'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
-
 
 type BranchStockRow = {
   id?: string
@@ -48,6 +64,10 @@ type DetailItem = {
   name: string
   sku?: string | null
   barcode?: string | null
+  unit?: string | null
+  weight?: number | null
+  minStock?: number | null
+  lastCountShift?: string | null
   image?: string | null
   price?: number | null
   priceBookPrices?: Record<string, number> | null
@@ -75,15 +95,20 @@ const TARGET_SPECIES_MAP: Record<string, string> = {
 }
 
 const DAY_MAP: Record<string, string> = {
-  MON: 'Thứ 2', TUE: 'Thứ 3', WED: 'Thứ 4', THU: 'Thứ 5', FRI: 'Thứ 6', SAT: 'Thứ 7', SUN: 'Chủ nhật',
+  MON: 'Thứ 2',
+  TUE: 'Thứ 3',
+  WED: 'Thứ 4',
+  THU: 'Thứ 5',
+  FRI: 'Thứ 6',
+  SAT: 'Thứ 7',
+  SUN: 'Chủ nhật',
 }
 
 function formatShift(shift?: string | null) {
-  if (!shift) return '—';
-  const [day, ca] = shift.split('_');
-  return `${DAY_MAP[day] || day} - Ca ${ca}`;
+  if (!shift) return '—'
+  const [day, ca] = shift.split('_')
+  return `${DAY_MAP[day] || day} - Ca ${ca}`
 }
-
 
 function getIncomingStock(row: BranchStockRow) {
   const value = Number(row.incomingStock ?? row.incoming ?? row.onTheWay ?? 0)
@@ -91,10 +116,7 @@ function getIncomingStock(row: BranchStockRow) {
 }
 
 function formatInventoryQuantity(value: number) {
-  return value.toLocaleString('vi-VN', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
-  })
+  return formatQuantity(value)
 }
 
 function normalizeBranchStocks(rows: BranchStockRow[] | undefined) {
@@ -156,17 +178,29 @@ function mergeBranchRowsWithBranches(rows: BranchStockRow[], branches: BranchOpt
 
 function buildDetailTree(product: any) {
   const rawVariants = Array.isArray(product.variants) ? product.variants : []
-  const isSingleProductVariant = rawVariants.length === 1 && !parseConversionRate(rawVariants[0]?.conversions)
-  const rootBranchStocks = normalizeBranchStocks(getDisplayBranchStocks(product) as BranchStockRow[])
+  const isSingleProductVariant =
+    rawVariants.length === 1 && !parseConversionRate(rawVariants[0]?.conversions)
+  const rootBranchStocks = normalizeBranchStocks(
+    getDisplayBranchStocks(product) as BranchStockRow[],
+  )
 
   const detailItems: DetailItem[] = rawVariants.map((variant: any) => {
     const conversionRate = parseConversionRate(variant.conversions)
-    const branchStocks = normalizeBranchStocks(getDisplayBranchStocks(product, variant.id) as BranchStockRow[])
+    const parentVariant = conversionRate
+      ? findParentTrueVariant(rawVariants, variant, product.name)
+      : null
+    const branchStocks = normalizeBranchStocks(
+      getDisplayBranchStocks(product, variant.id) as BranchStockRow[],
+    )
     const { variantLabel, unitLabel } = getResolvedVariantLabels(product.name, variant)
-    const displayUnit = conversionRate ? unitLabel || product.unit : product.unit
-    const formula = conversionRate ? `${conversionRate} ${product.unit} = 1 ${displayUnit}` : null
+    const displayUnit = conversionRate
+      ? variant.unit || unitLabel
+      : variant.unit
+    const formula = conversionRate
+      ? `${conversionRate} ${parentVariant?.unit || 'đơn vị gốc'} = 1 ${displayUnit || 'đơn vị'}`
+      : null
     const sourceVariantId = conversionRate
-      ? findParentTrueVariant(rawVariants, variant, product.name)?.id ?? null
+      ? (findParentTrueVariant(rawVariants, variant, product.name)?.id ?? null)
       : variant.id
 
     return {
@@ -176,6 +210,10 @@ function buildDetailTree(product: any) {
       name: variantLabel || variant.name,
       sku: variant.sku,
       barcode: variant.barcode,
+      unit: variant.unit || displayUnit,
+      weight: variant.weight,
+      minStock: variant.minStock,
+      lastCountShift: variant.lastCountShift,
       image: variant.image ?? product.image,
       price: variant.price ?? product.price,
       priceBookPrices: parsePriceBookPrices(variant.priceBookPrices ?? product.priceBookPrices),
@@ -192,14 +230,23 @@ function buildDetailTree(product: any) {
     id: product.id,
     kind: 'product',
     name: product.name,
-    sku: product.groupCode || product.sku,
-    barcode: product.barcode,
+    sku: isSingleProductVariant ? rawVariants[0]?.sku : null,
+    barcode:
+      isSingleProductVariant ? rawVariants[0]?.barcode : null,
     image: product.image,
     price: product.price,
     priceBookPrices: parsePriceBookPrices(
-      product.priceBookPrices ?? (rawVariants.length === 1 ? rawVariants[0]?.priceBookPrices : null),
+      product.priceBookPrices ??
+        (rawVariants.length === 1 ? rawVariants[0]?.priceBookPrices : null),
     ),
-    displayUnit: product.unit,
+    displayUnit:
+      isSingleProductVariant ? rawVariants[0]?.unit : null,
+    weight:
+      isSingleProductVariant ? rawVariants[0]?.weight : null,
+    minStock:
+      isSingleProductVariant ? rawVariants[0]?.minStock : null,
+    lastCountShift:
+      isSingleProductVariant ? rawVariants[0]?.lastCountShift : null,
     conversionRate: null,
     formula: null,
     sourceVariantId: null,
@@ -220,7 +267,9 @@ function buildDetailTree(product: any) {
   const looseConversions = grouped.looseConversions
     .map((item) => itemMap.get(`variant:${item.id}`))
     .filter((item): item is DetailItem => Boolean(item))
-  const defaultItemKey = isSingleProductVariant ? rootItem.key : groups[0]?.item.key ?? looseConversions[0]?.key ?? rootItem.key
+  const defaultItemKey = isSingleProductVariant
+    ? rootItem.key
+    : (groups[0]?.item.key ?? looseConversions[0]?.key ?? rootItem.key)
   const showRootRow = rawVariants.length === 0 || isSingleProductVariant
 
   return {
@@ -258,7 +307,6 @@ export function ProductDetailView({ productId }: { productId: string }) {
     staleTime: 5 * 60 * 1000,
   })
 
-
   const [activeTab, setActiveTab] = useState<'inventory' | 'history'>('inventory')
   const [selectedItemKey, setSelectedItemKey] = useState<string>('')
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
@@ -288,19 +336,31 @@ export function ProductDetailView({ productId }: { productId: string }) {
   const visualCount = detailTree?.count ?? 1
 
   if (isAuthLoading) {
-    return <div className="p-6 text-foreground-muted flex items-center justify-center h-40">Đang kiểm tra quyền truy cập...</div>
+    return (
+      <div className="text-foreground-muted flex h-40 items-center justify-center p-6">
+        Đang kiểm tra quyền truy cập...
+      </div>
+    )
   }
 
   if (!canReadProducts) {
-    return <div className="p-6 text-foreground-muted flex items-center justify-center h-40">Đang chuyển hướng...</div>
+    return (
+      <div className="text-foreground-muted flex h-40 items-center justify-center p-6">
+        Đang chuyển hướng...
+      </div>
+    )
   }
 
   if (isLoading) {
-    return <div className="p-6 text-foreground-muted flex items-center justify-center h-40">Đang tải chi tiết...</div>
+    return (
+      <div className="text-foreground-muted flex h-40 items-center justify-center p-6">
+        Đang tải chi tiết...
+      </div>
+    )
   }
 
   if (!product || !detailTree) {
-    return <div className="p-6 text-error text-center">Không tìm thấy sản phẩm</div>
+    return <div className="text-error p-6 text-center">Không tìm thấy sản phẩm</div>
   }
 
   const handleDelete = async () => {
@@ -309,31 +369,33 @@ export function ProductDetailView({ productId }: { productId: string }) {
     }
   }
 
-  const activeItem = detailTree.itemMap.get(selectedItemKey || detailTree.defaultItemKey) ?? detailTree.rootItem
+  const activeItem =
+    detailTree.itemMap.get(selectedItemKey || detailTree.defaultItemKey) ?? detailTree.rootItem
   const branches = Array.isArray(branchesData)
     ? branchesData
-      .filter((branch: any) => branch?.id && branch?.name)
-      .map((branch: any) => ({ id: branch.id, name: branch.name } satisfies BranchOption))
+        .filter((branch: any) => branch?.id && branch?.name)
+        .map((branch: any) => ({ id: branch.id, name: branch.name }) satisfies BranchOption)
     : []
   const priceBooks = extractPriceBooks(pbData)
 
   const activeStockRows = mergeBranchRowsWithBranches(activeItem.branchStocks, branches)
-  const activeUnit = activeItem.displayUnit || product.unit || '—'
-  const activeWeight =
-    activeItem.kind === 'conversion' && activeItem.conversionRate && product.weight
-      ? Number(product.weight) * activeItem.conversionRate
-      : product.weight
-  const activeHistorySourceVariantId = activeItem.kind === 'product' ? undefined : activeItem.sourceVariantId ?? activeItem.id
+  const activeUnit = activeItem.displayUnit || '—'
+  const activeWeight = activeItem.weight
+  const activeHistorySourceVariantId =
+    activeItem.kind === 'product' ? undefined : (activeItem.sourceVariantId ?? activeItem.id)
   const activeHistoryStockRows =
     activeItem.kind === 'conversion' && activeItem.sourceVariantId
       ? mergeBranchRowsWithBranches(
-        normalizeBranchStocks(getDisplayBranchStocks(product, activeItem.sourceVariantId) as BranchStockRow[]),
-        branches,
-      )
+          normalizeBranchStocks(
+            getDisplayBranchStocks(product, activeItem.sourceVariantId) as BranchStockRow[],
+          ),
+          branches,
+        )
       : activeStockRows
-  const activeHistoryUnit = activeItem.kind === 'conversion'
-    ? product.unit || ''
-    : activeItem.displayUnit || product.unit || ''
+  const activeHistoryUnit =
+    activeItem.kind === 'conversion'
+      ? detailTree.itemMap.get(`variant:${activeItem.sourceVariantId}`)?.displayUnit || ''
+      : activeItem.displayUnit || ''
   const activeItemLabel =
     activeItem.kind === 'conversion'
       ? 'Quy đổi'
@@ -342,10 +404,13 @@ export function ProductDetailView({ productId }: { productId: string }) {
         : 'Sản phẩm'
 
   return (
-    <div className="flex flex-col gap-6 p-6 pb-20 max-w-7xl mx-auto w-full">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-6 pb-20">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm text-foreground-muted">
-          <Link href="/products" className="hover:text-primary-500 flex items-center gap-1 transition-colors">
+        <div className="text-foreground-muted flex items-center gap-2 text-sm">
+          <Link
+            href="/products"
+            className="hover:text-primary-500 flex items-center gap-1 transition-colors"
+          >
             <ArrowLeft size={16} /> Kho hàng
           </Link>
           <span className="text-border">/</span>
@@ -359,14 +424,19 @@ export function ProductDetailView({ productId }: { productId: string }) {
                 <button
                   onClick={async () => {
                     if (await confirmDialog('Khôi phục sản phẩm này?')) {
-                      inventoryApi.restoreProduct(product.id).then(() => {
-                        toast.success('Đã khôi phục sản phẩm')
-                        queryClient.invalidateQueries({ queryKey: ['products'] })
-                        queryClient.invalidateQueries({ queryKey: ['product-detail', product.id] })
-                      }).catch(() => toast.error('Lỗi khi khôi phục'))
+                      inventoryApi
+                        .restoreProduct(product.id)
+                        .then(() => {
+                          toast.success('Đã khôi phục sản phẩm')
+                          queryClient.invalidateQueries({ queryKey: ['products'] })
+                          queryClient.invalidateQueries({
+                            queryKey: ['product-detail', product.id],
+                          })
+                        })
+                        .catch(() => toast.error('Lỗi khi khôi phục'))
                     }
                   }}
-                  className="h-9 px-4 flex items-center gap-2 rounded-lg border border-border bg-primary-500 text-white hover:bg-primary-600 transition-colors"
+                  className="border-border bg-primary-500 hover:bg-primary-600 flex h-9 items-center gap-2 rounded-lg border px-4 text-white transition-colors"
                   title="Khôi phục"
                 >
                   <RefreshCw size={15} /> <span className="text-sm font-medium">Khôi phục</span>
@@ -378,7 +448,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
               {canCreateProduct ? (
                 <button
                   onClick={() => setIsCopyModalOpen(true)}
-                  className="w-9 h-9 flex items-center justify-center rounded-lg border border-border bg-background-secondary hover:bg-background-tertiary text-foreground-muted transition-colors"
+                  className="border-border bg-background-secondary hover:bg-background-tertiary text-foreground-muted flex h-9 w-9 items-center justify-center rounded-lg border transition-colors"
                   title="Tạo bản sao sản phẩm này"
                 >
                   <Copy size={16} />
@@ -387,7 +457,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
               {canUpdateProduct ? (
                 <button
                   onClick={() => setIsEditModalOpen(true)}
-                  className="h-9 px-4 flex items-center gap-2 rounded-lg border border-border bg-primary-500 text-white hover:bg-primary-600 transition-colors"
+                  className="border-border bg-primary-500 hover:bg-primary-600 flex h-9 items-center gap-2 rounded-lg border px-4 text-white transition-colors"
                 >
                   <Pencil size={15} /> <span className="text-sm font-medium">Sửa thông tin</span>
                 </button>
@@ -396,7 +466,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                 <button
                   onClick={handleDelete}
                   disabled={deleteMutation.isPending}
-                  className="w-9 h-9 flex items-center justify-center rounded-lg border border-error/30 bg-error/10 hover:bg-error/20 text-error transition-colors disabled:opacity-50"
+                  className="border-error/30 bg-error/10 hover:bg-error/20 text-error flex h-9 w-9 items-center justify-center rounded-lg border transition-colors disabled:opacity-50"
                   title="Xóa sản phẩm"
                 >
                   <Trash2 size={16} />
@@ -407,163 +477,311 @@ export function ProductDetailView({ productId }: { productId: string }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {/* Cột trái - thông tin chung (khoảng 3/10) */}
-        <div className="card p-6 border border-border rounded-2xl flex flex-col gap-8 bg-background-secondary/30 lg:col-span-3">
+        <div className="card border-border bg-background-secondary/30 flex flex-col gap-8 rounded-2xl border p-6 lg:col-span-3">
           <div className="flex flex-col gap-6">
-            <div className="w-full aspect-square rounded-xl border border-border bg-background-tertiary flex items-center justify-center overflow-hidden shrink-0">
+            <div className="border-border bg-background-tertiary flex aspect-square w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border">
               {activeItem.image ? (
-                <Image src={activeItem.image} alt={activeItem.name} className="w-full h-full object-cover" width={400} height={400} unoptimized />
+                <Image
+                  src={activeItem.image}
+                  alt={activeItem.name}
+                  className="h-full w-full object-cover"
+                  width={400}
+                  height={400}
+                  unoptimized
+                />
               ) : (
                 <Box size={32} className="text-foreground-muted/50" />
               )}
             </div>
             <div className="flex flex-col gap-2">
-              <h1 className="text-lg font-bold flex items-center gap-3">
-                {activeItem.name}
-              </h1>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted px-2 py-1 rounded-md border border-border bg-background-tertiary">
+              <h1 className="flex items-center gap-3 text-lg font-bold">{activeItem.name}</h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-foreground-muted border-border bg-background-tertiary rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider">
                   {activeItemLabel}
                 </span>
                 {product.deletedAt ? (
-                  <span className="badge text-[10px] px-2 py-0.5 rounded-full uppercase bg-red-500/10 text-red-500 border border-red-500/20">Đã xóa</span>
+                  <span className="badge rounded-full border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-[10px] uppercase text-red-500">
+                    Đã xóa
+                  </span>
                 ) : product.isActive !== false ? (
-                  <span className="badge badge-success text-[10px] px-2 py-0.5 rounded-full uppercase bg-success/10 text-success border border-success/20">Đang bán</span>
+                  <span className="badge badge-success bg-success/10 text-success border-success/20 rounded-full border px-2 py-0.5 text-[10px] uppercase">
+                    Đang bán
+                  </span>
                 ) : (
-                  <span className="badge text-[10px] px-2 py-0.5 rounded-full uppercase bg-gray-500/10 text-gray-400 border border-gray-500/20">Ngưng bán</span>
+                  <span className="badge rounded-full border border-gray-500/20 bg-gray-500/10 px-2 py-0.5 text-[10px] uppercase text-gray-400">
+                    Ngưng bán
+                  </span>
                 )}
               </div>
-              {activeItem.formula && <div className="text-xs text-foreground-muted mt-1">{activeItem.formula}</div>}
+              {activeItem.formula && (
+                <div className="text-foreground-muted mt-1 text-xs">{activeItem.formula}</div>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 text-sm border-t border-border pt-6">
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">Phân loại</span><span className="font-medium text-foreground truncate max-w-[65%] text-right" title={product.category || ''}>{product.category || '—'}</span></div>
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">Dùng cho</span><span className="font-medium text-foreground truncate max-w-[65%] text-right">{TARGET_SPECIES_MAP[product.targetSpecies as string] || product.targetSpecies || '—'}</span></div>
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">{activeItem.kind === 'product' ? 'Mã nhóm SP' : 'SKU'}</span><span className="font-medium text-foreground truncate max-w-[65%] text-right" title={activeItem.sku || product.groupCode || product.sku || ''}>{activeItem.sku || product.groupCode || product.sku || '—'}</span></div>
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">Đơn vị</span><span className="font-medium text-foreground truncate max-w-[65%] text-right" title={activeUnit}>{activeUnit}</span></div>
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">Barcode</span><span className="font-medium text-foreground truncate max-w-[65%] text-right" title={activeItem.barcode || product.barcode || ''}>{activeItem.barcode || product.barcode || '—'}</span></div>
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">Trọng lượng</span><span className="font-medium text-foreground text-right">{activeWeight ? Number(activeWeight).toLocaleString('vi-VN') : '—'}</span></div>
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">Nhãn hiệu</span><span className="font-medium text-foreground truncate max-w-[65%] text-right" title={product.brand || ''}>{product.brand || '—'}</span></div>
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">VAT</span><span className="font-medium text-foreground text-right">{product.vat ?? 0}%</span></div>
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted shrink-0">Ca kiểm kho</span><span className="font-medium text-foreground text-right">
-              {product.lastCountShift ? (
-                <span className="inline-flex rounded-md bg-purple-500/15 border border-purple-500/20 px-2 py-0.5 text-[11px] text-purple-600 dark:text-purple-400">
-                  {formatShift(product.lastCountShift)}
-                </span>
-              ) : '—'}
-            </span></div>
+          <div className="border-border flex flex-col gap-3 border-t pt-6 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                Phân loại
+              </span>
+              <span
+                className="text-foreground max-w-[65%] truncate text-right font-medium"
+                title={product.category || ''}
+              >
+                {product.category || '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                Dùng cho
+              </span>
+              <span className="text-foreground max-w-[65%] truncate text-right font-medium">
+                {TARGET_SPECIES_MAP[product.targetSpecies as string] ||
+                  product.targetSpecies ||
+                  '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                {activeItem.kind === 'product' ? 'Mã chính' : 'SKU'}
+              </span>
+              <span
+                className="text-foreground max-w-[65%] truncate text-right font-medium"
+                title={activeItem.sku || ''}
+              >
+                {activeItem.sku || '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                Đơn vị đo lường
+              </span>
+              <span
+                className="text-foreground max-w-[65%] truncate text-right font-medium"
+                title={activeUnit}
+              >
+                {activeUnit}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                Barcode
+              </span>
+              <span
+                className="text-foreground max-w-[65%] truncate text-right font-medium"
+                title={activeItem.barcode || ''}
+              >
+                {activeItem.barcode || '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                Trọng lượng
+              </span>
+              <span className="text-foreground text-right font-medium">
+                {activeWeight !== null && activeWeight !== undefined
+                  ? formatQuantity(Number(activeWeight))
+                  : '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                Tồn tối thiểu
+              </span>
+              <span className="text-foreground text-right font-medium">
+                {activeItem.minStock !== null && activeItem.minStock !== undefined
+                  ? formatQuantity(Number(activeItem.minStock))
+                  : '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                Nhãn hiệu
+              </span>
+              <span
+                className="text-foreground max-w-[65%] truncate text-right font-medium"
+                title={product.brand || ''}
+              >
+                {product.brand || '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                VAT
+              </span>
+              <span className="text-foreground text-right font-medium">{product.vat ?? 0}%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted shrink-0 text-[11px] font-bold uppercase tracking-wider">
+                Ca kiểm kho
+              </span>
+              <span className="text-foreground text-right font-medium">
+                {activeItem.lastCountShift ? (
+                  <span className="inline-flex rounded-md border border-purple-500/20 bg-purple-500/15 px-2 py-0.5 text-[11px] text-purple-600 dark:text-purple-400">
+                    {formatShift(activeItem.lastCountShift)}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Cột phải - phiên bản và chi tiết (khoảng 7/10) */}
-        <div className="lg:col-span-9 flex flex-col gap-6">
+        <div className="flex flex-col gap-6 lg:col-span-9">
           {/* Phần phiên bản & quy đổi mới (trên cùng bên phải) */}
-          <div className="card p-0 overflow-hidden border border-border rounded-2xl flex flex-col">
-            <div className="p-4 border-b border-border font-semibold flex items-center justify-between text-[13px] tracking-wide uppercase text-foreground-muted bg-background-secondary/50">
+          <div className="card border-border flex flex-col overflow-hidden rounded-2xl border p-0">
+            <div className="border-border text-foreground-muted bg-background-secondary/50 flex items-center justify-between border-b p-4 text-[13px] font-semibold uppercase tracking-wide">
               <div className="flex items-center gap-2">
                 <Layers size={16} className="text-primary-500" /> Phiên bản & Quy đổi
               </div>
-              <span className="w-5 h-5 rounded-full bg-background-tertiary border border-border flex items-center justify-center text-xs text-foreground">
+              <span className="bg-background-tertiary border-border text-foreground flex h-5 w-5 items-center justify-center rounded-full border text-xs">
                 {visualCount}
               </span>
             </div>
 
-            <div className="p-4 flex flex-col gap-4">
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-foreground-muted mb-2 px-3">
+            <div className="flex flex-col gap-4 p-4">
+              <div className="text-foreground-muted mb-2 flex items-center justify-between px-3 text-[11px] font-bold uppercase tracking-wider">
                 <span>Tên</span>
                 <div className="flex items-center gap-4">
                   {priceBooks.map((pb: any) => (
-                    <span key={pb.id} className="w-20 text-right truncate" title={pb.name}>{pb.name}</span>
+                    <span key={pb.id} className="w-20 truncate text-right" title={pb.name}>
+                      {pb.name}
+                    </span>
                   ))}
                 </div>
               </div>
 
-              <div className="relative pl-3 border-l-2 border-primary-500">
+              <div className="border-primary-500 relative border-l-2 pl-3">
                 {detailTree.showRootRow ? (
                   <button
                     type="button"
                     onClick={() => setSelectedItemKey(detailTree.rootItem.key)}
-                    className={`w-full text-left flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors ${activeItem.key === detailTree.rootItem.key ? 'bg-primary-500/10 ring-1 ring-primary-500/30' : 'hover:bg-background-secondary/60'}`}
+                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors ${activeItem.key === detailTree.rootItem.key ? 'bg-primary-500/10 ring-primary-500/30 ring-1' : 'hover:bg-background-secondary/60'}`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-background-tertiary flex items-center justify-center shrink-0 text-primary-500 relative">
+                      <div className="bg-background-tertiary text-primary-500 relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
                         <Package size={16} />
-                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary-500 rounded-full border-2 border-background" />
+                        <div className="bg-primary-500 border-background absolute -right-1 -top-1 h-3 w-3 rounded-full border-2" />
                       </div>
                       <div className="flex flex-col overflow-hidden">
-                        <div className={`text-sm font-semibold truncate ${activeItem.key === detailTree.rootItem.key ? 'text-primary-500' : 'text-foreground'}`}>
+                        <div
+                          className={`truncate text-sm font-semibold ${activeItem.key === detailTree.rootItem.key ? 'text-primary-500' : 'text-foreground'}`}
+                        >
                           {detailTree.rootItem.name}
                         </div>
-                        <div className="text-[10px] text-foreground-muted truncate">{detailTree.rootItem.sku || 'SKU N/A'}</div>
+                        <div className="text-foreground-muted truncate text-[10px]">
+                          {detailTree.rootItem.sku || 'SKU N/A'}
+                        </div>
                       </div>
                     </div>
                     {priceBooks.length > 0 && (
-                      <div className="flex items-center gap-4 shrink-0">
+                      <div className="flex shrink-0 items-center gap-4">
                         {priceBooks.map((pb: any) => {
-                          const price = detailTree.rootItem.priceBookPrices?.[pb.id] ?? detailTree.rootItem.price ?? 0
-                          return <span key={pb.id} className="w-20 text-right text-sm font-semibold text-primary-500 truncate">{price.toLocaleString('vi-VN')}</span>
+                          const price =
+                            detailTree.rootItem.priceBookPrices?.[pb.id] ??
+                            detailTree.rootItem.price ??
+                            0
+                          return (
+                            <span
+                              key={pb.id}
+                              className="text-primary-500 w-20 truncate text-right text-sm font-semibold"
+                            >
+                              {price.toLocaleString('vi-VN')}
+                            </span>
+                          )
                         })}
                       </div>
                     )}
                   </button>
                 ) : (
-                  <div className="flex flex-col gap-3 pl-5 relative">
-                    <div className="absolute top-0 bottom-0 left-0 w-px bg-border" />
+                  <div className="relative flex flex-col gap-3 pl-5">
+                    <div className="bg-border absolute bottom-0 left-0 top-0 w-px" />
 
                     {detailTree.groups.map(({ item, children }) => (
-                      <div key={item.key} className="flex flex-col gap-2 relative">
-                        <div className="absolute top-4 left-0 w-4 h-px border-t border-border -ml-5" />
+                      <div key={item.key} className="relative flex flex-col gap-2">
+                        <div className="border-border absolute left-0 top-4 -ml-5 h-px w-4 border-t" />
                         <button
                           type="button"
                           onClick={() => setSelectedItemKey(item.key)}
-                          className={`w-full text-left flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors ${activeItem.key === item.key ? 'bg-primary-500/10 ring-1 ring-primary-500/30' : 'hover:bg-background-secondary/60'}`}
+                          className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors ${activeItem.key === item.key ? 'bg-primary-500/10 ring-primary-500/30 ring-1' : 'hover:bg-background-secondary/60'}`}
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-7 h-7 rounded-md bg-background-secondary border border-border flex items-center justify-center text-foreground-muted shrink-0">
+                            <div className="bg-background-secondary border-border text-foreground-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-md border">
                               <Package size={12} />
                             </div>
-                            <div className="flex flex-col leading-tight overflow-hidden">
-                              <div className={`text-sm font-medium truncate ${activeItem.key === item.key ? 'text-primary-500' : 'text-foreground'}`}>{item.name}</div>
-                              <div className="text-[10px] text-foreground-muted mt-0.5 truncate">{item.sku || product.unit || 'Phiên bản'}</div>
+                            <div className="flex flex-col overflow-hidden leading-tight">
+                              <div
+                                className={`truncate text-sm font-medium ${activeItem.key === item.key ? 'text-primary-500' : 'text-foreground'}`}
+                              >
+                                {item.name}
+                              </div>
+                              <div className="text-foreground-muted mt-0.5 truncate text-[10px]">
+                                {item.sku || 'Phiên bản'}
+                              </div>
                             </div>
                           </div>
                           {priceBooks.length > 0 && (
-                            <div className="flex items-center gap-4 shrink-0">
+                            <div className="flex shrink-0 items-center gap-4">
                               {priceBooks.map((pb: any) => {
                                 const price = item.priceBookPrices?.[pb.id] ?? item.price ?? 0
-                                return <span key={pb.id} className="w-20 text-right text-sm font-semibold text-primary-500 truncate">{price.toLocaleString('vi-VN')}</span>
+                                return (
+                                  <span
+                                    key={pb.id}
+                                    className="text-primary-500 w-20 truncate text-right text-sm font-semibold"
+                                  >
+                                    {price.toLocaleString('vi-VN')}
+                                  </span>
+                                )
                               })}
                             </div>
                           )}
                         </button>
 
                         {children.length > 0 && (
-                          <div className="ml-5 flex flex-col gap-2 relative">
-                            <div className="absolute top-0 bottom-3 left-0 w-px bg-border" />
+                          <div className="relative ml-5 flex flex-col gap-2">
+                            <div className="bg-border absolute bottom-3 left-0 top-0 w-px" />
                             {children.map((child) => (
                               <div key={child.key} className="relative">
-                                <div className="absolute top-4 left-0 w-4 h-px border-t border-border -ml-5" />
+                                <div className="border-border absolute left-0 top-4 -ml-5 h-px w-4 border-t" />
                                 <button
                                   type="button"
                                   onClick={() => setSelectedItemKey(child.key)}
-                                  className={`w-full text-left flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors ${activeItem.key === child.key ? 'bg-primary-500/10 ring-1 ring-primary-500/30' : 'hover:bg-background-secondary/60'}`}
+                                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors ${activeItem.key === child.key ? 'bg-primary-500/10 ring-primary-500/30 ring-1' : 'hover:bg-background-secondary/60'}`}
                                 >
                                   <div className="flex items-center gap-3">
-                                    <div className="w-7 h-7 rounded-md bg-background-secondary border border-border flex items-center justify-center text-foreground-muted shrink-0">
+                                    <div className="bg-background-secondary border-border text-foreground-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-md border">
                                       <RefreshCw size={12} />
                                     </div>
-                                    <div className="flex flex-col leading-tight overflow-hidden">
-                                      <div className={`text-sm font-medium truncate ${activeItem.key === child.key ? 'text-primary-500' : 'text-foreground'}`}>{child.name}</div>
-                                      <div className="text-[10px] text-foreground-muted mt-0.5 truncate">{(child.sku ? child.sku + ' • ' : '') + (child.formula || 'Quy đổi')}</div>
+                                    <div className="flex flex-col overflow-hidden leading-tight">
+                                      <div
+                                        className={`truncate text-sm font-medium ${activeItem.key === child.key ? 'text-primary-500' : 'text-foreground'}`}
+                                      >
+                                        {child.name}
+                                      </div>
+                                      <div className="text-foreground-muted mt-0.5 truncate text-[10px]">
+                                        {[child.sku, child.formula || 'Quy đổi']
+                                          .filter(Boolean)
+                                          .join(' • ')}
+                                      </div>
                                     </div>
                                   </div>
                                   {priceBooks.length > 0 && (
-                                    <div className="flex items-center gap-4 shrink-0">
+                                    <div className="flex shrink-0 items-center gap-4">
                                       {priceBooks.map((pb: any) => {
-                                        const price = child.priceBookPrices?.[pb.id] ?? child.price ?? 0
-                                        return <span key={pb.id} className="w-20 text-right text-sm font-semibold text-primary-500 truncate">{price.toLocaleString('vi-VN')}</span>
+                                        const price =
+                                          child.priceBookPrices?.[pb.id] ?? child.price ?? 0
+                                        return (
+                                          <span
+                                            key={pb.id}
+                                            className="text-primary-500 w-20 truncate text-right text-sm font-semibold"
+                                          >
+                                            {price.toLocaleString('vi-VN')}
+                                          </span>
+                                        )
                                       })}
                                     </div>
                                   )}
@@ -577,26 +795,41 @@ export function ProductDetailView({ productId }: { productId: string }) {
 
                     {detailTree.looseConversions.map((item) => (
                       <div key={item.key} className="relative">
-                        <div className="absolute top-4 left-0 w-4 h-px border-t border-border -ml-5" />
+                        <div className="border-border absolute left-0 top-4 -ml-5 h-px w-4 border-t" />
                         <button
                           type="button"
                           onClick={() => setSelectedItemKey(item.key)}
-                          className={`w-full text-left flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors ${activeItem.key === item.key ? 'bg-primary-500/10 ring-1 ring-primary-500/30' : 'hover:bg-background-secondary/60'}`}
+                          className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors ${activeItem.key === item.key ? 'bg-primary-500/10 ring-primary-500/30 ring-1' : 'hover:bg-background-secondary/60'}`}
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-7 h-7 rounded-md bg-background-secondary border border-border flex items-center justify-center text-foreground-muted shrink-0">
+                            <div className="bg-background-secondary border-border text-foreground-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-md border">
                               <RefreshCw size={12} />
                             </div>
-                            <div className="flex flex-col leading-tight overflow-hidden">
-                              <div className={`text-sm font-medium truncate ${activeItem.key === item.key ? 'text-primary-500' : 'text-foreground'}`}>{item.name}</div>
-                              <div className="text-[10px] text-foreground-muted mt-0.5 truncate">{item.formula || item.sku || 'Quy đổi'}</div>
+                            <div className="flex flex-col overflow-hidden leading-tight">
+                              <div
+                                className={`truncate text-sm font-medium ${activeItem.key === item.key ? 'text-primary-500' : 'text-foreground'}`}
+                              >
+                                {item.name}
+                              </div>
+                              <div className="text-foreground-muted mt-0.5 truncate text-[10px]">
+                                {[item.sku, item.formula || 'Quy đổi']
+                                  .filter(Boolean)
+                                  .join(' • ')}
+                              </div>
                             </div>
                           </div>
                           {priceBooks.length > 0 && (
-                            <div className="flex items-center gap-4 shrink-0">
+                            <div className="flex shrink-0 items-center gap-4">
                               {priceBooks.map((pb: any) => {
                                 const price = item.priceBookPrices?.[pb.id] ?? item.price ?? 0
-                                return <span key={pb.id} className="w-20 text-right text-sm font-semibold text-primary-500 truncate">{price.toLocaleString('vi-VN')}</span>
+                                return (
+                                  <span
+                                    key={pb.id}
+                                    className="text-primary-500 w-20 truncate text-right text-sm font-semibold"
+                                  >
+                                    {price.toLocaleString('vi-VN')}
+                                  </span>
+                                )
                               })}
                             </div>
                           )}
@@ -610,43 +843,46 @@ export function ProductDetailView({ productId }: { productId: string }) {
           </div>
 
           {/* Phần chi tiết tồn kho/lịch sử (dưới cùng bên phải) */}
-          <div className="card overflow-hidden border border-border rounded-2xl flex flex-col flex-1">
-            <div className="flex items-center justify-between border-b border-border bg-background-secondary/50 px-2 pt-2">
+          <div className="card border-border flex flex-1 flex-col overflow-hidden rounded-2xl border">
+            <div className="border-border bg-background-secondary/50 flex items-center justify-between border-b px-2 pt-2">
               <div className="flex">
                 <button
                   onClick={() => setActiveTab('inventory')}
-                  className={`px-5 py-3 text-[13px] font-semibold border-b-2 flex items-center gap-2 transition-colors ${activeTab === 'inventory' ? 'border-primary-500 text-primary-500' : 'border-transparent text-foreground-muted hover:text-foreground'}`}
+                  className={`flex items-center gap-2 border-b-2 px-5 py-3 text-[13px] font-semibold transition-colors ${activeTab === 'inventory' ? 'border-primary-500 text-primary-500' : 'text-foreground-muted hover:text-foreground border-transparent'}`}
                 >
                   <Package size={15} /> Tồn kho
                 </button>
                 <button
                   onClick={() => setActiveTab('history')}
-                  className={`px-5 py-3 text-[13px] font-semibold border-b-2 flex items-center gap-2 transition-colors ${activeTab === 'history' ? 'border-primary-500 text-primary-500' : 'border-transparent text-foreground-muted hover:text-foreground'}`}
+                  className={`flex items-center gap-2 border-b-2 px-5 py-3 text-[13px] font-semibold transition-colors ${activeTab === 'history' ? 'border-primary-500 text-primary-500' : 'text-foreground-muted hover:text-foreground border-transparent'}`}
                 >
                   <History size={15} /> Lịch sử
                 </button>
               </div>
 
-              <div className="pr-4 py-2 flex items-center gap-2 max-w-[50%]">
-                <span className="text-[11px] font-bold uppercase text-foreground-muted tracking-wider bg-background-tertiary px-2 py-1 rounded-md border border-border shrink-0">
+              <div className="flex max-w-[50%] items-center gap-2 py-2 pr-4">
+                <span className="text-foreground-muted bg-background-tertiary border-border shrink-0 rounded-md border px-2 py-1 text-[11px] font-bold uppercase tracking-wider">
                   {activeItemLabel}
                 </span>
-                <div className="h-8 px-3 flex items-center rounded-md bg-background shadow-xs border border-transparent text-sm font-medium truncate" title={activeItem.name}>
+                <div
+                  className="bg-background shadow-xs flex h-8 items-center truncate rounded-md border border-transparent px-3 text-sm font-medium"
+                  title={activeItem.name}
+                >
                   {activeItem.name}
                 </div>
               </div>
             </div>
 
-            <div className="w-full flex-1 overflow-auto min-h-[300px]">
+            <div className="min-h-[300px] w-full flex-1 overflow-auto">
               {activeTab === 'inventory' && (
                 <table className="data-table">
-                  <thead className="sticky top-0 z-10 bg-background">
+                  <thead className="bg-background sticky top-0 z-10">
                     <tr>
-                      <th className="py-3 px-4 text-[11px]">CHI NHÁNH</th>
-                      <th className="py-3 px-4 text-[11px] text-right">TỒN KHO</th>
-                      <th className="py-3 px-4 text-[11px] text-right">CÓ THỂ BÁN</th>
-                      <th className="py-3 px-4 text-[11px] text-right">ĐANG GIAO DỊCH</th>
-                      <th className="py-3 px-4 text-[11px] text-right">ĐANG VỀ</th>
+                      <th className="px-4 py-3 text-[11px]">CHI NHÁNH</th>
+                      <th className="px-4 py-3 text-right text-[11px]">TỒN KHO</th>
+                      <th className="px-4 py-3 text-right text-[11px]">CÓ THỂ BÁN</th>
+                      <th className="px-4 py-3 text-right text-[11px]">ĐANG GIAO DỊCH</th>
+                      <th className="px-4 py-3 text-right text-[11px]">ĐANG VỀ</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -659,10 +895,16 @@ export function ProductDetailView({ productId }: { productId: string }) {
 
                         return (
                           <tr key={row.id ?? `${activeItem.key}-${index}`}>
-                            <td className="py-3 px-4 font-semibold text-sm">{row.branch?.name || `Chi nhánh ${index + 1}`}</td>
-                            <td className="py-3 px-4 text-right font-semibold text-error">{formatInventoryQuantity(stock)}</td>
-                            <td className="py-3 px-4 text-right text-sm">{formatInventoryQuantity(sellable)}</td>
-                            <td className="py-3 px-4 text-right text-sm">
+                            <td className="px-4 py-3 text-sm font-semibold">
+                              {row.branch?.name || `Chi nhánh ${index + 1}`}
+                            </td>
+                            <td className="text-error px-4 py-3 text-right font-semibold">
+                              {formatInventoryQuantity(stock)}
+                            </td>
+                            <td className="px-4 py-3 text-right text-sm">
+                              {formatInventoryQuantity(sellable)}
+                            </td>
+                            <td className="px-4 py-3 text-right text-sm">
                               {reservedStock > 0 ? (
                                 <Link
                                   href={`/orders?productId=${productId}&status=PROCESSING`}
@@ -675,7 +917,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                                 <span className="text-foreground-muted">0</span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-right text-sm">
+                            <td className="px-4 py-3 text-right text-sm">
                               {incoming > 0 ? (
                                 <Link
                                   href={`/inventory/receipts?productId=${productId}`}
@@ -692,7 +934,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                       })
                     ) : (
                       <tr>
-                        <td colSpan={5} className="py-8 text-center text-sm text-foreground-muted">
+                        <td colSpan={5} className="text-foreground-muted py-8 text-center text-sm">
                           Chưa có dữ liệu tồn kho cho mục đang chọn
                         </td>
                       </tr>
@@ -795,10 +1037,11 @@ function ProductHistoryTab({
 
   const { data, isLoading } = useQuery({
     queryKey: ['product-history', productId, sourceVariantId ?? 'all', selectedBranchId],
-    queryFn: () => inventoryApi.getProductTransactions(productId, {
-      variantId: sourceVariantId ?? undefined,
-      branchId: selectedBranchId || undefined,
-    }),
+    queryFn: () =>
+      inventoryApi.getProductTransactions(productId, {
+        variantId: sourceVariantId ?? undefined,
+        branchId: selectedBranchId || undefined,
+      }),
   })
 
   const txs = useMemo(() => {
@@ -842,37 +1085,39 @@ function ProductHistoryTab({
   const itemLabel = itemSku ? `${itemName} (${itemSku})` : itemName
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/50 bg-background">
-        <div className="flex items-center gap-2 text-sm text-foreground-muted">
+    <div className="flex h-full flex-col">
+      <div className="border-border/50 bg-background flex items-center justify-between border-b px-4 py-3">
+        <div className="text-foreground-muted flex items-center gap-2 text-sm">
           <History className="h-4 w-4" />
-          <span className="font-medium text-foreground">
+          <span className="text-foreground font-medium">
             {txs.length > 0 ? `${txs.length} giao dịch` : 'Lịch sử xuất nhập'}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-foreground-muted whitespace-nowrap">Chi nhánh:</label>
+          <label className="text-foreground-muted whitespace-nowrap text-xs">Chi nhánh:</label>
           <select
             id="history-branch-select"
-            className="h-8 rounded-md border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 min-w-[150px]"
+            className="border-border bg-background focus:ring-primary/30 h-8 min-w-[150px] rounded-md border px-3 text-sm focus:outline-none focus:ring-2"
             value={selectedBranchId}
-            onChange={e => setSelectedBranchId(e.target.value)}
+            onChange={(e) => setSelectedBranchId(e.target.value)}
           >
             <option value="">Tất cả chi nhánh</option>
             {branches.map((branch: any) => (
-              <option key={branch.id} value={branch.id}>{branch.name}</option>
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
+              </option>
             ))}
           </select>
         </div>
       </div>
 
-      <div className="overflow-auto flex-1">
+      <div className="flex-1 overflow-auto">
         {isLoading ? (
-          <div className="p-10 text-center text-sm text-foreground-muted">Đang tải lịch sử...</div>
+          <div className="text-foreground-muted p-10 text-center text-sm">Đang tải lịch sử...</div>
         ) : txs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 gap-3 text-foreground-muted">
+          <div className="text-foreground-muted flex flex-col items-center justify-center gap-3 py-16">
             <History className="h-10 w-10 opacity-30" />
-            <p className="text-sm text-center">
+            <p className="text-center text-sm">
               {selectedBranchId
                 ? `Chưa có giao dịch cho ${itemLabel} tại ${selectedBranchName ?? 'chi nhánh này'}`
                 : `Chưa có lịch sử giao dịch cho ${itemLabel}`}
@@ -880,7 +1125,7 @@ function ProductHistoryTab({
             {selectedBranchId && (
               <button
                 onClick={() => setSelectedBranchId('')}
-                className="text-xs text-primary hover:underline"
+                className="text-primary text-xs hover:underline"
               >
                 Xem tất cả chi nhánh
               </button>
@@ -890,77 +1135,98 @@ function ProductHistoryTab({
           <table className="data-table w-full">
             <thead>
               <tr>
-                <th className="py-3 px-4 text-[11px] whitespace-nowrap">THỜI GIAN</th>
-                <th className="py-3 px-4 text-[11px] whitespace-nowrap">NHÂN VIÊN</th>
-                <th className="py-3 px-4 text-[11px] whitespace-nowrap">CHI NHÁNH</th>
-                <th className="py-3 px-4 text-[11px] text-right whitespace-nowrap">NHẬP</th>
-                <th className="py-3 px-4 text-[11px] text-right whitespace-nowrap">XUẤT</th>
-                <th className="py-3 px-4 text-[11px] text-right whitespace-nowrap">TỒN</th>
-                <th className="py-3 px-4 text-[11px] whitespace-nowrap">LOẠI</th>
-                <th className="py-3 px-4 text-[11px] whitespace-nowrap">MÃ ĐƠN</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px]">THỜI GIAN</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px]">NHÂN VIÊN</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px]">CHI NHÁNH</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right text-[11px]">NHẬP</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right text-[11px]">XUẤT</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right text-[11px]">TỒN</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px]">LOẠI</th>
+                <th className="whitespace-nowrap px-4 py-3 text-[11px]">MÃ ĐƠN</th>
               </tr>
             </thead>
             <tbody>
-              {historyRows.map(({ transaction: tx, inboundQuantity, outboundQuantity, balanceAfter }) => {
-                const txLink = resolveTransactionLink(tx)
-                const referenceCode = tx.referenceCode ?? tx.referenceId
-                const inboundText = inboundQuantity > 0 ? formatInventoryQuantity(inboundQuantity) : '—'
-                const outboundText = outboundQuantity > 0 ? formatInventoryQuantity(outboundQuantity) : '—'
-                const balanceText = formatInventoryQuantity(balanceAfter)
+              {historyRows.map(
+                ({ transaction: tx, inboundQuantity, outboundQuantity, balanceAfter }) => {
+                  const txLink = resolveTransactionLink(tx)
+                  const referenceCode = tx.referenceCode ?? tx.referenceId
+                  const inboundText =
+                    inboundQuantity > 0 ? formatInventoryQuantity(inboundQuantity) : '—'
+                  const outboundText =
+                    outboundQuantity > 0 ? formatInventoryQuantity(outboundQuantity) : '—'
+                  const balanceText = formatInventoryQuantity(balanceAfter)
 
-                return (
-                  <tr key={tx.id} className="hover:bg-surface/50 transition-colors">
-                    <td className="py-3 px-4 text-sm text-foreground-muted whitespace-nowrap">
-                      {dayjs(tx.createdAt).format('DD/MM/YYYY HH:mm')}
-                    </td>
-                    <td className="py-3 px-4 text-sm whitespace-nowrap">
-                      {tx.staff?.fullName ?? <span className="text-foreground-muted">?</span>}
-                    </td>
-                    <td className="py-3 px-4 text-sm whitespace-nowrap">
-                      {tx.branch?.name ?? <span className="text-foreground-muted">?</span>}
-                    </td>
-                    <td className="py-3 px-4 text-right font-bold text-base tabular-nums whitespace-nowrap text-success">
-                      {inboundText}
-                      {inboundQuantity > 0 && displayUnit ? <span className="ml-1 text-sm font-medium text-foreground-muted">{displayUnit}</span> : null}
-                    </td>
-                    <td className="py-3 px-4 text-right font-bold text-base tabular-nums whitespace-nowrap text-error">
-                      {outboundText}
-                      {outboundQuantity > 0 && displayUnit ? <span className="ml-1 text-sm font-medium text-foreground-muted">{displayUnit}</span> : null}
-                    </td>
-                    <td className="py-3 px-4 text-right font-bold text-base tabular-nums whitespace-nowrap text-foreground">
-                      {balanceText}
-                      {displayUnit ? <span className="ml-1 text-sm font-medium text-foreground-muted">{displayUnit}</span> : null}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-flex items-center text-[10px] font-bold uppercase px-2 py-0.5 rounded-full whitespace-nowrap ${tx.type === 'IN'
-                        ? 'bg-success/10 text-success'
-                        : tx.type === 'OUT'
-                          ? 'bg-error/10 text-error'
-                          : 'bg-primary/10 text-primary'
-                        }`}>
-                        {typeLabel(tx.type)}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      {referenceCode ? (
-                        txLink ? (
-                          <Link
-                            href={txLink}
-                            target="_blank"
-                            className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline hover:text-primary/80 transition-colors"
-                          >
-                            {referenceCode}
-                          </Link>
+                  return (
+                    <tr key={tx.id} className="hover:bg-surface/50 transition-colors">
+                      <td className="text-foreground-muted whitespace-nowrap px-4 py-3 text-sm">
+                        {dayjs(tx.createdAt).format('DD/MM/YYYY HH:mm')}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-sm">
+                        {tx.staff?.fullName ?? <span className="text-foreground-muted">?</span>}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-sm">
+                        {tx.branch?.name ?? <span className="text-foreground-muted">?</span>}
+                      </td>
+                      <td className="text-success whitespace-nowrap px-4 py-3 text-right text-base font-bold tabular-nums">
+                        {inboundText}
+                        {inboundQuantity > 0 && displayUnit ? (
+                          <span className="text-foreground-muted ml-1 text-sm font-medium">
+                            {displayUnit}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="text-error whitespace-nowrap px-4 py-3 text-right text-base font-bold tabular-nums">
+                        {outboundText}
+                        {outboundQuantity > 0 && displayUnit ? (
+                          <span className="text-foreground-muted ml-1 text-sm font-medium">
+                            {displayUnit}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="text-foreground whitespace-nowrap px-4 py-3 text-right text-base font-bold tabular-nums">
+                        {balanceText}
+                        {displayUnit ? (
+                          <span className="text-foreground-muted ml-1 text-sm font-medium">
+                            {displayUnit}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            tx.type === 'IN'
+                              ? 'bg-success/10 text-success'
+                              : tx.type === 'OUT'
+                                ? 'bg-error/10 text-error'
+                                : 'bg-primary/10 text-primary'
+                          }`}
+                        >
+                          {typeLabel(tx.type)}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {referenceCode ? (
+                          txLink ? (
+                            <Link
+                              href={txLink}
+                              target="_blank"
+                              className="text-primary hover:text-primary/80 inline-flex items-center gap-1 font-mono text-xs transition-colors hover:underline"
+                            >
+                              {referenceCode}
+                            </Link>
+                          ) : (
+                            <span className="text-foreground-muted font-mono text-xs">
+                              {referenceCode}
+                            </span>
+                          )
                         ) : (
-                          <span className="font-mono text-xs text-foreground-muted">{referenceCode}</span>
-                        )
-                      ) : (
-                        <span className="text-foreground-muted">—</span>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
+                          <span className="text-foreground-muted">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                },
+              )}
             </tbody>
           </table>
         )}

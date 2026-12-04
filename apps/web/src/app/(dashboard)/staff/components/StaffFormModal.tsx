@@ -10,7 +10,7 @@ import { normalizeShiftTime } from './shift-time'
 
 
 // Common Dark Input Style
-const inputStyle = "w-full rounded-xl border border-border bg-background-elevated px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/30 transition-all"
+const inputStyle = "w-full rounded-xl border border-border bg-background-secondary px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/30 transition-all disabled:bg-background-tertiary"
 const labelStyle = "mb-2 block text-xs font-semibold uppercase tracking-wider text-foreground-muted"
 
 const dataUrlToFile = async (dataUrl: string, fileName: string) => {
@@ -446,7 +446,7 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
                     <select
                       value={formData.emergencyContactTitle}
                       onChange={e => setFormData({ ...formData, emergencyContactTitle: e.target.value })}
-                      className="rounded-l-xl border border-border bg-background-tertiary px-4 py-3 text-sm text-foreground outline-none focus:border-primary-500 min-w-[120px] appearance-none"
+                      className="rounded-l-xl border border-border bg-background-secondary px-4 py-3 text-sm text-foreground outline-none focus:border-primary-500 min-w-[120px] appearance-none"
                     >
                       <option value="">Chọn</option>
                       <option value="Ông">Ông</option>
@@ -465,7 +465,7 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
                       type="text"
                       value={formData.emergencyContactPhone}
                       onChange={e => setFormData({ ...formData, emergencyContactPhone: e.target.value })}
-                      className="w-full rounded-r-xl border-y border-r border-border bg-background-tertiary px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500"
+                      className="w-full rounded-r-xl border-y border-r border-border bg-background-secondary px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500"
                       placeholder="Số điện thoại"
                     />
                   </div>

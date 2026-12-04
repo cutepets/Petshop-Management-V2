@@ -123,7 +123,6 @@ export async function resolveInventoryLedgerMovement(
     select: {
       id: true,
       name: true,
-      sku: true,
       variants: {
         select: {
           id: true,

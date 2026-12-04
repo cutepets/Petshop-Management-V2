@@ -75,6 +75,7 @@ const createProductEntry = (product: any, variant?: any) => {
   const conversionVariants = rawVariants.filter(isConversionVariant)
   const nonConversionVariants = rawVariants.filter((v: any) => !isConversionVariant(v))
   const hasVariants = nonConversionVariants.length > 0
+  const baseVariant = nonConversionVariants.length === 1 ? nonConversionVariants[0] : null
 
   // Nếu variantLabel giống tên gốc → sản phẩm đơn hoặc dữ liệu legacy lỗi, bỏ qua để không hiển thị trùng
   const productNameNorm = (product.name ?? '').trim().toLowerCase()
@@ -101,8 +102,8 @@ const createProductEntry = (product: any, variant?: any) => {
     displayName: product.name,
     variantLabel,
     unitLabel,
-    sku: variant?.sku ?? product.sku,
-    barcode: variant?.barcode ?? product.barcode,
+    sku: variant?.sku ?? baseVariant?.sku,
+    barcode: variant?.barcode ?? baseVariant?.barcode,
     conversionSkus,
     image: variant?.image ?? product.image,
     price: resolvedPrice,
@@ -110,8 +111,8 @@ const createProductEntry = (product: any, variant?: any) => {
     baseProductPrice: product.sellingPrice ?? product.price ?? 0,
     baseProductPriceBookPrices: product.priceBookPrices,
     priceBookPrices: variant?.priceBookPrices ?? product.priceBookPrices,
-    baseUnit: product.unit,
-    unit: product.unit,
+    baseUnit: baseVariant?.unit,
+    unit: variant?.unit ?? baseVariant?.unit,
     stock: variant?.stock ?? product.stock,
     availableStock: variant?.availableStock ?? product.availableStock,
     trading: variant?.trading ?? product.trading,
@@ -131,6 +132,7 @@ export const createConversionEntry = (product: any, convVariant: any) => {
   const conversions = convVariant.conversions
   const conversionRate = parseConversionRate(conversions) ?? 1
   const conversionUnit = parseVariantConversionUnit(conversions) ?? convVariant.name ?? ''
+  const rawVariants = Array.isArray(product.variants) ? product.variants : []
   const resolvedPrice = convVariant.sellingPrice ?? convVariant.price ?? product.sellingPrice ?? product.price ?? 0
 
   return {
@@ -145,8 +147,8 @@ export const createConversionEntry = (product: any, convVariant: any) => {
     displayName: product.name,
     variantLabel: null,
     unitLabel: unitLabel ?? conversionUnit,
-    sku: convVariant.sku ?? product.sku,
-    barcode: convVariant.barcode ?? product.barcode,
+    sku: convVariant.sku,
+    barcode: convVariant.barcode,
     conversionSkus: [],
     conversionRate,
     conversionUnit,
@@ -156,8 +158,8 @@ export const createConversionEntry = (product: any, convVariant: any) => {
     baseProductPrice: product.sellingPrice ?? product.price ?? 0,
     baseProductPriceBookPrices: product.priceBookPrices,
     priceBookPrices: convVariant.priceBookPrices ?? product.priceBookPrices,
-    baseUnit: product.unit,
-    unit: conversionUnit || product.unit,
+    baseUnit: rawVariants.find((variant: any) => !isConversionVariant(variant))?.unit,
+    unit: conversionUnit || convVariant.unit,
     stock: convVariant.stock ?? product.stock,
     availableStock: convVariant.availableStock ?? product.availableStock,
     trading: convVariant.trading ?? product.trading,

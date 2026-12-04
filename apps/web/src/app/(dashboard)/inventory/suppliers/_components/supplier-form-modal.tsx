@@ -36,7 +36,7 @@ const supplierSchema = z.object({
   email: z.string().email('Email không hợp lệ').optional().or(z.literal('')),
   address: z.string().optional(),
   notes: z.string().optional(),
-  isActive: z.boolean().default(true),
+  isActive: z.boolean(),
   monthTarget: z.string().optional(),
   yearTarget: z.string().optional(),
 })

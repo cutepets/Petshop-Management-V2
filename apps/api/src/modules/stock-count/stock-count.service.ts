@@ -138,9 +138,7 @@ type BranchCountRow = {
   product: {
     id: string
     name: string
-    sku: string | null
     category: string | null
-    lastCountShift: ShiftKey | null
     image: string | null
   }
   variant: {
@@ -149,6 +147,7 @@ type BranchCountRow = {
     variantLabel?: string | null
     unitLabel?: string | null
     sku: string | null
+    lastCountShift: ShiftKey | null
     conversions?: string | null
   } | null
 }
@@ -185,7 +184,7 @@ export class StockCountService {
       items: {
         orderBy: [{ product: { name: 'asc' as const } }, { variant: { name: 'asc' as const } }],
         include: {
-          product: { select: { id: true, name: true, sku: true, image: true } },
+          product: { select: { id: true, name: true, image: true } },
           variant: { select: { id: true, name: true, variantLabel: true, unitLabel: true, sku: true, image: true } },
         },
       },
@@ -558,7 +557,7 @@ export class StockCountService {
           notes: dto.notes ?? item.notes ?? null,
         },
         include: {
-          product: { select: { id: true, name: true, sku: true } },
+          product: { select: { id: true, name: true } },
           variant: { select: { id: true, name: true, variantLabel: true, unitLabel: true, sku: true } },
         },
       })
@@ -580,7 +579,7 @@ export class StockCountService {
           include: {
             items: {
               include: {
-                product: { select: { id: true, name: true, sku: true } },
+                product: { select: { id: true, name: true } },
                 variant: {
                   select: {
                     id: true,
@@ -903,8 +902,9 @@ export class StockCountService {
     }
 
     for (const row of rows) {
-      const assignedShift = (row.product.lastCountShift ??
-        fallbackAssignments.get(row.productId)) as ShiftKey | undefined
+      const assignmentKey = row.productVariantId ?? row.productId
+      const assignedShift = (row.variant?.lastCountShift ??
+        fallbackAssignments.get(assignmentKey)) as ShiftKey | undefined
       if (!assignedShift) {
         throw new BadRequestException(`Sản phẩm ${row.product.name} chưa có ca kiểm`)
       }
@@ -977,9 +977,7 @@ export class StockCountService {
           select: {
             id: true,
             name: true,
-            sku: true,
             category: true,
-            lastCountShift: true,
             image: true,
           },
         },
@@ -990,6 +988,7 @@ export class StockCountService {
             variantLabel: true,
             unitLabel: true,
             sku: true,
+            lastCountShift: true,
             conversions: true,
           },
         },
@@ -1008,23 +1007,24 @@ export class StockCountService {
 
     const byProduct = new Map<string, ProductShiftCandidate>()
     for (const row of rows) {
-      const current = byProduct.get(row.productId)
+      const assignmentKey = row.productVariantId ?? row.productId
+      const current = byProduct.get(assignmentKey)
       if (current) {
         current.rowCount += 1
       } else {
-        byProduct.set(row.productId, {
-          id: row.product.id,
-          name: row.product.name,
+        byProduct.set(assignmentKey, {
+          id: assignmentKey,
+          name: row.variant?.name ?? row.product.name,
           category: row.product.category,
-          lastCountShift: row.product.lastCountShift,
+          lastCountShift: row.variant?.lastCountShift ?? null,
           rowCount: 1,
         })
       }
 
-      if (row.product.lastCountShift) {
+      if (row.variant?.lastCountShift) {
         loadByShift.set(
-          row.product.lastCountShift,
-          (loadByShift.get(row.product.lastCountShift) ?? 0) + 1,
+          row.variant.lastCountShift,
+          (loadByShift.get(row.variant.lastCountShift) ?? 0) + 1,
         )
       }
     }
@@ -1065,7 +1065,7 @@ export class StockCountService {
         continue
       }
 
-      await tx.product.updateMany({
+      await tx.productVariant.updateMany({
         where: {
           id: {
             in: productIds,

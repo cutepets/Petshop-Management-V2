@@ -1,17 +1,27 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { X, Save, ImagePlus, Plus, Trash2, ChevronDown, ChevronUp, Tag, Loader2 } from 'lucide-react'
+import {
+  X,
+  Save,
+  ImagePlus,
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  Tag,
+  Loader2,
+} from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared'
 import { inventoryApi } from '@/lib/api/inventory.api'
 import { uploadApi } from '@/lib/api'
 import { PRICE_BOOK_QUERY_KEY, extractPriceBooks } from '@/lib/price-books'
 import { toast } from 'sonner'
-import { NumericFormat } from 'react-number-format'
 import { VariantTable } from './variant-table'
-
+import { COMMON_MEASUREMENT_UNITS } from '@/lib/measurement-units'
+import { parseConversionRate } from '@/lib/inventory-conversion-stock'
 
 interface ProductFormModalProps {
   isOpen: boolean
@@ -25,6 +35,10 @@ type PriceBookValueMap = Record<string, number>
 interface VariantOverride {
   sku?: string
   barcode?: string
+  unit?: string
+  weight?: number
+  minStock?: number
+  lastCountShift?: string
   priceBookPrices?: PriceBookValueMap
   costPrice?: number
 }
@@ -45,6 +59,8 @@ interface VariantDefinition {
   conversionRate?: number
   conversionUnit?: string
   weight: number
+  minStock: number
+  lastCountShift: string
   image: string | null
   priceBookPrices: Record<string, number>
 }
@@ -64,7 +80,11 @@ interface ConversionDraft {
 }
 
 const removeAccents = (str: string) => {
-  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
 }
 
 const sanitizeSku = (value: string) =>
@@ -76,15 +96,20 @@ const sanitizeSku = (value: string) =>
     .replace(/[^A-Z0-9]/g, '')
 
 const generateSKU = (name: string) => {
-  if (!name) return '';
-  return name.split(/\s+/).map(word => {
-    return sanitizeSku(word.charAt(0));
-  }).join('');
+  if (!name) return ''
+  return name
+    .split(/\s+/)
+    .map((word) => {
+      return sanitizeSku(word.charAt(0))
+    })
+    .join('')
 }
 
 const cartesian = (arrays: string[][]) => {
-  if (arrays.length === 0) return [[]] as string[][];
-  return arrays.reduce((a, b) => a.flatMap(d => b.map(e => [d, e].flat() as string[])), [[]] as string[][]);
+  if (arrays.length === 0) return [[]] as string[][]
+  return arrays.reduce((a, b) => a.flatMap((d) => b.map((e) => [d, e].flat() as string[])), [
+    [],
+  ] as string[][])
 }
 
 const parseJson = <T,>(value: string | null | undefined, fallback: T): T => {
@@ -112,8 +137,11 @@ const createVariantKey = ({
 const createVariantIdentityKey = (variantLabel?: string | null, unitLabel?: string | null) =>
   `${sanitizeSku(variantLabel || 'BASE') || 'BASE'}__${sanitizeSku(unitLabel || 'ROOT') || 'ROOT'}`
 
-const buildDisplayVariantName = (productName: string, variantLabel?: string | null, unitLabel?: string | null) =>
-  buildProductVariantName(productName || 'SP', variantLabel, unitLabel) || productName || 'SP'
+const buildDisplayVariantName = (
+  productName: string,
+  variantLabel?: string | null,
+  unitLabel?: string | null,
+) => buildProductVariantName(productName || 'SP', variantLabel, unitLabel) || productName || 'SP'
 
 const roundMoney = (value: number) => Math.round(Number.isFinite(value) ? value : 0)
 
@@ -133,24 +161,65 @@ const fileToDataUrl = (file: File) =>
     reject(new Error('Unused local data URL helper'))
   })
 
-export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: ProductFormModalProps) {
+export function ProductFormModal({
+  isOpen,
+  onClose,
+  initialData,
+  onSuccess,
+}: ProductFormModalProps) {
   const isEditing = !!initialData
   const queryClient = useQueryClient()
 
-  const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: () => inventoryApi.getCategories() })
-  const { data: brands } = useQuery({ queryKey: ['brands'], queryFn: () => inventoryApi.getBrands() })
-  const { data: unitsRes } = useQuery({ queryKey: ['units'], queryFn: () => inventoryApi.getUnits() })
-  const { data: priceBooksRes } = useQuery({ queryKey: PRICE_BOOK_QUERY_KEY, queryFn: () => inventoryApi.getPriceBooks() })
+  const { data: categories } = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => inventoryApi.getCategories(),
+  })
+  const { data: brands } = useQuery({
+    queryKey: ['brands'],
+    queryFn: () => inventoryApi.getBrands(),
+  })
+  const { data: unitsRes } = useQuery({
+    queryKey: ['units'],
+    queryFn: () => inventoryApi.getUnits(),
+  })
+  const { data: priceBooksRes } = useQuery({
+    queryKey: PRICE_BOOK_QUERY_KEY,
+    queryFn: () => inventoryApi.getPriceBooks(),
+  })
 
-  const units = unitsRes?.data || []
+  const units = useMemo(() => {
+    const configuredUnits = unitsRes?.data || []
+    const configuredNames = new Set(configuredUnits.map((unit: any) => unit.name.trim().toLowerCase()))
+    return [
+      ...configuredUnits,
+      ...COMMON_MEASUREMENT_UNITS
+        .filter((name) => !configuredNames.has(name.toLowerCase()))
+        .map((name) => ({ id: `common-${name}`, name })),
+    ]
+  }, [unitsRes?.data])
   const priceBooks = extractPriceBooks(priceBooksRes)
-  const retailPriceBook = priceBooks.find((pb: any) => pb.name.toLowerCase().includes('lẻ') || pb.name.toLowerCase() === 'retail price')
+  const retailPriceBook = priceBooks.find(
+    (pb: any) => pb.name.toLowerCase().includes('lẻ') || pb.name.toLowerCase() === 'retail price',
+  )
 
   const [formData, setFormData] = useState({
-    name: '', sku: '', barcode: '',
-    category: '', brand: '', unit: '', importName: '', targetSpecies: '',
-    price: 0, costPrice: 0, vat: 0, weight: 0, minStock: 5, tags: '',
-    isActive: true, priceBookPrices: {} as Record<string, number>, lastCountShift: ''
+    name: '',
+    sku: '',
+    barcode: '',
+    category: '',
+    brand: '',
+    unit: '',
+    importName: '',
+    targetSpecies: '',
+    price: 0,
+    costPrice: 0,
+    vat: 0,
+    weight: 0,
+    minStock: 5,
+    tags: '',
+    isActive: true,
+    priceBookPrices: {} as Record<string, number>,
+    lastCountShift: '',
   })
   const [productImage, setProductImage] = useState<string | null>(null)
   const [variantImages, setVariantImages] = useState<Record<string, string | null>>({})
@@ -158,32 +227,42 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
 
   // === Attributes ===
   const [hasAttributes, setHasAttributes] = useState(false)
-  const [attributes, setAttributes] = useState<{ name: string, values: string[] }[]>([
-    { name: 'Loại', values: [] }
+  const [attributes, setAttributes] = useState<{ name: string; values: string[] }[]>([
+    { name: 'Loại', values: [] },
   ])
 
   // === Conversions ===
   const [hasConversions, setHasConversions] = useState(false)
   const [conversions, setConversions] = useState<ConversionDraft[]>([
-    { applyTo: 'all', mainQty: 12, mainUnit: '', convQty: 1, convUnit: '' }
+    { applyTo: 'all', mainQty: 12, mainUnit: '', convQty: 1, convUnit: '' },
   ])
 
   // Initial load
   useEffect(() => {
     if (initialData && isOpen) {
       let initialPriceBookPrices = parseJson<PriceBookValueMap>(initialData.priceBookPrices, {})
-      if (Array.isArray(initialData.variants) && initialData.variants.length > 0 && Object.keys(initialPriceBookPrices).length === 0) {
-        const baseVariant = initialData.variants.find((v: any) => {
-          const conversion = parseJson<{ unit?: string }>(v.conversions, {})
-          return !conversion?.unit
-        }) || initialData.variants[0];
+      if (
+        Array.isArray(initialData.variants) &&
+        initialData.variants.length > 0 &&
+        Object.keys(initialPriceBookPrices).length === 0
+      ) {
+        const baseVariant =
+          initialData.variants.find((v: any) => {
+            const conversion = parseJson<{ unit?: string }>(v.conversions, {})
+            return !conversion?.unit
+          }) || initialData.variants[0]
         initialPriceBookPrices = parseJson<PriceBookValueMap>(baseVariant.priceBookPrices, {})
       }
-      const parsedAttributes = parseJson<{ name: string; values: string[] }[]>(initialData.attributes, [])
+      const parsedAttributes = parseJson<{ name: string; values: string[] }[]>(
+        initialData.attributes,
+        [],
+      )
       const parsedConversions: ParsedConversion[] = Array.isArray(initialData.variants)
         ? initialData.variants
           .map((variant: any) => parseJson<ParsedConversion | null>(variant.conversions, null))
-          .filter((conversion: ParsedConversion | null): conversion is ParsedConversion => Boolean(conversion?.unit))
+          .filter((conversion: ParsedConversion | null): conversion is ParsedConversion =>
+            Boolean(conversion?.unit),
+          )
         : []
       const uniqueConversions: ConversionDraft[] = Array.from(
         new Map(
@@ -192,30 +271,43 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
             const convUnit = `${conversion.unit || ''}`.trim()
             return [
               `${mainQty}__${convUnit}`,
-              { applyTo: 'all', mainQty, mainUnit: initialData.unit || '', convQty: 1, convUnit },
+              {
+                applyTo: 'all',
+                mainQty,
+                mainUnit:
+                  initialData.variants?.find((variant: any) => !parseConversionRate(variant.conversions))?.unit || '',
+                convQty: 1,
+                convUnit,
+              },
             ] as const
           }),
         ).values(),
       )
 
+      const initialVariants = Array.isArray(initialData.variants) ? initialData.variants : []
+      const initialBaseVariant = initialVariants.find(
+        (variant: any) => !parseConversionRate(variant.conversions),
+      )
+      const isSimpleProduct = initialVariants.length === 1 && Boolean(initialBaseVariant)
+
       setFormData({
         name: initialData.name || '',
-        sku: initialData.groupCode || initialData.sku || '',
-        barcode: initialData.barcode || '',
+        sku: isSimpleProduct ? initialBaseVariant?.sku || '' : generateSKU(initialData.name || ''),
+        barcode: isSimpleProduct ? initialBaseVariant?.barcode || '' : '',
         category: initialData.category || '',
         targetSpecies: initialData.targetSpecies || '',
         brand: initialData.brand || '',
-        unit: initialData.unit || '',
+        unit: initialBaseVariant?.unit || '',
         importName: initialData.importName || '',
         price: initialData.price || 0,
         costPrice: initialData.costPrice || 0,
         vat: initialData.vat || 0,
-        weight: initialData.weight || 0,
-        minStock: initialData.minStock || 5,
+        weight: initialBaseVariant?.weight ?? 0,
+        minStock: initialBaseVariant?.minStock ?? 5,
         tags: initialData.tags || '',
         isActive: initialData.isActive ?? true,
         priceBookPrices: initialPriceBookPrices,
-        lastCountShift: initialData.lastCountShift || ''
+        lastCountShift: initialBaseVariant?.lastCountShift || '',
       })
       setProductImage(initialData.image || null)
       setVariantImages({})
@@ -226,14 +318,36 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
       setConversions(
         uniqueConversions.length > 0
           ? uniqueConversions
-          : [{ applyTo: 'all', mainQty: 12, mainUnit: initialData.unit || '', convQty: 1, convUnit: '' }],
+          : [
+            {
+              applyTo: 'all',
+              mainQty: 12,
+              mainUnit:
+                initialData.variants?.find((variant: any) => !parseConversionRate(variant.conversions))?.unit || '',
+              convQty: 1,
+              convUnit: '',
+            },
+          ],
       )
     } else if (isOpen) {
       setFormData({
-        name: '', sku: '', barcode: '',
-        category: '', brand: '', unit: '', importName: '', targetSpecies: '',
-        price: 0, costPrice: 0, vat: 0, weight: 0, minStock: 5, tags: '',
-        isActive: true, priceBookPrices: {}, lastCountShift: ''
+        name: '',
+        sku: '',
+        barcode: '',
+        category: '',
+        brand: '',
+        unit: '',
+        importName: '',
+        targetSpecies: '',
+        price: 0,
+        costPrice: 0,
+        vat: 0,
+        weight: 0,
+        minStock: 5,
+        tags: '',
+        isActive: true,
+        priceBookPrices: {},
+        lastCountShift: '',
       })
       setProductImage(null)
       setVariantImages({})
@@ -247,7 +361,7 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
 
   // Automatically update unit of conversions when main unit changes
   useEffect(() => {
-    setConversions(c => c.map(item => ({ ...item, mainUnit: formData.unit })))
+    setConversions((c) => c.map((item) => ({ ...item, mainUnit: formData.unit })))
   }, [formData.unit])
 
   // Auto Generate Variants
@@ -256,13 +370,13 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
 
     // 1. Multiply by Attributes
     if (hasAttributes) {
-      const validAttrs = attributes.filter(a => a.values.length > 0)
+      const validAttrs = attributes.filter((a) => a.values.length > 0)
       if (validAttrs.length > 0) {
-        const valueArrays = validAttrs.map(a => a.values)
+        const valueArrays = validAttrs.map((a) => a.values)
         const matrix = cartesian(valueArrays)
-        baseCombo = matrix.map(combo => ({
+        baseCombo = matrix.map((combo) => ({
           name: `${formData.name || 'SP'} - ${combo.join(' - ')}`,
-          attrs: combo
+          attrs: combo,
         }))
       }
     }
@@ -273,8 +387,11 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
     baseCombo.forEach((bc, idx) => {
       const baseKey = createVariantKey({ attrs: bc.attrs, isConversion: false })
       const variantLabel = bc.attrs.length > 0 ? bc.attrs.join(' - ') : null
-      const attrSuffix = bc.attrs.map(attr => generateSKU(attr)).join('')
-      const baseSku = formData.sku ? `${sanitizeSku(formData.sku)}${attrSuffix}` : `SKU${idx}`
+      const attrSuffix = bc.attrs.map((attr) => generateSKU(attr)).join('')
+      const generatedBaseSku = generateSKU(formData.name) || `SKU${idx + 1}`
+      const baseSku = formData.sku
+        ? `${sanitizeSku(formData.sku)}${attrSuffix}`
+        : `${generatedBaseSku}${attrSuffix}`
       const baseDisplayName = buildDisplayVariantName(formData.name || 'SP', variantLabel, null)
 
       // Add Base
@@ -292,19 +409,29 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
         unit: formData.unit,
         attrs: bc.attrs,
         weight: formData.weight,
+        minStock: formData.minStock,
+        lastCountShift: formData.lastCountShift,
         image: null,
-        priceBookPrices: {}
+        priceBookPrices: {},
       })
 
       // Add Conversions
       if (hasConversions) {
         conversions
-          .filter(c => `${c.convUnit || ''}`.trim())
-          .filter(c => c.applyTo === 'all' || (hasAttributes && bc.attrs.includes(c.applyTo)))
+          .filter((c) => `${c.convUnit || ''}`.trim())
+          .filter((c) => c.applyTo === 'all' || (hasAttributes && bc.attrs.includes(c.applyTo)))
           .forEach((conv) => {
             const unitLabel = `${conv.convUnit || ''}`.trim() || null
-            const conversionName = buildDisplayVariantName(formData.name || 'SP', variantLabel, unitLabel)
-            const conversionKey = createVariantKey({ attrs: bc.attrs, isConversion: true, conversionUnit: conv.convUnit })
+            const conversionName = buildDisplayVariantName(
+              formData.name || 'SP',
+              variantLabel,
+              unitLabel,
+            )
+            const conversionKey = createVariantKey({
+              attrs: bc.attrs,
+              isConversion: true,
+              conversionUnit: conv.convUnit,
+            })
             const convUnitSuffix = generateSKU(conv.convUnit)
             const conversionSku = `${baseSku}${convUnitSuffix || 'QD'}`
             result.push({
@@ -323,8 +450,10 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
               conversionRate: conv.mainQty,
               conversionUnit: conv.convUnit,
               weight: formData.weight * conv.mainQty,
+              minStock: formData.minStock,
+              lastCountShift: formData.lastCountShift,
               image: null,
-              priceBookPrices: {}
+              priceBookPrices: {},
             })
           })
       }
@@ -333,60 +462,87 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
     return result
   }, [formData, hasAttributes, attributes, hasConversions, conversions])
 
-  const basePrice = retailPriceBook ? Number(formData.priceBookPrices[retailPriceBook.id] || 0) : Number(formData.price)
+  const basePrice = retailPriceBook
+    ? Number(formData.priceBookPrices[retailPriceBook.id] || 0)
+    : Number(formData.price)
 
   const initialVariantMap = useMemo(() => {
     if (!isEditing || !Array.isArray(initialData?.variants)) return {} as Record<string, any>
 
     const remainingVariants = [...initialData.variants]
-    return variantDefinitions.reduce((acc, variantDefinition) => {
-      const exactSkuIndex = variantDefinition.sku
-        ? remainingVariants.findIndex((variant: any) => variant.sku === variantDefinition.sku)
-        : -1
-      const nameMatchIndex = exactSkuIndex >= 0 ? -1 : remainingVariants.findIndex((variant: any) => variant.name === variantDefinition.name)
-      const identityMatchIndex =
-        exactSkuIndex >= 0 || nameMatchIndex >= 0
-          ? -1
-          : remainingVariants.findIndex((variant: any) => {
-            const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
-            return (
-              createVariantIdentityKey(resolvedLabels.variantLabel, resolvedLabels.unitLabel) ===
-              createVariantIdentityKey(variantDefinition.variantLabel, variantDefinition.unitLabel)
-            )
-          })
-      const typeMatchIndex =
-        exactSkuIndex >= 0 || nameMatchIndex >= 0 || identityMatchIndex >= 0
-          ? -1
-          : remainingVariants.findIndex((variant: any) => {
-            const conversion = parseJson<{ unit?: string } | null>(variant.conversions, null)
-            return Boolean(conversion?.unit) === variantDefinition.isConversion
-          })
-      const matchedIndex = [exactSkuIndex, nameMatchIndex, identityMatchIndex, typeMatchIndex].find((index) => index >= 0) ?? -1
+    return variantDefinitions.reduce(
+      (acc, variantDefinition) => {
+        const exactSkuIndex = variantDefinition.sku
+          ? remainingVariants.findIndex((variant: any) => variant.sku === variantDefinition.sku)
+          : -1
+        const nameMatchIndex =
+          exactSkuIndex >= 0
+            ? -1
+            : remainingVariants.findIndex((variant: any) => variant.name === variantDefinition.name)
+        const identityMatchIndex =
+          exactSkuIndex >= 0 || nameMatchIndex >= 0
+            ? -1
+            : remainingVariants.findIndex((variant: any) => {
+              const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
+              return (
+                createVariantIdentityKey(
+                  resolvedLabels.variantLabel,
+                  resolvedLabels.unitLabel,
+                ) ===
+                createVariantIdentityKey(
+                  variantDefinition.variantLabel,
+                  variantDefinition.unitLabel,
+                )
+              )
+            })
+        const typeMatchIndex =
+          exactSkuIndex >= 0 || nameMatchIndex >= 0 || identityMatchIndex >= 0
+            ? -1
+            : remainingVariants.findIndex((variant: any) => {
+              const conversion = parseJson<{ unit?: string } | null>(variant.conversions, null)
+              return Boolean(conversion?.unit) === variantDefinition.isConversion
+            })
+        const matchedIndex =
+          [exactSkuIndex, nameMatchIndex, identityMatchIndex, typeMatchIndex].find(
+            (index) => index >= 0,
+          ) ?? -1
 
-      if (matchedIndex < 0) return acc
+        if (matchedIndex < 0) return acc
 
-      const [matchedVariant] = remainingVariants.splice(matchedIndex, 1)
-      const resolvedLabels = resolveProductVariantLabels(initialData?.name, matchedVariant)
-      acc[variantDefinition.key] = {
-        sku: matchedVariant.sku || variantDefinition.sku,
-        barcode: matchedVariant.barcode || '',
-        priceBookPrices: parseJson<PriceBookValueMap>(matchedVariant.priceBookPrices, {}),
-        image: matchedVariant.image || null,
-        costPrice: Number(matchedVariant.costPrice) || 0,
-        variantLabel: resolvedLabels.variantLabel,
-        unitLabel: resolvedLabels.unitLabel,
-      }
-      return acc
-    }, {} as Record<string, any>)
+        const [matchedVariant] = remainingVariants.splice(matchedIndex, 1)
+        const resolvedLabels = resolveProductVariantLabels(initialData?.name, matchedVariant)
+        acc[variantDefinition.key] = {
+          sku: matchedVariant.sku || variantDefinition.sku,
+          barcode: matchedVariant.barcode || '',
+          priceBookPrices: parseJson<PriceBookValueMap>(matchedVariant.priceBookPrices, {}),
+          image: matchedVariant.image || null,
+          costPrice: Number(matchedVariant.costPrice) || 0,
+          unit: matchedVariant.unit || variantDefinition.unit,
+          weight: Number(matchedVariant.weight ?? variantDefinition.weight) || 0,
+          minStock: Number(matchedVariant.minStock ?? variantDefinition.minStock) || 0,
+          lastCountShift: matchedVariant.lastCountShift || variantDefinition.lastCountShift || '',
+          variantLabel: resolvedLabels.variantLabel,
+          unitLabel: resolvedLabels.unitLabel,
+        }
+        return acc
+      },
+      {} as Record<string, any>,
+    )
   }, [initialData, isEditing, variantDefinitions])
 
   const generatedVariants = useMemo(() => {
     return variantDefinitions.map((variantDefinition) => {
       const initialVariant = initialVariantMap[variantDefinition.key]
       const override = variantOverrides[variantDefinition.key]
-      const multiplier = variantDefinition.isConversion ? Number(variantDefinition.conversionRate || 1) : 1
-      const parentInitialVariant = variantDefinition.parentKey ? initialVariantMap[variantDefinition.parentKey] : null
-      const parentOverride = variantDefinition.parentKey ? variantOverrides[variantDefinition.parentKey] : null
+      const multiplier = variantDefinition.isConversion
+        ? Number(variantDefinition.conversionRate || 1)
+        : 1
+      const parentInitialVariant = variantDefinition.parentKey
+        ? initialVariantMap[variantDefinition.parentKey]
+        : null
+      const parentOverride = variantDefinition.parentKey
+        ? variantOverrides[variantDefinition.parentKey]
+        : null
       const parentPriceBookPrices = {
         ...formData.priceBookPrices,
         ...(parentInitialVariant?.priceBookPrices ?? {}),
@@ -395,7 +551,9 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
       const defaultPriceBookPrices = variantDefinition.isConversion
         ? scalePriceBookPrices(parentPriceBookPrices, multiplier)
         : formData.priceBookPrices
-      const parentCostPrice = Number(parentOverride?.costPrice ?? parentInitialVariant?.costPrice ?? formData.costPrice ?? 0)
+      const parentCostPrice = Number(
+        parentOverride?.costPrice ?? parentInitialVariant?.costPrice ?? formData.costPrice ?? 0,
+      )
       const defaultCostPrice = variantDefinition.isConversion
         ? roundMoney(parentCostPrice * multiplier)
         : Number(formData.costPrice ?? 0)
@@ -409,9 +567,10 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
           }),
         )
         : initialPriceBookPrices
-      const initialCostPrice = initialVariant?.costPrice === undefined || initialVariant?.costPrice === null
-        ? undefined
-        : Number(initialVariant.costPrice)
+      const initialCostPrice =
+        initialVariant?.costPrice === undefined || initialVariant?.costPrice === null
+          ? undefined
+          : Number(initialVariant.costPrice)
       const shouldUseInitialCostPrice =
         initialCostPrice !== undefined &&
         !(
@@ -443,18 +602,36 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
         ),
         sku: override?.sku ?? initialVariant?.sku ?? variantDefinition.sku,
         barcode: override?.barcode ?? initialVariant?.barcode ?? '',
+        unit: override?.unit ?? initialVariant?.unit ?? variantDefinition.unit,
+        weight: override?.weight ?? initialVariant?.weight ?? variantDefinition.weight,
+        minStock:
+          override?.minStock ?? initialVariant?.minStock ?? variantDefinition.minStock,
+        lastCountShift:
+          override?.lastCountShift ?? initialVariant?.lastCountShift ?? variantDefinition.lastCountShift,
         image: explicitImage !== undefined ? explicitImage : (initialVariant?.image ?? null),
         priceBookPrices: mergedPriceBookPrices,
-        costPrice: override?.costPrice ?? (shouldUseInitialCostPrice ? initialCostPrice : undefined) ?? defaultCostPrice,
+        costPrice:
+          override?.costPrice ??
+          (shouldUseInitialCostPrice ? initialCostPrice : undefined) ??
+          defaultCostPrice,
       }
     })
-  }, [formData.name, formData.costPrice, formData.priceBookPrices, initialVariantMap, variantDefinitions, variantImages, variantOverrides])
+  }, [
+    formData.name,
+    formData.costPrice,
+    formData.priceBookPrices,
+    initialVariantMap,
+    variantDefinitions,
+    variantImages,
+    variantOverrides,
+  ])
 
   const variantSkuByKey = useMemo(
     () =>
-      Object.fromEntries(
-        generatedVariants.map((variant) => [variant.key, variant.sku]),
-      ) as Record<string, string>,
+      Object.fromEntries(generatedVariants.map((variant) => [variant.key, variant.sku])) as Record<
+        string,
+        string
+      >,
     [generatedVariants],
   )
 
@@ -464,6 +641,10 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
     unitLabel: variant.unitLabel || undefined,
     sku: variant.sku || undefined,
     barcode: variant.barcode || undefined,
+    unit: variant.unit || undefined,
+    weight: Number(variant.weight) || undefined,
+    minStock: Math.max(0, Number(variant.minStock) || 0),
+    lastCountShift: variant.lastCountShift || undefined,
     price: retailPriceBook
       ? Number(variant.priceBookPrices?.[retailPriceBook.id] || 0)
       : roundMoney(basePrice * (variant.isConversion ? Number(variant.conversionRate || 1) : 1)),
@@ -471,11 +652,14 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
     conversions: variant.isConversion
       ? JSON.stringify({
         rate: variant.conversionRate,
-        unit: variant.conversionUnit,
+        unit: variant.unit || variant.conversionUnit,
         sourceSku: variant.parentKey ? variantSkuByKey[variant.parentKey] : undefined,
       })
       : undefined,
-    priceBookPrices: Object.keys(variant.priceBookPrices || {}).length > 0 ? JSON.stringify(variant.priceBookPrices) : undefined,
+    priceBookPrices:
+      Object.keys(variant.priceBookPrices || {}).length > 0
+        ? JSON.stringify(variant.priceBookPrices)
+        : undefined,
     costPrice: Number(variant.costPrice) || undefined,
   })
 
@@ -484,23 +668,17 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
       // Tách variants ra khỏi payload — Prisma nested write cần xử lý riêng
       const basePayload = {
         name: formData.name,
-        groupCode: formData.sku || undefined,
-        barcode: formData.barcode || undefined,
         category: formData.category || undefined,
         targetSpecies: formData.targetSpecies || undefined,
         brand: formData.brand || undefined,
-        unit: formData.unit,
         importName: formData.importName || undefined,
         price: basePrice,
         costPrice: Number(formData.costPrice) || undefined,
         vat: Number(formData.vat),
-        weight: Number(formData.weight) || undefined,
-        minStock: Number(formData.minStock),
         tags: formData.tags || undefined,
         isActive: formData.isActive,
         image: productImage || undefined,
         attributes: hasAttributes ? JSON.stringify(attributes) : undefined,
-        lastCountShift: formData.lastCountShift || undefined,
       }
 
       const variantPayload = generatedVariants.map(buildVariantPayload)
@@ -509,18 +687,27 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
         // 1. Update thông tin cơ bản
         await inventoryApi.updateProduct(initialData.id, basePayload)
 
-        const unmatchedExisting = Array.isArray(initialData.variants) ? [...initialData.variants] : []
+        const unmatchedExisting = Array.isArray(initialData.variants)
+          ? [...initialData.variants]
+          : []
         const matchedVariants = variantPayload.map((payload) => {
-          const skuMatchIndex = payload.sku ? unmatchedExisting.findIndex((variant: any) => variant.sku === payload.sku) : -1
-          const nameMatchIndex = skuMatchIndex >= 0 ? -1 : unmatchedExisting.findIndex((variant: any) => variant.name === payload.name)
+          const skuMatchIndex = payload.sku
+            ? unmatchedExisting.findIndex((variant: any) => variant.sku === payload.sku)
+            : -1
+          const nameMatchIndex =
+            skuMatchIndex >= 0
+              ? -1
+              : unmatchedExisting.findIndex((variant: any) => variant.name === payload.name)
           const identityMatchIndex =
             skuMatchIndex >= 0 || nameMatchIndex >= 0
               ? -1
               : unmatchedExisting.findIndex((variant: any) => {
                 const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
                 return (
-                  createVariantIdentityKey(resolvedLabels.variantLabel, resolvedLabels.unitLabel) ===
-                  createVariantIdentityKey(payload.variantLabel, payload.unitLabel)
+                  createVariantIdentityKey(
+                    resolvedLabels.variantLabel,
+                    resolvedLabels.unitLabel,
+                  ) === createVariantIdentityKey(payload.variantLabel, payload.unitLabel)
                 )
               })
           const matchedIndex =
@@ -539,11 +726,15 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
         })
 
         const variantsToUpdate = matchedVariants.filter((item) => item.existingVariant)
-        const variantsToCreate = matchedVariants.filter((item) => !item.existingVariant).map((item) => item.payload)
+        const variantsToCreate = matchedVariants
+          .filter((item) => !item.existingVariant)
+          .map((item) => item.payload)
 
         if (variantsToUpdate.length > 0) {
           await Promise.all(
-            variantsToUpdate.map((item) => inventoryApi.updateVariant(item.existingVariant.id, item.payload))
+            variantsToUpdate.map((item) =>
+              inventoryApi.updateVariant(item.existingVariant.id, item.payload),
+            ),
           )
         }
 
@@ -553,7 +744,7 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
 
         if (unmatchedExisting.length > 0) {
           await Promise.all(
-            unmatchedExisting.map((variant: any) => inventoryApi.deleteVariant(variant.id))
+            unmatchedExisting.map((variant: any) => inventoryApi.deleteVariant(variant.id)),
           )
         }
 
@@ -563,7 +754,7 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
         const payload: any = { ...basePayload }
         if (variantPayload.length > 0) {
           payload.variants = {
-            create: variantPayload
+            create: variantPayload,
           }
         }
         return inventoryApi.createProduct(payload)
@@ -575,9 +766,9 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
       onClose()
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message || err?.message || 'Có lỗi xảy ra, vui lòng thử lại';
+      const msg = err?.response?.data?.message || err?.message || 'Có lỗi xảy ra, vui lòng thử lại'
       toast.error(msg)
-    }
+    },
   })
 
   // --- Handlers ---
@@ -585,11 +776,10 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
     e.preventDefault()
 
     if (!formData.name) return toast.error('Vui lòng nhập Tên sản phẩm')
-    if (!formData.sku) return toast.error('Vui lòng nhập Mã nhóm SP')
-    if (!formData.unit) return toast.error('Vui lòng nhập Đơn vị bán')
-
     // Check required Giá lẻ
-    const giaLeBook = priceBooks.find((pb: any) => pb.name.toLowerCase().includes('lẻ') || pb.name.toLowerCase() === 'retail price')
+    const giaLeBook = priceBooks.find(
+      (pb: any) => pb.name.toLowerCase().includes('lẻ') || pb.name.toLowerCase() === 'retail price',
+    )
     if (giaLeBook && !formData.priceBookPrices[giaLeBook.id]) {
       return toast.error('Vui lòng nhập Giá lẻ ở Bảng giá')
     }
@@ -601,13 +791,15 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
     mutation.mutate()
   }
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+  ) => {
     const { name, value, type } = e.target
     if (type === 'checkbox') {
-      setFormData(f => ({ ...f, [name]: (e.target as HTMLInputElement).checked }))
+      setFormData((f) => ({ ...f, [name]: (e.target as HTMLInputElement).checked }))
     } else {
-      setFormData(f => {
-        let finalValue = value;
+      setFormData((f) => {
+        let finalValue = value
         if (name === 'sku') {
           finalValue = sanitizeSku(finalValue)
         }
@@ -620,7 +812,7 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
             newData.sku = generateSKU(value)
           }
         }
-        return newData;
+        return newData
       })
     }
   }
@@ -648,7 +840,10 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
     }
   }
 
-  const updateVariantOverride = (variantKey: string, updater: (current: VariantOverride) => VariantOverride) => {
+  const updateVariantOverride = (
+    variantKey: string,
+    updater: (current: VariantOverride) => VariantOverride,
+  ) => {
     setVariantOverrides((current) => ({
       ...current,
       [variantKey]: updater(current[variantKey] ?? {}),
@@ -660,7 +855,30 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
   }
 
   const handleVariantBarcodeChange = (variantKey: string, value: string) => {
-    updateVariantOverride(variantKey, (current) => ({ ...current, barcode: value.replace(/\s+/g, '') }))
+    updateVariantOverride(variantKey, (current) => ({
+      ...current,
+      barcode: value.replace(/\s+/g, ''),
+    }))
+  }
+
+  const handleVariantUnitChange = (variantKey: string, value: string) => {
+    updateVariantOverride(variantKey, (current) => ({ ...current, unit: value }))
+    const variant = generatedVariants.find((item) => item.key === variantKey)
+    if (variant && !variant.isConversion) {
+      setFormData((current) => ({ ...current, unit: value }))
+    }
+  }
+
+  const handleVariantWeightChange = (variantKey: string, value: number) => {
+    updateVariantOverride(variantKey, (current) => ({ ...current, weight: value }))
+  }
+
+  const handleVariantMinStockChange = (variantKey: string, value: number) => {
+    updateVariantOverride(variantKey, (current) => ({ ...current, minStock: value }))
+  }
+
+  const handleVariantShiftChange = (variantKey: string, value: string) => {
+    updateVariantOverride(variantKey, (current) => ({ ...current, lastCountShift: value }))
   }
 
   const handleVariantCostPriceChange = (variantKey: string, value: number) => {
@@ -686,376 +904,490 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-5">
-      <div className="fixed inset-0 app-modal-overlay" />
-      <div className="card p-0 relative w-full flex flex-col max-w-[1160px] max-h-[92vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-
+      <div className="app-modal-overlay fixed inset-0" />
+      <div className="card animate-in fade-in zoom-in relative flex max-h-[92vh] w-full max-w-300 flex-col overflow-hidden p-0 shadow-2xl duration-200">
         {/* Header */}
-        <div className="px-5 py-3 border-b border-border bg-background flex items-center justify-between shrink-0">
+        <div className="border-border bg-background flex shrink-0 items-center justify-between border-b px-5 py-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-primary-500/10 flex items-center justify-center text-primary-500">
+            <div className="bg-primary-500/10 text-primary-500 flex h-8 w-8 items-center justify-center rounded-lg">
               <BoxIcon size={18} />
             </div>
-            <h2 className="text-xl font-bold text-foreground">
-              {isEditing ? "Cập nhật sản phẩm" : "Thêm sản phẩm"}
+            <h2 className="text-foreground text-xl font-bold">
+              {isEditing ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm'}
             </h2>
           </div>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={onClose} className="btn-outline h-9 px-4 rounded-lg font-medium text-sm">Hủy</button>
-            <button type="submit" form="productForm" disabled={mutation.isPending} className="btn-primary liquid-button h-9 px-4 rounded-lg font-medium text-sm shadow-primary-500/20 shadow-lg">
-              {mutation.isPending ? 'Đang lưu...' : (isEditing ? 'Cập nhật' : 'Thêm mới')}
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-outline h-9 rounded-lg px-4 text-sm font-medium"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              form="productForm"
+              disabled={mutation.isPending}
+              className="btn-primary liquid-button shadow-primary-500/20 h-9 rounded-lg px-4 text-sm font-medium shadow-lg"
+            >
+              {mutation.isPending ? 'Đang lưu...' : isEditing ? 'Cập nhật' : 'Thêm mới'}
             </button>
           </div>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto bg-background-secondary/30 relative">
-          <form id="productForm" onSubmit={handleSubmit} className="p-2.5 flex flex-col gap-3 w-full">
-
+        <div className="bg-background-secondary/30 relative flex-1 overflow-y-auto">
+          <form
+            id="productForm"
+            onSubmit={handleSubmit}
+            className="flex w-full flex-col gap-3 p-2.5"
+          >
             {/* SECTION: THÔNG TIN CHUNG */}
-            <div className="border border-border bg-background rounded-xl shadow-sm relative z-20">
-              <div className="px-4 py-2.5 border-b border-border bg-background-tertiary/50 text-[11px] font-bold uppercase tracking-wider text-foreground-muted">Thông tin chung</div>
-              <div className="p-2.5 flex flex-col gap-3">
+            <div className="border-border bg-background relative z-20 rounded-xl border shadow-sm">
+              <div className="border-border bg-background-tertiary/50 text-foreground-muted border-b px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider">
+                Thông tin chung
+              </div>
+              <div className="flex flex-col gap-3 p-2.5">
                 <div className="flex gap-3">
-                {/* Left: Avatar */}
-                <div className="w-24 shrink-0">
-                  <label className="mb-1.5 block text-xs font-medium text-foreground-muted">Ảnh SP</label>
-                  <label className="group relative flex h-24 w-24 cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-background-secondary transition-colors hover:border-primary-500 hover:bg-background-tertiary">
-                    {productImage ? (
-                      <Image src={productImage} alt={formData.name || 'Sản phẩm'} className="h-full w-full object-cover" width={400} height={400} unoptimized />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center text-foreground-muted">
-                        <ImagePlus size={20} className="mb-1.5" />
-                        <span className="text-[10px] uppercase font-bold tracking-wider">Tải ảnh</span>
+                  {/* Left: Avatar */}
+                  <div className="w-24 shrink-0">
+                    <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                      Ảnh Sản phẩm
+                    </label>
+                    <label className="border-border bg-background-secondary hover:border-primary-500 hover:bg-background-tertiary group relative flex h-24 w-24 cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors">
+                      {productImage ? (
+                        <Image
+                          src={productImage}
+                          alt={formData.name || 'Sản phẩm'}
+                          className="h-full w-full object-cover"
+                          width={400}
+                          height={400}
+                          unoptimized
+                        />
+                      ) : (
+                        <div className="text-foreground-muted flex h-full w-full flex-col items-center justify-center">
+                          <ImagePlus size={20} className="mb-1.5" />
+                          <span className="text-[10px] font-bold uppercase tracking-wider">
+                            Tải ảnh
+                          </span>
+                        </div>
+                      )}
+                      <div className="bg-background-base/65 absolute inset-0 hidden items-center justify-center text-[10px] font-bold uppercase tracking-wider text-white group-hover:flex">
+                        {productImage ? 'Đổi ảnh' : 'Chọn ảnh'}
                       </div>
-                    )}
-                    <div className="absolute inset-0 hidden items-center justify-center bg-background-base/65 text-[10px] font-bold uppercase tracking-wider text-white group-hover:flex">
-                      {productImage ? 'Đổi ảnh' : 'Chọn ảnh'}
-                    </div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleImageChange(e, setProductImage, formData.name || initialData?.name || 'product')}
-                    />
-                  </label>
-                  {productImage && (
-                    <button
-                      type="button"
-                      onClick={() => setProductImage(null)}
-                      className="mt-2 text-xs font-medium text-foreground-muted transition-colors hover:text-error"
-                    >
-                      Xóa ảnh
-                    </button>
-                  )}
-                </div>
-
-                {/* Right: Info */}
-                <div className="flex-1 flex flex-col gap-3">
-                  {/* Hàng 1: Tên sản phẩm + Dùng cho + Danh mục */}
-                  <div className="grid grid-cols-[minmax(0,1fr)_112px_200px] gap-3">
-                    <div className="flex-1 min-w-0">
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Tên sản phẩm <span className="text-error">*</span></label>
-                      <input required name="name" value={formData.name} onChange={handleChange} className="form-input w-full font-semibold" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Dùng cho</label>
-                      <select
-                        name="targetSpecies"
-                        value={formData.targetSpecies}
-                        onChange={handleChange}
-                        className="form-input w-full px-3 text-foreground-base bg-background-secondary border-border"
-                      >
-                        <option value="" disabled hidden>-- Chọn --</option>
-                        <option value="DOG">Chó</option>
-                        <option value="CAT">Mèo</option>
-                        <option value="BOTH">Chó & Mèo</option>
-                        <option value="OTHER">Khác</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Danh mục</label>
-                      <SearchableCreatableSelect
-                        options={(categories?.data || [])
-                          .filter((c: any) => {
-                            if (!formData.targetSpecies) return true;
-                            const cTarget = c.targetSpecies || 'OTHER';
-                            if (formData.targetSpecies === cTarget) return true;
-                            if (formData.targetSpecies === 'DOG' || formData.targetSpecies === 'CAT') return cTarget === 'BOTH' || cTarget === 'OTHER';
-                            if (formData.targetSpecies === 'BOTH') return cTarget === 'DOG' || cTarget === 'CAT' || cTarget === 'OTHER';
-                            return true;
-                          })
-                          .filter((c: any, index: number, self: any[]) =>
-                            index === self.findIndex((t) => t.name.trim().toLowerCase() === c.name.trim().toLowerCase())
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleImageChange(
+                            e,
+                            setProductImage,
+                            formData.name || initialData?.name || 'product',
                           )
                         }
-                        value={formData.category}
-                        onChange={v => setFormData(f => ({ ...f, category: v }))}
-                        placeholder="Tìm hoặc thêm..."
-                        addLabel={formData.targetSpecies === 'DOG' ? 'cho Chó' : formData.targetSpecies === 'CAT' ? 'cho Mèo' : formData.targetSpecies === 'BOTH' ? 'cho Chó & Mèo' : undefined}
-                        onAdd={async (search) => {
-                          await inventoryApi.createCategory({ name: search, targetSpecies: formData.targetSpecies || 'OTHER' })
-                          queryClient.invalidateQueries({ queryKey: ['categories'] })
-                        }}
                       />
-                    </div>
+                    </label>
+                    {productImage && (
+                      <button
+                        type="button"
+                        onClick={() => setProductImage(null)}
+                        className="text-foreground-muted hover:text-error mt-2 text-xs font-medium transition-colors"
+                      >
+                        Xóa ảnh
+                      </button>
+                    )}
                   </div>
-                  {/* Hàng 2: Tên nhập hàng + Nhãn hiệu */}
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-2">
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Tên nhập hàng <span className="italic font-normal">(không bắt buộc)</span></label>
-                      <input name="importName" value={formData.importName} onChange={handleChange} className="form-input w-full" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Nhãn hiệu</label>
-                      <SearchableCreatableSelect
-                        options={brands?.data || []}
-                        value={formData.brand}
-                        onChange={v => setFormData(f => ({ ...f, brand: v }))}
-                        placeholder="Tìm hoặc thêm..."
-                        onAdd={async (search) => {
-                          await inventoryApi.createBrand({ name: search })
-                          queryClient.invalidateQueries({ queryKey: ['brands'] })
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                </div>
-                <div className="grid grid-cols-12 gap-3">
-                    <div className="col-span-2">
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Mã nhóm SP</label>
-                      <input name="sku" value={formData.sku} onChange={handleChange} className="form-input w-full text-xs uppercase" />
-                    </div>
-                    <div className="col-span-3">
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Mã vạch</label>
-                      <input name="barcode" value={formData.barcode} onChange={handleChange} className="form-input w-full text-xs" />
-                    </div>
-                    <div className="col-span-2">
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Đơn vị bán <span className="text-error">*</span></label>
-                      <SearchableCreatableSelect
-                        options={units}
-                        value={formData.unit}
-                        onChange={v => setFormData(f => ({ ...f, unit: v }))}
-                        placeholder=""
-                        onAdd={async (search) => {
-                          await inventoryApi.createUnit({ name: search })
-                          queryClient.invalidateQueries({ queryKey: ['units'] })
-                        }}
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Trọng lượng (g)</label>
-                      <NumericFormat
-                        value={formData.weight}
-                        onValueChange={(values) => {
-                          setFormData((prev: any) => ({ ...prev, weight: values.floatValue ?? '' }))
-                        }}
-                        thousandSeparator="."
-                        decimalSeparator=","
-                        allowNegative={false}
-                        className="form-input w-full text-xs"
-                      />
-                    </div>
-                    <div className="col-span-1">
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Tồn min</label>
-                      <input type="number" name="minStock" value={formData.minStock} onChange={handleChange} className="form-input w-full text-xs" />
-                    </div>
-                    <div className="col-span-2">
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Ca kiểm kho</label>
-                      <div className="flex gap-1.5">
+
+                  {/* Right: Info */}
+                  <div className="flex flex-1 flex-col gap-3">
+                    {/* Hàng 1: Tên sản phẩm + Dùng cho + Danh mục */}
+                    <div className="grid grid-cols-[minmax(0,1fr)_112px_200px] gap-3">
+                      <div className="min-w-0 flex-1">
+                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                          Tên sản phẩm <span className="text-error">*</span>
+                        </label>
+                        <input
+                          required
+                          name="name"
+                          value={formData.name}
+                          onChange={handleChange}
+                          className="form-input w-full font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                          Dùng cho
+                        </label>
                         <select
-                          value={formData.lastCountShift?.split('_')[0] || ''}
-                          onChange={e => {
-                            const day = e.target.value;
-                            if (!day) {
-                              handleChange({ target: { name: 'lastCountShift', value: '' } } as any);
-                            } else {
-                              const shift = formData.lastCountShift?.split('_')[1] || 'A';
-                              handleChange({ target: { name: 'lastCountShift', value: `${day}_${shift}` } } as any);
-                            }
-                          }}
-                          className="form-input w-1/2 text-xs px-1.5 text-foreground-base bg-background-secondary border-border"
+                          name="targetSpecies"
+                          value={formData.targetSpecies}
+                          onChange={handleChange}
+                          className="form-input text-foreground-base bg-background-secondary border-border w-full px-3"
                         >
-                          <option value="">T.cả</option>
-                          <option value="MON">T2</option>
-                          <option value="TUE">T3</option>
-                          <option value="WED">T4</option>
-                          <option value="THU">T5</option>
-                          <option value="FRI">T6</option>
-                          <option value="SAT">T7</option>
-                        </select>
-                        <select
-                          value={formData.lastCountShift?.split('_')[1] || ''}
-                          onChange={e => {
-                            const shift = e.target.value;
-                            if (!shift) {
-                              handleChange({ target: { name: 'lastCountShift', value: '' } } as any);
-                            } else {
-                              const day = formData.lastCountShift?.split('_')[0] || 'MON';
-                              handleChange({ target: { name: 'lastCountShift', value: `${day}_${shift}` } } as any);
-                            }
-                          }}
-                          className="form-input w-1/2 text-xs px-1.5 text-foreground-base bg-background-secondary border-border disabled:opacity-50"
-                          disabled={!formData.lastCountShift?.split('_')[0]}
-                        >
-                          <option value="">-</option>
-                          <option value="A">Ca A</option>
-                          <option value="B">Ca B</option>
-                          <option value="C">Ca C</option>
-                          <option value="D">Ca D</option>
+                          <option value="" disabled hidden>
+                            -- Chọn --
+                          </option>
+                          <option value="DOG">Chó</option>
+                          <option value="CAT">Mèo</option>
+                          <option value="BOTH">Chó & Mèo</option>
+                          <option value="OTHER">Khác</option>
                         </select>
                       </div>
+                      <div>
+                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                          Danh mục
+                        </label>
+                        <SearchableCreatableSelect
+                          options={(categories?.data || [])
+                            .filter((c: any) => {
+                              if (!formData.targetSpecies) return true
+                              const cTarget = c.targetSpecies || 'OTHER'
+                              if (formData.targetSpecies === cTarget) return true
+                              if (
+                                formData.targetSpecies === 'DOG' ||
+                                formData.targetSpecies === 'CAT'
+                              )
+                                return cTarget === 'BOTH' || cTarget === 'OTHER'
+                              if (formData.targetSpecies === 'BOTH')
+                                return cTarget === 'DOG' || cTarget === 'CAT' || cTarget === 'OTHER'
+                              return true
+                            })
+                            .filter(
+                              (c: any, index: number, self: any[]) =>
+                                index ===
+                                self.findIndex(
+                                  (t) =>
+                                    t.name.trim().toLowerCase() === c.name.trim().toLowerCase(),
+                                ),
+                            )}
+                          value={formData.category}
+                          onChange={(v) => setFormData((f) => ({ ...f, category: v }))}
+                          placeholder="Tìm hoặc thêm..."
+                          addLabel={
+                            formData.targetSpecies === 'DOG'
+                              ? 'cho Chó'
+                              : formData.targetSpecies === 'CAT'
+                                ? 'cho Mèo'
+                                : formData.targetSpecies === 'BOTH'
+                                  ? 'cho Chó & Mèo'
+                                  : undefined
+                          }
+                          onAdd={async (search) => {
+                            await inventoryApi.createCategory({
+                              name: search,
+                              targetSpecies: formData.targetSpecies || 'OTHER',
+                            })
+                            queryClient.invalidateQueries({ queryKey: ['categories'] })
+                          }}
+                        />
+                      </div>
                     </div>
+                    {/* Hàng 2: Tên nhập hàng + Nhãn hiệu */}
+                    <div className="grid grid-cols-[minmax(0,1fr)_324px] gap-3">
+                      <div className="col-span-1">
+                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                          Tên nhập hàng <span className="font-normal italic">(không bắt buộc)</span>
+                        </label>
+                        <input
+                          name="importName"
+                          value={formData.importName}
+                          onChange={handleChange}
+                          className="form-input w-full"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                          Nhãn hiệu
+                        </label>
+                        <SearchableCreatableSelect
+                          options={brands?.data || []}
+                          value={formData.brand}
+                          onChange={(v) => setFormData((f) => ({ ...f, brand: v }))}
+                          placeholder="Tìm hoặc thêm..."
+                          onAdd={async (search) => {
+                            await inventoryApi.createBrand({ name: search })
+                            queryClient.invalidateQueries({ queryKey: ['brands'] })
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
             <div className="px-2.5 py-1">
-              <div className="flex gap-3 items-center flex-wrap">
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="w-40">
-                  <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Giá nhập</label>
-                  <PriceInput value={formData.costPrice} onChange={(val: number) => setFormData(f => ({ ...f, costPrice: val }))} />
+                  <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                    Giá nhập
+                  </label>
+                  <PriceInput
+                    value={formData.costPrice}
+                    onChange={(val: number) => setFormData((f) => ({ ...f, costPrice: val }))}
+                  />
                 </div>
                 {priceBooks.map((pb: any) => {
                   const isGiaLe = pb.name.toLowerCase().includes('lẻ')
                   return (
                     <div className="w-40" key={pb.id}>
-                      <label className="block text-xs font-medium mb-1.5 text-foreground-muted">
+                      <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
                         {pb.name} {isGiaLe && <span className="text-error">*</span>}
                       </label>
                       <PriceInput
                         required={isGiaLe}
                         value={formData.priceBookPrices[pb.id] || 0}
-                        onChange={(val: number) => setFormData(f => ({
-                          ...f,
-                          priceBookPrices: { ...f.priceBookPrices, [pb.id]: val }
-                        }))}
+                        onChange={(val: number) =>
+                          setFormData((f) => ({
+                            ...f,
+                            priceBookPrices: { ...f.priceBookPrices, [pb.id]: val },
+                          }))
+                        }
                       />
                     </div>
                   )
                 })}
-
               </div>
             </div>
 
             {/* SECTION: THUỘC TÍNH PHIÊN BẢN */}
-            <div className="grid grid-cols-2 gap-4 w-full items-start">
-              <div className={`border ${hasAttributes ? 'border-primary-500/50 shadow-md ring-1 ring-primary-500/20' : 'border-border'} bg-background rounded-xl overflow-hidden transition-all duration-300`}>
-                <div className="px-4 py-2.5 bg-background flex justify-between items-center cursor-pointer" onClick={() => setHasAttributes(!hasAttributes)}>
+            <div className="grid w-full grid-cols-2 items-start gap-4">
+              <div
+                className={`border ${hasAttributes ? 'border-primary-500/50 ring-primary-500/20 shadow-md ring-1' : 'border-border'} bg-background overflow-hidden rounded-xl transition-all duration-300`}
+              >
+                <div
+                  className="bg-background flex cursor-pointer items-center justify-between px-4 py-2.5"
+                  onClick={() => setHasAttributes(!hasAttributes)}
+                >
                   <div className="flex items-center gap-3">
-                    <Tag size={16} className={hasAttributes ? 'text-primary-500' : 'text-foreground-muted'} />
-                    <span className={`text-[12px] font-bold uppercase tracking-wider ${hasAttributes ? 'text-primary-500' : 'text-foreground-muted'}`}>Thuộc tính phiên bản</span>
-                    {!hasAttributes && <span className="text-xs text-foreground-muted font-normal normal-case">— Màu sắc, kích thước, hương vị...</span>}
+                    <Tag
+                      size={16}
+                      className={hasAttributes ? 'text-primary-500' : 'text-foreground-muted'}
+                    />
+                    <span
+                      className={`text-[12px] font-bold uppercase tracking-wider ${hasAttributes ? 'text-primary-500' : 'text-foreground-muted'}`}
+                    >
+                      Phiên bản sản phẩm
+                    </span>
+                    {!hasAttributes && (
+                      <span className="text-foreground-muted text-xs font-normal normal-case">
+                        — Màu sắc, kích thước, hương vị...
+                      </span>
+                    )}
                   </div>
-                  <CustomToggle checked={hasAttributes} onChange={(e) => { e.stopPropagation(); setHasAttributes(!hasAttributes) }} />
+                  <CustomToggle
+                    checked={hasAttributes}
+                    onChange={(e) => {
+                      e.stopPropagation()
+                      setHasAttributes(!hasAttributes)
+                    }}
+                  />
                 </div>
 
                 {hasAttributes && (
-                  <div className="p-4 border-t border-border flex flex-col gap-3 bg-background-secondary/10 relative">
+                  <div className="border-border bg-background-secondary/10 relative flex flex-col gap-3 border-t p-4">
                     {attributes.map((attr, index) => (
-                      <div key={index} className="flex gap-3 items-start pb-3 border-b border-border/50 last:border-b-0 last:pb-0 relative">
-                        <button type="button" onClick={() => setAttributes(a => a.filter((_, i) => i !== index))} className="absolute right-0 top-6 text-foreground-muted hover:text-error">
+                      <div
+                        key={index}
+                        className="border-border/50 relative flex items-start gap-3 border-b pb-3 last:border-b-0 last:pb-0"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setAttributes((a) => a.filter((_, i) => i !== index))}
+                          className="text-foreground-muted hover:text-error absolute right-0 top-6"
+                        >
                           <Trash2 size={14} />
                         </button>
                         <div className="w-1/3">
-                          <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Tên thuộc tính</label>
+                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                            Tên thuộc tính
+                          </label>
                           <input
                             className="form-input w-full font-medium"
                             value={attr.name}
-                            onChange={e => {
-                              const next = [...attributes];
-                              next[index].name = e.target.value;
-                              setAttributes(next);
+                            onChange={(e) => {
+                              const next = [...attributes]
+                              next[index].name = e.target.value
+                              setAttributes(next)
                             }}
                             placeholder=""
                           />
                         </div>
                         <div className="w-2/3 pr-6">
-                          <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Giá trị — Xong nhấn Enter</label>
+                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                            Giá trị - Bấm Tab, phẩy hoặc Enter để thêm giá trị
+                          </label>
                           <TagInput
                             values={attr.values}
                             onChange={(newVals) => {
-                              const next = [...attributes];
-                              next[index].values = newVals;
-                              setAttributes(next);
+                              const next = [...attributes]
+                              next[index].values = newVals
+                              setAttributes(next)
                             }}
                             placeholder=""
                           />
                         </div>
                       </div>
                     ))}
-                    <button type="button" onClick={() => setAttributes(a => [...a, { name: '', values: [] }])} className="text-sm text-primary-500 font-semibold flex items-center gap-1 hover:text-primary-600 w-max mt-2">
-                      <Plus size={16} /> Thêm thuộc tính khác
+                    <button
+                      type="button"
+                      onClick={() => setAttributes((a) => [...a, { name: '', values: [] }])}
+                      className="text-primary-500 hover:text-primary-600 mt-2 flex w-max items-center gap-1 text-sm font-semibold"
+                    >
+                      <Plus size={16} /> Thêm thuộc tính
                     </button>
                   </div>
                 )}
               </div>
 
               {/* SECTION: ĐƠN VỊ QUY ĐỔI */}
-              <div className={`border ${hasConversions ? 'border-success/50 shadow-md ring-1 ring-success/20' : 'border-border'} bg-background rounded-xl relative z-10 transition-all duration-300`}>
-                <div className={`px-4 py-2.5 bg-background flex justify-between items-center cursor-pointer ${hasConversions ? 'rounded-t-xl' : 'rounded-xl'}`} onClick={() => setHasConversions(!hasConversions)}>
+              <div
+                className={`border ${hasConversions ? 'border-success/50 ring-success/20 shadow-md ring-1' : 'border-border'} bg-background relative z-10 rounded-xl transition-all duration-300`}
+              >
+                <div
+                  className={`bg-background flex cursor-pointer items-center justify-between px-4 py-2.5 ${hasConversions ? 'rounded-t-xl' : 'rounded-xl'}`}
+                  onClick={() => setHasConversions(!hasConversions)}
+                >
                   <div className="flex items-center gap-3">
-                    <RefreshIcon size={16} className={hasConversions ? 'text-success' : 'text-foreground-muted'} />
-                    <span className={`text-[12px] font-bold uppercase tracking-wider ${hasConversions ? 'text-success' : 'text-foreground-muted'}`}>Đơn vị quy đổi</span>
-                    {!hasConversions && <span className="text-xs text-foreground-muted font-normal normal-case">— Túi {"->"} Thùng...</span>}
+                    <RefreshIcon
+                      size={16}
+                      className={hasConversions ? 'text-success' : 'text-foreground-muted'}
+                    />
+                    <span
+                      className={`text-[12px] font-bold uppercase tracking-wider ${hasConversions ? 'text-success' : 'text-foreground-muted'}`}
+                    >
+                      Đơn vị quy đổi
+                    </span>
+                    {!hasConversions && (
+                      <span className="text-foreground-muted text-xs font-normal normal-case">
+                        — Túi {'->'} Thùng...
+                      </span>
+                    )}
                   </div>
-                  <CustomToggle variant="success" checked={hasConversions} onChange={(e) => { e.stopPropagation(); setHasConversions(!hasConversions) }} />
+                  <CustomToggle
+                    variant="success"
+                    checked={hasConversions}
+                    onChange={(e) => {
+                      e.stopPropagation()
+                      setHasConversions(!hasConversions)
+                    }}
+                  />
                 </div>
 
                 {hasConversions && (
-                  <div className="p-4 border-t border-border flex flex-col gap-3 bg-background-secondary/10 relative rounded-b-xl">
+                  <div className="border-border bg-background-secondary/10 relative flex flex-col gap-3 rounded-b-xl border-t p-4">
                     {conversions.map((conv, index) => (
-                      <div key={index} className="flex items-end gap-3 pb-3 border-b border-border/50 last:border-b-0 last:pb-0 relative">
-                        <button type="button" onClick={() => setConversions(c => c.filter((_, i) => i !== index))} className="absolute right-0 top-8 text-foreground-muted hover:text-error">
-                          <Trash2 size={14} />
-                        </button>
-                        <div className="w-24">
-                          <label className="block text-xs font-medium mb-1.5 text-foreground-muted">Áp dụng</label>
+                      <div
+                        key={index}
+                        className="border-border/50 relative grid grid-cols-[minmax(160px,1fr)_45px_70px_20px_45px_90px_24px] items-end gap-3 border-b pb-3 last:border-b-0 last:pb-0"
+                      >
+                        <div className="min-w-0">
+                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                            Áp dụng
+                          </label>
                           <select
                             className="form-input w-full"
                             value={conv.applyTo}
-                            onChange={e => { const n = [...conversions]; n[index].applyTo = e.target.value; setConversions(n) }}
+                            onChange={(e) => {
+                              const n = [...conversions]
+                              n[index].applyTo = e.target.value
+                              setConversions(n)
+                            }}
                           >
                             <option value="all">Tất cả phiên bản</option>
-                            {hasAttributes && attributes.flatMap(a => a.values).map(v => (
-                              <option key={v} value={v}>Chỉ: {v}</option>
-                            ))}
+                            {hasAttributes &&
+                              attributes
+                                .flatMap((a) => a.values)
+                                .map((v) => (
+                                  <option key={v} value={v}>
+                                    {v}
+                                  </option>
+                                ))}
                           </select>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <div className="w-16">
-                            <label className="block text-xs font-medium mb-1.5 text-foreground-muted">SL chính</label>
-                            <input type="number" className="form-input w-full text-center font-bold" value={conv.mainQty} onChange={e => { const n = [...conversions]; n[index].mainQty = Number(e.target.value); setConversions(n) }} />
-                          </div>
-                          <div className="w-16">
-                            <label className="block text-xs font-medium mb-1.5 text-foreground-muted">ĐV chính</label>
-                            <input className="form-input w-full bg-background-tertiary" readOnly value={formData.unit} />
-                          </div>
+                        <div className="min-w-0">
+                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                            SL
+                          </label>
+                          <input
+                            type="number"
+                            className="form-input w-full text-center font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            value={conv.mainQty}
+                            onChange={(e) => {
+                              const n = [...conversions]
+                              n[index].mainQty = Number(e.target.value)
+                              setConversions(n)
+                            }}
+                          />
                         </div>
-                        <div className="text-lg text-foreground-muted px-2 mb-1">=</div>
-                        <div className="flex items-center gap-2 pr-6">
-                          <div className="w-16">
-                            <label className="block text-xs font-medium mb-1.5 text-foreground-muted">SL quy đổi</label>
-                            <input type="number" className="form-input w-full text-center" value={conv.convQty} readOnly />
-                          </div>
-                          <div className="w-28">
-                            <label className="block text-xs font-medium mb-1.5 text-foreground-muted">ĐV quy đổi <span className="text-error">*</span></label>
-                            <SearchableCreatableSelect
-                              options={units}
-                              value={conv.convUnit}
-                              onChange={v => { const n = [...conversions]; n[index].convUnit = v; setConversions(n) }}
-                              placeholder=""
-                              onAdd={async (search) => {
-                                await inventoryApi.createUnit({ name: search })
-                                queryClient.invalidateQueries({ queryKey: ['units'] })
-                              }}
-                            />
-                          </div>
+                        <div className="min-w-0">
+                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                            Đơn vị
+                          </label>
+                          <input
+                            className="form-input bg-background-tertiary w-full"
+                            readOnly
+                            value={formData.unit}
+                          />
                         </div>
+                        <div className="text-foreground-muted mb-2 text-center text-lg">=</div>
+                        <div className="min-w-0">
+                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                            SL
+                          </label>
+                          <input
+                            type="number"
+                            className="form-input w-full text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            value={conv.convQty}
+                            readOnly
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
+                            Đơn vị <span className="text-error">*</span>
+                          </label>
+                          <SearchableCreatableSelect
+                            options={units}
+                            value={conv.convUnit}
+                            onChange={(v) => {
+                              const n = [...conversions]
+                              n[index].convUnit = v
+                              setConversions(n)
+                            }}
+                            placeholder=""
+                            onAdd={async (search) => {
+                              await inventoryApi.createUnit({ name: search })
+                              queryClient.invalidateQueries({ queryKey: ['units'] })
+                            }}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setConversions((c) => c.filter((_, i) => i !== index))}
+                          className="text-foreground-muted hover:text-error mb-2 justify-self-end"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     ))}
-                    <button type="button" onClick={() => setConversions(c => [...c, { applyTo: 'all', mainQty: 12, mainUnit: formData.unit, convQty: 1, convUnit: '' }])} className="text-sm text-success font-semibold flex items-center gap-1 hover:text-success/80 w-max mt-2">
-                      <Plus size={16} /> Thêm đơn vị khác
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConversions((c) => [
+                          ...c,
+                          {
+                            applyTo: 'all',
+                            mainQty: 12,
+                            mainUnit: formData.unit,
+                            convQty: 1,
+                            convUnit: '',
+                          },
+                        ])
+                      }
+                      className="text-success hover:text-success/80 mt-2 flex w-max items-center gap-1 text-sm font-semibold"
+                    >
+                      <Plus size={16} /> Thêm Quy đổi
                     </button>
                   </div>
                 )}
@@ -1072,6 +1404,10 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
               clearVariantImage={clearVariantImage}
               handleVariantSkuChange={handleVariantSkuChange}
               handleVariantBarcodeChange={handleVariantBarcodeChange}
+              handleVariantUnitChange={handleVariantUnitChange}
+              handleVariantWeightChange={handleVariantWeightChange}
+              handleVariantMinStockChange={handleVariantMinStockChange}
+              handleVariantShiftChange={handleVariantShiftChange}
               handleVariantCostPriceChange={handleVariantCostPriceChange}
               handleVariantPriceBookChange={handleVariantPriceBookChange}
             />
@@ -1083,44 +1419,91 @@ export function ProductFormModal({ isOpen, onClose, initialData, onSuccess }: Pr
   )
 }
 
-function BoxIcon({ size = 24, className = "" }) {
-  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+function BoxIcon({ size = 24, className = '' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+      <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+      <line x1="12" y1="22.08" x2="12" y2="12"></line>
+    </svg>
+  )
 }
-function RefreshIcon({ size = 24, className = "" }) {
-  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+function RefreshIcon({ size = 24, className = '' }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+      <polyline points="3 3 3 8 8 8"></polyline>
+    </svg>
+  )
 }
 
 // ── UI UI Components ──
 
-function CustomToggle({ checked, onChange, variant = 'primary' }: { checked: boolean, onChange: (e: any) => void, variant?: 'primary' | 'success' }) {
+function CustomToggle({
+  checked,
+  onChange,
+  variant = 'primary',
+}: {
+  checked: boolean
+  onChange: (e: any) => void
+  variant?: 'primary' | 'success'
+}) {
   return (
-    <div className="relative inline-flex items-center cursor-pointer" onClick={onChange}>
-      <input type="checkbox" checked={checked} readOnly className="sr-only peer" />
+    <div className="relative inline-flex cursor-pointer items-center" onClick={onChange}>
+      <input type="checkbox" checked={checked} readOnly className="peer sr-only" />
       <div
-        className="w-11 h-6 rounded-full transition-colors duration-200 relative
-          after:content-[''] after:absolute after:top-0.5 after:left-[2px]
-          after:bg-white after:border after:border-gray-300 after:rounded-full
-          after:h-5 after:w-5 after:transition-all
-          peer-checked:after:translate-x-full"
+        className="relative h-6 w-11 rounded-full transition-colors duration-200 after:absolute after:left-1.25 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"
         style={{
           backgroundColor: checked
-            ? (variant === 'success' ? 'var(--color-success, #10b981)' : 'var(--color-primary-500, #06b6d4)')
-            : 'var(--color-border, #334155)'
+            ? variant === 'success'
+              ? 'var(--color-success, #10b981)'
+              : 'var(--color-primary-500, #06b6d4)'
+            : 'var(--color-border, #334155)',
         }}
       />
     </div>
   )
 }
 
-function TagInput({ values, onChange, placeholder }: { values: string[], onChange: (v: string[]) => void, placeholder?: string }) {
+function TagInput({
+  values,
+  onChange,
+  placeholder,
+}: {
+  values: string[]
+  onChange: (v: string[]) => void
+  placeholder?: string
+}) {
   const [input, setInput] = useState('')
 
   const commitTag = () => {
     const nextValues = input
       .split(',')
-      .map(v => v.trim())
+      .map((v) => v.trim())
       .filter(Boolean)
-      .filter(v => !values.includes(v))
+      .filter((v) => !values.includes(v))
 
     if (nextValues.length > 0) {
       onChange([...values, ...nextValues])
@@ -1138,46 +1521,53 @@ function TagInput({ values, onChange, placeholder }: { values: string[], onChang
   }
 
   const removeTag = (tag: string) => {
-    onChange(values.filter(v => v !== tag))
+    onChange(values.filter((v) => v !== tag))
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 form-input p-1.5 focus-within:ring-2 focus-within:ring-primary-500/20 focus-within:border-primary-500 transition-all min-h-[38px]">
-      {values.map(v => (
-        <span key={v} className="bg-primary-500/10 text-primary-500 text-xs font-semibold px-2 py-1 rounded-md flex items-center gap-1">
+    <div className="form-input focus-within:ring-primary-500/20 focus-within:border-primary-500 flex min-h-10.5 flex-wrap items-center gap-2 p-1.5 transition-all focus-within:ring-2">
+      {values.map((v) => (
+        <span
+          key={v}
+          className="bg-primary-500/10 text-primary-500 flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold"
+        >
           {v}
-          <button type="button" onClick={() => removeTag(v)} className="hover:text-primary-600"><X size={12} /></button>
+          <button type="button" onClick={() => removeTag(v)} className="hover:text-primary-600">
+            <X size={12} />
+          </button>
         </span>
       ))}
       <input
-        className="flex-1 bg-transparent outline-none min-w-[100px] text-sm px-1"
+        className="min-w-25 flex-1 bg-transparent px-1 text-sm outline-none"
         value={input}
-        onChange={e => setInput(e.target.value)}
+        onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={commitTag}
-        placeholder={values.length === 0 ? placeholder : ""}
+        placeholder={values.length === 0 ? placeholder : ''}
       />
     </div>
   )
 }
 
 export function PriceInput({ value, onChange, placeholder, className, required = false }: any) {
-  const [displayValue, setDisplayValue] = useState(value ? Number(value).toLocaleString('vi-VN') : '')
+  const [displayValue, setDisplayValue] = useState(
+    value ? Number(value).toLocaleString('vi-VN') : '',
+  )
 
   useEffect(() => {
-    setDisplayValue(value ? Number(value).toLocaleString('vi-VN') : (value === 0 ? '0' : ''))
+    setDisplayValue(value ? Number(value).toLocaleString('vi-VN') : value === 0 ? '0' : '')
   }, [value])
 
   const handleBlur = () => {
     const parsed = Number(displayValue.replace(/[^0-9]/g, ''))
-    setDisplayValue(parsed ? parsed.toLocaleString('vi-VN') : (displayValue === '0' ? '0' : ''))
+    setDisplayValue(parsed ? parsed.toLocaleString('vi-VN') : displayValue === '0' ? '0' : '')
     onChange(parsed || 0)
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value
     const rawValue = val.replace(/[^0-9]/g, '')
-    setDisplayValue(rawValue ? Number(rawValue).toLocaleString('vi-VN') : "")
+    setDisplayValue(rawValue ? Number(rawValue).toLocaleString('vi-VN') : '')
     onChange(Number(rawValue) || 0)
   }
 
@@ -1185,22 +1575,34 @@ export function PriceInput({ value, onChange, placeholder, className, required =
     <div className="relative">
       <input
         type="text"
-        className={`form-input w-full text-right pr-9 font-semibold text-primary-500 ${className || ''}`}
+        className={`form-input text-primary-500 w-full pr-9 text-right font-semibold ${className || ''}`}
         placeholder={placeholder}
         required={required}
         value={displayValue}
         onChange={handleChange}
         onBlur={handleBlur}
       />
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">đ</span>
+      <span className="text-foreground-muted absolute right-3 top-1/2 -translate-y-1/2 text-xs">
+        đ
+      </span>
     </div>
   )
 }
 
 function SearchableCreatableSelect({
-  options, value, onChange, placeholder, onAdd, addLabel
+  options,
+  value,
+  onChange,
+  placeholder,
+  onAdd,
+  addLabel,
 }: {
-  options: { id: string, name: string }[], value: string, onChange: (v: string) => void, placeholder?: string, onAdd: (v: string) => Promise<void>, addLabel?: string
+  options: { id: string; name: string }[]
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+  onAdd: (v: string) => Promise<void>
+  addLabel?: string
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -1214,13 +1616,15 @@ function SearchableCreatableSelect({
         setIsOpen(false)
       }
     }
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const filtered = options.filter(o => o.name.toLowerCase().includes(search.toLowerCase()))
+  const filtered = options.filter((o) => o.name.toLowerCase().includes(search.toLowerCase()))
   const normalizedSearch = search.trim()
-  const exactMatch = options.find(o => o.name.trim().toLowerCase() === normalizedSearch.toLowerCase())
+  const exactMatch = options.find(
+    (o) => o.name.trim().toLowerCase() === normalizedSearch.toLowerCase(),
+  )
 
   const handleAdd = async () => {
     if (!normalizedSearch || exactMatch) return
@@ -1241,45 +1645,58 @@ function SearchableCreatableSelect({
   return (
     <div className="relative" ref={ref}>
       <div
-        className="form-input flex items-center justify-between cursor-pointer min-h-[38px] text-sm"
+        className="form-input flex min-h-10.5 cursor-pointer items-center justify-between text-sm"
         onClick={() => setIsOpen(!isOpen)}
       >
-        <span className={value ? "text-foreground font-semibold" : "text-foreground-muted"}>{value || placeholder || "Chọn..."}</span>
+        <span className={value ? 'text-foreground font-semibold' : 'text-foreground-muted'}>
+          {value || placeholder || 'Chọn...'}
+        </span>
         <ChevronDown size={14} className="text-foreground-muted" />
       </div>
 
       {isOpen && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-background border border-border shadow-lg rounded-xl overflow-hidden flex flex-col">
-          <div className="p-2 border-b border-border">
+        <div className="bg-background border-border absolute left-0 right-0 top-full z-50 mt-1 flex flex-col overflow-hidden rounded-xl border shadow-lg">
+          <div className="border-border border-b p-2">
             <input
               autoFocus
-              className="form-input w-full bg-background-secondary border-none h-8 text-sm"
+              className="form-input bg-background-secondary h-8 w-full border-none text-sm"
               placeholder="Tìm hoặc thêm..."
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="max-h-48 overflow-y-auto">
-            {filtered.map(opt => (
+            {filtered.map((opt) => (
               <div
                 key={opt.id}
-                className="px-3 py-2 cursor-pointer hover:bg-background-secondary text-sm"
-                onClick={() => { onChange(opt.name); setIsOpen(false); setSearch('') }}
+                className="hover:bg-background-secondary cursor-pointer px-3 py-2 text-sm"
+                onClick={() => {
+                  onChange(opt.name)
+                  setIsOpen(false)
+                  setSearch('')
+                }}
               >
                 {opt.name}
               </div>
             ))}
             {search && !exactMatch && (
               <div
-                className="px-3 py-2 cursor-pointer text-primary-500 font-medium hover:bg-primary-500/10 flex items-center gap-2 text-sm"
+                className="text-primary-500 hover:bg-primary-500/10 flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium"
                 onClick={handleAdd}
               >
                 {isAdding ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />}
-                <span>Thêm <strong>&quot;{search}&quot;</strong>{addLabel ? <span className="text-foreground-muted font-normal"> {addLabel}</span> : null}</span>
+                <span>
+                  Thêm <strong>&quot;{search}&quot;</strong>
+                  {addLabel ? (
+                    <span className="text-foreground-muted font-normal"> {addLabel}</span>
+                  ) : null}
+                </span>
               </div>
             )}
             {filtered.length === 0 && !search && (
-              <div className="px-3 py-3 text-center text-xs text-foreground-muted">Không có dữ liệu</div>
+              <div className="text-foreground-muted px-3 py-3 text-center text-xs">
+                Không có dữ liệu
+              </div>
             )}
           </div>
         </div>

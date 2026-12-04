@@ -34,7 +34,7 @@ const comboVersionInclude = {
   components: {
     orderBy: { sortOrder: 'asc' as const },
     include: {
-      product: { select: { id: true, name: true, sku: true, unit: true, price: true } },
+      product: { select: { id: true, name: true, price: true } },
       productVariant: { select: { id: true, name: true, sku: true, unitLabel: true, price: true, priceBookPrices: true } },
     },
   },
@@ -220,7 +220,7 @@ export class ComboService {
         components.push({
           groupCode: combo.code,
           version: version?.version ?? 1,
-          componentSku: component.productVariant?.sku ?? component.product?.sku ?? '',
+          componentSku: component.productVariant?.sku ?? '',
           quantity: component.quantity,
           sortOrder: component.sortOrder,
         })
@@ -340,7 +340,6 @@ export class ComboService {
         where: { workspaceId: actor.workspaceId, isActive: true, deletedAt: null },
         select: {
           id: true,
-          sku: true,
           variants: {
             where: { isActive: true, deletedAt: null },
             select: { id: true, sku: true, productId: true },
@@ -349,10 +348,8 @@ export class ComboService {
       }),
     ])
     const comboByCode = new Map(combos.map((combo: any) => [combo.code.toUpperCase(), combo]))
-    const productBySku = new Map<string, any>()
     const variantBySku = new Map<string, any>()
     for (const product of products as any[]) {
-      if (product.sku) productBySku.set(product.sku.toUpperCase(), product)
       for (const variant of product.variants ?? []) {
         if (variant.sku) variantBySku.set(variant.sku.toUpperCase(), { ...variant, productId: product.id })
       }
@@ -380,17 +377,16 @@ export class ComboService {
         if (!Number.isInteger(component.quantity) || component.quantity < 1) group.messages.push(`Dòng thành phần ${component.rowNumber}: số lượng phải là số nguyên dương.`)
         totalQuantity += component.quantity
         const variant = component.componentSku ? variantBySku.get(component.componentSku) : undefined
-        const product = component.componentSku ? productBySku.get(component.componentSku) : undefined
-        if (!variant && !product) {
+        if (!variant) {
           group.messages.push(`Dòng thành phần ${component.rowNumber}: không tìm thấy SKU ${component.componentSku}.`)
           continue
         }
-        if (!variant && product?.variants?.length > 0) {
+        if (variant && !component.componentSku) {
           group.messages.push(`Dòng thành phần ${component.rowNumber}: sản phẩm có biến thể, hãy dùng SKU biến thể.`)
           continue
         }
-        component.productId = variant?.productId ?? product.id
-        component.productVariantId = variant?.id
+        component.productId = variant.productId
+        component.productVariantId = variant.id
       }
       if (totalQuantity < 2) group.messages.push('Tổng số lượng thành phần của Combo phải tối thiểu là 2.')
     }

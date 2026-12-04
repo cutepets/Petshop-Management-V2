@@ -87,9 +87,6 @@ function buildProductSearchHaystack(product: Record<string, any>) {
   return normalizeSearchValue(
     [
       product.name,
-      product.groupCode,
-      product.sku,
-      product.barcode,
       product.category,
       product.brand,
       product.importName,
@@ -100,6 +97,23 @@ function buildProductSearchHaystack(product: Record<string, any>) {
       .filter(Boolean)
       .join(' '),
   )
+}
+
+function getProductVariants(product: Record<string, any>) {
+  return Array.isArray(product.variants) ? product.variants : []
+}
+
+function getProductBaseVariants(product: Record<string, any>) {
+  return getProductVariants(product).filter((variant: any) => !isConversionVariant(variant))
+}
+
+function getProductMainVariant(product: Record<string, any>) {
+  const baseVariants = getProductBaseVariants(product)
+  return baseVariants.length === 1 ? baseVariants[0] : null
+}
+
+function getProductImportGroupCode(product: Record<string, any>) {
+  return getProductMainVariant(product)?.sku || product.id || ''
 }
 
 // â”€â”€â”€ DTOs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -198,12 +212,14 @@ export interface FindAiInventoryDto {
 
 export interface CreateProductDto {
   name: string
+  /** Legacy input fields are accepted only to build the default variant. */
   sku?: string
   groupCode?: string
   barcode?: string
   category?: string
+  targetSpecies?: string
   brand?: string
-  unit: string
+  unit?: string
   costPrice?: number
   price: number
   wholesalePrice?: number
@@ -220,6 +236,7 @@ export interface CreateProductDto {
   attributes?: string
   isActive?: boolean
   lastCountShift?: string
+  variants?: CreateVariantDto[] | { create?: CreateVariantDto[] }
 }
 
 export interface UpdateProductDto extends Partial<CreateProductDto> {}
@@ -229,11 +246,8 @@ export type BulkUpdateProductDto = Partial<
     UpdateProductDto,
     | 'category'
     | 'brand'
-    | 'unit'
     | 'price'
     | 'costPrice'
-    | 'minStock'
-    | 'lastCountShift'
     | 'isActive'
   >
 >
@@ -244,6 +258,10 @@ export interface CreateVariantDto {
   unitLabel?: string
   sku?: string
   barcode?: string
+  unit?: string
+  weight?: number
+  minStock?: number
+  lastCountShift?: string
   costPrice?: number
   price: number
   image?: string
@@ -282,12 +300,27 @@ export interface UpdateServiceDto extends Partial<CreateServiceDto> {}
 function prepareVariantPayload(dto: Partial<CreateVariantDto>, productName?: string | null) {
   const variantLabel = dto.variantLabel?.trim() || null
   const unitLabel = dto.unitLabel?.trim() || null
+  const unit = dto.unit === undefined ? undefined : dto.unit?.trim() || null
+  const minStock =
+    dto.minStock === undefined || dto.minStock === null
+      ? undefined
+      : Math.max(0, Number(dto.minStock) || 0)
+  const weight =
+    dto.weight === undefined || dto.weight === null
+      ? undefined
+      : Math.max(0, Number(dto.weight) || 0)
+  const lastCountShift =
+    dto.lastCountShift === undefined ? undefined : dto.lastCountShift.trim() || null
 
   return {
     ...dto,
     name: buildProductVariantName(productName, variantLabel, unitLabel) || dto.name,
     variantLabel,
     unitLabel,
+    unit,
+    minStock,
+    weight,
+    lastCountShift,
   }
 }
 
@@ -316,13 +349,26 @@ function getProductDisplayStockRows(product: { branchStocks?: any[]; variants?: 
     .filter((row) => !row?.productVariantId)
   const variants = Array.isArray(product.variants) ? product.variants : []
   const trueVariants = variants.filter((variant) => !isConversionVariant(variant))
+  const withVariantMinimum = (rows: any[], variant?: any) =>
+    rows.map((row) => ({
+      ...row,
+      minStock: Number(variant?.minStock ?? row?.minStock ?? 0),
+    }))
 
   const rows =
     variants.length === 1 && trueVariants.length === 1
-      ? [...productRows, ...(Array.isArray(trueVariants[0].branchStocks) ? trueVariants[0].branchStocks : [])]
+      ? withVariantMinimum([
+          ...productRows,
+          ...(Array.isArray(trueVariants[0].branchStocks) ? trueVariants[0].branchStocks : []),
+        ], trueVariants[0])
       : trueVariants.length > 0
-        ? trueVariants.flatMap((variant) => Array.isArray(variant.branchStocks) ? variant.branchStocks : [])
-        : productRows
+        ? trueVariants.flatMap((variant) =>
+            withVariantMinimum(
+              Array.isArray(variant.branchStocks) ? variant.branchStocks : [],
+              variant,
+            ),
+          )
+        : withVariantMinimum(productRows)
 
   return branchId ? rows.filter((row) => row?.branchId === branchId) : rows
 }
@@ -333,7 +379,7 @@ function toQuantity(value: unknown) {
 }
 
 function buildProductInventorySummary(
-  product: { branchStocks?: any[]; variants?: any[]; minStock?: number | null },
+  product: { branchStocks?: any[]; variants?: any[] },
   branchId?: string | null,
 ) {
   const branchTotals = new Map<string, { onHand: number; reserved: number; incoming: number; min: number }>()
@@ -349,12 +395,22 @@ function buildProductInventorySummary(
   }
 
   const totals = [...branchTotals.values()]
+  const trueVariants = (Array.isArray(product.variants) ? product.variants : []).filter(
+    (variant) => !isConversionVariant(variant),
+  )
+  const minimumStock =
+    trueVariants.length > 0
+      ? trueVariants.reduce(
+          (sum, variant) => sum + toQuantity(variant.minStock),
+          0,
+        )
+      : 0
   return {
     onHand: totals.reduce((sum, row) => sum + row.onHand, 0),
     reserved: totals.reduce((sum, row) => sum + row.reserved, 0),
     sellable: totals.reduce((sum, row) => sum + Math.max(0, row.onHand - row.reserved), 0),
     incoming: totals.reduce((sum, row) => sum + row.incoming, 0),
-    min: toQuantity(product.minStock),
+    min: minimumStock,
   }
 }
 
@@ -564,7 +620,7 @@ export class InventoryService {
     const haystack = searchTokens.length > 0 ? buildProductSearchHaystack(product) : ''
     const productBrand = normalizeSearchValue(product.brand)
     const totalStock = sumBranchStock(getProductDisplayStockRows(product, query.branchId))
-    const minStock = Number(product.minStock ?? 0)
+    const minStock = buildProductInventorySummary(product).min
     const saleStatus = `${query.saleStatus ?? ''}`.trim().toLowerCase()
     const stockStatus = `${query.stockStatus ?? ''}`.trim().toLowerCase()
 
@@ -717,11 +773,12 @@ export class InventoryService {
     const observedAt = new Date().toISOString()
 
     for (const product of relevantProducts) {
+      const mainVariant = getProductMainVariant(product)
       const productIdentity = {
         id: product.id,
         name: product.name,
-        sku: product.sku ?? null,
-        unit: product.unit ?? null,
+        sku: mainVariant?.sku ?? null,
+        unit: mainVariant?.unit ?? null,
       }
       const addRows = (rows: any[] | undefined, variant?: any) => {
         for (const row of Array.isArray(rows) ? rows : []) {
@@ -736,13 +793,13 @@ export class InventoryService {
               ? { id: variant.id, name: variant.name, sku: variant.sku ?? null, variantLabel: variant.variantLabel ?? null, unitLabel: variant.unitLabel ?? null }
               : null,
             branch,
-            stock: {
-              onHand,
-              reserved,
-              available: Math.max(0, onHand - reserved),
-              incoming: toQuantity(row.incomingStock ?? row.incoming),
-              min: toQuantity(row.minStock),
-            },
+              stock: {
+                onHand,
+                reserved,
+                available: Math.max(0, onHand - reserved),
+                incoming: toQuantity(row.incomingStock ?? row.incoming),
+                min: toQuantity(variant?.minStock ?? row.minStock),
+              },
             observedAt,
           })
         }
@@ -784,10 +841,7 @@ export class InventoryService {
     if (supplierId) where.supplierId = supplierId
     if (branchId) where.branchStocks = { some: { branchId } }
     if (tags) where.tags = { contains: tags, mode: 'insensitive' }
-    if (lowStock === 'true') {
-      // Products where current stock <= product minStock threshold.
-      where.stock = { lte: this.db.product.fields.minStock }
-    }
+    // Low-stock filtering is applied in memory because the threshold belongs to variants.
     if (status === 'DELETED') {
       where.deletedAt = { not: null }
     } else {
@@ -970,7 +1024,10 @@ export class InventoryService {
     const [existingProducts, existingVariants] = await Promise.all([
       this.db.product.findMany({
         where: {
-          OR: [{ groupCode: { in: allGroupCodes } }, { sku: { in: allGroupCodes } }],
+          OR: [
+            { id: { in: allGroupCodes } },
+            { variants: { some: { sku: { in: allGroupCodes } } } },
+          ],
         },
         include: this.getProductInclude() as any,
       }),
@@ -988,10 +1045,20 @@ export class InventoryService {
       }),
     ])
 
-    const productsByGroupCode = new Map(
-      existingProducts.map((product: any) => [product.groupCode || product.sku, product]),
+    const productsByGroupCode = new Map<string, any>()
+    for (const product of existingProducts as any[]) {
+      productsByGroupCode.set(product.id, product)
+      const importGroupCode = getProductImportGroupCode(product)
+      if (importGroupCode) productsByGroupCode.set(importGroupCode, product)
+      for (const variant of getProductVariants(product)) {
+        if (variant.sku) productsByGroupCode.set(variant.sku, product)
+      }
+    }
+    const productsBySku = new Map(
+      (existingVariants as any[])
+        .filter((variant) => variant.sku)
+        .map((variant) => [variant.sku, variant.product]),
     )
-    const productsBySku = new Map(existingProducts.map((product: any) => [product.sku, product]))
     const variantsBySku = new Map(existingVariants.map((variant: any) => [variant.sku, variant]))
     const skuOccurrences = new Map<string, number[]>()
 
@@ -1030,7 +1097,7 @@ export class InventoryService {
         if (!group.commonValues.productName)
           group.groupMessages.push('Thieu ten sản phẩm trong nhom.')
         if (!primaryVariantRow.rowUnit)
-          group.groupMessages.push('Thieu Đơn vị dong cho dong VARIANT chinh.')
+          group.groupMessages.push('Thieu Đơn vị đo lường cho dong VARIANT chinh.')
         if (productsByGroupCode.has(group.groupCode)) {
           group.groupMessages.push(`Mã nhóm SP ${group.groupCode} da tồn tại trong hệ thống.`)
         }
@@ -1063,18 +1130,11 @@ export class InventoryService {
             ? existingProduct.variants.map((variant: any) => variant.sku).filter(Boolean)
             : [],
         )
-        if (existingProduct?.sku) existingGroupVariantSkus.add(existingProduct.sku)
-
         for (const row of group.rows) {
           const rowMessages = group.rowMessages.get(row.rowNumber)!
           const existingVariant = variantsBySku.get(row.sku)
-          const isLegacyBaseVariant =
-            !existingVariant &&
-            row.rowType === 'VARIANT' &&
-            existingProduct &&
-            row.sku === existingProduct.sku
 
-          if (!existingVariant && !isLegacyBaseVariant) {
+          if (!existingVariant) {
             rowMessages.push(`Không tim thay SKU ${row.sku} để cập nhật.`)
             continue
           }
@@ -1142,22 +1202,15 @@ export class InventoryService {
       ) ?? 0
     const productPayload = this.compactPatch({
       name: productName,
-      groupCode: group.groupCode,
-      sku: group.groupCode,
-      barcode: primaryVariantRow.barcode,
       category: group.commonValues.category,
       brand: group.commonValues.brand,
-      unit: baseUnit,
       costPrice: primaryVariantRow.costPrice,
       price: productPrice,
-      minStock: group.commonValues.minStock ?? 5,
-      weight: group.commonValues.weight,
       vat: group.commonValues.vat ?? 0,
       importName: group.commonValues.importName,
       tags: group.commonValues.tags,
       targetSpecies: group.commonValues.targetSpecies,
       isActive: group.commonValues.isActive ?? true,
-      lastCountShift: group.commonValues.lastCountShift,
       image: primaryVariantRow.imageUrl,
       attributes: attributes.length > 0 ? JSON.stringify(attributes) : undefined,
     })
@@ -1198,7 +1251,7 @@ export class InventoryService {
     ].some((column) => includedColumns.has(column))
     const attributes = shouldUpdateAttributes ? buildAttributesFromRows(group) : []
     const nextProductName = group.commonValues.productName ?? product.name
-    const nextBaseUnit = primaryVariantRow.rowUnit ?? product.unit
+    const nextBaseUnit = primaryVariantRow.rowUnit ?? getProductMainVariant(product)?.unit ?? ''
 
     const parseSerializedJson = (value?: string | null) => {
       if (!value) return {}
@@ -1254,24 +1307,19 @@ export class InventoryService {
 
     const productPayload = this.compactPatch({
       name: group.commonValues.productName,
-      barcode: primaryVariantRow.barcode,
       category: group.commonValues.category,
       brand: group.commonValues.brand,
-      unit: nextBaseUnit,
       costPrice: primaryVariantRow.costPrice,
       price: resolvePrimaryPriceFromValues(
         primaryVariantRow.priceBookValues,
         priceBooks,
         primaryVariantRow.price,
       ),
-      minStock: group.commonValues.minStock,
-      weight: group.commonValues.weight,
       vat: group.commonValues.vat,
       importName: group.commonValues.importName,
       tags: group.commonValues.tags,
       targetSpecies: group.commonValues.targetSpecies,
       isActive: group.commonValues.isActive,
-      lastCountShift: group.commonValues.lastCountShift,
       image: primaryVariantRow.imageUrl,
       attributes: shouldUpdateAttributes ? JSON.stringify(attributes) : undefined,
     })
@@ -1282,7 +1330,6 @@ export class InventoryService {
 
     for (const row of group.rows) {
       const variant = variantsBySku.get(row.sku)
-      const isLegacyBaseVariant = !variant && row.rowType === 'VARIANT' && row.sku === product.sku
       const currentConversions = parseSerializedJson(variant?.conversions) as {
         rate?: number
         unit?: string
@@ -1337,23 +1384,16 @@ export class InventoryService {
         variantLabel: shouldUpdateVariantLabel ? nextVariantLabel : undefined,
         unitLabel: shouldUpdateUnitLabel ? nextUnitLabel : undefined,
         barcode: row.barcode,
+        unit: includedColumns.has('rowUnit') ? (row.rowUnit ?? nextBaseUnit) : undefined,
+        weight: includedColumns.has('weight') ? row.weight : undefined,
+        minStock: includedColumns.has('minStock') ? row.minStock : undefined,
+        lastCountShift: includedColumns.has('lastCountShift') ? row.lastCountShift : undefined,
         costPrice: row.costPrice,
         image: row.imageUrl,
         price: priceUpdate?.primaryPrice ?? row.price,
         priceBookPrices: priceUpdate?.serialized,
         conversions: nextConversions,
       })
-
-      if (isLegacyBaseVariant) {
-        const createPayload = buildVariantPayloadFromRow(
-          nextProductName,
-          nextBaseUnit,
-          row,
-          priceBooks,
-        )
-        await tx.productVariant.create({ data: { ...createPayload, productId: product.id } as any })
-        continue
-      }
 
       if (!variant || Object.keys(variantPayload).length === 0) continue
       await tx.productVariant.update({ where: { id: variant.id }, data: variantPayload as any })
@@ -1416,33 +1456,63 @@ export class InventoryService {
   }
 
   async createProduct(dto: CreateProductDto, user?: AccessUser) {
-    const nextGroupCode = `${dto.groupCode ?? dto.sku ?? ''}`.trim() || null
-    if (nextGroupCode) {
-      const exists = await this.db.product.findFirst({
-        where: {
-          ...workspaceScope(user),
-          OR: [{ groupCode: nextGroupCode }, { sku: nextGroupCode }],
-        },
-      })
-      if (exists) throw new ConflictException('Ma nhom sản phẩm da tồn tại')
-    }
+    const sourceVariants = Array.isArray(dto.variants)
+      ? dto.variants
+      : Array.isArray((dto.variants as any)?.create)
+        ? (dto.variants as any).create
+        : []
+    const legacySku = `${dto.sku ?? dto.groupCode ?? ''}`.trim() || undefined
     const productData: any = {
-      ...dto,
+      name: dto.name,
+      category: dto.category,
+      targetSpecies: dto.targetSpecies,
+      brand: dto.brand,
+      description: dto.description,
+      price: dto.price,
+      costPrice: dto.costPrice,
+      wholesalePrice: dto.wholesalePrice,
+      image: dto.image,
+      isActive: dto.isActive,
+      attributes: dto.attributes,
+      importName: dto.importName,
+      supplierId: dto.supplierId,
+      tags: dto.tags,
+      vat: dto.vat,
       ...workspaceScope(user),
-      groupCode: nextGroupCode,
-      sku: nextGroupCode,
     }
     const normalizeVariants = (variants: CreateVariantDto[]) =>
       variants.map((variant) => prepareVariantPayload(variant, dto.name))
 
-    if (Array.isArray(productData.variants?.create)) {
-      productData.variants = {
-        ...productData.variants,
-        create: normalizeVariants(productData.variants.create),
+    const variants = sourceVariants.length > 0
+      ? sourceVariants
+      : [
+          {
+            name: dto.name,
+            sku: legacySku,
+            barcode: dto.barcode,
+            unit: dto.unit,
+            weight: dto.weight,
+            minStock: dto.minStock,
+            lastCountShift: dto.lastCountShift,
+            price: dto.price,
+            costPrice: dto.costPrice,
+            image: dto.image,
+            isActive: dto.isActive,
+          },
+        ]
+
+    if (variants.length > 0) {
+      const variantSkus = variants
+        .map((variant: CreateVariantDto) => `${variant.sku ?? ''}`.trim())
+        .filter(Boolean)
+      if (variantSkus.length > 0) {
+        const duplicate = await this.db.productVariant.findFirst({
+          where: { sku: { in: variantSkus } },
+        })
+        if (duplicate) throw new ConflictException('SKU phiên bản sản phẩm đã tồn tại')
       }
-    } else if (Array.isArray(productData.variants)) {
       productData.variants = {
-        create: normalizeVariants(productData.variants),
+        create: normalizeVariants(variants as CreateVariantDto[]),
       }
     }
 
@@ -1452,25 +1522,19 @@ export class InventoryService {
 
   async updateProduct(id: string, dto: UpdateProductDto, user?: AccessUser) {
     await this.findProductById(id, user)
-    const nextGroupCode =
-      dto.groupCode === undefined && dto.sku === undefined
-        ? undefined
-        : `${dto.groupCode ?? dto.sku ?? ''}`.trim() || null
-    if (nextGroupCode) {
-      const exists = await this.db.product.findFirst({
-        where: {
-          ...workspaceScope(user),
-          id: { not: id },
-          OR: [{ groupCode: nextGroupCode }, { sku: nextGroupCode }],
-        },
-      })
-      if (exists) throw new ConflictException('Ma nhom sản phẩm da tồn tại')
-    }
-    const payload: any = { ...dto }
-    if (nextGroupCode !== undefined) {
-      payload.groupCode = nextGroupCode
-      payload.sku = nextGroupCode
-    }
+    const {
+      sku: _sku,
+      groupCode: _groupCode,
+      barcode: _barcode,
+      unit: _unit,
+      minStock: _minStock,
+      weight: _weight,
+      lastCountShift: _lastCountShift,
+      conversionRate: _conversionRate,
+      conversionUnit: _conversionUnit,
+      variants: _variants,
+      ...payload
+    } = dto
     const updated = await this.db.product.update({ where: { id }, data: payload as any })
     return { success: true, data: updated }
   }
@@ -1526,49 +1590,20 @@ export class InventoryService {
   }
 
   async restoreProduct(id: string, user?: AccessUser) {
-    const product = await this.db.product.findFirst({ where: { id, ...workspaceScope(user) } })
+    const product = await this.db.product.findFirst({
+      where: { id, ...workspaceScope(user) },
+      include: { variants: true },
+    })
     if (!product) throw new NotFoundException('Không tìm thấy sản phẩm')
     if (!product.deletedAt)
       return { success: true, message: 'Sản phẩm đang ở trạng thái hoạt động' }
 
-    let restoredSku = product.sku
-    if (restoredSku && restoredSku.includes('_deleted_')) {
-      restoredSku = restoredSku.split('_deleted_')[0] ?? null
-      const existing = await this.db.product.findFirst({
-        where: { sku: restoredSku, deletedAt: null },
-      })
-      if (existing) restoredSku = product.sku || null
-    }
-
-    let restoredGroupCode = product.groupCode
-    if (restoredGroupCode && restoredGroupCode.includes('_deleted_')) {
-      restoredGroupCode = restoredGroupCode.split('_deleted_')[0] ?? null
-      const existing = await this.db.product.findFirst({
-        where: { groupCode: restoredGroupCode, deletedAt: null },
-      })
-      if (existing) restoredGroupCode = product.groupCode || null
-    }
-
-    let restoredBarcode = product.barcode
-    if (restoredBarcode && restoredBarcode.includes('_deleted_')) {
-      restoredBarcode = restoredBarcode.split('_deleted_')[0] ?? null
-      const existing = await this.db.product.findFirst({
-        where: { barcode: restoredBarcode, deletedAt: null },
-      })
-      if (existing) restoredBarcode = product.barcode || null
-    }
-
     await this.db.product.update({
       where: { id },
-      data: {
-        deletedAt: null,
-        groupCode: restoredGroupCode || restoredSku || null,
-        sku: restoredSku || restoredGroupCode || null,
-        barcode: restoredBarcode || null,
-      },
+      data: { deletedAt: null },
     })
 
-    const variants = await this.db.productVariant.findMany({ where: { productId: id } })
+    const variants = product.variants
     for (const variant of variants) {
       if (!variant.deletedAt) continue
       let vRestoredSku = variant.sku
@@ -1605,11 +1640,8 @@ export class InventoryService {
     const payload = sanitizeBulkUpdatePayload<BulkUpdateProductDto>(updates, [
       'category',
       'brand',
-      'unit',
       'price',
       'costPrice',
-      'minStock',
-      'lastCountShift',
       'isActive',
     ])
     const result = await this.db.product.updateMany({

@@ -7,7 +7,7 @@ import { uploadApi } from '@/lib/api'
 import { Staff, UpdateSelfStaffDto } from '@/lib/api/staff.api'
 import { AvatarCropperModal } from './AvatarCropperModal'
 
-const inputStyle = "w-full rounded-xl border border-border bg-background-elevated px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/30 transition-all"
+const inputStyle = "w-full rounded-xl border border-border bg-background-secondary px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/30 transition-all disabled:bg-background-tertiary"
 const labelStyle = "mb-2 block text-xs font-semibold uppercase tracking-wider text-foreground-muted"
 
 const dataUrlToFile = async (dataUrl: string, fileName: string) => {

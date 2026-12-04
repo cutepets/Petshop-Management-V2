@@ -106,7 +106,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <PasswordChangePrompt />
           {children}
           <Toaster
-            position="top-right"
+            position="top-center"
             richColors
             closeButton
             toastOptions={{

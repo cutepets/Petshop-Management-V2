@@ -991,7 +991,14 @@ export class ReportsService {
     const productIds = items.map((i: any) => i.productId).filter(Boolean)
     const products = await this.db.product.findMany({
       where: { ...this.getWorkspaceScope(user), id: { in: productIds } },
-      select: { id: true, name: true, sku: true },
+      select: {
+        id: true,
+        name: true,
+        variants: {
+          where: { deletedAt: null },
+          select: { sku: true, conversions: true },
+        },
+      },
     })
 
     const data = items.map((i: any) => ({
@@ -1194,8 +1201,8 @@ export class ReportsService {
       },
       include: {
         branch: { select: { id: true, name: true } },
-        product: { select: { id: true, name: true, sku: true, unit: true } },
-        variant: { select: { id: true, name: true, variantLabel: true, unitLabel: true } },
+      product: { select: { id: true, name: true } },
+        variant: { select: { id: true, name: true, variantLabel: true, unitLabel: true, sku: true } },
       },
       orderBy: [{ stock: 'asc' }, { updatedAt: 'asc' }],
     })

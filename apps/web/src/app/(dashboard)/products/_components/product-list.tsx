@@ -20,17 +20,27 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { inventoryApi } from '@/lib/api/inventory.api'
-import { getDisplayBranchStocks, getResolvedVariantLabels, groupVariantsWithConversions, parseConversionRate } from '@/lib/inventory-conversion-stock'
+import {
+  findParentTrueVariant,
+  getDisplayBranchStocks,
+  getResolvedVariantLabels,
+  groupVariantsWithConversions,
+  formatQuantity,
+  parseConversionRate,
+} from '@/lib/inventory-conversion-stock'
 import { toast } from 'sonner'
 import { ProductFormModal } from './product-form-modal'
 import { ProductExcelModal } from './product-excel-modal'
 import { downloadProductTemplate, exportProductWorkbook } from './product-excel'
-import { ExportDataModal, type ExportColumnOption, type ExportScope } from '@/components/export/ExportDataModal'
+import {
+  ExportDataModal,
+  type ExportColumnOption,
+  type ExportScope,
+} from '@/components/export/ExportDataModal'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { uploadApi } from '@/lib/api'
 import { extractPriceBooks, PRICE_BOOK_QUERY_KEY } from '@/lib/price-books'
 import {
-
   DataListShell,
   DataListToolbar,
   DataListFilterPanel,
@@ -64,6 +74,9 @@ type ListVariantItem = {
   barcode?: string | null
   image?: string | null
   unit?: string | null
+  weight?: number | null
+  minStock?: number | null
+  lastCountShift?: string | null
   price?: number | null
   costPrice?: number | null
   priceBookPrices?: unknown
@@ -79,7 +92,6 @@ type VariantGroup = {
 type DisplayColumnId =
   | 'image'
   | 'product'
-  | 'groupCode'
   | 'sku'
   | 'barcode'
   | 'category'
@@ -95,12 +107,22 @@ type SystemStatusFilter = 'ACTIVE' | 'DELETED'
 type StockStatusFilter = 'all' | 'in_stock' | 'out_of_stock' | 'low_stock'
 type PinFilterId = 'category' | 'stock' | 'sale'
 type SortDirection = 'asc' | 'desc'
-type BulkEditableField = 'image' | 'category' | 'unit' | 'brand' | 'price' | 'costPrice' | 'minStock' | 'lastCountShift'
+type BulkEditableField =
+  | 'image'
+  | 'category'
+  | 'brand'
+  | 'price'
+  | 'costPrice'
 
-const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boolean; width?: string; minWidth?: string }> = [
+const COLUMN_OPTIONS: Array<{
+  id: DisplayColumnId
+  label: string
+  sortable?: boolean
+  width?: string
+  minWidth?: string
+}> = [
   { id: 'image', label: 'Ảnh', width: 'w-20' },
   { id: 'product', label: 'Sản phẩm', sortable: true, minWidth: 'min-w-[300px]' },
-  { id: 'groupCode', label: 'Mã nhóm', sortable: true, minWidth: 'min-w-[120px]' },
   { id: 'sku', label: 'SKU', sortable: true, minWidth: 'min-w-[120px]' },
   { id: 'barcode', label: 'Mã vạch', sortable: true, minWidth: 'min-w-[140px]' },
   { id: 'category', label: 'Danh mục', sortable: true, minWidth: 'min-w-[140px]' },
@@ -119,16 +141,35 @@ const PRODUCT_EXPORT_COLUMNS: ExportColumnOption[] = [
   { id: 'brand', label: 'Thương hiệu', group: 'Sản phẩm' },
   { id: 'importName', label: 'Tên nhập', group: 'Sản phẩm', defaultSelected: false },
   { id: 'sku', label: 'SKU', group: 'Phân loại / SKU', required: true },
-  { id: 'rowType', label: 'Tính chất SP', group: 'Phân loại / SKU', required: true },
   { id: 'sourceSku', label: 'SKU nguồn quy đổi', group: 'Phân loại / SKU' },
   { id: 'conversionRate', label: 'Tỷ lệ quy đổi', group: 'Phân loại / SKU' },
   { id: 'attributeName1', label: 'Tên phân loại 1', group: 'Phân loại / SKU' },
   { id: 'attributeValue1', label: 'Giá trị phân loại 1', group: 'Phân loại / SKU' },
-  { id: 'attributeName2', label: 'Tên phân loại 2', group: 'Phân loại / SKU', defaultSelected: false },
-  { id: 'attributeValue2', label: 'Giá trị phân loại 2', group: 'Phân loại / SKU', defaultSelected: false },
-  { id: 'attributeName3', label: 'Tên phân loại 3', group: 'Phân loại / SKU', defaultSelected: false },
-  { id: 'attributeValue3', label: 'Giá trị phân loại 3', group: 'Phân loại / SKU', defaultSelected: false },
-  { id: 'rowUnit', label: 'Đơn vị dòng', group: 'Tồn kho / đơn vị' },
+  {
+    id: 'attributeName2',
+    label: 'Tên phân loại 2',
+    group: 'Phân loại / SKU',
+    defaultSelected: false,
+  },
+  {
+    id: 'attributeValue2',
+    label: 'Giá trị phân loại 2',
+    group: 'Phân loại / SKU',
+    defaultSelected: false,
+  },
+  {
+    id: 'attributeName3',
+    label: 'Tên phân loại 3',
+    group: 'Phân loại / SKU',
+    defaultSelected: false,
+  },
+  {
+    id: 'attributeValue3',
+    label: 'Giá trị phân loại 3',
+    group: 'Phân loại / SKU',
+    defaultSelected: false,
+  },
+  { id: 'rowUnit', label: 'Đơn vị đo lường', group: 'Tồn kho / đơn vị' },
   { id: 'barcode', label: 'Mã vạch', group: 'Tồn kho / đơn vị' },
   { id: 'minStock', label: 'Tồn tối thiểu', group: 'Tồn kho / đơn vị' },
   { id: 'costPrice', label: 'Giá vốn', group: 'Giá' },
@@ -142,7 +183,6 @@ const PRODUCT_EXPORT_COLUMNS: ExportColumnOption[] = [
 
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>([
   'product',
-  'groupCode',
   'sku',
   'barcode',
   'category',
@@ -188,7 +228,7 @@ function parsePriceBookPrices(raw: unknown): Record<string, number> {
   return Object.fromEntries(
     Object.entries(source as Record<string, unknown>)
       .map(([key, value]) => [key, Number(value)] as const)
-      .filter(([, value]) => Number.isFinite(value))
+      .filter(([, value]) => Number.isFinite(value)),
   )
 }
 
@@ -200,12 +240,21 @@ function getPriceBookIdFromColumnId(columnId: DisplayColumnId) {
   return columnId.startsWith('priceBook:') ? columnId.slice('priceBook:'.length) : null
 }
 
-function getPriceBookPrice(row: {
-  price?: number | null
-  priceBookPrices?: unknown
-  variants?: Array<{ price?: number | null; priceBookPrices?: unknown; conversions?: string | null }>
-}, priceBookId: string) {
-  const trueVariants = (row.variants ?? []).filter((variant) => !parseConversionRate(variant.conversions))
+function getPriceBookPrice(
+  row: {
+    price?: number | null
+    priceBookPrices?: unknown
+    variants?: Array<{
+      price?: number | null
+      priceBookPrices?: unknown
+      conversions?: string | null
+    }>
+  },
+  priceBookId: string,
+) {
+  const trueVariants = (row.variants ?? []).filter(
+    (variant) => !parseConversionRate(variant.conversions),
+  )
   const priceSources = trueVariants.length === 1 ? [row, trueVariants[0]] : [row]
 
   for (const source of priceSources) {
@@ -213,23 +262,28 @@ function getPriceBookPrice(row: {
     if (configuredPrice !== undefined) return configuredPrice
   }
 
-  const fallbackPrice = Number(row.price ?? (trueVariants.length === 1 ? trueVariants[0]?.price : undefined))
+  const fallbackPrice = Number(
+    row.price ?? (trueVariants.length === 1 ? trueVariants[0]?.price : undefined),
+  )
   return Number.isFinite(fallbackPrice) ? fallbackPrice : undefined
 }
 
 function PriceBookPriceCell({ value }: { value?: number }) {
   if (value === undefined) {
-    return <td className="px-3 py-3 text-sm text-foreground-muted">—</td>
+    return <td className="text-foreground-muted px-3 py-3 text-sm">—</td>
   }
-  return <td className="px-3 py-3 text-sm font-semibold text-primary-500">{formatMoney(value)}</td>
+  return <td className="text-primary-500 px-3 py-3 text-sm font-semibold">{formatMoney(value)}</td>
 }
 
 function buildVariantGroups(product: any) {
   const rawVariants = Array.isArray(product.variants) ? product.variants : []
   const items: ListVariantItem[] = rawVariants.map((variant: any) => {
     const conversionRate = parseConversionRate(variant.conversions)
+    const parentVariant = conversionRate
+      ? findParentTrueVariant(rawVariants, variant, product.name)
+      : null
     const { variantLabel, unitLabel } = getResolvedVariantLabels(product.name, variant)
-    const displayUnit = conversionRate ? unitLabel || variant.unit || product.unit : variantLabel || variant.unit || product.unit
+    const displayUnit = conversionRate ? unitLabel || variant.unit : variant.unit
 
     return {
       id: variant.id,
@@ -239,10 +293,15 @@ function buildVariantGroups(product: any) {
       barcode: variant.barcode,
       image: variant.image ?? product.image,
       unit: displayUnit,
+      weight: variant.weight,
+      minStock: variant.minStock,
+      lastCountShift: variant.lastCountShift,
       price: variant.price ?? product.price,
       costPrice: variant.costPrice ?? product.costPrice,
       priceBookPrices: variant.priceBookPrices ?? product.priceBookPrices,
-      formula: conversionRate ? `${conversionRate} ${product.unit} = 1 ${displayUnit}` : null,
+      formula: conversionRate
+        ? `${conversionRate} ${parentVariant?.unit || 'đơn vị gốc'} = 1 ${displayUnit || 'đơn vị'}`
+        : null,
       branchStocks: getDisplayBranchStocks(product, variant.id) as BranchStockRow[],
     }
   })
@@ -251,7 +310,9 @@ function buildVariantGroups(product: any) {
   const grouped = groupVariantsWithConversions(rawVariants, product.name)
   const groups: VariantGroup[] = grouped.groups.map(({ item, children }) => ({
     item: itemMap.get(item.id)!,
-    children: children.map((child) => itemMap.get(child.id)).filter((child): child is ListVariantItem => Boolean(child)),
+    children: children
+      .map((child) => itemMap.get(child.id))
+      .filter((child): child is ListVariantItem => Boolean(child)),
   }))
 
   return {
@@ -261,6 +322,25 @@ function buildVariantGroups(product: any) {
       .filter((item): item is ListVariantItem => Boolean(item)),
     totalChildren: grouped.totalItems,
   }
+}
+
+function getSingleProductVariant(product: any) {
+  const variants = Array.isArray(product?.variants) ? product.variants : []
+  return variants.length === 1 && !parseConversionRate(variants[0]?.conversions)
+    ? variants[0]
+    : null
+}
+
+function getProductMainCode(product: any) {
+  return getSingleProductVariant(product)?.sku || null
+}
+
+function getProductMainBarcode(product: any) {
+  return getSingleProductVariant(product)?.barcode || null
+}
+
+function getProductMainShift(product: any) {
+  return getSingleProductVariant(product)?.lastCountShift || null
 }
 
 function reorderList<T>(items: T[], source: T, target: T) {
@@ -337,24 +417,26 @@ export function ProductList() {
   })
   const priceBooks = useMemo(
     () => extractPriceBooks(priceBooksRes).filter((priceBook: any) => priceBook.isActive !== false),
-    [priceBooksRes]
+    [priceBooksRes],
   )
   const priceBookColumns = useMemo(
-    () => priceBooks.map((priceBook) => ({
-      id: getPriceBookColumnId(priceBook.id),
-      label: priceBook.name,
-      sortable: true,
-      minWidth: 'min-w-[120px]',
-    })),
-    [priceBooks]
+    () =>
+      priceBooks.map((priceBook) => ({
+        id: getPriceBookColumnId(priceBook.id),
+        label: priceBook.name,
+        sortable: true,
+        minWidth: 'min-w-[120px]',
+      })),
+    [priceBooks],
   )
-  const columnOptions = useMemo(
-    () => [...COLUMN_OPTIONS, ...priceBookColumns],
-    [priceBookColumns]
-  )
+  const columnOptions = useMemo(() => [...COLUMN_OPTIONS, ...priceBookColumns], [priceBookColumns])
   const sortableColumns = useMemo(
-    () => new Set<DisplayColumnId>([...SORTABLE_COLUMNS, ...priceBookColumns.map((column) => column.id)]),
-    [priceBookColumns]
+    () =>
+      new Set<DisplayColumnId>([
+        ...SORTABLE_COLUMNS,
+        ...priceBookColumns.map((column) => column.id),
+      ]),
+    [priceBookColumns],
   )
 
   useEffect(() => {
@@ -400,7 +482,17 @@ export function ProductList() {
   }, [showExcelMenu])
 
   const { data, isLoading } = useQuery({
-    queryKey: ['products', search, category, brandQuery, saleStatus, stockStatus, systemStatus, page, pageSize],
+    queryKey: [
+      'products',
+      search,
+      category,
+      brandQuery,
+      saleStatus,
+      stockStatus,
+      systemStatus,
+      page,
+      pageSize,
+    ],
     queryFn: () =>
       inventoryApi.getProducts({
         search: search || undefined,
@@ -423,7 +515,9 @@ export function ProductList() {
   const total = (data as any)?.total ?? 0
   const totalPages = (data as any)?.totalPages ?? 1
 
-  const categoryOptions = getUniqueOptionValues(Array.isArray(categories) ? categories : (categories as any)?.data ?? [])
+  const categoryOptions = getUniqueOptionValues(
+    Array.isArray(categories) ? categories : ((categories as any)?.data ?? []),
+  )
 
   const productRows = useMemo(() => {
     const rows = rawProducts.map((product: any) => {
@@ -436,13 +530,13 @@ export function ProductList() {
       const summaryMin = Number(summary?.min)
       const totalStock = Number.isFinite(summaryOnHand)
         ? summaryOnHand
-        : sumStock(productStocks, Number(product.stock ?? 0))
+        : sumStock(productStocks, 0)
       const sellableStock = Number.isFinite(summarySellable)
         ? summarySellable
         : Math.max(totalStock - sumReservedStock(productStocks), 0)
       const minStock = Number.isFinite(summaryMin)
         ? summaryMin
-        : sumMinStock(productStocks, Number(product.minStock ?? 0))
+        : sumMinStock(productStocks, 0)
 
       return {
         ...product,
@@ -467,14 +561,11 @@ export function ProductList() {
         case 'product':
           comparison = compareText(left.name, right.name)
           break
-        case 'groupCode':
-          comparison = compareText(left.groupCode, right.groupCode)
-          break
         case 'sku':
-          comparison = compareText(left.sku, right.sku)
+          comparison = compareText(getProductMainCode(left), getProductMainCode(right))
           break
         case 'barcode':
-          comparison = compareText(left.barcode, right.barcode)
+          comparison = compareText(getProductMainBarcode(left), getProductMainBarcode(right))
           break
         case 'category':
           comparison = compareText(left.category, right.category)
@@ -492,16 +583,18 @@ export function ProductList() {
           comparison = Number(left.costPrice ?? 0) - Number(right.costPrice ?? 0)
           break
         case 'status':
-          comparison = Number(Boolean(left.isActive ?? true)) - Number(Boolean(right.isActive ?? true))
+          comparison =
+            Number(Boolean(left.isActive ?? true)) - Number(Boolean(right.isActive ?? true))
           break
         case 'lastCountShift':
-          comparison = compareText(left.lastCountShift, right.lastCountShift)
+          comparison = compareText(getProductMainShift(left), getProductMainShift(right))
           break
         default:
           if (columnSort.columnId) {
             const priceBookId = getPriceBookIdFromColumnId(columnSort.columnId)
             comparison = priceBookId
-              ? Number(getPriceBookPrice(left, priceBookId) ?? 0) - Number(getPriceBookPrice(right, priceBookId) ?? 0)
+              ? Number(getPriceBookPrice(left, priceBookId) ?? 0) -
+                Number(getPriceBookPrice(right, priceBookId) ?? 0)
               : 0
           }
       }
@@ -513,7 +606,7 @@ export function ProductList() {
 
   const visibleProductRowIds = useMemo(
     () => productRows.map((product: any) => `product:${product.id}`),
-    [productRows]
+    [productRows],
   )
 
   const {
@@ -548,23 +641,29 @@ export function ProductList() {
     },
   })
 
-  const productFilters = useMemo(() => ({
-    search: search || undefined,
-    category: category || undefined,
-    brand: brandQuery || undefined,
-    saleStatus,
-    stockStatus,
-    status: systemStatus,
-  }), [brandQuery, category, saleStatus, search, stockStatus, systemStatus])
+  const productFilters = useMemo(
+    () => ({
+      search: search || undefined,
+      category: category || undefined,
+      brand: brandQuery || undefined,
+      saleStatus,
+      stockStatus,
+      status: systemStatus,
+    }),
+    [brandQuery, category, saleStatus, search, stockStatus, systemStatus],
+  )
 
-  const productExportColumns = useMemo<ExportColumnOption[]>(() => [
-    ...PRODUCT_EXPORT_COLUMNS,
-    ...priceBooks.map((priceBook: any) => ({
-      id: `priceBook:${priceBook.id}`,
-      label: priceBook.name,
-      group: 'Bảng giá',
-    })),
-  ], [priceBooks])
+  const productExportColumns = useMemo<ExportColumnOption[]>(
+    () => [
+      ...PRODUCT_EXPORT_COLUMNS,
+      ...priceBooks.map((priceBook: any) => ({
+        id: `priceBook:${priceBook.id}`,
+        label: priceBook.name,
+        group: 'Bảng giá',
+      })),
+    ],
+    [priceBooks],
+  )
 
   const exportMutation = useMutation({
     mutationFn: async (payload: { scope: ExportScope; columns: string[] }) => {
@@ -577,9 +676,9 @@ export function ProductList() {
           ? { status: systemStatus }
           : payload.scope === 'page'
             ? { ...productFilters, page, limit: pageSize }
-          : {
-            ...productFilters,
-          }
+            : {
+                ...productFilters,
+              }
 
       const response = await inventoryApi.exportProducts({
         scope: payload.scope,
@@ -608,7 +707,9 @@ export function ProductList() {
       toast.success(`Đã xuất ${rowCount} dòng dữ liệu sản phẩm ra Excel.`)
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || error?.message || 'Không thể xuất Excel sản phẩm.')
+      toast.error(
+        error?.response?.data?.message || error?.message || 'Không thể xuất Excel sản phẩm.',
+      )
     },
   })
 
@@ -647,7 +748,8 @@ export function ProductList() {
   }
 
   const visibleRangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const visibleRangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawProducts.length)
+  const visibleRangeEnd =
+    total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawProducts.length)
   const activeVisibleColumns = useMemo(() => {
     const optionIds = new Set(columnOptions.map((column) => column.id))
     return orderedVisibleColumns.filter((columnId) => optionIds.has(columnId))
@@ -660,11 +762,19 @@ export function ProductList() {
   })
 
   if (isAuthLoading) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Đang kiểm tra quyền truy cập...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center">
+        Đang kiểm tra quyền truy cập...
+      </div>
+    )
   }
 
   if (!canReadProducts) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Đang chuyển hướng...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center">
+        Đang chuyển hướng...
+      </div>
+    )
   }
 
   return (
@@ -672,23 +782,31 @@ export function ProductList() {
       {/* ── Toolbar ─────────────────────────────────────── */}
       <DataListToolbar
         searchValue={search}
-        onSearchChange={(value) => { setSearch(value); setPage(1) }}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
         searchPlaceholder="Tìm kiếm sản phẩm..."
         filterSlot={
           <>
             {topFilterVisibility.category && (
               <select
                 value={category}
-                onChange={(event) => { setCategory(event.target.value); setPage(1) }}
+                onChange={(event) => {
+                  setCategory(event.target.value)
+                  setPage(1)
+                }}
                 className={`${toolbarSelectClass} min-w-[140px]`}
               >
                 <option value="">Danh mục</option>
                 {Array.from(
                   new Set(
                     categoryOptions
-                      .map((item: any) => (typeof item === 'string' ? item : item?.name ?? item?.value ?? ''))
-                      .filter(Boolean)
-                  )
+                      .map((item: any) =>
+                        typeof item === 'string' ? item : (item?.name ?? item?.value ?? ''),
+                      )
+                      .filter(Boolean),
+                  ),
                 ).map((value: any) => (
                   <option key={value} value={value}>
                     {value}
@@ -700,7 +818,10 @@ export function ProductList() {
             {topFilterVisibility.sale && (
               <select
                 value={saleStatus}
-                onChange={(event) => { setSaleStatus(event.target.value as SaleStatusFilter); setPage(1) }}
+                onChange={(event) => {
+                  setSaleStatus(event.target.value as SaleStatusFilter)
+                  setPage(1)
+                }}
                 className={`${toolbarSelectClass} min-w-[128px]`}
               >
                 <option value="all">Trạng thái</option>
@@ -712,7 +833,10 @@ export function ProductList() {
             {topFilterVisibility.stock && (
               <select
                 value={stockStatus}
-                onChange={(event) => { setStockStatus(event.target.value as StockStatusFilter); setPage(1) }}
+                onChange={(event) => {
+                  setStockStatus(event.target.value as StockStatusFilter)
+                  setPage(1)
+                }}
                 className={`${toolbarSelectClass} min-w-[150px]`}
               >
                 <option value="all">Tồn kho</option>
@@ -724,7 +848,10 @@ export function ProductList() {
 
             <select
               value={systemStatus}
-              onChange={(event) => { setSystemStatus(event.target.value as SystemStatusFilter); setPage(1) }}
+              onChange={(event) => {
+                setSystemStatus(event.target.value as SystemStatusFilter)
+                setPage(1)
+              }}
               className={`${toolbarSelectClass} min-w-[140px]`}
             >
               <option value="ACTIVE">Đang kích hoạt</option>
@@ -741,7 +868,9 @@ export function ProductList() {
             sortableColumns={sortableColumns}
             draggingColumnId={draggingColumnId}
             onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
-            onReorder={(sourceId, targetId) => dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)}
+            onReorder={(sourceId, targetId) =>
+              dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)
+            }
             onToggleSort={(id) => toggleColumnSort(id as DisplayColumnId)}
             onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
             onDragEnd={() => dataListState.setDraggingColumnId(null)}
@@ -754,16 +883,19 @@ export function ProductList() {
                 <button
                   type="button"
                   onClick={() => setShowExcelMenu((current) => !current)}
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-background-secondary px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary-500/60"
+                  className="border-border bg-background-secondary text-foreground hover:border-primary-500/60 inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors"
                 >
                   <FileSpreadsheet size={16} className="text-primary-500" />
                   Thao tác Excel
-                  <ChevronDown size={14} className={`transition-transform ${showExcelMenu ? 'rotate-180' : ''}`} />
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform ${showExcelMenu ? 'rotate-180' : ''}`}
+                  />
                 </button>
 
                 {showExcelMenu ? (
-                  <div className="absolute right-0 top-[calc(100%+10px)] z-30 w-64 overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
-                    <div className="px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-foreground-muted">
+                  <div className="border-border bg-background absolute right-0 top-[calc(100%+10px)] z-30 w-64 overflow-hidden rounded-2xl border shadow-2xl">
+                    <div className="text-foreground-muted px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em]">
                       Thao tác Excel
                     </div>
                     <button
@@ -773,10 +905,10 @@ export function ProductList() {
                         setIsExportModalOpen(true)
                       }}
                       disabled={exportMutation.isPending}
-                      className="flex w-full items-center justify-between px-4 py-3 text-left text-sm text-foreground transition-colors hover:bg-background-secondary disabled:opacity-50"
+                      className="text-foreground hover:bg-background-secondary flex w-full items-center justify-between px-4 py-3 text-left text-sm transition-colors disabled:opacity-50"
                     >
                       <span>Xuất Excel</span>
-                      <span className="text-xs text-foreground-muted">Chọn phạm vi và cột</span>
+                      <span className="text-foreground-muted text-xs">Chọn phạm vi và cột</span>
                     </button>
                     <button
                       type="button"
@@ -786,10 +918,10 @@ export function ProductList() {
                           toast.error(error?.message || 'Không thể tạo file mẫu sản phẩm.')
                         })
                       }}
-                      className="flex w-full items-center justify-between border-t border-border px-4 py-3 text-left text-sm text-foreground transition-colors hover:bg-background-secondary"
+                      className="border-border text-foreground hover:bg-background-secondary flex w-full items-center justify-between border-t px-4 py-3 text-left text-sm transition-colors"
                     >
                       <span>Tải file mẫu</span>
-                      <span className="text-xs text-foreground-muted">Đúng schema hiện tại</span>
+                      <span className="text-foreground-muted text-xs">Đúng schema hiện tại</span>
                     </button>
                     {canImportProducts ? (
                       <button
@@ -798,10 +930,12 @@ export function ProductList() {
                           setShowExcelMenu(false)
                           setIsExcelModalOpen(true)
                         }}
-                        className="flex w-full items-center justify-between border-t border-border px-4 py-3 text-left text-sm font-semibold text-primary-500 transition-colors hover:bg-primary-500/5"
+                        className="border-border text-primary-500 hover:bg-primary-500/5 flex w-full items-center justify-between border-t px-4 py-3 text-left text-sm font-semibold transition-colors"
                       >
                         <span>Nhập từ Excel</span>
-                        <span className="text-xs text-foreground-muted">Xem trước trước khi ghi</span>
+                        <span className="text-foreground-muted text-xs">
+                          Xem trước trước khi ghi
+                        </span>
                       </button>
                     ) : null}
                   </div>
@@ -813,7 +947,7 @@ export function ProductList() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                className="bg-primary-500 inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
               >
                 <Plus size={16} />
                 Thêm sản phẩm
@@ -825,44 +959,55 @@ export function ProductList() {
 
       <DataListFilterPanel onClearAll={clearFilters}>
         <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
+          <span className="text-foreground-muted flex items-center justify-between gap-2 text-sm">
             <span>Danh mục</span>
             <button
               type="button"
               onClick={() => dataListState.toggleTopFilterVisibility('category')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.category ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
+              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+                topFilterVisibility.category
+                  ? 'bg-primary-500/12 text-primary-500'
+                  : 'text-foreground-muted hover:text-foreground'
+              }`}
             >
               {topFilterVisibility.category ? <Pin size={12} /> : <PinOff size={12} />}
             </button>
           </span>
           <select
             value={category}
-            onChange={(event) => { setCategory(event.target.value); setPage(1) }}
+            onChange={(event) => {
+              setCategory(event.target.value)
+              setPage(1)
+            }}
             className={filterSelectClass}
           >
             <option value="">Tất cả</option>
             {categoryOptions.map((value) => (
-              <option key={value} value={value}>{value}</option>
+              <option key={value} value={value}>
+                {value}
+              </option>
             ))}
           </select>
         </label>
 
         <label className="space-y-2">
-          <span className="inline-flex items-center gap-2 text-sm text-foreground-muted">
+          <span className="text-foreground-muted inline-flex items-center gap-2 text-sm">
             <BadgeCheck size={14} className="text-primary-500" />
             Nhãn hiệu
           </span>
           <input
             value={brandQuery}
-            onChange={(event) => { setBrandQuery(event.target.value); setPage(1) }}
+            onChange={(event) => {
+              setBrandQuery(event.target.value)
+              setPage(1)
+            }}
             placeholder="Tên nhãn hiệu..."
             className={filterInputClass}
           />
         </label>
 
         <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
+          <span className="text-foreground-muted flex items-center justify-between gap-2 text-sm">
             <span className="inline-flex items-center gap-2">
               <PackageCheck size={14} className="text-primary-500" />
               Trạng thái tồn
@@ -870,15 +1015,21 @@ export function ProductList() {
             <button
               type="button"
               onClick={() => dataListState.toggleTopFilterVisibility('stock')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.stock ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
+              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+                topFilterVisibility.stock
+                  ? 'bg-primary-500/12 text-primary-500'
+                  : 'text-foreground-muted hover:text-foreground'
+              }`}
             >
               {topFilterVisibility.stock ? <Pin size={12} /> : <PinOff size={12} />}
             </button>
           </span>
           <select
             value={stockStatus}
-            onChange={(event) => { setStockStatus(event.target.value as StockStatusFilter); setPage(1) }}
+            onChange={(event) => {
+              setStockStatus(event.target.value as StockStatusFilter)
+              setPage(1)
+            }}
             className={filterSelectClass}
           >
             <option value="all">Mọi trạng thái</option>
@@ -889,7 +1040,7 @@ export function ProductList() {
         </label>
 
         <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
+          <span className="text-foreground-muted flex items-center justify-between gap-2 text-sm">
             <span className="inline-flex items-center gap-2">
               <Tag size={14} className="text-primary-500" />
               Trạng thái bán
@@ -897,15 +1048,21 @@ export function ProductList() {
             <button
               type="button"
               onClick={() => dataListState.toggleTopFilterVisibility('sale')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.sale ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
+              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+                topFilterVisibility.sale
+                  ? 'bg-primary-500/12 text-primary-500'
+                  : 'text-foreground-muted hover:text-foreground'
+              }`}
             >
               {topFilterVisibility.sale ? <Pin size={12} /> : <PinOff size={12} />}
             </button>
           </span>
           <select
             value={saleStatus}
-            onChange={(event) => { setSaleStatus(event.target.value as SaleStatusFilter); setPage(1) }}
+            onChange={(event) => {
+              setSaleStatus(event.target.value as SaleStatusFilter)
+              setPage(1)
+            }}
             className={filterSelectClass}
           >
             <option value="all">Mọi trạng thái</option>
@@ -932,10 +1089,13 @@ export function ProductList() {
             rangeStart={visibleRangeStart}
             rangeEnd={visibleRangeEnd}
             onPageChange={setPage}
-            onPageSizeChange={(size) => { setPageSize(size); setPage(1) }}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
             attachedToTable
             totalItemText={
-              <p className="shrink-0 text-xs text-foreground-muted">
+              <p className="text-foreground-muted shrink-0 text-xs">
                 Tổng <strong className="text-foreground">{total}</strong> sản phẩm
                 {search && <span> · tìm kiếm &quot;{search}&quot;</span>}
               </p>
@@ -944,15 +1104,12 @@ export function ProductList() {
         }
         bulkBar={
           selectedProductIds.length > 0 && (canUpdateProduct || canDeleteProduct) ? (
-            <DataListBulkBar
-              selectedCount={selectedProductIds.length}
-              onClear={clearSelection}
-            >
+            <DataListBulkBar selectedCount={selectedProductIds.length} onClear={clearSelection}>
               {canUpdateProduct ? (
                 <button
                   type="button"
                   onClick={() => setIsBulkEditOpen(true)}
-                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-primary-500 transition-opacity hover:opacity-90"
+                  className="text-primary-500 inline-flex h-9 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold transition-opacity hover:opacity-90"
                 >
                   <Pencil size={15} />
                   Chỉnh sửa
@@ -1004,10 +1161,31 @@ export function ProductList() {
         title="Xuất file danh sách sản phẩm"
         storageKey="product-export-columns-v1"
         scopeOptions={[
-          { id: 'all', label: 'Tất cả sản phẩm', description: 'Xuất toàn bộ theo trạng thái hệ thống đang chọn', count: total },
-          { id: 'page', label: 'Sản phẩm trên trang này', description: 'Chỉ xuất các sản phẩm đang hiển thị ở trang hiện tại', count: productRows.length },
-          { id: 'filtered', label: `${total.toLocaleString('vi-VN')} sản phẩm phù hợp với bộ lọc hiện tại`, description: 'Xuất toàn bộ kết quả tìm kiếm và bộ lọc hiện tại', count: total },
-          { id: 'selected', label: 'Sản phẩm đã chọn', description: 'Chỉ xuất các sản phẩm được tick trong bảng', count: selectedProductIds.length, disabled: selectedProductIds.length === 0 },
+          {
+            id: 'all',
+            label: 'Tất cả sản phẩm',
+            description: 'Xuất toàn bộ theo trạng thái hệ thống đang chọn',
+            count: total,
+          },
+          {
+            id: 'page',
+            label: 'Sản phẩm trên trang này',
+            description: 'Chỉ xuất các sản phẩm đang hiển thị ở trang hiện tại',
+            count: productRows.length,
+          },
+          {
+            id: 'filtered',
+            label: `${total.toLocaleString('vi-VN')} sản phẩm phù hợp với bộ lọc hiện tại`,
+            description: 'Xuất toàn bộ kết quả tìm kiếm và bộ lọc hiện tại',
+            count: total,
+          },
+          {
+            id: 'selected',
+            label: 'Sản phẩm đã chọn',
+            description: 'Chỉ xuất các sản phẩm được tick trong bảng',
+            count: selectedProductIds.length,
+            disabled: selectedProductIds.length === 0,
+          },
         ]}
         columns={productExportColumns}
         isExporting={exportMutation.isPending}
@@ -1056,52 +1234,46 @@ function BulkEditProductsModal({
   const [enabledFields, setEnabledFields] = useState<Record<BulkEditableField, boolean>>({
     image: false,
     category: false,
-    unit: false,
     brand: false,
     price: false,
     costPrice: false,
-    minStock: false,
-    lastCountShift: false,
   })
   const [formData, setFormData] = useState({
     image: '',
     category: '',
-    unit: '',
     brand: '',
     price: '',
     costPrice: '',
-    minStock: '',
-    lastCountShift: '',
   })
 
-  const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: () => inventoryApi.getCategories(), enabled: isOpen })
-  const { data: brands } = useQuery({ queryKey: ['brands'], queryFn: () => inventoryApi.getBrands(), enabled: isOpen })
-  const { data: units } = useQuery({ queryKey: ['units'], queryFn: () => inventoryApi.getUnits(), enabled: isOpen })
-
-  const categoryOptions = getUniqueOptionValues(Array.isArray(categories) ? categories : (categories as any)?.data ?? [])
-  const brandOptions = Array.isArray(brands) ? brands : (brands as any)?.data ?? []
-  const unitOptions = Array.isArray(units) ? units : (units as any)?.data ?? []
-
+  const { data: categories } = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => inventoryApi.getCategories(),
+    enabled: isOpen,
+  })
+  const { data: brands } = useQuery({
+    queryKey: ['brands'],
+    queryFn: () => inventoryApi.getBrands(),
+    enabled: isOpen,
+  })
+  const categoryOptions = getUniqueOptionValues(
+    Array.isArray(categories) ? categories : ((categories as any)?.data ?? []),
+  )
+  const brandOptions = Array.isArray(brands) ? brands : ((brands as any)?.data ?? [])
   const resetState = () => {
     setEnabledFields({
       image: false,
       category: false,
-      unit: false,
       brand: false,
       price: false,
       costPrice: false,
-      minStock: false,
-      lastCountShift: false,
     })
     setFormData({
       image: '',
       category: '',
-      unit: '',
       brand: '',
       price: '',
       costPrice: '',
-      minStock: '',
-      lastCountShift: '',
     })
   }
 
@@ -1111,14 +1283,13 @@ function BulkEditProductsModal({
 
       if (enabledFields.image && formData.image) payload.image = formData.image
       if (enabledFields.category) payload.category = formData.category || null
-      if (enabledFields.unit && formData.unit) payload.unit = formData.unit
       if (enabledFields.brand) payload.brand = formData.brand || null
       if (enabledFields.price) payload.price = Number(formData.price || 0)
       if (enabledFields.costPrice) payload.costPrice = Number(formData.costPrice || 0)
-      if (enabledFields.minStock) payload.minStock = Number(formData.minStock || 0)
-      if (enabledFields.lastCountShift) payload.lastCountShift = formData.lastCountShift || null
 
-      await Promise.all(selectedProductIds.map((productId) => inventoryApi.updateProduct(productId, payload)))
+      await Promise.all(
+        selectedProductIds.map((productId) => inventoryApi.updateProduct(productId, payload)),
+      )
     },
     onSuccess: () => {
       toast.success('Đã áp dụng chỉnh sửa hàng loạt')
@@ -1133,16 +1304,20 @@ function BulkEditProductsModal({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center app-modal-overlay px-4 py-6">
-      <div className="flex max-h-[88vh] w-full max-w-[820px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-border bg-background-secondary/70 px-6 py-5">
+    <div className="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center px-4 py-6">
+      <div className="border-border bg-card flex max-h-[88vh] w-full max-w-[820px] flex-col overflow-hidden rounded-2xl border shadow-xl">
+        <div className="border-border bg-background-secondary/70 flex items-start justify-between gap-4 border-b px-6 py-5">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary-500/20 bg-primary-500/10 text-primary-500">
+            <div className="border-primary-500/20 bg-primary-500/10 text-primary-500 mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
               <Pencil size={18} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-foreground">Chỉnh sửa hàng loạt</h2>
-              <div className="mt-1 text-sm font-medium text-foreground-muted">Áp dụng cho <span className="font-semibold text-primary-500">{selectedCount} sản phẩm</span> đã chọn</div>
+              <h2 className="text-foreground text-lg font-bold">Chỉnh sửa hàng loạt</h2>
+              <div className="text-foreground-muted mt-1 text-sm font-medium">
+                Áp dụng cho{' '}
+                <span className="text-primary-500 font-semibold">{selectedCount} sản phẩm</span> đã
+                chọn
+              </div>
             </div>
           </div>
           <button
@@ -1151,7 +1326,7 @@ function BulkEditProductsModal({
               resetState()
               onClose()
             }}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-background hover:text-foreground"
+            className="text-foreground-muted hover:bg-background hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors"
           >
             <X size={20} />
           </button>
@@ -1162,10 +1337,17 @@ function BulkEditProductsModal({
             <BulkEditField
               checked={enabledFields.image}
               label="Ảnh"
-              onToggle={() => setEnabledFields((current) => ({ ...current, image: !current.image }))}
+              onToggle={() =>
+                setEnabledFields((current) => ({ ...current, image: !current.image }))
+              }
             >
-              <label className={`inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-xl border border-dashed px-4 text-sm font-semibold transition-colors ${enabledFields.image ? 'border-primary-500/60 bg-primary-500/5 text-primary-500' : 'border-border bg-background text-foreground-muted hover:border-primary-500/50 hover:text-foreground'
-                }`}>
+              <label
+                className={`inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-xl border border-dashed px-4 text-sm font-semibold transition-colors ${
+                  enabledFields.image
+                    ? 'border-primary-500/60 bg-primary-500/5 text-primary-500'
+                    : 'border-border bg-background text-foreground-muted hover:border-primary-500/50 hover:text-foreground'
+                }`}
+              >
                 <ImagePlus size={18} />
                 <span>{formData.image ? 'Đổi ảnh' : 'Chọn ảnh'}</span>
                 <input
@@ -1198,13 +1380,17 @@ function BulkEditProductsModal({
             <BulkEditField
               checked={enabledFields.category}
               label="Danh mục"
-              onToggle={() => setEnabledFields((current) => ({ ...current, category: !current.category }))}
+              onToggle={() =>
+                setEnabledFields((current) => ({ ...current, category: !current.category }))
+              }
             >
               <select
                 value={formData.category}
-                onChange={(event) => setFormData((current) => ({ ...current, category: event.target.value }))}
+                onChange={(event) =>
+                  setFormData((current) => ({ ...current, category: event.target.value }))
+                }
                 disabled={!enabledFields.category}
-                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:bg-background-secondary disabled:opacity-60 focus:border-primary-500"
+                className="border-border bg-background text-foreground disabled:bg-background-secondary focus:border-primary-500 h-10 w-full rounded-xl border px-3 text-sm outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <option value="">Chọn hoặc gõ tìm...</option>
                 {categoryOptions.map((value) => (
@@ -1216,43 +1402,23 @@ function BulkEditProductsModal({
             </BulkEditField>
 
             <BulkEditField
-              checked={enabledFields.unit}
-              label="Đơn vị"
-              onToggle={() => setEnabledFields((current) => ({ ...current, unit: !current.unit }))}
-            >
-              <select
-                value={formData.unit}
-                onChange={(event) => setFormData((current) => ({ ...current, unit: event.target.value }))}
-                disabled={!enabledFields.unit}
-                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:bg-background-secondary disabled:opacity-60 focus:border-primary-500"
-              >
-                <option value="">Chọn hoặc gõ tìm...</option>
-                {unitOptions.map((item: any) => {
-                  const value = typeof item === 'string' ? item : item?.name ?? item?.value ?? ''
-                  if (!value) return null
-                  return (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  )
-                })}
-              </select>
-            </BulkEditField>
-
-            <BulkEditField
               checked={enabledFields.brand}
               label="Nhãn hiệu"
-              onToggle={() => setEnabledFields((current) => ({ ...current, brand: !current.brand }))}
+              onToggle={() =>
+                setEnabledFields((current) => ({ ...current, brand: !current.brand }))
+              }
             >
               <select
                 value={formData.brand}
-                onChange={(event) => setFormData((current) => ({ ...current, brand: event.target.value }))}
+                onChange={(event) =>
+                  setFormData((current) => ({ ...current, brand: event.target.value }))
+                }
                 disabled={!enabledFields.brand}
-                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:bg-background-secondary disabled:opacity-60 focus:border-primary-500"
+                className="border-border bg-background text-foreground disabled:bg-background-secondary focus:border-primary-500 h-10 w-full rounded-xl border px-3 text-sm outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <option value="">Chọn hoặc gõ tìm...</option>
                 {brandOptions.map((item: any) => {
-                  const value = typeof item === 'string' ? item : item?.name ?? item?.value ?? ''
+                  const value = typeof item === 'string' ? item : (item?.name ?? item?.value ?? '')
                   if (!value) return null
                   return (
                     <option key={value} value={value}>
@@ -1266,118 +1432,64 @@ function BulkEditProductsModal({
             <BulkEditField
               checked={enabledFields.price}
               label="Giá bán"
-              onToggle={() => setEnabledFields((current) => ({ ...current, price: !current.price }))}
+              onToggle={() =>
+                setEnabledFields((current) => ({ ...current, price: !current.price }))
+              }
             >
               <div className="relative">
                 <input
                   type="number"
                   min="0"
                   value={formData.price}
-                  onChange={(event) => setFormData((current) => ({ ...current, price: event.target.value }))}
+                  onChange={(event) =>
+                    setFormData((current) => ({ ...current, price: event.target.value }))
+                  }
                   disabled={!enabledFields.price}
-                  className="h-10 w-full rounded-xl border border-border bg-background px-3 pr-10 text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:bg-background-secondary disabled:opacity-60 focus:border-primary-500"
+                  className="border-border bg-background text-foreground disabled:bg-background-secondary focus:border-primary-500 h-10 w-full rounded-xl border px-3 pr-10 text-sm outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                   placeholder="0"
                 />
-                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">₫</span>
+                <span className="text-foreground-muted pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm">
+                  ₫
+                </span>
               </div>
             </BulkEditField>
 
             <BulkEditField
               checked={enabledFields.costPrice}
               label="Giá vốn"
-              onToggle={() => setEnabledFields((current) => ({ ...current, costPrice: !current.costPrice }))}
+              onToggle={() =>
+                setEnabledFields((current) => ({ ...current, costPrice: !current.costPrice }))
+              }
             >
               <div className="relative">
                 <input
                   type="number"
                   min="0"
                   value={formData.costPrice}
-                  onChange={(event) => setFormData((current) => ({ ...current, costPrice: event.target.value }))}
+                  onChange={(event) =>
+                    setFormData((current) => ({ ...current, costPrice: event.target.value }))
+                  }
                   disabled={!enabledFields.costPrice}
-                  className="h-10 w-full rounded-xl border border-border bg-background px-3 pr-10 text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:bg-background-secondary disabled:opacity-60 focus:border-primary-500"
+                  className="border-border bg-background text-foreground disabled:bg-background-secondary focus:border-primary-500 h-10 w-full rounded-xl border px-3 pr-10 text-sm outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                   placeholder="0"
                 />
-                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">₫</span>
+                <span className="text-foreground-muted pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm">
+                  ₫
+                </span>
               </div>
             </BulkEditField>
 
-            <BulkEditField
-              checked={enabledFields.minStock}
-              label="Tồn tối thiểu"
-              onToggle={() => setEnabledFields((current) => ({ ...current, minStock: !current.minStock }))}
-            >
-              <input
-                type="number"
-                min="0"
-                value={formData.minStock}
-                onChange={(event) => setFormData((current) => ({ ...current, minStock: event.target.value }))}
-                disabled={!enabledFields.minStock}
-                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:bg-background-secondary disabled:opacity-60 focus:border-primary-500"
-                placeholder="0"
-              />
-            </BulkEditField>
-
-            <BulkEditField
-              checked={enabledFields.lastCountShift}
-              label="Ca kiểm kho"
-              onToggle={() => setEnabledFields((current) => ({ ...current, lastCountShift: !current.lastCountShift }))}
-            >
-              <div className="flex gap-2">
-                <select
-                  value={formData.lastCountShift?.split('_')[0] || ''}
-                  onChange={e => {
-                    const day = e.target.value;
-                    if (!day) {
-                      setFormData((current) => ({ ...current, lastCountShift: '' }))
-                    } else {
-                      const shift = formData.lastCountShift?.split('_')[1] || 'A';
-                      setFormData((current) => ({ ...current, lastCountShift: `${day}_${shift}` }))
-                    }
-                  }}
-                  disabled={!enabledFields.lastCountShift}
-                  className="h-10 w-1/2 rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:bg-background-secondary disabled:opacity-60 focus:border-primary-500"
-                >
-                  <option value="">Ngày</option>
-                  <option value="MON">Thứ 2</option>
-                  <option value="TUE">Thứ 3</option>
-                  <option value="WED">Thứ 4</option>
-                  <option value="THU">Thứ 5</option>
-                  <option value="FRI">Thứ 6</option>
-                  <option value="SAT">Thứ 7</option>
-                </select>
-                <select
-                  value={formData.lastCountShift?.split('_')[1] || ''}
-                  onChange={e => {
-                    const shift = e.target.value;
-                    if (!shift) {
-                      setFormData((current) => ({ ...current, lastCountShift: '' }))
-                    } else {
-                      const day = formData.lastCountShift?.split('_')[0] || 'MON';
-                      setFormData((current) => ({ ...current, lastCountShift: `${day}_${shift}` }))
-                    }
-                  }}
-                  disabled={!enabledFields.lastCountShift || !formData.lastCountShift?.split('_')[0]}
-                  className="h-10 w-1/2 rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:bg-background-secondary disabled:opacity-60 focus:border-primary-500"
-                >
-                  <option value="">Ca</option>
-                  <option value="A">Ca A</option>
-                  <option value="B">Ca B</option>
-                  <option value="C">Ca C</option>
-                  <option value="D">Ca D</option>
-                </select>
-              </div>
-            </BulkEditField>
           </div>
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-border bg-background-secondary/70 px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
+        <div className="border-border bg-background-secondary/70 flex flex-col-reverse gap-3 border-t px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             onClick={async () => {
               resetState()
               onClose()
             }}
-            className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-semibold text-foreground-muted transition-colors hover:bg-background hover:text-foreground disabled:opacity-60 sm:w-auto sm:min-w-[120px]"
+            className="border-border bg-card text-foreground-muted hover:bg-background hover:text-foreground inline-flex h-10 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold transition-colors disabled:opacity-60 sm:w-auto sm:min-w-[120px]"
           >
             Hủy
           </button>
@@ -1385,7 +1497,7 @@ function BulkEditProductsModal({
             type="button"
             onClick={() => bulkUpdateMutation.mutate()}
             disabled={!Object.values(enabledFields).some(Boolean) || bulkUpdateMutation.isPending}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[150px]"
+            className="bg-primary-500 hover:bg-primary-600 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[150px]"
           >
             <Pencil size={16} />
             Áp dụng
@@ -1408,15 +1520,19 @@ function BulkEditField({
   children: ReactNode
 }) {
   return (
-    <div className={`rounded-xl border px-4 py-3 transition-colors ${checked ? 'border-primary-500/40 bg-primary-500/5' : 'border-border bg-background-secondary/60'}`}>
+    <div
+      className={`rounded-xl border px-4 py-3 transition-colors ${checked ? 'border-primary-500/40 bg-primary-500/5' : 'border-border bg-background-secondary/60'}`}
+    >
       <div className="grid items-center gap-3 md:grid-cols-[210px_minmax(0,1fr)]">
-        <label className="inline-flex min-w-0 items-center gap-3 text-sm font-semibold text-foreground">
+        <label className="text-foreground inline-flex min-w-0 items-center gap-3 text-sm font-semibold">
           <TableCheckbox checked={checked} onCheckedChange={onToggle} size="md" />
           <span className="truncate">{label}</span>
         </label>
         <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div>{children}</div>
-          <span className={`inline-flex h-7 items-center justify-center rounded-lg px-2.5 text-xs font-semibold ${checked ? 'bg-primary-500/10 text-primary-500' : 'bg-background text-foreground-muted'}`}>
+          <span
+            className={`inline-flex h-7 items-center justify-center rounded-lg px-2.5 text-xs font-semibold ${checked ? 'bg-primary-500/10 text-primary-500' : 'bg-background text-foreground-muted'}`}
+          >
             {checked ? 'Cập nhật' : 'Không đổi'}
           </span>
         </div>
@@ -1445,7 +1561,7 @@ function ProductRowBlock({
 
   return (
     <>
-      <tr className="border-b border-border/60 align-middle transition-colors hover:bg-background-secondary/20">
+      <tr className="border-border/60 hover:bg-background-secondary/20 border-b align-middle transition-colors">
         <td className="px-4 py-3">
           <TableCheckbox
             checked={isSelected}
@@ -1472,7 +1588,7 @@ function ProductRowBlock({
                         <button
                           type="button"
                           onClick={() => onToggleExpanded(product.id)}
-                          className="inline-flex h-5 w-5 items-center justify-center rounded text-foreground-muted transition-colors hover:text-foreground"
+                          className="text-foreground-muted hover:text-foreground inline-flex h-5 w-5 items-center justify-center rounded transition-colors"
                         >
                           <ChevronDown size={14} className={expanded ? '' : '-rotate-90'} />
                         </button>
@@ -1481,22 +1597,48 @@ function ProductRowBlock({
                   />
                 </td>
               )
-            case 'groupCode':
-              return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{product.groupCode || '—'}</td>
             case 'sku':
-              return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{product.sku || '—'}</td>
+              return (
+                <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                  {getProductMainCode(product) || '—'}
+                </td>
+              )
             case 'barcode':
-              return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{product.barcode || '—'}</td>
+              return (
+                <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                  {getProductMainBarcode(product) || '—'}
+                </td>
+              )
             case 'category':
-              return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{product.category || '—'}</td>
+              return (
+                <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                  {product.category || '—'}
+                </td>
+              )
             case 'stock':
-              return <td key={columnId} className="px-3 py-3 text-sm font-semibold text-foreground">{product.totalStock}</td>
+              return (
+                <td key={columnId} className="text-foreground px-3 py-3 text-sm font-semibold">
+                  {formatQuantity(product.totalStock)}
+                </td>
+              )
             case 'sellableStock':
-              return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{product.sellableStock}</td>
+              return (
+                <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                  {formatQuantity(product.sellableStock)}
+                </td>
+              )
             case 'minStock':
-              return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{product.minStock}</td>
+              return (
+                <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                  {formatQuantity(product.minStock)}
+                </td>
+              )
             case 'costPrice':
-              return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{formatMoney(product.costPrice)}</td>
+              return (
+                <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                  {formatMoney(product.costPrice)}
+                </td>
+              )
             case 'status':
               if (product.deletedAt) {
                 return (
@@ -1509,20 +1651,23 @@ function ProductRowBlock({
               }
               return (
                 <td key={columnId} className="px-3 py-3">
-                  <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${product.isActive ?? true
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-white/8 text-foreground-muted'
-                    }`}>
-                    {product.isActive ?? true ? 'Đang bán' : 'Ngưng bán'}
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      (product.isActive ?? true)
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : 'bg-white/8 text-foreground-muted'
+                    }`}
+                  >
+                    {(product.isActive ?? true) ? 'Đang bán' : 'Ngưng bán'}
                   </span>
                 </td>
               )
             case 'lastCountShift':
               return (
-                <td key={columnId} className="px-3 py-3 text-sm text-foreground font-medium">
-                  {product.lastCountShift ? (
-                    <span className="inline-flex rounded-md bg-purple-500/15 border border-purple-500/20 px-2 py-0.5 text-xs text-purple-400">
-                      {product.lastCountShift.replace('_', ' - ')}
+                <td key={columnId} className="text-foreground px-3 py-3 text-sm font-medium">
+                  {getProductMainShift(product) ? (
+                    <span className="inline-flex rounded-md border border-purple-500/20 bg-purple-500/15 px-2 py-0.5 text-xs text-purple-400">
+                      {getProductMainShift(product)?.replace('_', ' - ')}
                     </span>
                   ) : (
                     <span className="text-foreground-muted text-xs">—</span>
@@ -1533,7 +1678,12 @@ function ProductRowBlock({
               {
                 const priceBookId = getPriceBookIdFromColumnId(columnId)
                 if (priceBookId) {
-                  return <PriceBookPriceCell key={columnId} value={getPriceBookPrice(product, priceBookId)} />
+                  return (
+                    <PriceBookPriceCell
+                      key={columnId}
+                      value={getPriceBookPrice(product, priceBookId)}
+                    />
+                  )
                 }
               }
               return null
@@ -1541,12 +1691,7 @@ function ProductRowBlock({
         })}
       </tr>
 
-      {expanded && (
-        <VariantRows
-          product={product}
-          orderedVisibleColumns={orderedVisibleColumns}
-        />
-      )}
+      {expanded && <VariantRows product={product} orderedVisibleColumns={orderedVisibleColumns} />}
     </>
   )
 }
@@ -1561,11 +1706,14 @@ function VariantRows({
   return (
     <>
       {product.groups.map((group: VariantGroup) => {
-        const variantSellable = Math.max(sumStock(group.item.branchStocks) - sumReservedStock(group.item.branchStocks), 0)
+        const variantSellable = Math.max(
+          sumStock(group.item.branchStocks) - sumReservedStock(group.item.branchStocks),
+          0,
+        )
 
         return (
           <FragmentRows key={group.item.id}>
-            <tr className="border-b border-border/40 bg-background-secondary/10 align-middle">
+            <tr className="border-border/40 bg-background-secondary/10 border-b align-middle">
               <td className="px-4 py-2.5">
                 <span className="block h-4 w-4" aria-hidden />
               </td>
@@ -1584,27 +1732,58 @@ function VariantRows({
                         <NameCell
                           name={group.item.name}
                           href={`/products/${product.id}`}
-                          prefix={<CornerDownRight size={14} className="mt-1 flex-shrink-0 text-foreground-muted" />}
+                          prefix={
+                            <CornerDownRight
+                              size={14}
+                              className="text-foreground-muted mt-1 flex-shrink-0"
+                            />
+                          }
                           tone="variant"
                         />
                       </td>
                     )
-                  case 'groupCode':
-                    return <td key={columnId} className="px-3 py-3 text-sm text-foreground">—</td>
                   case 'sku':
-                    return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{group.item.sku || '—'}</td>
+                    return (
+                      <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                        {group.item.sku || '—'}
+                      </td>
+                    )
                   case 'barcode':
-                    return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{group.item.barcode || '—'}</td>
+                    return (
+                      <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                        {group.item.barcode || '—'}
+                      </td>
+                    )
                   case 'category':
-                    return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{product.category || '—'}</td>
+                    return (
+                      <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                        {product.category || '—'}
+                      </td>
+                    )
                   case 'stock':
-                    return <td key={columnId} className="px-3 py-3 text-sm font-semibold text-red-400">{sumStock(group.item.branchStocks)}</td>
+                    return (
+                      <td key={columnId} className="px-3 py-3 text-sm font-semibold text-red-400">
+                        {formatQuantity(sumStock(group.item.branchStocks))}
+                      </td>
+                    )
                   case 'sellableStock':
-                    return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{variantSellable}</td>
+                    return (
+                      <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                        {variantSellable}
+                      </td>
+                    )
                   case 'minStock':
-                    return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{sumMinStock(group.item.branchStocks)}</td>
+                    return (
+                      <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                        {formatQuantity(group.item.minStock ?? sumMinStock(group.item.branchStocks))}
+                      </td>
+                    )
                   case 'costPrice':
-                    return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{formatMoney(group.item.costPrice)}</td>
+                    return (
+                      <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                        {formatMoney(group.item.costPrice)}
+                      </td>
+                    )
                   case 'status':
                     return (
                       <td key={columnId} className="px-3 py-3">
@@ -1614,12 +1793,27 @@ function VariantRows({
                       </td>
                     )
                   case 'lastCountShift':
-                    return <td key={columnId} className="px-3 py-3 text-sm text-foreground"></td>
+                    return (
+                      <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                        {group.item.lastCountShift ? (
+                          <span className="inline-flex rounded-md border border-purple-500/20 bg-purple-500/15 px-2 py-0.5 text-xs text-purple-400">
+                            {group.item.lastCountShift.replace('_', ' - ')}
+                          </span>
+                        ) : (
+                          <span className="text-foreground-muted text-xs">—</span>
+                        )}
+                      </td>
+                    )
                   default:
                     {
                       const priceBookId = getPriceBookIdFromColumnId(columnId)
                       if (priceBookId) {
-                        return <PriceBookPriceCell key={columnId} value={getPriceBookPrice(group.item, priceBookId)} />
+                        return (
+                          <PriceBookPriceCell
+                            key={columnId}
+                            value={getPriceBookPrice(group.item, priceBookId)}
+                          />
+                        )
                       }
                     }
                     return null
@@ -1667,7 +1861,7 @@ function ConversionRow({
   const sellable = Math.max(sumStock(item.branchStocks) - sumReservedStock(item.branchStocks), 0)
 
   return (
-    <tr className="border-b border-border/30 bg-background-secondary/5 align-middle">
+    <tr className="border-border/30 bg-background-secondary/5 border-b align-middle">
       <td className="px-4 py-2.5">
         <span className="block h-4 w-4" aria-hidden />
       </td>
@@ -1686,42 +1880,85 @@ function ConversionRow({
                 <NameCell
                   name={item.name}
                   href={`/products/${productId}`}
-                  prefix={<CornerDownRight size={14} className="mt-1 ml-6 flex-shrink-0 text-foreground-muted" />}
+                  prefix={
+                    <CornerDownRight
+                      size={14}
+                      className="text-foreground-muted ml-6 mt-1 flex-shrink-0"
+                    />
+                  }
                   tone="conversion"
                 />
               </td>
             )
-          case 'groupCode':
-            return <td key={columnId} className="px-3 py-3 text-sm text-foreground">—</td>
           case 'sku':
-            return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{item.sku || '—'}</td>
+            return (
+              <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                {item.sku || '—'}
+              </td>
+            )
           case 'barcode':
-            return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{item.barcode || '—'}</td>
+            return (
+              <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                {item.barcode || '—'}
+              </td>
+            )
           case 'category':
-            return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{productCategory || '—'}</td>
+            return (
+              <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                {productCategory || '—'}
+              </td>
+            )
           case 'stock':
-            return <td key={columnId} className="px-3 py-3 text-sm font-semibold text-foreground">{sumStock(item.branchStocks)}</td>
+            return (
+              <td key={columnId} className="text-foreground px-3 py-3 text-sm font-semibold">
+                {formatQuantity(sumStock(item.branchStocks))}
+              </td>
+            )
           case 'sellableStock':
-            return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{sellable}</td>
+            return (
+              <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                {formatQuantity(sellable)}
+              </td>
+            )
           case 'minStock':
-            return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{sumMinStock(item.branchStocks)}</td>
+            return (
+              <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                {formatQuantity(item.minStock ?? sumMinStock(item.branchStocks))}
+              </td>
+            )
           case 'costPrice':
-            return <td key={columnId} className="px-3 py-3 text-sm text-foreground">{formatMoney(item.costPrice)}</td>
+            return (
+              <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                {formatMoney(item.costPrice)}
+              </td>
+            )
           case 'status':
             return (
               <td key={columnId} className="px-3 py-3">
-                <span className="inline-flex rounded-full bg-primary-500/15 px-2.5 py-1 text-xs font-semibold text-primary-400">
+                <span className="bg-primary-500/15 text-primary-400 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold">
                   Quy đổi
                 </span>
               </td>
             )
           case 'lastCountShift':
-            return <td key={columnId} className="px-3 py-3 text-sm text-foreground"></td>
+            return (
+              <td key={columnId} className="text-foreground px-3 py-3 text-sm">
+                {item.lastCountShift ? (
+                  <span className="inline-flex rounded-md border border-purple-500/20 bg-purple-500/15 px-2 py-0.5 text-xs text-purple-400">
+                    {item.lastCountShift.replace('_', ' - ')}
+                  </span>
+                ) : (
+                  <span className="text-foreground-muted text-xs">—</span>
+                )}
+              </td>
+            )
           default:
             {
               const priceBookId = getPriceBookIdFromColumnId(columnId)
               if (priceBookId) {
-                return <PriceBookPriceCell key={columnId} value={getPriceBookPrice(item, priceBookId)} />
+                return (
+                  <PriceBookPriceCell key={columnId} value={getPriceBookPrice(item, priceBookId)} />
+                )
               }
             }
             return null

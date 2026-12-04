@@ -211,15 +211,12 @@ describe('InventoryService', () => {
           {
             id: 'product-1',
             name: 'Cat food',
-            groupCode: 'CAT-FOOD',
-            sku: 'CAT-FOOD',
-            unit: 'bag',
             price: 120000,
             costPrice: 80000,
             category: 'Food',
             isActive: true,
             branchStocks: [],
-            variants: [],
+            variants: [{ id: 'variant-1', name: 'Cat food', sku: 'CAT-FOOD', unit: 'bag', conversions: [] }],
           },
         ]),
         count: jest.fn().mockResolvedValue(3),
@@ -266,8 +263,8 @@ describe('InventoryService', () => {
     const db = {
       product: {
         findMany: jest.fn().mockResolvedValue([
-          { id: 'product-1', name: 'Cat food', groupCode: 'CAT-FOOD', sku: 'CAT-FOOD', unit: 'bag', price: 120000, branchStocks: [], variants: [] },
-          { id: 'product-2', name: 'Dog food', groupCode: 'DOG-FOOD', sku: 'DOG-FOOD', unit: 'bag', price: 150000, branchStocks: [], variants: [] },
+          { id: 'product-1', name: 'Cat food', price: 120000, branchStocks: [], variants: [{ id: 'variant-1', name: 'Cat food', sku: 'CAT-FOOD', unit: 'bag', conversions: [] }] },
+          { id: 'product-2', name: 'Dog food', price: 150000, branchStocks: [], variants: [{ id: 'variant-2', name: 'Dog food', sku: 'DOG-FOOD', unit: 'bag', conversions: [] }] },
         ]),
         count: jest.fn().mockResolvedValue(2),
       },

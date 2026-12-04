@@ -234,12 +234,11 @@ export class OrderInventoryService {
             where: { id: params.productId },
             select: {
               name: true,
-              sku: true,
             },
           })
           .then((product) => {
             const productName = product?.name || params.productId;
-            return product?.sku ? `${productName} (${product.sku})` : productName;
+            return productName;
           });
     let branchStock = await tx.branchStock.findFirst({
       where: {

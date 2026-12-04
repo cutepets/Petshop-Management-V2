@@ -104,7 +104,7 @@ export function SwapTempItemModal({
                     variantLabel: labels.variantLabel,
                     unitLabel: labels.unitLabel,
                     productName: product.name,
-                    sku: v.sku ?? product.sku,
+                    sku: v.sku,
                     price: v.price ?? product.price,
                     image: v.image ?? product.image,
                 })
@@ -116,7 +116,7 @@ export function SwapTempItemModal({
                 name: product.name,
                 displayName: product.name,
                 productName: product.name,
-                sku: product.sku,
+                sku: product.variants?.[0]?.sku,
                 price: product.price,
                 image: product.image,
             })

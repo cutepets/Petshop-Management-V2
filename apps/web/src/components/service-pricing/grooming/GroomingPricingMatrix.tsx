@@ -322,7 +322,7 @@ export function GroomingPricingMatrix({
                                 value={column.packageCode}
                                 onChange={(event) => onServiceChange(column.key, event.target.value)}
                                 placeholder="Tên dịch vụ"
-                                className="h-7 w-full min-w-[80px] rounded-lg border border-border bg-background-base px-2 text-xs font-bold text-foreground outline-none focus:border-primary-500"
+                                className="h-7 w-full min-w-[80px] rounded-lg border border-border bg-background-secondary px-2 text-xs font-bold text-foreground outline-none focus:border-primary-500"
                               />
                             ) : (
                               <span className="truncate text-xs font-black text-foreground leading-snug">
@@ -368,7 +368,7 @@ export function GroomingPricingMatrix({
                             value={band.label}
                             onChange={(event) => onBandChange(index, { label: event.target.value })}
                             placeholder="Tên hạng cân"
-                            className="h-10 w-[140px] rounded-xl border border-border bg-background-base px-3 text-sm font-bold text-foreground outline-none focus:border-primary-500"
+                            className="h-10 w-[140px] rounded-xl border border-border bg-background-secondary px-3 text-sm font-bold text-foreground outline-none focus:border-primary-500"
                           />
                         ) : (
                           <p className="min-w-[140px] truncate text-sm font-black text-foreground" title={band.label || 'Hạng cân mới'}>
@@ -383,7 +383,7 @@ export function GroomingPricingMatrix({
                             onChange={(event) => onBandChange(index, { minWeight: event.target.value })}
                             disabled={!canEditPricing}
                             inputMode="decimal"
-                            className="h-9 w-12 rounded-xl border border-border bg-background-base px-1 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+                            className="h-9 w-12 rounded-xl border border-border bg-background-secondary px-1 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                           />
                           <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground-muted">đến</span>
                           <input
@@ -392,7 +392,7 @@ export function GroomingPricingMatrix({
                             disabled={!canEditPricing}
                             inputMode="decimal"
                             placeholder="∞"
-                            className="h-9 w-12 rounded-xl border border-border bg-background-base px-1 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+                            className="h-9 w-12 rounded-xl border border-border bg-background-secondary px-1 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                           />
                           <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground-muted">kg</span>
                         </div>
@@ -424,7 +424,7 @@ export function GroomingPricingMatrix({
                                 value={draft.sku}
                                 onChange={(event) => onDraftChange(band.key, column.key, { sku: event.target.value })}
                                 placeholder=""
-                                className="w-[70px] shrink-0 rounded border border-border bg-background-base py-1 text-center text-[10px] font-black uppercase tracking-[0.12em] text-primary-500 placeholder:text-foreground-muted/30 outline-none hover:border-primary-500 focus:border-primary-500"
+                                className="w-[70px] shrink-0 rounded border border-border bg-background-secondary py-1 text-center text-[10px] font-black uppercase tracking-[0.12em] text-primary-500 placeholder:text-foreground-muted/30 outline-none hover:border-primary-500 focus:border-primary-500"
                               />
                             ) : (
                               <span className="w-[70px] shrink-0 text-center text-[10px] font-black uppercase tracking-[0.12em] text-primary-500">
@@ -448,7 +448,7 @@ export function GroomingPricingMatrix({
                                 placeholder=""
                                 inputMode="numeric"
                                 disabled={!canEditPricing}
-                                className="block h-9 w-full rounded-lg border border-border bg-background-secondary pl-1 pr-6 text-center text-xs font-semibold text-foreground outline-none focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-70"
+                                className="block h-9 w-full rounded-lg border border-border bg-background-secondary pl-1 pr-6 text-center text-xs font-semibold text-foreground outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:cursor-not-allowed disabled:opacity-70"
                               />
                               <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[9px] text-foreground-muted">ph</span>
                             </div>
@@ -507,7 +507,7 @@ export function GroomingPricingMatrix({
                       onChange={(event) => onFlatRateChange(flatRateDrafts.map((item, itemIndex) => itemIndex === index ? { ...item, sku: event.target.value } : item))}
                       placeholder="SKU"
                       disabled={!canEditPricing}
-                      className="h-8 w-full rounded border border-border bg-background-secondary px-1 text-center text-[10px] font-black uppercase tracking-widest text-primary-500 placeholder:text-foreground-muted/30 outline-none focus:border-primary-500 disabled:opacity-60"
+                      className="h-8 w-full rounded border border-border bg-background-secondary px-1 text-center text-[10px] font-black uppercase tracking-widest text-primary-500 placeholder:text-foreground-muted/30 outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                     />
                   </div>
 
@@ -545,7 +545,7 @@ export function GroomingPricingMatrix({
                       onChange={(event) => onFlatRateChange(flatRateDrafts.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item))}
                       placeholder="Tên dịch vụ"
                       disabled={!canEditPricing}
-                      className="h-8 w-full rounded-lg border border-border bg-background-secondary px-2 text-xs font-semibold text-foreground placeholder:text-foreground-muted/40 outline-none focus:border-primary-500 disabled:opacity-60"
+                      className="h-8 w-full rounded-lg border border-border bg-background-secondary px-2 text-xs font-semibold text-foreground placeholder:text-foreground-muted/40 outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                     />
                   </div>
 
@@ -556,7 +556,7 @@ export function GroomingPricingMatrix({
                       placeholder="0"
                       inputMode="decimal"
                       disabled={!canEditPricing}
-                      className="h-8 w-full rounded border border-border bg-background-secondary px-1 text-center text-xs font-semibold text-foreground placeholder:text-foreground-muted/30 outline-none focus:border-primary-500 disabled:opacity-60"
+                      className="h-8 w-full rounded border border-border bg-background-secondary px-1 text-center text-xs font-semibold text-foreground placeholder:text-foreground-muted/30 outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                     />
                   </div>
 
@@ -567,7 +567,7 @@ export function GroomingPricingMatrix({
                       placeholder="∞"
                       inputMode="decimal"
                       disabled={!canEditPricing}
-                      className="h-8 w-full rounded border border-border bg-background-secondary px-1 text-center text-xs font-semibold text-foreground placeholder:text-foreground-muted/30 outline-none focus:border-primary-500 disabled:opacity-60"
+                      className="h-8 w-full rounded border border-border bg-background-secondary px-1 text-center text-xs font-semibold text-foreground placeholder:text-foreground-muted/30 outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                     />
                   </div>
 
@@ -587,7 +587,7 @@ export function GroomingPricingMatrix({
                       placeholder=""
                       inputMode="numeric"
                       disabled={!canEditPricing}
-                      className="h-8 w-full rounded border border-border bg-background-secondary pl-1 pr-4 text-center text-xs font-semibold text-foreground placeholder:text-foreground-muted/30 outline-none focus:border-primary-500 disabled:opacity-60"
+                      className="h-8 w-full rounded border border-border bg-background-secondary pl-1 pr-4 text-center text-xs font-semibold text-foreground placeholder:text-foreground-muted/30 outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                     />
                     <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-foreground-muted">ph</span>
                   </div>

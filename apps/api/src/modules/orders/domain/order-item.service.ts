@@ -365,8 +365,8 @@ export class OrderItemService {
           quantity: Number(item.quantity) * component.quantity,
           productNameSnapshot: component.product.name,
           variantNameSnapshot: component.productVariant?.name ?? null,
-          skuSnapshot: component.productVariant?.sku ?? component.product.sku ?? null,
-          unitSnapshot: component.productVariant?.unitLabel ?? component.product.unit,
+          skuSnapshot: component.productVariant?.sku ?? null,
+          unitSnapshot: component.productVariant?.unit ?? component.productVariant?.unitLabel ?? null,
           unitCostSnapshot: component.productVariant?.costPrice ?? component.product.costPrice ?? null,
           selectionSnapshot: null,
         });

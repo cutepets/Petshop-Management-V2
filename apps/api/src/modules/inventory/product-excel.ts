@@ -126,6 +126,13 @@ export interface NormalizedProductExcelRow {
   priceBookValues: Record<string, number | undefined>
 }
 
+export function deriveProductExcelRowType(
+  sourceSku?: string,
+  conversionRate?: number,
+): ProductExcelRowType {
+  return sourceSku || conversionRate !== undefined ? 'CONVERSION' : 'VARIANT'
+}
+
 export interface ProductImportAnalysisGroup {
   groupCode: string
   rows: NormalizedProductExcelRow[]
@@ -187,8 +194,10 @@ function normalizeBoolean(value: unknown) {
 
   const normalized = `${value}`.trim().toLowerCase()
   if (!normalized) return undefined
-  if (['true', '1', 'yes', 'y', 'x', 'active', 'dang ban', 'co', 'có'].includes(normalized)) return true
-  if (['false', '0', 'no', 'n', 'inactive', 'ngung ban', 'không', 'không'].includes(normalized)) return false
+  if (['true', '1', 'yes', 'y', 'x', 'active', 'dang ban', 'co', 'có'].includes(normalized))
+    return true
+  if (['false', '0', 'no', 'n', 'inactive', 'ngung ban', 'không', 'không'].includes(normalized))
+    return false
   return undefined
 }
 
@@ -221,7 +230,10 @@ function parseJson<T>(value?: string | null, fallback?: T): T | undefined {
 }
 
 function parseVariantConversion(variant?: Record<string, any>) {
-  return parseJson<{ rate?: number; unit?: string; sourceSku?: string } | null>(variant?.conversions, null)
+  return parseJson<{ rate?: number; unit?: string; sourceSku?: string } | null>(
+    variant?.conversions,
+    null,
+  )
 }
 
 function isConversionVariant(variant: Record<string, any>) {
@@ -229,8 +241,11 @@ function isConversionVariant(variant: Record<string, any>) {
 }
 
 function buildAttributeColumns(product: Record<string, any>, variant: Record<string, any>) {
-  const productAttributes = parseJson<Array<{ name?: string; values?: string[] }>>(product.attributes, []) ?? []
-  const hasStructuredAttributes = productAttributes.some((attribute) => normalizeText(attribute?.name))
+  const productAttributes =
+    parseJson<Array<{ name?: string; values?: string[] }>>(product.attributes, []) ?? []
+  const hasStructuredAttributes = productAttributes.some((attribute) =>
+    normalizeText(attribute?.name),
+  )
   if (!hasStructuredAttributes) {
     return [0, 1, 2].map(() => ({
       name: undefined,
@@ -248,22 +263,36 @@ function buildAttributeColumns(product: Record<string, any>, variant: Record<str
 }
 
 function getProductGroupCode(product: Record<string, any>) {
-  return normalizeText(product.groupCode) ?? normalizeText(product.sku) ?? normalizeText(product.id) ?? ''
+  const variants = Array.isArray(product.variants) ? product.variants : []
+  const baseVariants = variants.filter((variant: Record<string, any>) => !isConversionVariant(variant))
+  return normalizeText(baseVariants.length === 1 ? baseVariants[0]?.sku : undefined) ??
+    normalizeText(product.id) ??
+    ''
 }
 
 function getEquivalentVariantLabel(productName?: string | null, variant?: Record<string, any>) {
   return normalizeText(resolveProductVariantLabels(productName, variant).variantLabel) ?? '__base__'
 }
 
-function findSourceVariantForConversion(product: Record<string, any>, variant: Record<string, any>, variants: Record<string, any>[]) {
+function findSourceVariantForConversion(
+  product: Record<string, any>,
+  variant: Record<string, any>,
+  variants: Record<string, any>[],
+) {
   const conversion = parseVariantConversion(variant)
   const trueVariants = variants.filter((item) => !isConversionVariant(item))
   if (conversion?.sourceSku) {
-    return trueVariants.find((item) => normalizeText(item.sku) === normalizeText(conversion.sourceSku)) ?? null
+    return (
+      trueVariants.find(
+        (item) => normalizeText(item.sku) === normalizeText(conversion.sourceSku),
+      ) ?? null
+    )
   }
 
   const targetLabel = getEquivalentVariantLabel(product.name, variant)
-  const exactMatch = trueVariants.find((item) => getEquivalentVariantLabel(product.name, item) === targetLabel)
+  const exactMatch = trueVariants.find(
+    (item) => getEquivalentVariantLabel(product.name, item) === targetLabel,
+  )
   if (exactMatch) return exactMatch
   if (trueVariants.length === 1) return trueVariants[0]
   return null
@@ -338,7 +367,9 @@ function getIncludedColumnSet(includedColumns?: string[]) {
   return new Set((includedColumns ?? []).filter(Boolean))
 }
 
-export function hasAnyPriceBookValue(priceBookValues: Record<string, number | undefined> | undefined) {
+export function hasAnyPriceBookValue(
+  priceBookValues: Record<string, number | undefined> | undefined,
+) {
   return Object.values(priceBookValues ?? {}).some((value) => value !== undefined)
 }
 
@@ -351,27 +382,28 @@ export function buildProductExcelRows(
   for (const product of products) {
     const groupCode = getProductGroupCode(product)
     const variants = Array.isArray(product.variants) ? product.variants : []
+    const baseVariants = variants.filter((variant: Record<string, any>) => !isConversionVariant(variant))
+    const baseVariant = baseVariants.length === 1 ? baseVariants[0] : undefined
 
     if (variants.length === 0) {
       rows.push({
         groupCode,
-        rowType: 'VARIANT',
-        sku: normalizeText(product.sku) ?? groupCode,
+        sku: '',
         sourceSku: undefined,
         productName: normalizeText(product.name),
-        rowUnit: normalizeText(product.unit),
-        barcode: normalizeText(product.barcode),
+        rowUnit: undefined,
+        barcode: undefined,
         category: normalizeText(product.category),
         brand: normalizeText(product.brand),
         importName: normalizeText(product.importName),
         targetSpecies: normalizeUpperText(product.targetSpecies),
         costPrice: normalizeNumber(product.costPrice),
         vat: normalizeNumber(product.vat),
-        weight: normalizeNumber(product.weight),
-        minStock: normalizeNumber(product.minStock),
+        weight: undefined,
+        minStock: undefined,
         tags: normalizeText(product.tags),
         isActive: typeof product.isActive === 'boolean' ? product.isActive : true,
-        lastCountShift: normalizeUpperText(product.lastCountShift),
+        lastCountShift: undefined,
         imageUrl: normalizeText(product.image),
         priceBookValues: buildExportPriceBookValues(
           null,
@@ -384,15 +416,18 @@ export function buildProductExcelRows(
 
     for (const variant of variants) {
       const conversion = parseVariantConversion(variant)
-      const rowType: ProductExcelRowType = conversion?.unit ? 'CONVERSION' : 'VARIANT'
+      const isConversion = Boolean(conversion?.unit)
       const attributeColumns = buildAttributeColumns(product, variant)
-      const sourceVariant = rowType === 'CONVERSION' ? findSourceVariantForConversion(product, variant, variants) : null
+      const sourceVariant = isConversion
+        ? findSourceVariantForConversion(product, variant, variants)
+        : null
 
       rows.push({
         groupCode,
-        rowType,
         sku: normalizeText(variant.sku) ?? '',
-        sourceSku: rowType === 'CONVERSION' ? normalizeText(sourceVariant?.sku ?? conversion?.sourceSku) : undefined,
+        sourceSku: isConversion
+          ? normalizeText(sourceVariant?.sku ?? conversion?.sourceSku)
+          : undefined,
         productName: normalizeText(product.name),
         attributeName1: attributeColumns[0]?.name,
         attributeValue1: attributeColumns[0]?.value,
@@ -400,10 +435,11 @@ export function buildProductExcelRows(
         attributeValue2: attributeColumns[1]?.value,
         attributeName3: attributeColumns[2]?.name,
         attributeValue3: attributeColumns[2]?.value,
-        rowUnit: rowType === 'CONVERSION'
-          ? normalizeText(resolveProductVariantLabels(product.name, variant).unitLabel) ?? normalizeText(conversion?.unit)
-          : normalizeText(product.unit),
-        conversionRate: rowType === 'CONVERSION' ? normalizeNumber(conversion?.rate) : undefined,
+        rowUnit: isConversion
+          ? (normalizeText(resolveProductVariantLabels(product.name, variant).unitLabel) ??
+            normalizeText(conversion?.unit))
+          : normalizeText(variant.unit ?? baseVariant?.unit),
+        conversionRate: isConversion ? normalizeNumber(conversion?.rate) : undefined,
         barcode: normalizeText(variant.barcode),
         category: normalizeText(product.category),
         brand: normalizeText(product.brand),
@@ -411,11 +447,11 @@ export function buildProductExcelRows(
         targetSpecies: normalizeUpperText(product.targetSpecies),
         costPrice: normalizeNumber(variant.costPrice ?? product.costPrice),
         vat: normalizeNumber(product.vat),
-        weight: normalizeNumber(product.weight),
-        minStock: normalizeNumber(product.minStock),
+        weight: normalizeNumber(variant.weight),
+        minStock: normalizeNumber(variant.minStock),
         tags: normalizeText(product.tags),
         isActive: typeof product.isActive === 'boolean' ? product.isActive : true,
-        lastCountShift: normalizeUpperText(product.lastCountShift),
+        lastCountShift: normalizeUpperText(variant.lastCountShift),
         imageUrl: normalizeText(variant.image),
         priceBookValues: buildExportPriceBookValues(
           variant.priceBookPrices,
@@ -457,8 +493,10 @@ export function filterProductExcelRows(
 
     next.priceBookValues = hasPriceSelection
       ? Object.fromEntries(
-        Object.entries(row.priceBookValues ?? {}).filter(([header]) => selectedPriceBooks.has(header)),
-      )
+          Object.entries(row.priceBookValues ?? {}).filter(([header]) =>
+            selectedPriceBooks.has(header),
+          ),
+        )
       : row.priceBookValues
 
     return next
@@ -468,16 +506,20 @@ export function filterProductExcelRows(
 export function normalizeProductExcelRows(rows: ProductExcelRow[], priceBookHeaders?: string[]) {
   return rows.map((row, index): NormalizedProductExcelRow => {
     const nextPriceBookHeaders = Array.from(
-      new Set([...(priceBookHeaders ?? []), ...Object.keys(row.priceBookValues ?? {})].filter(Boolean)),
+      new Set(
+        [...(priceBookHeaders ?? []), ...Object.keys(row.priceBookValues ?? {})].filter(Boolean),
+      ),
     )
     const normalizedPriceBookValues = Object.fromEntries(
-      nextPriceBookHeaders.map((header) => [header, normalizeNumber(row.priceBookValues?.[header])]),
+      nextPriceBookHeaders.map((header) => [
+        header,
+        normalizeNumber(row.priceBookValues?.[header]),
+      ]),
     )
 
     return {
       rowNumber: index + 2,
       groupCode: normalizeText(row.groupCode) ?? '',
-      rowType: (normalizeUpperText(row.rowType) as ProductExcelRowType | undefined) ?? 'VARIANT',
       sku: normalizeText(row.sku) ?? '',
       sourceSku: normalizeText(row.sourceSku),
       productName: normalizeText(row.productName),
@@ -504,6 +546,10 @@ export function normalizeProductExcelRows(rows: ProductExcelRow[], priceBookHead
       imageUrl: normalizeText(row.imageUrl),
       price: normalizeNumber(row.price),
       priceBookValues: normalizedPriceBookValues,
+      rowType: deriveProductExcelRowType(
+        normalizeText(row.sourceSku),
+        normalizeNumber(row.conversionRate),
+      ),
     }
   })
 }
@@ -548,9 +594,6 @@ export function analyzeProductExcelRows(
     for (const row of group.rows) {
       const rowMessages = group.rowMessages.get(row.rowNumber)!
 
-      if (!PRODUCT_EXCEL_ROW_TYPES.includes(row.rowType)) {
-        rowMessages.push(`Loai dong không hợp lệ: ${row.rowType}.`)
-      }
       if (!row.groupCode) {
         rowMessages.push('Thiếu Mã chính.')
       }
@@ -560,19 +603,18 @@ export function analyzeProductExcelRows(
       if (row.rowType === 'CONVERSION') {
         if (!row.sourceSku) rowMessages.push('Dong CONVERSION phải có SKU nguon quy đổi.')
         if (mode === 'create' || includedColumns.has('rowUnit')) {
-          if (!row.rowUnit) rowMessages.push('Dong CONVERSION phải có Đơn vị dong.')
+          if (!row.rowUnit) rowMessages.push('Dong CONVERSION phải có Đơn vị đo lường.')
         }
         if (mode === 'create' || includedColumns.has('conversionRate')) {
-          if (!row.conversionRate || row.conversionRate <= 0) rowMessages.push('Dong CONVERSION phải có Ty le quy đổi lon hon 0.')
+          if (!row.conversionRate || row.conversionRate <= 0)
+            rowMessages.push('Dong CONVERSION phải có Ty le quy đổi lon hon 0.')
         }
       }
-      if (row.rowType !== 'CONVERSION' && row.sourceSku) {
-        rowMessages.push('Chi dong CONVERSION moi được co SKU nguon quy đổi.')
-      }
-      if ((mode === 'create' || includedColumns.has('conversionRate')) && row.rowType !== 'CONVERSION' && row.conversionRate !== undefined) {
-        rowMessages.push('Chi dong CONVERSION moi được co Ty le quy đổi.')
-      }
-      if ((row.attributeValue1 && !row.attributeName1) || (row.attributeValue2 && !row.attributeName2) || (row.attributeValue3 && !row.attributeName3)) {
+      if (
+        (row.attributeValue1 && !row.attributeName1) ||
+        (row.attributeValue2 && !row.attributeName2) ||
+        (row.attributeValue3 && !row.attributeName3)
+      ) {
         rowMessages.push('Cac cot gia tri phan loai phải di kem ten phan loai tuong ung.')
       }
       if (row.lastCountShift && !/^(MON|TUE|WED|THU|FRI|SAT)_[ABCD]$/.test(row.lastCountShift)) {
@@ -584,7 +626,9 @@ export function analyzeProductExcelRows(
       const variantSkus = new Set(variantRows.map((row) => row.sku))
       for (const row of group.rows) {
         if (row.rowType === 'CONVERSION' && row.sourceSku && !variantSkus.has(row.sourceSku)) {
-          group.rowMessages.get(row.rowNumber)!.push(`SKU nguon quy đổi ${row.sourceSku} không tồn tại trong cung nhom.`)
+          group.rowMessages
+            .get(row.rowNumber)!
+            .push(`SKU nguon quy đổi ${row.sourceSku} không tồn tại trong cung nhom.`)
         }
       }
     }
@@ -604,7 +648,9 @@ export function analyzeProductExcelRows(
       const hasBlank = group.rows.some((row) => row[field] === undefined)
 
       if (hasMismatch || (group.rows.length > 1 && hasBlank)) {
-        group.groupMessages.push(`Dữ liệu chung "${field}" phải lặp lại và nhất quán trên mọi dòng của cùng Mã chính.`)
+        group.groupMessages.push(
+          `Dữ liệu chung "${field}" phải lặp lại và nhất quán trên mọi dòng của cùng Mã chính.`,
+        )
       } else {
         group.commonValues[field] = definedValues[0] as never
       }
@@ -639,7 +685,10 @@ export function analyzeProductExcelRows(
 }
 
 export function buildVariantLabelFromRow(row: NormalizedProductExcelRow) {
-  return [row.attributeValue1, row.attributeValue2, row.attributeValue3].filter(Boolean).join(' - ') || undefined
+  return (
+    [row.attributeValue1, row.attributeValue2, row.attributeValue3].filter(Boolean).join(' - ') ||
+    undefined
+  )
 }
 
 export function buildAttributesFromRows(group: ProductImportAnalysisGroup) {
@@ -653,9 +702,7 @@ export function buildAttributesFromRows(group: ProductImportAnalysisGroup) {
       if (!valueKey) return null
       const values = Array.from(
         new Set(
-          sourceRows
-            .map((row) => row[valueKey])
-            .filter((value): value is string => Boolean(value)),
+          sourceRows.map((row) => row[valueKey]).filter((value): value is string => Boolean(value)),
         ),
       )
 
@@ -672,7 +719,8 @@ export function buildVariantPayloadFromRow(
 ) {
   const variantLabel = buildVariantLabelFromRow(row)
   const unitLabel = row.rowType === 'CONVERSION' ? row.rowUnit : undefined
-  const name = buildProductVariantName(productName, variantLabel, unitLabel) || row.productName || productName
+  const name =
+    buildProductVariantName(productName, variantLabel, unitLabel) || row.productName || productName
   const serializedPriceBookValues = serializePriceBookValues(row.priceBookValues, priceBooks)
 
   return {
@@ -681,13 +729,24 @@ export function buildVariantPayloadFromRow(
     unitLabel,
     sku: row.sku,
     barcode: row.barcode,
+    unit: row.rowUnit ?? baseUnit,
+    weight: row.weight,
+    minStock: row.minStock ?? 5,
+    lastCountShift: row.lastCountShift,
     price: resolvePrimaryPriceFromValues(row.priceBookValues, priceBooks, row.price) ?? 0,
     costPrice: row.costPrice,
     image: row.imageUrl,
-    priceBookPrices: serializedPriceBookValues ? JSON.stringify(serializedPriceBookValues) : undefined,
-    conversions: row.rowType === 'CONVERSION'
-      ? JSON.stringify({ rate: row.conversionRate, unit: row.rowUnit ?? baseUnit, sourceSku: row.sourceSku })
+    priceBookPrices: serializedPriceBookValues
+      ? JSON.stringify(serializedPriceBookValues)
       : undefined,
+    conversions:
+      row.rowType === 'CONVERSION'
+        ? JSON.stringify({
+            rate: row.conversionRate,
+            unit: row.rowUnit ?? baseUnit,
+            sourceSku: row.sourceSku,
+          })
+        : undefined,
   }
 }
 
@@ -695,7 +754,9 @@ export function matchPriceBookHeaders(
   headers: string[] | undefined,
   priceBooks: ProductExcelPriceBook[],
 ) {
-  const lookup = new Map(priceBooks.map((priceBook) => [normalizeHeaderToken(priceBook.name), priceBook]))
+  const lookup = new Map(
+    priceBooks.map((priceBook) => [normalizeHeaderToken(priceBook.name), priceBook]),
+  )
   const matched = new Map<string, ProductExcelPriceBook>()
   const unknown: string[] = []
 
@@ -713,20 +774,24 @@ export function matchPriceBookHeaders(
 }
 
 export function buildProductGuideSheetRows(priceBookNames: string[]) {
-  const dynamicPriceHeaders = priceBookNames.length > 0 ? priceBookNames : ['Gia le', 'Gia si', 'Gia Shopee']
-  const sampleVariantPrices = dynamicPriceHeaders.map((_, index) => Math.round(180000 * (1 + index * 0.1)))
-  const sampleConversionPrices = dynamicPriceHeaders.map((_, index) => Math.round(1800000 * (1 + index * 0.1)))
+  const dynamicPriceHeaders =
+    priceBookNames.length > 0 ? priceBookNames : ['Gia le', 'Gia si', 'Gia Shopee']
+  const sampleVariantPrices = dynamicPriceHeaders.map((_, index) =>
+    Math.round(180000 * (1 + index * 0.1)),
+  )
+  const sampleConversionPrices = dynamicPriceHeaders.map((_, index) =>
+    Math.round(1800000 * (1 + index * 0.1)),
+  )
 
   const sampleHeader = [
     'Mã chính*',
-    'Tính chất SP*',
     'SKU*',
     'SKU nguồn quy đổi',
     'Tỷ lệ quy đổi',
     'Tên sản phẩm',
     'Tên phân loại 1',
     'Giá trị phân loại 1',
-    'Đơn vị dòng',
+    'Đơn vị đo lường',
     'Mã vạch',
     'Danh mục',
     'Thương hiệu',
@@ -741,20 +806,59 @@ export function buildProductGuideSheetRows(priceBookNames: string[]) {
     ['NHẬP/XUẤT SẢN PHẨM - HƯỚNG DẪN'],
     ['1. Sheet Products chứa dữ liệu để sửa và import lại.'],
     ['2. Hệ thống nhận diện theo tên đầu đề cột, không theo thứ tự cột.'],
-    ['3. Có thể xóa bớt cột không cần cập nhật trong chế độ update, nhưng phải giữ các cột có dấu *.'],
-    ['4. Mỗi dòng tương ứng 1 SKU vận hành: VARIANT hoặc CONVERSION.'],
+    [
+      '3. Có thể xóa bớt cột không cần cập nhật trong chế độ update, nhưng phải giữ các cột có dấu *.',
+    ],
+    [
+      '4. Mỗi dòng tương ứng 1 SKU vận hành. Hệ thống tự nhận diện dòng quy đổi từ SKU nguồn quy đổi và Tỷ lệ quy đổi.',
+    ],
     ['5. Mã chính dùng để nhóm nhiều SKU vào cùng 1 sản phẩm cha.'],
-    ['6. Dòng CONVERSION phải có SKU nguồn quy đổi trỏ tới 1 dòng VARIANT cùng nhóm.'],
-    ['7. Cột giá dòng lấy từ cài đặt bảng giá hiện tại: ' + dynamicPriceHeaders.join(', ') + '.'],
-    ['8. Ảnh link trên dòng sẽ cập nhật ảnh của SKU đó; dòng trống trong update sẽ được bỏ qua.'],
+    [
+      '6. Hai cột SKU nguồn quy đổi và Tỷ lệ quy đổi phải đi cùng nhau; để trống cả hai là dòng sản phẩm/biến thể bình thường.',
+    ],
+    ['7. Đơn vị đo lường là đơn vị của dòng: g, kg, ml, L...; dòng quy đổi dùng đơn vị đích.'],
+    ['8. Cột giá dòng lấy từ cài đặt bảng giá hiện tại: ' + dynamicPriceHeaders.join(', ') + '.'],
+    ['9. Ảnh link trên dòng sẽ cập nhật ảnh của SKU đó; dòng trống trong update sẽ được bỏ qua.'],
     [],
     ['Ví dụ nhóm sản phẩm'],
     sampleHeader,
-    ['RC-DOG', 'VARIANT', 'RC-DOG-S', '', '', 'Royal Canin Mini Adult', 'Kích cỡ', 'Size S', 'gói', '893RC003S', 'Thức ăn', 'Royal Canin', 'RC Mini Adult', 'Có', 'https://example.com/rc-dog-s.jpg', 140000, ...sampleVariantPrices],
-    ['RC-DOG', 'CONVERSION', 'RC-DOG-BOX', 'RC-DOG-S', 6, 'Royal Canin Mini Adult', 'Kích cỡ', 'Size S', 'thùng', '893RC003BOX', 'Thức ăn', 'Royal Canin', 'RC Mini Adult', 'Có', 'https://example.com/rc-dog-box.jpg', 1500000, ...sampleConversionPrices],
+    [
+      'RC-DOG',
+      'RC-DOG-S',
+      '',
+      '',
+      'Royal Canin Mini Adult',
+      'Kích cỡ',
+      'Size S',
+      'gói',
+      '893RC003S',
+      'Thức ăn',
+      'Royal Canin',
+      'RC Mini Adult',
+      'Có',
+      'https://example.com/rc-dog-s.jpg',
+      140000,
+      ...sampleVariantPrices,
+    ],
+    [
+      'RC-DOG',
+      'RC-DOG-BOX',
+      'RC-DOG-S',
+      6,
+      'Royal Canin Mini Adult',
+      'Kích cỡ',
+      'Size S',
+      'thùng',
+      '893RC003BOX',
+      'Thức ăn',
+      'Royal Canin',
+      'RC Mini Adult',
+      'Có',
+      'https://example.com/rc-dog-box.jpg',
+      1500000,
+      ...sampleConversionPrices,
+    ],
   ] as Array<Array<string | number | null>>
 }
 
-export {
-  normalizeHeaderToken,
-}
+export { normalizeHeaderToken }

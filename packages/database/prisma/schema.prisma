@@ -576,32 +576,23 @@ model Product {
   id                  String                    @id @default(cuid())
   workspaceId         String
   name                String
-  sku                 String?
-  groupCode           String?
-  barcode             String?
   category            String?
   targetSpecies       String?
   brand               String?
   description         String?
   price               Float
   costPrice           Float?
-  minStock            Int                       @default(5)
-  unit                String                    @default("cái")
   image               String?
   isActive            Boolean                   @default(true)
   createdAt           DateTime                  @default(now())
   updatedAt           DateTime                  @updatedAt
   attributes          String?
-  conversionRate      Float?
-  conversionUnit      String?
   deletedAt           DateTime?
   importName          String?
   supplierId          String?
   tags                String?
   vat                 Float                     @default(0)
-  weight              Float?
   wholesalePrice      Float?
-  lastCountShift      StockCountShift? // Ca kiểm gần nhất đã gán
   branchStocks        BranchStock[]
   orderItems          OrderItem[]
   variants            ProductVariant[]
@@ -617,11 +608,6 @@ model Product {
   orderItemComponents OrderItemComponent[]    @relation("OrderItemComponentProduct")
   workspace           Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  @@unique([workspaceId, sku])
-  @@unique([workspaceId, groupCode])
-  @@unique([workspaceId, barcode])
-  @@index([sku])
-  @@index([groupCode])
   @@index([category])
   @@index([workspaceId])
   @@map("products")
@@ -639,6 +625,10 @@ model ProductVariant {
   createdAt               DateTime                  @default(now())
   updatedAt               DateTime                  @updatedAt
   barcode                 String?
+  unit                    String?
+  weight                  Float?
+  minStock                Float                     @default(5)
+  lastCountShift          StockCountShift?
   conversions             String?
   costPrice               Float?
   deletedAt               DateTime?

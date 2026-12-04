@@ -1,5 +1,6 @@
-import Image from 'next/image';
-import { ImagePlus } from 'lucide-react'
+import Image from 'next/image'
+import { useEffect, useMemo, useState } from 'react'
+import { ImagePlus, Package } from 'lucide-react'
 import { PriceInput } from './product-form-modal'
 import type React from 'react'
 import type { ChangeEvent } from 'react'
@@ -9,14 +10,29 @@ export interface VariantTableProps {
   priceBooks: any[]
   formData: { unit: string }
   productImage: string | null | undefined
-  handleImageChange: (e: ChangeEvent<HTMLInputElement>, cb: (image: string) => void, displayName?: string) => void
+  handleImageChange: (
+    e: ChangeEvent<HTMLInputElement>,
+    cb: (image: string) => void,
+    displayName?: string,
+  ) => void
   setVariantImages: React.Dispatch<React.SetStateAction<Record<string, string | null>>>
   clearVariantImage: (imageKey: string) => void
   handleVariantSkuChange: (key: string, value: string) => void
   handleVariantBarcodeChange: (key: string, value: string) => void
+  handleVariantUnitChange: (key: string, value: string) => void
+  handleVariantWeightChange: (key: string, value: number) => void
+  handleVariantMinStockChange: (key: string, value: number) => void
+  handleVariantShiftChange: (key: string, value: string) => void
   handleVariantCostPriceChange: (key: string, value: number) => void
   handleVariantPriceBookChange: (key: string, pbId: string, value: number) => void
 }
+
+const SHIFTS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].flatMap((day) =>
+  ['A', 'B', 'C', 'D'].map((shift) => ({
+    value: `${day}_${shift}`,
+    label: `${day} - Ca ${shift}`,
+  })),
+)
 
 export function VariantTable({
   generatedVariants,
@@ -28,155 +44,223 @@ export function VariantTable({
   clearVariantImage,
   handleVariantSkuChange,
   handleVariantBarcodeChange,
+  handleVariantUnitChange,
+  handleVariantWeightChange,
+  handleVariantMinStockChange,
+  handleVariantShiftChange,
   handleVariantCostPriceChange,
   handleVariantPriceBookChange,
 }: VariantTableProps) {
+  const [selectedKey, setSelectedKey] = useState<string | null>(generatedVariants[0]?.key ?? null)
+  const selectedVariant = useMemo(
+    () => generatedVariants.find((variant) => variant.key === selectedKey) ?? generatedVariants[0],
+    [generatedVariants, selectedKey],
+  )
+
+  useEffect(() => {
+    if (!selectedVariant && generatedVariants[0]) setSelectedKey(generatedVariants[0].key)
+  }, [generatedVariants, selectedVariant])
+
+  if (!selectedVariant) {
+    return (
+      <div className="border-border bg-background rounded-xl border p-8 text-center text-sm text-foreground-muted">
+        Chưa có phiên bản nào được tạo
+      </div>
+    )
+  }
+
   return (
-    <div className="border border-border bg-background rounded-xl overflow-x-auto overflow-y-hidden shadow-sm pt-3">
-      <div className="px-4 mb-2.5 flex items-center gap-3">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted">Bảng phiên bản</span>
-        <span className="badge badge-primary px-2">{generatedVariants.length} phiên bản</span>
+    <div className="border-border bg-background grid min-h-[420px] grid-cols-1 overflow-hidden rounded-xl border shadow-sm lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)]">
+      <div className="border-border bg-background-secondary/20 border-b lg:border-b-0 lg:border-r">
+        <div className="border-border flex items-center justify-between border-b px-4 py-3">
+          <div>
+            <div className="text-foreground text-xs font-bold uppercase tracking-wider">
+              Danh sách phiên bản
+            </div>
+            <div className="text-foreground-muted mt-1 text-xs">
+              {generatedVariants.length} dòng
+            </div>
+          </div>
+          <Package size={17} className="text-primary-500" />
+        </div>
+        <div className="max-h-[520px] overflow-y-auto p-2">
+          {generatedVariants.map((variant) => (
+            <div
+              key={variant.key}
+              onClick={() => setSelectedKey(variant.key)}
+              className={`border-border mb-1 flex w-full items-center gap-3 rounded-lg border p-2 text-left transition-colors last:mb-0 ${
+                selectedVariant.key === variant.key
+                  ? 'border-primary-500/40 bg-primary-500/10'
+                  : 'hover:bg-background-tertiary/70'
+              }`}
+            >
+              <label
+                className="border-border bg-background relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md border"
+                title="Đổi ảnh phiên bản"
+                onClick={(event) => event.stopPropagation()}
+              >
+                {variant.image || productImage ? (
+                  <Image
+                    src={variant.image || productImage || ''}
+                    alt={variant.displayName || variant.name}
+                    width={36}
+                    height={36}
+                    className="h-full w-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <ImagePlus size={15} className="text-foreground-muted" />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(event) =>
+                    handleImageChange(event, (nextImage) =>
+                      setVariantImages((current) => ({
+                        ...current,
+                        [variant.imageKey]: nextImage,
+                      })),
+                    variant.displayName || variant.name,
+                    )
+                  }
+                />
+              </label>
+              <div className="min-w-0 flex-1">
+                <div className="text-foreground truncate text-sm font-semibold">
+                  {variant.displayName || variant.name}
+                </div>
+                <div className="text-foreground-muted mt-0.5 truncate text-xs">
+                  {variant.isConversion
+                    ? [
+                        variant.sku,
+                        `${variant.conversionRate} ${formData.unit || 'base'} = 1 ${variant.unit || variant.unitLabel || 'unit'}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' | ')
+                    : [variant.sku, variant.unit].filter(Boolean).join(' | ') || 'No unit'}
+                </div>
+              </div>
+              {variant.image ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    clearVariantImage(variant.imageKey)
+                  }}
+                  className="text-error shrink-0 px-1 text-[10px] font-medium"
+                  title="Clear variant image"
+                >
+                  ×
+                </button>
+              ) : null}
+            </div>
+          ))}
+        </div>
       </div>
 
-      <table className="min-w-[1120px] w-full text-left border-collapse">
-        <thead className="bg-background-tertiary/50">
-          <tr>
-            <th className="py-2 px-3 text-[10px] font-bold text-foreground-muted uppercase tracking-wider w-12 text-center">Ảnh</th>
-            <th className="py-2 px-3 text-[10px] font-bold text-foreground-muted uppercase tracking-wider min-w-[150px]">Phiên bản</th>
-            <th className="py-2 px-3 text-[10px] font-bold text-foreground-muted uppercase tracking-wider min-w-[120px] border-l border-border/50">Đơn vị</th>
-            <th className="py-2 px-3 text-[10px] font-bold text-foreground-muted uppercase tracking-wider w-32 border-l border-border/50">SKU</th>
-            <th className="py-2 px-3 text-[10px] font-bold text-foreground-muted uppercase tracking-wider w-36 border-l border-border/50">Mã vạch</th>
-            <th className="py-2 px-3 text-[10px] font-bold text-foreground-muted uppercase tracking-wider w-28 border-l border-border/50">Giá nhập</th>
-            {priceBooks.map((pb: any) => (
-              <th key={pb.id} className="py-2 px-3 text-[10px] font-bold text-foreground-muted uppercase tracking-wider w-32 border-l border-border/50">
-                {pb.name}
-              </th>
-            ))}
-            <th className="py-2 px-3 text-[10px] font-bold text-foreground-muted uppercase tracking-wider w-24 text-right border-l border-border/50">Lượng (g)</th>
-          </tr>
-        </thead>
-        <tbody className="text-sm divide-y divide-border/50">
-          {generatedVariants.map((variant) => (
-            <tr key={variant.key} className={`group hover:bg-background-secondary/30 ${variant.isConversion ? 'bg-background-tertiary/20' : ''}`}>
-              <td className="py-2.5 px-3 text-center relative">
-                {variant.isConversion ? <div className="absolute top-0 bottom-1/2 left-4 w-px border-l-2 border-border/50" /> : null}
-                {variant.isConversion ? <div className="absolute top-1/2 left-4 w-2 h-px border-t-2 border-border/50" /> : null}
-                <div className="relative z-10 mx-auto w-8">
-                  <label className={`flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded border border-dashed border-border transition-colors ${
-                    variant.image || productImage
-                      ? 'bg-background'
-                      : variant.isConversion
-                        ? 'bg-background-tertiary hover:border-primary-500'
-                        : 'bg-background hover:border-primary-500'
-                  }`}>
-                    {variant.image || productImage ? (
-                      <Image
-                        src={variant.image || productImage || ''}
-                        alt={variant.displayName || variant.name}
-                        className="h-full w-full object-cover"
-                        width={400}
-                        height={400}
-                        unoptimized
-                      />
-                    ) : (
-                      <ImagePlus size={14} className="text-foreground-muted" />
-                    )}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(event) =>
-                        handleImageChange(event, (image) =>
-                          setVariantImages((current) => ({ ...current, [variant.imageKey]: image })),
-                          variant.displayName || variant.name,
-                        )
-                      }
-                    />
-                  </label>
-                  {variant.image ? (
-                    <button
-                      type="button"
-                      onClick={() => clearVariantImage(variant.imageKey)}
-                      className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-background-base text-[10px] text-white shadow"
-                    >
-                      x
-                    </button>
-                  ) : null}
-                </div>
-              </td>
-
-              <td className="py-2.5 px-3">
-                <div className="font-semibold text-foreground bg-background-tertiary/50 px-3 py-1.5 rounded-lg border border-border inline-flex w-full">
-                  {variant.variantLabel || '—'}
-                </div>
-              </td>
-
-              <td className="py-2.5 px-3 border-l border-border/50">
-                <div className="font-semibold text-foreground bg-background-tertiary/50 px-3 py-1.5 rounded-lg border border-border inline-flex w-full">
-                  {variant.unitLabel || '—'}
-                </div>
-                {variant.isConversion ? (
-                  <div className="text-[10px] text-foreground-muted mt-1.5 ml-1">
-                    {variant.conversionRate} {formData.unit} = 1 {variant.unitLabel || variant.unit}
-                  </div>
-                ) : null}
-              </td>
-
-              <td className="py-2.5 px-3 border-l border-border/50">
-                <input
-                  value={variant.sku}
-                  onChange={(event) => handleVariantSkuChange(variant.key, event.target.value)}
-                  className="form-input w-full text-xs font-mono uppercase"
-                  placeholder=""
-                />
-              </td>
-
-              <td className="py-2.5 px-3 border-l border-border/50">
-                <input
-                  value={variant.barcode}
-                  onChange={(event) => handleVariantBarcodeChange(variant.key, event.target.value)}
-                  className="form-input w-full text-xs"
-                  placeholder=""
-                />
-              </td>
-
-              <td className="py-2.5 px-3 border-l border-border/50">
-                <PriceInput
-                  value={variant.costPrice || 0}
-                  onChange={(value: number) => handleVariantCostPriceChange(variant.key, value)}
-                  className="h-9 text-xs"
-                />
-              </td>
-
-              {priceBooks.map((pb: any) => (
-                <td key={`${variant.key}-${pb.id}`} className="py-2.5 px-3 border-l border-border/50">
-                  <PriceInput
-                    value={variant.priceBookPrices?.[pb.id] || 0}
-                    onChange={(value: number) => handleVariantPriceBookChange(variant.key, pb.id, value)}
-                    className="h-9 text-xs"
-                  />
-                </td>
-              ))}
-
-              <td className="py-2.5 px-3 border-l border-border/50">
-                <input
-                  className="form-input w-full text-right text-xs h-9 py-0 bg-transparent shadow-none focus:bg-background focus:ring-1"
-                  value={variant.weight}
-                  readOnly
-                />
-              </td>
-            </tr>
-          ))}
-
-          {generatedVariants.length === 0 ? (
-            <tr>
-              <td colSpan={priceBooks.length + 7} className="py-8 text-center text-foreground-muted text-sm">
-                Chua co phien ban nao được tao
-              </td>
-            </tr>
+      <div className="min-w-0">
+        <div className="border-border flex items-center justify-between border-b px-5 py-3">
+          <div>
+            <div className="text-foreground text-xs font-bold uppercase tracking-wider">
+              Chi tiết phiên bản
+            </div>
+            <div className="text-foreground-muted mt-1 max-w-[42rem] truncate text-sm">
+              {selectedVariant.displayName || selectedVariant.name}
+            </div>
+          </div>
+          {selectedVariant.isConversion ? (
+            <span className="bg-primary-500/10 text-primary-500 rounded-md px-2 py-1 text-[11px] font-semibold">
+              Quy đổi
+            </span>
           ) : null}
-        </tbody>
-      </table>
+        </div>
+
+        <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <Field label="SKU">
+            <input
+              value={selectedVariant.sku}
+              onChange={(event) => handleVariantSkuChange(selectedVariant.key, event.target.value)}
+              className="form-input w-full text-sm uppercase"
+            />
+          </Field>
+          <Field label="Mã vạch">
+            <input
+              value={selectedVariant.barcode}
+              onChange={(event) => handleVariantBarcodeChange(selectedVariant.key, event.target.value)}
+              className="form-input w-full text-sm"
+            />
+          </Field>
+          <Field label="Đơn vị">
+            <input
+              value={selectedVariant.unit || selectedVariant.unitLabel || ''}
+              onChange={(event) => handleVariantUnitChange(selectedVariant.key, event.target.value)}
+              className="form-input w-full text-sm"
+              placeholder="Đơn vị tính"
+            />
+          </Field>
+          <Field label="Trọng lượng (g)">
+            <input
+              type="number"
+              min="0"
+              value={selectedVariant.weight || ''}
+              onChange={(event) => handleVariantWeightChange(selectedVariant.key, Number(event.target.value) || 0)}
+              className="form-input w-full text-sm"
+            />
+          </Field>
+          <Field label="Tồn tối thiểu">
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={selectedVariant.minStock ?? 0}
+              onChange={(event) => handleVariantMinStockChange(selectedVariant.key, Number(event.target.value) || 0)}
+              className="form-input w-full text-sm"
+            />
+          </Field>
+          <Field label="Ca kiểm hàng">
+            <select
+              value={selectedVariant.lastCountShift || ''}
+              onChange={(event) => handleVariantShiftChange(selectedVariant.key, event.target.value)}
+              className="form-input w-full text-sm"
+            >
+              <option value="">Không đặt</option>
+              {SHIFTS.map((shift) => (
+                <option key={shift.value} value={shift.value}>
+                  {shift.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Giá nhập">
+            <PriceInput
+              value={selectedVariant.costPrice || 0}
+              onChange={(value: number) => handleVariantCostPriceChange(selectedVariant.key, value)}
+              className="h-10 text-sm"
+            />
+          </Field>
+          {priceBooks.map((priceBook: any) => (
+            <Field key={priceBook.id} label={priceBook.name}>
+              <PriceInput
+                value={selectedVariant.priceBookPrices?.[priceBook.id] || 0}
+                onChange={(value: number) =>
+                  handleVariantPriceBookChange(selectedVariant.key, priceBook.id, value)
+                }
+                className="h-10 text-sm"
+              />
+            </Field>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="text-foreground-muted mb-1.5 block text-xs font-medium">{label}</label>
+      {children}
     </div>
   )
 }

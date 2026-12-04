@@ -1,27 +1,18 @@
-export type WebMcpNavigator = Navigator & {
-  modelContext?: {
-    provideContext?: (context: unknown) => void
-    clearContext?: () => void
-    registerTool?: (tool: WebMcpTool) => void | (() => void)
-    unregisterTool?: (name: string) => void
-  }
-}
+/// <reference types="webmcp-types" />
 
-export type WebMcpTool = {
-  name: string
-  description: string
-  inputSchema: Record<string, unknown>
-  execute: (input: Record<string, unknown>) => Promise<unknown>
+export function getWebMcpModelContext() {
+  if (typeof document === 'undefined') return undefined
+  return document.modelContext
 }
 
 export function isWebMcpSupported(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false
+  if (typeof document === 'undefined') return false
 
   const formPrototype = HTMLFormElement.prototype as HTMLFormElement & {
     toolname?: unknown
   }
 
-  return 'modelContext' in (navigator as WebMcpNavigator) || 'toolname' in formPrototype
+  return typeof getWebMcpModelContext()?.registerTool === 'function' || 'toolname' in formPrototype
 }
 
 export function isWebMcpEnabled(): boolean {

@@ -4,7 +4,10 @@ import ExcelJS from 'exceljs'
 import { importExcelToAoa } from '@/lib/excel'
 import type { ProductExcelRow } from '@/lib/api/inventory.api'
 
-type BaseProductExcelColumnKey = Exclude<keyof ProductExcelRow, 'price' | 'priceBookValues'>
+type BaseProductExcelColumnKey = Exclude<
+  keyof ProductExcelRow,
+  'price' | 'priceBookValues' | 'rowType'
+>
 
 type ProductExcelColumn = {
   key: BaseProductExcelColumnKey
@@ -20,7 +23,6 @@ export type ParsedProductExcelFile = {
 
 export const BASE_PRODUCT_EXCEL_COLUMNS: ProductExcelColumn[] = [
   { key: 'groupCode', header: 'Mã chính*', width: 18 },
-  { key: 'rowType', header: 'Tính chất SP*', width: 16 },
   { key: 'sku', header: 'SKU*', width: 20 },
   { key: 'sourceSku', header: 'SKU nguồn quy đổi', width: 20 },
   { key: 'conversionRate', header: 'Tỷ lệ quy đổi', width: 14 },
@@ -31,7 +33,7 @@ export const BASE_PRODUCT_EXCEL_COLUMNS: ProductExcelColumn[] = [
   { key: 'attributeValue2', header: 'Giá trị phân loại 2', width: 18 },
   { key: 'attributeName3', header: 'Tên phân loại 3', width: 18 },
   { key: 'attributeValue3', header: 'Giá trị phân loại 3', width: 18 },
-  { key: 'rowUnit', header: 'Đơn vị dòng', width: 14 },
+  { key: 'rowUnit', header: 'Đơn vị đo lường', width: 16 },
   { key: 'barcode', header: 'Mã vạch', width: 18 },
   { key: 'category', header: 'Danh mục', width: 18 },
   { key: 'brand', header: 'Thương hiệu', width: 18 },
@@ -47,12 +49,14 @@ export const BASE_PRODUCT_EXCEL_COLUMNS: ProductExcelColumn[] = [
   { key: 'lastCountShift', header: 'Ca kiểm gần nhất', width: 18 },
 ]
 
-const REQUIRED_COLUMN_KEYS = new Set<BaseProductExcelColumnKey>(['groupCode', 'rowType', 'sku'])
+const REQUIRED_COLUMN_KEYS = new Set<BaseProductExcelColumnKey>(['groupCode', 'sku'])
 
 const HEADER_ALIASES: Partial<Record<BaseProductExcelColumnKey, string[]>> = {
   groupCode: ['Mã nhóm SP'],
-  rowType: ['Loại dòng'],
+  rowUnit: ['Đơn vị dòng'],
 }
+
+const LEGACY_IGNORED_HEADERS = new Set(['tinh chat sp', 'loai dong'])
 
 function normalizeHeader(value: unknown) {
   return `${value ?? ''}`
@@ -91,7 +95,6 @@ function normalizeRow(row: ProductExcelRow): ProductExcelRow {
   return {
     ...row,
     groupCode: parseText(row.groupCode),
-    rowType: (parseText(row.rowType)?.toUpperCase() as ProductExcelRow['rowType']) ?? undefined,
     sku: parseText(row.sku),
     sourceSku: parseText(row.sourceSku),
     productName: parseText(row.productName),
@@ -117,7 +120,10 @@ function normalizeRow(row: ProductExcelRow): ProductExcelRow {
     tags: parseText(row.tags),
     lastCountShift: parseText(row.lastCountShift),
     priceBookValues: Object.fromEntries(
-      Object.entries(row.priceBookValues ?? {}).map(([header, value]) => [header, parseNumber(value)]),
+      Object.entries(row.priceBookValues ?? {}).map(([header, value]) => [
+        header,
+        parseNumber(value),
+      ]),
     ),
   }
 }
@@ -140,9 +146,8 @@ export async function exportProductWorkbook(params: {
   const productSheet = workbook.addWorksheet('Products')
   const guideSheet = workbook.addWorksheet('HuongDan')
   const priceBookHeaders = getExportPriceHeaders(params.rows, params.priceBookHeaders)
-  const selectedColumnSet = Array.isArray(params.columns) && params.columns.length > 0
-    ? new Set(params.columns)
-    : null
+  const selectedColumnSet =
+    Array.isArray(params.columns) && params.columns.length > 0 ? new Set(params.columns) : null
   const staticColumns = selectedColumnSet
     ? BASE_PRODUCT_EXCEL_COLUMNS.filter((column) => selectedColumnSet.has(column.key))
     : BASE_PRODUCT_EXCEL_COLUMNS
@@ -190,12 +195,17 @@ export async function exportProductWorkbook(params: {
 
 export async function downloadProductTemplate() {
   await exportProductWorkbook({
-    rows: [{ groupCode: '', rowType: 'VARIANT', sku: '' }],
+    rows: [{ groupCode: '', sku: '' }],
     guideRows: [
       ['Cột', 'Ý nghĩa'],
       ['Mã chính*', 'Mã gom các dòng của cùng một sản phẩm.'],
-      ['Tính chất SP*', 'VARIANT cho dòng bán chính, CONVERSION cho dòng quy đổi.'],
       ['SKU*', 'Mã SKU của dòng sản phẩm.'],
+      [
+        'SKU nguồn quy đổi',
+        'Để trống nếu là dòng sản phẩm/biến thể bình thường; điền cùng Tỷ lệ quy đổi nếu là dòng quy đổi.',
+      ],
+      ['Tỷ lệ quy đổi', 'Số lượng đơn vị chính trong 1 đơn vị quy đổi, lớn hơn 0.'],
+      ['Đơn vị đo lường', 'Đơn vị của dòng sản phẩm, ví dụ g, kg, ml, L, hộp.'],
     ],
     fileName: 'mau-san-pham.xlsx',
   })
@@ -232,11 +242,15 @@ export async function parseProductExcel(file: File): Promise<ParsedProductExcelF
         return
       }
 
+      if (LEGACY_IGNORED_HEADERS.has(header)) return
+
       const rawHeader = parseText(sourceRow[index])
       if (rawHeader) nextPriceBookHeaders.push({ header: rawHeader, index })
     })
 
-    const hasRequiredHeaders = Array.from(REQUIRED_COLUMN_KEYS).every((key) => nextStaticIndexes.has(key))
+    const hasRequiredHeaders = Array.from(REQUIRED_COLUMN_KEYS).every((key) =>
+      nextStaticIndexes.has(key),
+    )
     if (hasRequiredHeaders) {
       headerRowIndex = rowIndex
       staticHeaderIndexes = nextStaticIndexes
@@ -246,17 +260,22 @@ export async function parseProductExcel(file: File): Promise<ParsedProductExcelF
   }
 
   if (headerRowIndex === -1) {
-    throw new Error('Không tìm thấy dòng tiêu đề hợp lệ. Hãy dùng file export/template của hệ thống.')
+    throw new Error(
+      'Không tìm thấy dòng tiêu đề hợp lệ. Hãy dùng file export/template của hệ thống.',
+    )
   }
 
   const rows: ProductExcelRow[] = []
   for (let rowIndex = headerRowIndex + 1; rowIndex < aoa.length; rowIndex += 1) {
     const sourceRow = aoa[rowIndex] ?? []
-    const mappedStatic = BASE_PRODUCT_EXCEL_COLUMNS.reduce((acc, column) => {
-      const cellIndex = staticHeaderIndexes.get(column.key)
-      acc[column.key] = cellIndex === undefined ? undefined : sourceRow[cellIndex]
-      return acc
-    }, {} as Record<BaseProductExcelColumnKey, unknown>)
+    const mappedStatic = BASE_PRODUCT_EXCEL_COLUMNS.reduce(
+      (acc, column) => {
+        const cellIndex = staticHeaderIndexes.get(column.key)
+        acc[column.key] = cellIndex === undefined ? undefined : sourceRow[cellIndex]
+        return acc
+      },
+      {} as Record<BaseProductExcelColumnKey, unknown>,
+    )
     const mappedDynamic = Object.fromEntries(
       priceBookHeaders.map(({ header, index }) => [header, sourceRow[index]]),
     )
@@ -266,16 +285,25 @@ export async function parseProductExcel(file: File): Promise<ParsedProductExcelF
       priceBookValues: mappedDynamic,
     })
 
-    const hasDynamicValues = Object.values(normalized.priceBookValues ?? {}).some((value) => value !== undefined)
-    if (!normalized.groupCode && !normalized.sku && !normalized.productName && !normalized.imageUrl && !hasDynamicValues) continue
+    const hasDynamicValues = Object.values(normalized.priceBookValues ?? {}).some(
+      (value) => value !== undefined,
+    )
+    if (
+      !normalized.groupCode &&
+      !normalized.sku &&
+      !normalized.productName &&
+      !normalized.imageUrl &&
+      !hasDynamicValues
+    )
+      continue
     rows.push(normalized)
   }
 
   return {
     rows,
-    includedColumns: BASE_PRODUCT_EXCEL_COLUMNS
-      .filter((column) => staticHeaderIndexes.has(column.key))
-      .map((column) => column.key),
+    includedColumns: BASE_PRODUCT_EXCEL_COLUMNS.filter((column) =>
+      staticHeaderIndexes.has(column.key),
+    ).map((column) => column.key),
     priceBookHeaders: priceBookHeaders.map((item) => item.header),
   }
 }

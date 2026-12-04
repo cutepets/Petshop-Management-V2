@@ -67,7 +67,9 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
       onClose()
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || error?.message || 'Không thể nhập Excel sản phẩm.')
+      toast.error(
+        error?.response?.data?.message || error?.message || 'Không thể nhập Excel sản phẩm.',
+      )
     },
   })
 
@@ -115,16 +117,17 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
   }
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center app-modal-overlay px-4 py-6">
-      <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-[28px] border border-border bg-background shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
+    <div className="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center px-4 py-6">
+      <div className="border-border bg-background flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-[28px] border shadow-2xl">
+        <div className="border-border flex items-start justify-between gap-4 border-b px-6 py-5">
           <div>
-            <div className="flex items-center gap-2 text-lg font-bold text-foreground">
+            <div className="text-foreground flex items-center gap-2 text-lg font-bold">
               <FileSpreadsheet size={18} className="text-primary-500" />
               Nhập sản phẩm từ Excel
             </div>
-            <p className="mt-1 text-sm text-foreground-muted">
-              Import nhan dien theo ten cot. Co the giu lai cot bat buoc va cot cần cập nhật de file gon hon.
+            <p className="text-foreground-muted mt-1 text-sm">
+              Import nhan dien theo ten cot. Co the giu lai cot bat buoc va cot cần cập nhật de file
+              gon hon.
             </p>
           </div>
           <button
@@ -133,7 +136,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
               resetState()
               onClose()
             }}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
+            className="text-foreground-muted hover:bg-background-secondary hover:text-foreground inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors"
           >
             <X size={18} />
           </button>
@@ -141,8 +144,10 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
 
         <div className="grid min-h-0 flex-1 gap-6 overflow-hidden px-6 py-5 lg:grid-cols-[340px_minmax(0,1fr)]">
           <div className="space-y-4">
-            <div className="rounded-2xl border border-border bg-background-secondary/20 p-4">
-              <div className="text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">Bước 1</div>
+            <div className="border-border bg-background-secondary/20 rounded-2xl border p-4">
+              <div className="text-foreground-muted text-xs font-bold uppercase tracking-[0.18em]">
+                Bước 1
+              </div>
               <div className="mt-3 space-y-3">
                 {MODE_OPTIONS.map((option) => (
                   <button
@@ -160,15 +165,19 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                         : 'border-border bg-background hover:border-primary-500/40'
                     }`}
                   >
-                    <div className="font-semibold text-foreground">{option.label}</div>
-                    <div className="mt-1 text-xs leading-5 text-foreground-muted">{option.description}</div>
+                    <div className="text-foreground font-semibold">{option.label}</div>
+                    <div className="text-foreground-muted mt-1 text-xs leading-5">
+                      {option.description}
+                    </div>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-background-secondary/20 p-4">
-              <div className="text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">Bước 2</div>
+            <div className="border-border bg-background-secondary/20 rounded-2xl border p-4">
+              <div className="text-foreground-muted text-xs font-bold uppercase tracking-[0.18em]">
+                Bước 2
+              </div>
               <div
                 onDragOver={(event) => {
                   event.preventDefault()
@@ -198,61 +207,88 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                     await handleFileSelect(event.target.files?.[0])
                   }}
                 />
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-border bg-background-secondary text-foreground-muted">
+                <div className="border-border bg-background-secondary text-foreground-muted mx-auto flex h-14 w-14 items-center justify-center rounded-full border">
                   <UploadCloud size={24} />
                 </div>
-                <div className="mt-4 text-sm font-semibold text-foreground">Bam chon file hoac keo tha vao day</div>
-                <div className="mt-1 text-xs text-foreground-muted">Chi hỗ trợ dinh dang `.xlsx`</div>
+                <div className="text-foreground mt-4 text-sm font-semibold">
+                  Bam chon file hoac keo tha vao day
+                </div>
+                <div className="text-foreground-muted mt-1 text-xs">
+                  Chi hỗ trợ dinh dang `.xlsx`
+                </div>
                 {fileName ? (
-                  <div className="mt-4 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground">
+                  <div className="border-border bg-background text-foreground mt-4 rounded-xl border px-3 py-2 text-xs">
                     File hiện tại: <span className="font-semibold">{fileName}</span>
                   </div>
                 ) : null}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                  className="bg-primary-500 mt-4 inline-flex h-10 items-center justify-center rounded-xl px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
                 >
                   Chon file Excel
                 </button>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-primary-500/20 bg-primary-500/5 p-4 text-sm text-foreground">
+            <div className="border-primary-500/20 bg-primary-500/5 text-foreground rounded-2xl border p-4 text-sm">
               <div className="flex items-start gap-3">
-                <AlertCircle size={18} className="mt-0.5 shrink-0 text-primary-500" />
-                <div className="space-y-1 text-xs leading-5 text-foreground-muted">
-                  <p>Moi dong la 1 SKU vận hành: VARIANT hoac CONVERSION.</p>
-                  <p>CONVERSION phải có SKU nguồn quy đổi trỏ về 1 VARIANT cùng Mã chính.</p>
+                <AlertCircle size={18} className="text-primary-500 mt-0.5 shrink-0" />
+                <div className="text-foreground-muted space-y-1 text-xs leading-5">
+                  <p>
+                    Mỗi dòng là 1 SKU vận hành. Hệ thống tự nhận diện dòng quy đổi từ SKU nguồn quy
+                    đổi và Tỷ lệ quy đổi.
+                  </p>
+                  <p>
+                    Hai cột quy đổi phải đi cùng nhau; để trống cả hai là dòng sản phẩm/biến thể
+                    bình thường.
+                  </p>
                   <p>Cot gia dong được nhan dien theo ten bang gia hien co trong cai dat.</p>
-                  <p>Trong mode update, có thể xóa bớt cột không cần cập nhật nhưng phải giữ Mã chính, Tính chất SP và SKU.</p>
+                  <p>
+                    Trong mode update, có thể xóa bớt cột không cần cập nhật nhưng phải giữ Mã chính
+                    và SKU.
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="min-h-0 overflow-hidden rounded-2xl border border-border bg-background-secondary/10">
-            <div className="border-b border-border px-5 py-4">
-              <div className="text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">Bước 3</div>
+          <div className="border-border bg-background-secondary/10 min-h-0 overflow-hidden rounded-2xl border">
+            <div className="border-border border-b px-5 py-4">
+              <div className="text-foreground-muted text-xs font-bold uppercase tracking-[0.18em]">
+                Bước 3
+              </div>
               <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
-                <div className="rounded-xl bg-background px-3 py-2 text-foreground">
-                  Tổng dòng: <span className="font-semibold">{preview?.summary.totalRows ?? parsedFile?.rows.length ?? 0}</span>
+                <div className="bg-background text-foreground rounded-xl px-3 py-2">
+                  Tổng dòng:{' '}
+                  <span className="font-semibold">
+                    {preview?.summary.totalRows ?? parsedFile?.rows.length ?? 0}
+                  </span>
                 </div>
-                <div className="rounded-xl bg-background px-3 py-2 text-foreground">
-                  Hợp lệ: <span className="font-semibold text-emerald-500">{preview?.summary.validRows ?? 0}</span>
+                <div className="bg-background text-foreground rounded-xl px-3 py-2">
+                  Hợp lệ:{' '}
+                  <span className="font-semibold text-emerald-500">
+                    {preview?.summary.validRows ?? 0}
+                  </span>
                 </div>
-                <div className="rounded-xl bg-background px-3 py-2 text-foreground">
-                  Bỏ qua: <span className="font-semibold text-amber-500">{preview?.summary.skippedRows ?? 0}</span>
+                <div className="bg-background text-foreground rounded-xl px-3 py-2">
+                  Bỏ qua:{' '}
+                  <span className="font-semibold text-amber-500">
+                    {preview?.summary.skippedRows ?? 0}
+                  </span>
                 </div>
-                <div className="rounded-xl bg-background px-3 py-2 text-foreground">
-                  Lỗi: <span className="font-semibold text-red-500">{preview?.summary.errorCount ?? 0}</span>
+                <div className="bg-background text-foreground rounded-xl px-3 py-2">
+                  Lỗi:{' '}
+                  <span className="font-semibold text-red-500">
+                    {preview?.summary.errorCount ?? 0}
+                  </span>
                 </div>
               </div>
             </div>
 
             <div className="min-h-0 overflow-auto px-5 py-4">
               {previewMutation.isPending ? (
-                <div className="flex h-full min-h-[260px] items-center justify-center text-foreground-muted">
+                <div className="text-foreground-muted flex h-full min-h-[260px] items-center justify-center">
                   <Loader2 size={20} className="mr-2 animate-spin" />
                   Dang phan tich file Excel...
                 </div>
@@ -264,25 +300,27 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                     </div>
                   ) : null}
 
-                  <div className="overflow-hidden rounded-2xl border border-border">
+                  <div className="border-border overflow-hidden rounded-2xl border">
                     <table className="min-w-full text-sm">
                       <thead className="bg-background">
-                        <tr className="text-left text-xs uppercase tracking-[0.16em] text-foreground-muted">
+                        <tr className="text-foreground-muted text-left text-xs uppercase tracking-[0.16em]">
                           <th className="px-4 py-3">Dong</th>
                           <th className="px-4 py-3">Mã chính</th>
                           <th className="px-4 py-3">SKU</th>
-                          <th className="px-4 py-3">Tính chất SP</th>
                           <th className="px-4 py-3">Ket qua</th>
                           <th className="px-4 py-3">Chi tiet</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-border">
+                      <tbody className="divide-border divide-y">
                         {previewItems.map((item) => (
                           <tr key={`${item.rowNumber}-${item.sku}`} className="align-top">
-                            <td className="px-4 py-3 text-foreground-muted">{item.rowNumber}</td>
-                            <td className="px-4 py-3 font-medium text-foreground">{item.groupCode}</td>
-                            <td className="px-4 py-3 font-mono text-xs text-foreground">{item.sku}</td>
-                            <td className="px-4 py-3 text-foreground">{item.rowType}</td>
+                            <td className="text-foreground-muted px-4 py-3">{item.rowNumber}</td>
+                            <td className="text-foreground px-4 py-3 font-medium">
+                              {item.groupCode}
+                            </td>
+                            <td className="text-foreground px-4 py-3 font-mono text-xs">
+                              {item.sku}
+                            </td>
                             <td className="px-4 py-3">
                               <span
                                 className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -291,10 +329,14 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                                     : 'bg-amber-500/10 text-amber-500'
                                 }`}
                               >
-                                {item.action === 'create' ? 'Tạo mới' : item.action === 'update' ? 'Cập nhật' : 'Bỏ qua'}
+                                {item.action === 'create'
+                                  ? 'Tạo mới'
+                                  : item.action === 'update'
+                                    ? 'Cập nhật'
+                                    : 'Bỏ qua'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-xs leading-5 text-foreground-muted">
+                            <td className="text-foreground-muted px-4 py-3 text-xs leading-5">
                               {item.messages.length > 0 ? item.messages.join(' ') : 'Hợp lệ.'}
                             </td>
                           </tr>
@@ -303,13 +345,14 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                     </table>
                   </div>
                   {preview.items.length > previewItems.length ? (
-                    <div className="text-xs text-foreground-muted">
-                      Dang hien thi {previewItems.length}/{preview.items.length} dong preview dau tien.
+                    <div className="text-foreground-muted text-xs">
+                      Dang hien thi {previewItems.length}/{preview.items.length} dong preview dau
+                      tien.
                     </div>
                   ) : null}
                 </div>
               ) : (
-                <div className="flex h-full min-h-[260px] items-center justify-center text-center text-sm text-foreground-muted">
+                <div className="text-foreground-muted flex h-full min-h-[260px] items-center justify-center text-center text-sm">
                   Chua co preview. Hay chon file Excel de hệ thống phan tich truoc khi nhap.
                 </div>
               )}
@@ -317,11 +360,11 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-border bg-background px-6 py-4">
+        <div className="border-border bg-background flex items-center justify-between gap-3 border-t px-6 py-4">
           <button
             type="button"
             onClick={resetState}
-            className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-background-secondary"
+            className="border-border text-foreground hover:bg-background-secondary inline-flex h-10 items-center justify-center rounded-xl border px-4 text-sm font-medium transition-colors"
           >
             Xóa file hiện tại
           </button>
@@ -332,17 +375,23 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                 resetState()
                 onClose()
               }}
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-background-secondary"
+              className="border-border text-foreground hover:bg-background-secondary inline-flex h-10 items-center justify-center rounded-xl border px-4 text-sm font-medium transition-colors"
             >
               Huy
             </button>
             <button
               type="button"
               onClick={() => commitMutation.mutate()}
-              disabled={!preview?.canCommit || commitMutation.isPending || previewMutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-primary-500 px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={
+                !preview?.canCommit || commitMutation.isPending || previewMutation.isPending
+              }
+              className="bg-primary-500 inline-flex h-10 items-center justify-center rounded-xl px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {commitMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : 'Xác nhận nhap'}
+              {commitMutation.isPending ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                'Xác nhận nhap'
+              )}
             </button>
           </div>
         </div>

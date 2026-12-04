@@ -407,7 +407,7 @@ export function ServiceCatalog() {
                 <input
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                  className="form-input mt-1 h-10"
                 />
               </label>
               <label className="text-sm">
@@ -415,7 +415,7 @@ export function ServiceCatalog() {
                 <input
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                  className="form-input mt-1 h-10"
                 />
               </label>
               <label className="text-sm">
@@ -425,7 +425,7 @@ export function ServiceCatalog() {
                   min="0"
                   value={price}
                   onChange={(event) => setPrice(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                  className="form-input mt-1 h-10"
                 />
               </label>
               <label className="text-sm">
@@ -435,7 +435,7 @@ export function ServiceCatalog() {
                   min="0"
                   value={durationMinutes}
                   onChange={(event) => setDurationMinutes(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                  className="form-input mt-1 h-10"
                 />
               </label>
               <label className="text-sm">
@@ -443,7 +443,7 @@ export function ServiceCatalog() {
                 <input
                   value={unit}
                   onChange={(event) => setUnit(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                  className="form-input mt-1 h-10"
                 />
               </label>
               <label className="text-sm">
@@ -453,7 +453,7 @@ export function ServiceCatalog() {
                   min="0"
                   value={costPrice}
                   onChange={(event) => setCostPrice(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                  className="form-input mt-1 h-10"
                 />
               </label>
               <label className="text-sm">
@@ -463,7 +463,7 @@ export function ServiceCatalog() {
                   min="0"
                   value={vat}
                   onChange={(event) => setVat(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                  className="form-input mt-1 h-10"
                 />
               </label>
               <label className="text-sm">
@@ -471,7 +471,7 @@ export function ServiceCatalog() {
                 <select
                   value={categoryId}
                   onChange={(event) => setCategoryId(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                  className="form-input mt-1 h-10"
                 >
                   <option value="">Không chọn danh mục</option>
                   {Array.isArray(categories) &&
@@ -520,7 +520,7 @@ export function ServiceCatalog() {
                 <textarea
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  className="border-border bg-background mt-1 min-h-20 w-full rounded-lg border px-3 py-2"
+                  className="form-input mt-1 min-h-20 py-2"
                 />
               </label>
             </div>

@@ -357,16 +357,8 @@ const groomingSchema = z.object({
   endTime: z.string().optional(),
   notes: z.string().optional(),
   packageCode: z.string().optional(),
-  price: z.preprocess(
-    (value) =>
-      value === "" || value == null || Number.isNaN(value) ? undefined : value,
-    z.number().nonnegative("Giá không hợp lệ").optional(),
-  ),
-  surcharge: z.preprocess(
-    (value) =>
-      value === "" || value == null || Number.isNaN(value) ? undefined : value,
-    z.number().nonnegative("Phụ phí không hợp lệ").optional(),
-  ),
+  price: z.number().nonnegative("Giá không hợp lệ").optional(),
+  surcharge: z.number().nonnegative("Phụ phí không hợp lệ").optional(),
   status: z.enum(["BOOKED", "PENDING", "IN_PROGRESS", "COMPLETED", "RETURNED", "CANCELLED"] as const).optional(),
 });
 

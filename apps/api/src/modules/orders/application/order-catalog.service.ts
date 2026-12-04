@@ -185,8 +185,8 @@ export class OrderCatalogService {
             components: {
               orderBy: { sortOrder: 'asc' },
               include: {
-                product: { select: { id: true, name: true, sku: true, unit: true, costPrice: true } },
-                productVariant: { select: { id: true, name: true, sku: true, unitLabel: true, costPrice: true } },
+                product: { select: { id: true, name: true, costPrice: true } },
+                productVariant: { select: { id: true, name: true, sku: true, unit: true, unitLabel: true, costPrice: true } },
               },
             },
           },

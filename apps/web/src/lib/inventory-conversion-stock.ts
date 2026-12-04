@@ -30,12 +30,18 @@ export type VariantLike = {
   sku?: string | null
   variantLabel?: string | null
   unitLabel?: string | null
+  unit?: string | null
+  weight?: number | null
+  minStock?: number | null
+  lastCountShift?: string | null
   conversions?: string | null
   branchStocks?: BranchStockLike[] | null
 }
 
 export type ProductLike = {
   name?: string | null
+  unit?: string | null
+  minStock?: number | null
   branchStocks?: BranchStockLike[] | null
   variants?: VariantLike[] | null
 }
@@ -58,6 +64,13 @@ const NUMERIC_FIELDS = [
 function toNumber(value: unknown) {
   const amount = Number(value ?? 0)
   return Number.isFinite(amount) ? amount : 0
+}
+
+export function formatQuantity(value: number | null | undefined) {
+  const amount = toNumber(value)
+  return amount.toLocaleString('vi-VN', {
+    maximumFractionDigits: 2,
+  })
 }
 
 function getBranchKey(row: BranchStockLike, index: number) {
@@ -261,22 +274,35 @@ export function getDisplayBranchStocks(
         ? normalizeBranchStocks(parentVariant.branchStocks)
         : productRows
       const parentRowsInConversionUnit = cloneScaledBranchStocks(parentRows, 1 / rate, {
-        resetMinStock: false,
+        resetMinStock: true,
       })
-
-      return aggregateBranchStocks(parentRowsInConversionUnit)
+      return aggregateBranchStocks(
+        parentRowsInConversionUnit.map((row) => ({
+          ...row,
+          minStock: toNumber(variant.minStock ?? row.minStock),
+        })),
+      )
     }
 
-    return aggregateBranchStocks(normalizeBranchStocks(variant.branchStocks))
+    return aggregateBranchStocks(
+      normalizeBranchStocks(variant.branchStocks).map((row) => ({
+        ...row,
+        minStock: toNumber(variant.minStock ?? row.minStock),
+      })),
+    )
   }
 
   const trueVariants = getTrueVariants(variants)
   if (trueVariants.length > 0) {
     if (variants.length === 1) {
-      return aggregateBranchStocks([
+      const rows = aggregateBranchStocks([
         ...productRows,
         ...getDisplayBranchStocks(product, trueVariants[0].id),
       ])
+      return rows.map((row) => ({
+        ...row,
+        minStock: toNumber(trueVariants[0].minStock ?? row.minStock),
+      }))
     }
 
     return aggregateBranchStocks(

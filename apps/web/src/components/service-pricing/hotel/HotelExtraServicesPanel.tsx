@@ -59,7 +59,7 @@ export function HotelExtraServicesPanel({
                   onChange={(event) => onChange(drafts.map((item, itemIndex) => itemIndex === index ? { ...item, sku: event.target.value } : item))}
                   disabled={!canEditPricing}
                   placeholder="-"
-                  className="h-10 rounded-xl border border-border bg-background-secondary/70 px-3 text-[11px] font-black uppercase tracking-[0.14em] text-primary-500 outline-none focus:border-primary-500 disabled:opacity-60"
+                  className="h-10 rounded-xl border border-border bg-background-secondary px-3 text-[11px] font-black uppercase tracking-[0.14em] text-primary-500 outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                 />
                 <div className="flex justify-center">
                   <input
@@ -93,7 +93,7 @@ export function HotelExtraServicesPanel({
                   onChange={(event) => onChange(drafts.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item))}
                   disabled={!canEditPricing}
                   placeholder="Tên dịch vụ"
-                  className="h-10 rounded-xl border border-border bg-background-secondary/70 px-3 text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+                  className="h-10 rounded-xl border border-border bg-background-secondary px-3 text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                 />
                 <input
                   value={draft.minWeight}
@@ -101,7 +101,7 @@ export function HotelExtraServicesPanel({
                   disabled={!canEditPricing}
                   inputMode="decimal"
                   placeholder="0"
-                  className="h-10 min-w-[50px] rounded-xl border border-border bg-background-secondary/70 px-2 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+                  className="h-10 min-w-[50px] rounded-xl border border-border bg-background-secondary px-2 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                 />
                 <input
                   value={draft.maxWeight}
@@ -109,7 +109,7 @@ export function HotelExtraServicesPanel({
                   disabled={!canEditPricing}
                   inputMode="decimal"
                   placeholder="∞"
-                  className="h-10 min-w-[50px] rounded-xl border border-border bg-background-secondary/70 px-2 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+                  className="h-10 min-w-[50px] rounded-xl border border-border bg-background-secondary px-2 text-center text-sm font-semibold text-foreground outline-none focus:border-primary-500 disabled:bg-background-tertiary disabled:opacity-60"
                 />
                 <PriceInput
                   value={draft.price}

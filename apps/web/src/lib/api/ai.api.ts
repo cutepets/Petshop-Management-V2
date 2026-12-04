@@ -194,8 +194,8 @@ export const aiApi = {
   reorderAiAssignments: async (accountId: string, orderedAssignmentIds: string[]) =>
     unwrap<AiAssignment[]>((await api.put('/ai/assignments/reorder', { accountId, orderedAssignmentIds })).data),
   listTools: async () => unwrap<AiTool[]>((await api.get('/ai/tools')).data),
-  executeTool: async (name: string, input: Record<string, unknown> = {}) =>
-    unwrap<AiToolResult>((await api.post(`/ai/tools/${encodeURIComponent(name)}`, input)).data),
+  executeTool: async (name: string, input: Record<string, unknown> = {}, options: { signal?: AbortSignal } = {}) =>
+    unwrap<AiToolResult>((await api.post(`/ai/tools/${encodeURIComponent(name)}`, input, { signal: options.signal })).data),
   chat: async (payload: { provider?: string; model?: string; definitionId?: string; conversationId?: string; messages: AiMessage[]; toolCalls?: Array<{ toolName: string; arguments?: Record<string, unknown> }> }) =>
     unwrap<AiChatResult>((await api.post('/ai/chat', payload)).data),
   streamChat: async (payload: { provider?: string; model?: string; definitionId?: string; conversationId?: string; messages: AiMessage[]; toolCalls?: Array<{ toolName: string; arguments?: Record<string, unknown> }> }, onDelta: (content: string) => void, options: { signal?: AbortSignal; onStarted?: (runId: string) => void } = {}) => {
