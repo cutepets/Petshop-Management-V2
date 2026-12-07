@@ -37,3 +37,13 @@ Monorepo quản lý hệ thống cửa hàng thú cưng (`petshop-management-v2`
   - `../../contracts/petshop-queue.md` — chuẩn `QueueJobEnvelope` và 7 job trong `@petshop/queue`.
   - `../../contracts/webhook-gateway.md` — điểm tiếp nhận webhook/gateway với `Webhook-BullMQ`.
 - Khi thay đổi payload queue (`packages/queue/src/index.ts`) hoặc endpoint `/api/sapo/gateway/*`, `/api/payment-webhooks/bank-transfer/:provider`, cần cập nhật lại file tương ứng trong `../../contracts/`.
+
+## 5. Quy tắc Monorepo & Ranh giới Module (chuyển từ `_workspace/rules/project-structure.md`)
+
+- **Package Alias bắt buộc**: Không dùng relative path (`../../packages/shared`) giữa các package trong monorepo; luôn import qua `@petshop/{package_name}` (ví dụ: `import { UserDto } from '@petshop/shared'`).
+- **Ranh giới layer**:
+  - UI chỉ nằm trong `apps/web` và `packages/ui`.
+  - Business logic & database access nằm trong `apps/api`, `packages/database`, `packages/core`.
+  - Kiểu dùng chung (Enum, Zod schema, TS interface) nằm trong `packages/shared`.
+- **Database**: Mọi kết nối Prisma đi qua `packages/database`; frontend không truy cập DB trực tiếp, chỉ gọi REST API của `apps/api`.
+- Xem thêm `docs/SYSTEM_OVERVIEW.md` khi cần tra cứu vị trí module.
