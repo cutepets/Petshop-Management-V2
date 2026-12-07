@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  InternalServerErrorException,
   Param,
   Patch,
   Post,
@@ -96,7 +97,7 @@ export class SettingsController {
     private readonly queueService: QueueService,
     private readonly storageService: StorageService,
     private readonly backupService: BackupService,
-  ) { }
+  ) {}
 
   private getOAuthCookieOptions() {
     return {
@@ -129,11 +130,18 @@ export class SettingsController {
   }
 
   private getGoogleDriveOAuthStateSecret() {
-    return (
-      process.env['APP_SECRET_ENCRYPTION_KEY'] ||
-      process.env['JWT_SECRET'] ||
-      'petshop-google-drive-oauth-state-dev-secret'
-    )
+    const secret =
+      process.env['GOOGLE_DRIVE_OAUTH_STATE_SECRET']?.trim() ||
+      process.env['APP_SECRET_ENCRYPTION_KEY']?.trim() ||
+      process.env['JWT_SECRET']?.trim()
+
+    if (!secret) {
+      throw new InternalServerErrorException(
+        'Missing required OAuth state secret (set GOOGLE_DRIVE_OAUTH_STATE_SECRET, APP_SECRET_ENCRYPTION_KEY, or JWT_SECRET)',
+      )
+    }
+
+    return secret
   }
 
   private signGoogleDriveOAuthStatePayload(encodedPayload: string) {
@@ -160,12 +168,17 @@ export class SettingsController {
     const expectedSignature = this.signGoogleDriveOAuthStatePayload(encodedPayload)
     const signatureBuffer = Buffer.from(signature)
     const expectedBuffer = Buffer.from(expectedSignature)
-    if (signatureBuffer.length !== expectedBuffer.length || !timingSafeEqual(signatureBuffer, expectedBuffer)) {
+    if (
+      signatureBuffer.length !== expectedBuffer.length ||
+      !timingSafeEqual(signatureBuffer, expectedBuffer)
+    ) {
       return null
     }
 
     try {
-      const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as Partial<GoogleDriveOAuthStatePayload>
+      const payload = JSON.parse(
+        Buffer.from(encodedPayload, 'base64url').toString('utf8'),
+      ) as Partial<GoogleDriveOAuthStatePayload>
       const nonce = String(payload.nonce ?? '').trim()
       const exp = Number(payload.exp ?? 0)
       if (!nonce || !Number.isFinite(exp) || exp < Date.now()) {
@@ -205,7 +218,10 @@ export class SettingsController {
       // Ignore JSON parse failures and fall back to comma-separated values.
     }
 
-    return raw.split(',').map((entry) => entry.trim()).filter(Boolean)
+    return raw
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean)
   }
 
   @Get('settings/configs')
@@ -240,7 +256,12 @@ export class SettingsController {
       return res.redirect(url)
     } catch (error: any) {
       res.clearCookie(GOOGLE_DRIVE_OAUTH_STATE_COOKIE, this.getOAuthClearCookieOptions())
-      return res.redirect(this.buildGoogleDriveOAuthRedirect('error', error?.message ? String(error.message) : 'Google Drive OAuth failed'))
+      return res.redirect(
+        this.buildGoogleDriveOAuthRedirect(
+          'error',
+          error?.message ? String(error.message) : 'Google Drive OAuth failed',
+        ),
+      )
     }
   }
 
@@ -258,19 +279,31 @@ export class SettingsController {
     const isLegacyCookieStateValid = Boolean(expectedState && state && expectedState === state)
     res.clearCookie(GOOGLE_DRIVE_OAUTH_STATE_COOKIE, this.getOAuthClearCookieOptions())
 
-    if (!isLegacyCookieStateValid && (!stateNonce || (expectedState && expectedState !== stateNonce))) {
-      return res.redirect(this.buildGoogleDriveOAuthRedirect('error', 'Google Drive OAuth state mismatch'))
+    if (
+      !isLegacyCookieStateValid &&
+      (!stateNonce || (expectedState && expectedState !== stateNonce))
+    ) {
+      return res.redirect(
+        this.buildGoogleDriveOAuthRedirect('error', 'Google Drive OAuth state mismatch'),
+      )
     }
 
     if (!code) {
-      return res.redirect(this.buildGoogleDriveOAuthRedirect('error', 'Google Drive OAuth missing code'))
+      return res.redirect(
+        this.buildGoogleDriveOAuthRedirect('error', 'Google Drive OAuth missing code'),
+      )
     }
 
     try {
       await this.settingsService.connectGoogleDriveOAuthWithCode(code)
       return res.redirect(this.buildGoogleDriveOAuthRedirect('success'))
     } catch (error: any) {
-      return res.redirect(this.buildGoogleDriveOAuthRedirect('error', error?.message ? String(error.message) : 'Google Drive OAuth failed'))
+      return res.redirect(
+        this.buildGoogleDriveOAuthRedirect(
+          'error',
+          error?.message ? String(error.message) : 'Google Drive OAuth failed',
+        ),
+      )
     }
   }
 
@@ -296,7 +329,11 @@ export class SettingsController {
     @Req() req: SettingsRequest,
     @Res() res: Response,
   ) {
-    const result = await this.backupService.exportBackup(dto, req.user?.userId ?? null, req.user?.workspaceId)
+    const result = await this.backupService.exportBackup(
+      dto,
+      req.user?.userId ?? null,
+      req.user?.workspaceId,
+    )
 
     if (result.kind === 'download') {
       res.setHeader('Content-Type', APP_BACKUP_MIME_TYPE)
@@ -325,15 +362,16 @@ export class SettingsController {
       limits: { fileSize: 100 * 1024 * 1024 },
     }),
   )
-  inspectBackup(
-    @UploadedFile() file: Express.Multer.File,
-    @Body() dto: InspectBackupDto,
-  ) {
+  inspectBackup(@UploadedFile() file: Express.Multer.File, @Body() dto: InspectBackupDto) {
     if (!file) {
       throw new BadRequestException('Không tim thay file backup')
     }
 
-    if (!String(file.originalname ?? '').toLowerCase().endsWith(APP_BACKUP_EXTENSION)) {
+    if (
+      !String(file.originalname ?? '')
+        .toLowerCase()
+        .endsWith(APP_BACKUP_EXTENSION)
+    ) {
       throw new BadRequestException('Chi chap nhan file backup .appbak')
     }
 
@@ -359,7 +397,11 @@ export class SettingsController {
       throw new BadRequestException('Không tim thay file backup')
     }
 
-    if (!String(file.originalname ?? '').toLowerCase().endsWith(APP_BACKUP_EXTENSION)) {
+    if (
+      !String(file.originalname ?? '')
+        .toLowerCase()
+        .endsWith(APP_BACKUP_EXTENSION)
+    ) {
       throw new BadRequestException('Chi chap nhan file backup .appbak')
     }
 
@@ -389,7 +431,11 @@ export class SettingsController {
   @Put('settings/print-templates/:type')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Cập nhật cấu hình mẫu in' })
-  updatePrintTemplate(@Param('type') type: string, @Body() dto: UpdatePrintTemplateDto, @Req() req: SettingsRequest) {
+  updatePrintTemplate(
+    @Param('type') type: string,
+    @Body() dto: UpdatePrintTemplateDto,
+    @Req() req: SettingsRequest,
+  ) {
     return this.settingsService.updatePrintTemplate(type, dto, req.user)
   }
 
@@ -410,7 +456,11 @@ export class SettingsController {
   @Put('settings/cashbook-categories/:id')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Cập nhật danh mục sổ quỹ' })
-  updateCashbookCategory(@Param('id') id: string, @Body() dto: UpdateCashbookCategoryDto, @Req() req: SettingsRequest) {
+  updateCashbookCategory(
+    @Param('id') id: string,
+    @Body() dto: UpdateCashbookCategoryDto,
+    @Req() req: SettingsRequest,
+  ) {
     return this.settingsService.updateCashbookCategory(id, dto, req.user)
   }
 
@@ -469,7 +519,10 @@ export class SettingsController {
   @Post('settings/payment-webhook-secrets')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Tao key webhook chuyển khoản' })
-  createPaymentWebhookSecret(@Body() dto: CreatePaymentWebhookSecretDto, @Req() req: SettingsRequest) {
+  createPaymentWebhookSecret(
+    @Body() dto: CreatePaymentWebhookSecretDto,
+    @Req() req: SettingsRequest,
+  ) {
     return this.settingsService.createPaymentWebhookSecret(dto, req.user)
   }
 
@@ -484,7 +537,11 @@ export class SettingsController {
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Test webhook va ghi vao hang doi giao dich ngan hang' })
   testPaymentWebhook(@Body() dto: TestPaymentWebhookDto, @Req() req: SettingsRequest) {
-    return this.paymentWebhookService.testBankTransferWebhook(dto.provider, dto.payload, req.user?.workspaceId)
+    return this.paymentWebhookService.testBankTransferWebhook(
+      dto.provider,
+      dto.payload,
+      req.user?.workspaceId,
+    )
   }
 
   @Get('settings/bank-transactions')
@@ -526,7 +583,11 @@ export class SettingsController {
   @Put('settings/payment-methods/:id')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Cập nhật phương thức thanh toán' })
-  updatePaymentMethod(@Param('id') id: string, @Body() dto: UpdatePaymentMethodDto, @Req() req: SettingsRequest) {
+  updatePaymentMethod(
+    @Param('id') id: string,
+    @Body() dto: UpdatePaymentMethodDto,
+    @Req() req: SettingsRequest,
+  ) {
     return this.settingsService.updatePaymentMethod(id, dto, req.user)
   }
 
@@ -556,14 +617,21 @@ export class SettingsController {
   @Post('settings/bank-transfer-accounts')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Tao tài khoản chuyển khoản' })
-  createBankTransferAccount(@Body() dto: CreateBankTransferAccountDto, @Req() req: SettingsRequest) {
+  createBankTransferAccount(
+    @Body() dto: CreateBankTransferAccountDto,
+    @Req() req: SettingsRequest,
+  ) {
     return this.settingsService.createBankTransferAccount(dto, req.user)
   }
 
   @Put('settings/bank-transfer-accounts/:id')
   @Permissions('settings.payment.manage')
   @ApiOperation({ summary: 'Cập nhật tài khoản chuyển khoản' })
-  updateBankTransferAccount(@Param('id') id: string, @Body() dto: UpdateBankTransferAccountDto, @Req() req: SettingsRequest) {
+  updateBankTransferAccount(
+    @Param('id') id: string,
+    @Body() dto: UpdateBankTransferAccountDto,
+    @Req() req: SettingsRequest,
+  ) {
     return this.settingsService.updateBankTransferAccount(id, dto, req.user)
   }
 
@@ -694,7 +762,13 @@ export class SettingsController {
       },
     })
 
-    return { success: true, url: asset.url, assetId: asset.id, reused: Boolean((asset as any).reused), name: asset.originalName }
+    return {
+      success: true,
+      url: asset.url,
+      assetId: asset.id,
+      reused: Boolean((asset as any).reused),
+      name: asset.originalName,
+    }
   }
 
   @Post('upload/file')
@@ -747,7 +821,13 @@ export class SettingsController {
       },
     })
 
-    return { success: true, url: asset.url, assetId: asset.id, reused: Boolean((asset as any).reused), name: asset.originalName }
+    return {
+      success: true,
+      url: asset.url,
+      assetId: asset.id,
+      reused: Boolean((asset as any).reused),
+      name: asset.originalName,
+    }
   }
 
   @Delete('upload/file')
@@ -755,10 +835,13 @@ export class SettingsController {
   @ApiOperation({ summary: 'Xóa tài liệu đã upload' })
   async deleteFile(@Body('url') url: string, @Req() req: SettingsRequest) {
     const actor = getActorContext(req as any)
-    await this.queueService.enqueueUploadCleanup({
-      url,
-      reason: 'settings.upload.delete',
-    }, actor)
+    await this.queueService.enqueueUploadCleanup(
+      {
+        url,
+        reason: 'settings.upload.delete',
+      },
+      actor,
+    )
 
     const deletedAsset = await this.storageService.deleteAssetByUrl({ url })
     if (!deletedAsset) {
@@ -796,16 +879,25 @@ export class SettingsController {
   @Post('settings/storage/assets/cleanup')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Don file orphan qua han giu lai' })
-  cleanupStorageAssets(@Body('retentionDays') retentionDays?: number, @Req() req?: SettingsRequest) {
+  cleanupStorageAssets(
+    @Body('retentionDays') retentionDays?: number,
+    @Req() req?: SettingsRequest,
+  ) {
     const actor = getActorContext(req as any)
-    return this.queueService.enqueueStorageOrphanCleanup({ retentionDays: Number(retentionDays ?? 30), limit: 100 }, actor)
+    return this.queueService.enqueueStorageOrphanCleanup(
+      { retentionDays: Number(retentionDays ?? 30), limit: 100 },
+      actor,
+    )
   }
 
   @Post('settings/storage/assets/bulk-delete')
   @Permissions('settings.app.update')
   @ApiOperation({ summary: 'Xóa vĩnh viễn nhiều file upload theo ID' })
   bulkDeleteStorageAssets(@Body('ids') ids?: string[], @Req() req?: SettingsRequest) {
-    return this.storageService.bulkDeleteAssets(Array.isArray(ids) ? ids : [], req?.user?.workspaceId)
+    return this.storageService.bulkDeleteAssets(
+      Array.isArray(ids) ? ids : [],
+      req?.user?.workspaceId,
+    )
   }
 
   @Post('settings/storage/assets/orphan')
@@ -830,11 +922,15 @@ export class SettingsController {
     @Body() body: { entityType?: string; entityId?: string; fieldName?: string },
     @Req() req?: SettingsRequest,
   ) {
-    return this.storageService.restoreAssetReference(id, {
-      entityType: String(body.entityType ?? '').trim(),
-      entityId: String(body.entityId ?? '').trim(),
-      fieldName: String(body.fieldName ?? '').trim(),
-    }, req?.user?.workspaceId)
+    return this.storageService.restoreAssetReference(
+      id,
+      {
+        entityType: String(body.entityType ?? '').trim(),
+        entityId: String(body.entityId ?? '').trim(),
+        fieldName: String(body.fieldName ?? '').trim(),
+      },
+      req?.user?.workspaceId,
+    )
   }
 
   @Delete('settings/storage/assets')

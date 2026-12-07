@@ -5,13 +5,13 @@ set -euo pipefail
 # Petshop Management — Production Deploy Script
 # ═══════════════════════════════════════════════════════════════
 # Usage: ./deploy.sh [branch]
-# Default branch: codex/baseline-upgrade
+# Default branch: main
 # ═══════════════════════════════════════════════════════════════
 
-PROJECT_DIR="/root/petshop"
-APP_DIR="$PROJECT_DIR/Petshop_Management_V2"
-COMPOSE_FILE="$PROJECT_DIR/docker-compose.prod.yml"
-BRANCH="${1:-codex/baseline-upgrade}"
+PROJECT_DIR="${PROJECT_DIR:-/root/petshop}"
+APP_DIR="${APP_DIR:-$PROJECT_DIR/Petshop_Management_V2}"
+COMPOSE_FILE="${COMPOSE_FILE:-$PROJECT_DIR/docker-compose.prod.yml}"
+BRANCH="${1:-main}"
 export BUILD_DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 export BUILD_CONTEXT="$APP_DIR"
 
@@ -72,7 +72,7 @@ echo ''
 echo '🗃️ Step 5/6: Running database migrations...'
 docker compose -f "$COMPOSE_FILE" exec -T api \
   /app/packages/database/node_modules/.bin/prisma migrate deploy \
-  --schema=/app/packages/database/prisma/schema.prisma || warn 'Migration had warnings'
+  --schema=/app/packages/database/prisma/schema.prisma || fail 'Database migrations failed'
 log 'Migrations applied'
 
 # Step 6: Health check

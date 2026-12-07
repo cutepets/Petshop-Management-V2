@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common'
-import { createHash, randomUUID } from 'crypto'
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { createHash } from 'crypto'
+import { workspaceScope, type WorkspaceActor } from '../../common/security/tenant-scope.util.js'
 import { DatabaseService } from '../../database/database.service.js'
 import {
   BulkUpsertHotelExtraServicesDto,
@@ -13,7 +14,10 @@ import {
   UpsertWeightBandDto,
 } from './dto/pricing.dto.js'
 
-const PRESET_BANDS: Record<PricingServiceType, Array<{ label: string; minWeight: number; maxWeight: number | null }>> = {
+const PRESET_BANDS: Record<
+  PricingServiceType,
+  Array<{ label: string; minWeight: number; maxWeight: number | null }>
+> = {
   GROOMING: [
     { label: '1-3kg', minWeight: 1, maxWeight: 3 },
     { label: '3-6kg', minWeight: 3, maxWeight: 6 },
@@ -71,7 +75,14 @@ const isLegacyTechnicalSpaRule = (rule: { packageCode?: string | null; label?: s
 const getSpaRuleBandScope = (rule: { species?: string | null; weightBandId?: string | null }) =>
   `${rule.species ?? 'NULL'}:${rule.weightBandId ?? 'NULL'}`
 
-const filterLegacySpaRulesWithCustomNames = <TRule extends { packageCode?: string | null; label?: string | null; species?: string | null; weightBandId?: string | null }>(
+const filterLegacySpaRulesWithCustomNames = <
+  TRule extends {
+    packageCode?: string | null
+    label?: string | null
+    species?: string | null
+    weightBandId?: string | null
+  },
+>(
   rules: TRule[],
 ) => {
   const scopesWithCustomNamedRules = new Set(
@@ -169,7 +180,12 @@ type PricingExcelPayload = {
   spaRules: PricingExcelSpaRule[]
   spaImages: Array<{ species: string | null; packageCode: string; imageUrl: string }>
   hotelRules: PricingExcelHotelRule[]
-  hotelImages: Array<{ species: string; packageCode: string; imageUrl: string; label?: string | null }>
+  hotelImages: Array<{
+    species: string
+    packageCode: string
+    imageUrl: string
+    label?: string | null
+  }>
 }
 type PricingExcelPreviewResult = {
   errors: PricingExcelIssue[]
@@ -195,32 +211,17 @@ function getPrismaErrorCode(error: unknown) {
 }
 
 @Injectable()
-export class PricingService implements OnModuleInit {
+export class PricingService {
   private readonly logger = new Logger(PricingService.name)
-  constructor(private readonly db: DatabaseService) { }
-
-  async onModuleInit() {
-    // Ensure the spaServiceImages column exists (idempotent — safe to run on every startup)
-    // Note: actual postgres table is "system_configs" (@@map in schema.prisma)
-    try {
-      await this.db.$executeRawUnsafe(`ALTER TABLE system_configs ADD COLUMN IF NOT EXISTS "spaServiceImages" TEXT`)
-      this.logger.log('spaServiceImages column ensured in system_configs')
-    } catch (err: unknown) {
-      this.logger.warn(`Could not ensure spaServiceImages column: ${String(err)}`)
-    }
-    try {
-      await this.db.$executeRawUnsafe(`ALTER TABLE system_configs ADD COLUMN IF NOT EXISTS "hotelServiceImages" TEXT`)
-      this.logger.log('hotelServiceImages column ensured in system_configs')
-    } catch (err: unknown) {
-      this.logger.warn(`Could not ensure hotelServiceImages column: ${String(err)}`)
-    }
-  }
+  constructor(private readonly db: DatabaseService) {}
 
   private deriveHalfDayPrice(fullDayPrice: number) {
     return Math.round(fullDayPrice / 2)
   }
 
-  private serializeHotelRule<T extends { branchId?: string | null; fullDayPrice: number }>(rule: T) {
+  private serializeHotelRule<T extends { branchId?: string | null; fullDayPrice: number }>(
+    rule: T,
+  ) {
     const { branchId: _branchId, ...rest } = rule
     return {
       ...rest,
@@ -229,14 +230,18 @@ export class PricingService implements OnModuleInit {
   }
 
   private normalizeServiceType(value?: string | null): PricingServiceType {
-    const normalized = String(value ?? '').trim().toUpperCase()
+    const normalized = String(value ?? '')
+      .trim()
+      .toUpperCase()
     if (normalized === 'SPA' || normalized === 'GROOMING') return 'GROOMING'
     if (normalized === 'HOTEL') return 'HOTEL'
     throw new BadRequestException('Loại bảng giá không hợp lệ')
   }
 
   private normalizeDayType(value?: string | null): PricingDayType | undefined {
-    const normalized = String(value ?? '').trim().toUpperCase()
+    const normalized = String(value ?? '')
+      .trim()
+      .toUpperCase()
     if (!normalized) return undefined
     if (normalized === 'REGULAR' || normalized === 'HOLIDAY') return normalized
     throw new BadRequestException('Loại ngày không hợp lệ')
@@ -276,7 +281,9 @@ export class PricingService implements OnModuleInit {
   }
 
   private normalizeExcelMode(value?: string | null): PricingExcelMode {
-    const normalized = String(value ?? '').trim().toUpperCase()
+    const normalized = String(value ?? '')
+      .trim()
+      .toUpperCase()
     if (normalized === 'GROOMING' || normalized === 'HOTEL') return normalized
     throw new BadRequestException('Loại file Excel không hợp lệ')
   }
@@ -288,7 +295,10 @@ export class PricingService implements OnModuleInit {
       if ('text' in value) return String(value.text ?? '').trim()
       if ('result' in value) return String(value.result ?? '').trim()
       if ('richText' in value && Array.isArray(value.richText)) {
-        return value.richText.map((part: any) => part?.text ?? '').join('').trim()
+        return value.richText
+          .map((part: any) => part?.text ?? '')
+          .join('')
+          .trim()
       }
     }
     return String(value).trim()
@@ -298,7 +308,10 @@ export class PricingService implements OnModuleInit {
     const raw = cell?.value ?? cell
     if (raw === null || raw === undefined || raw === '') return null
     if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null
-    const normalized = String(raw).replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.')
+    const normalized = String(raw)
+      .replace(/[^\d.,-]/g, '')
+      .replace(/\./g, '')
+      .replace(',', '.')
     if (!normalized) return null
     const value = Number(normalized)
     return Number.isFinite(value) ? value : null
@@ -321,11 +334,22 @@ export class PricingService implements OnModuleInit {
     return createHash('sha256').update(buffer).digest('hex')
   }
 
-  private makeBandSignature(serviceType: PricingServiceType, species: string | null, label: string, minWeight: number, maxWeight: number | null) {
+  private makeBandSignature(
+    serviceType: PricingServiceType,
+    species: string | null,
+    label: string,
+    minWeight: number,
+    maxWeight: number | null,
+  ) {
     return `${serviceType}:${species ?? 'NULL'}:${label.trim().toLocaleLowerCase()}:${minWeight}:${maxWeight ?? 'INF'}`
   }
 
-  private assertExcelHeaders(sheet: any, sheetName: string, requiredHeaders: string[], errors: PricingExcelIssue[]) {
+  private assertExcelHeaders(
+    sheet: any,
+    sheetName: string,
+    requiredHeaders: string[],
+    errors: PricingExcelIssue[],
+  ) {
     if (!sheet) {
       errors.push({ sheet: sheetName, message: `Thiếu sheet ${sheetName}` })
       return []
@@ -348,7 +372,11 @@ export class PricingService implements OnModuleInit {
     row.commit()
   }
 
-  private addExcelSheet(workbook: any, name: string, columns: Array<{ header: string; key: string; width?: number }>) {
+  private addExcelSheet(
+    workbook: any,
+    name: string,
+    columns: Array<{ header: string; key: string; width?: number }>,
+  ) {
     const sheet = workbook.addWorksheet(name)
     sheet.columns = columns
     this.addExcelHeaderStyle(sheet)
@@ -408,7 +436,9 @@ export class PricingService implements OnModuleInit {
       0,
       Math.round((normalizedEndDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000)),
     )
-    const shiftedStartDate = new Date(Date.UTC(year, startDate.getUTCMonth(), startDate.getUTCDate()))
+    const shiftedStartDate = new Date(
+      Date.UTC(year, startDate.getUTCMonth(), startDate.getUTCDate()),
+    )
     const shiftedEndDate = new Date(shiftedStartDate.getTime() + durationDays * 24 * 60 * 60 * 1000)
     return { date: shiftedStartDate, endDate: shiftedEndDate }
   }
@@ -451,7 +481,11 @@ export class PricingService implements OnModuleInit {
     }
   }
 
-  private normalizeSpaRuleWeightRange(rule: { weightBandId?: string | null; minWeight?: unknown; maxWeight?: unknown }) {
+  private normalizeSpaRuleWeightRange(rule: {
+    weightBandId?: string | null
+    minWeight?: unknown
+    maxWeight?: unknown
+  }) {
     if (rule.weightBandId) {
       return { minWeight: null, maxWeight: null }
     }
@@ -485,7 +519,10 @@ export class PricingService implements OnModuleInit {
     return `FLAT:${speciesKey}:${rule.packageCode}:${rule.minWeight ?? 'NULL'}:${rule.maxWeight ?? 'INF'}`
   }
 
-  private normalizeHotelExtraServiceWeightRange(service: { minWeight?: unknown; maxWeight?: unknown }) {
+  private normalizeHotelExtraServiceWeightRange(service: {
+    minWeight?: unknown
+    maxWeight?: unknown
+  }) {
     const minWeight = this.normalizeOptionalNumber(service.minWeight, 'Can nang toi thieu', 0)
     const maxWeight = this.normalizeOptionalNumber(service.maxWeight, 'Can nang toi da', 0)
 
@@ -506,27 +543,33 @@ export class PricingService implements OnModuleInit {
     try {
       const parsed = JSON.parse(rawValue)
       if (!Array.isArray(parsed)) return []
-      return parsed
-        .map((item) => {
-          const normalizedItem = item && typeof item === 'object' ? item as Record<string, unknown> : {}
-          const { minWeight, maxWeight } = this.normalizeHotelExtraServiceWeightRange(normalizedItem)
-          const price = this.normalizeNumber(normalizedItem.price, 'Gia dịch vụ khac')
-          return {
-            sku: this.normalizeOptionalText(typeof normalizedItem.sku === 'string' ? normalizedItem.sku : null),
-            imageUrl: this.normalizeOptionalUrl(normalizedItem.imageUrl),
-            name: this.normalizeText(typeof normalizedItem.name === 'string' ? normalizedItem.name : '', 'Ten dịch vụ khac'),
-            minWeight,
-            maxWeight,
-            price,
-          }
-        })
+      return parsed.map((item) => {
+        const normalizedItem =
+          item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
+        const { minWeight, maxWeight } = this.normalizeHotelExtraServiceWeightRange(normalizedItem)
+        const price = this.normalizeNumber(normalizedItem.price, 'Gia dịch vụ khac')
+        return {
+          sku: this.normalizeOptionalText(
+            typeof normalizedItem.sku === 'string' ? normalizedItem.sku : null,
+          ),
+          imageUrl: this.normalizeOptionalUrl(normalizedItem.imageUrl),
+          name: this.normalizeText(
+            typeof normalizedItem.name === 'string' ? normalizedItem.name : '',
+            'Ten dịch vụ khac',
+          ),
+          minWeight,
+          maxWeight,
+          price,
+        }
+      })
     } catch {
       return []
     }
   }
 
-  async listHotelExtraServices() {
+  async listHotelExtraServices(actor?: WorkspaceActor) {
     const config = await (this.db as any).systemConfig.findFirst({
+      where: workspaceScope(actor),
       select: { hotelExtraServices: true },
     })
 
@@ -661,7 +704,9 @@ export class PricingService implements OnModuleInit {
         const weightBand = await this.assertWeightBandScope(rule.weightBandId, 'GROOMING')
         const normalizedSpecies = ruleSpecies ?? weightBand.species ?? null
         if (!normalizedSpecies) {
-          throw new BadRequestException('Bang gia Grooming theo hang can phải luu rieng cho tung loai thu cung')
+          throw new BadRequestException(
+            'Bang gia Grooming theo hang can phải luu rieng cho tung loai thu cung',
+          )
         }
         normalizedRules.push({
           id: rule.id,
@@ -699,7 +744,9 @@ export class PricingService implements OnModuleInit {
     }
 
     return this.db.$transaction(async (tx) => {
-      const speciesVariants = Array.from(new Set(normalizedRules.map((rule) => rule.species ?? null)))
+      const speciesVariants = Array.from(
+        new Set(normalizedRules.map((rule) => rule.species ?? null)),
+      )
       const existingRules = await tx.spaPriceRule.findMany({
         where: {
           isActive: true,
@@ -708,7 +755,9 @@ export class PricingService implements OnModuleInit {
         include: { weightBand: true },
         orderBy: [{ weightBand: { sortOrder: 'asc' } }, { createdAt: 'asc' }],
       })
-      const existingByCombo = new Map(existingRules.map((rule) => [this.getSpaRuleComboKey(rule), rule]))
+      const existingByCombo = new Map(
+        existingRules.map((rule) => [this.getSpaRuleComboKey(rule), rule]),
+      )
       const results = []
 
       for (const rule of normalizedRules) {
@@ -729,12 +778,20 @@ export class PricingService implements OnModuleInit {
         if (rule.id) {
           const current = await tx.spaPriceRule.findUnique({ where: { id: rule.id } })
           if (!current) throw new NotFoundException('Không tìm thấy dòng giá SPA')
-          savedRule = await tx.spaPriceRule.update({ where: { id: current.id }, data, include: { weightBand: true } })
+          savedRule = await tx.spaPriceRule.update({
+            where: { id: current.id },
+            data,
+            include: { weightBand: true },
+          })
         } else {
           const comboKey = this.getSpaRuleComboKey(rule)
           const current = existingByCombo.get(comboKey)
           if (current) {
-            savedRule = await tx.spaPriceRule.update({ where: { id: current.id }, data, include: { weightBand: true } })
+            savedRule = await tx.spaPriceRule.update({
+              where: { id: current.id },
+              data,
+              include: { weightBand: true },
+            })
           } else {
             savedRule = await tx.spaPriceRule.create({ data, include: { weightBand: true } })
           }
@@ -762,7 +819,9 @@ export class PricingService implements OnModuleInit {
         if ((left.species ?? '') !== (right.species ?? '')) {
           return String(left.species ?? '').localeCompare(String(right.species ?? ''))
         }
-        const bandOrder = (left.weightBand?.sortOrder ?? Number.MAX_SAFE_INTEGER) - (right.weightBand?.sortOrder ?? Number.MAX_SAFE_INTEGER)
+        const bandOrder =
+          (left.weightBand?.sortOrder ?? Number.MAX_SAFE_INTEGER) -
+          (right.weightBand?.sortOrder ?? Number.MAX_SAFE_INTEGER)
         if (bandOrder !== 0) return bandOrder
         const minWeightOrder = (left.minWeight ?? -1) - (right.minWeight ?? -1)
         if (minWeightOrder !== 0) return minWeightOrder
@@ -771,7 +830,12 @@ export class PricingService implements OnModuleInit {
     })
   }
 
-  async listHotelRules(query: { species?: string; year?: string | number; dayType?: string; isActive?: string }) {
+  async listHotelRules(query: {
+    species?: string
+    year?: string | number
+    dayType?: string
+    isActive?: string
+  }) {
     const species = this.normalizeSpecies(query.species)
     const year = Math.floor(Number(query.year ?? new Date().getFullYear()))
     const dayType = this.normalizeDayType(query.dayType)
@@ -820,11 +884,15 @@ export class PricingService implements OnModuleInit {
 
     return this.db.$transaction(async (tx) => {
       const incomingYears = Array.from(
-        new Set((dto.rules ?? []).map((rule) => Math.floor(this.normalizeNumber(rule.year, 'Năm', 2000)))),
+        new Set(
+          (dto.rules ?? []).map((rule) => Math.floor(this.normalizeNumber(rule.year, 'Năm', 2000))),
+        ),
       )
       const existingRules = await tx.hotelPriceRule.findMany({
         where: {
-          year: { in: incomingYears.length > 0 ? incomingYears : [Math.floor(new Date().getFullYear())] },
+          year: {
+            in: incomingYears.length > 0 ? incomingYears : [Math.floor(new Date().getFullYear())],
+          },
           isActive: true,
         },
         include: { weightBand: true },
@@ -861,22 +929,23 @@ export class PricingService implements OnModuleInit {
         const matchedRule = rule.id
           ? await tx.hotelPriceRule.findUnique({ where: { id: rule.id } })
           : rule.isActive === false
-            ? (existingByCombo.get(comboKey) ?? existingByCombo.get(legacyComboKey) ?? [])[0] ?? null
-            : (existingByCombo.get(comboKey) ?? [])[0] ?? null
+            ? ((existingByCombo.get(comboKey) ?? existingByCombo.get(legacyComboKey) ?? [])[0] ??
+              null)
+            : ((existingByCombo.get(comboKey) ?? [])[0] ?? null)
 
         if (!matchedRule && rule.isActive === false) {
           continue
         }
         const savedRule = matchedRule
           ? await tx.hotelPriceRule.update({
-            where: { id: matchedRule.id },
-            data,
-            include: { weightBand: true },
-          })
+              where: { id: matchedRule.id },
+              data,
+              include: { weightBand: true },
+            })
           : await tx.hotelPriceRule.create({
-            data,
-            include: { weightBand: true },
-          })
+              data,
+              include: { weightBand: true },
+            })
 
         await tx.hotelPriceRule.updateMany({
           where: {
@@ -896,7 +965,7 @@ export class PricingService implements OnModuleInit {
     })
   }
 
-  async bulkUpsertHotelExtraServices(dto: BulkUpsertHotelExtraServicesDto) {
+  async bulkUpsertHotelExtraServices(dto: BulkUpsertHotelExtraServicesDto, actor?: WorkspaceActor) {
     const services = (dto.services ?? []).map((service) => {
       const { minWeight, maxWeight } = this.normalizeHotelExtraServiceWeightRange(service)
       return {
@@ -920,6 +989,7 @@ export class PricingService implements OnModuleInit {
 
     const payload = JSON.stringify(services)
     const existing = await (this.db as any).systemConfig.findFirst({
+      where: workspaceScope(actor),
       select: { id: true },
     })
 
@@ -930,7 +1000,7 @@ export class PricingService implements OnModuleInit {
       })
     } else {
       await (this.db as any).systemConfig.create({
-        data: { hotelExtraServices: payload },
+        data: { ...workspaceScope(actor), hotelExtraServices: payload },
       })
     }
 
@@ -948,10 +1018,7 @@ export class PricingService implements OnModuleInit {
           { isRecurring: true },
           {
             date: { lte: yearEnd },
-            OR: [
-              { endDate: null, date: { gte: yearStart } },
-              { endDate: { gte: yearStart } },
-            ],
+            OR: [{ endDate: null, date: { gte: yearStart } }, { endDate: { gte: yearStart } }],
           },
         ],
         ...(isActive !== undefined ? { isActive } : {}),
@@ -998,7 +1065,9 @@ export class PricingService implements OnModuleInit {
         throw new BadRequestException('Ngày bắt đầu này đã tồn tại trong lịch ngày lễ')
       }
       if (errorCode === 'P2022') {
-        throw new BadRequestException('Cơ sở dữ liệu chưa cập nhật cấu trúc ngày lễ mới. Hãy chạy migrate deploy')
+        throw new BadRequestException(
+          'Cơ sở dữ liệu chưa cập nhật cấu trúc ngày lễ mới. Hãy chạy migrate deploy',
+        )
       }
       throw error
     }
@@ -1016,7 +1085,7 @@ export class PricingService implements OnModuleInit {
       ? this.parseHolidayDate(dto.endDate!, 'Ngày kết thúc')
       : dateChanged
         ? date
-        : current.endDate ?? current.date
+        : (current.endDate ?? current.date)
     if (endDate < date) {
       throw new BadRequestException('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu')
     }
@@ -1048,15 +1117,17 @@ export class PricingService implements OnModuleInit {
     try {
       const parsed = JSON.parse(rawValue)
       if (!Array.isArray(parsed)) return []
-      return parsed.filter(
-        (item) =>
-          item &&
-          typeof item === 'object' &&
-          typeof item.packageCode === 'string' &&
-          typeof item.imageUrl === 'string',
-      )
+      return parsed
+        .filter(
+          (item) =>
+            item &&
+            typeof item === 'object' &&
+            typeof item.packageCode === 'string' &&
+            typeof item.imageUrl === 'string',
+        )
         .map((item) => ({
-          species: typeof item.species === 'string' && item.species.trim() ? item.species.trim() : null,
+          species:
+            typeof item.species === 'string' && item.species.trim() ? item.species.trim() : null,
           packageCode: item.packageCode,
           imageUrl: item.imageUrl,
           ...(typeof item.label === 'string' && item.label.trim() ? { label: item.label } : {}),
@@ -1066,8 +1137,9 @@ export class PricingService implements OnModuleInit {
     }
   }
 
-  async listSpaServiceImages(): Promise<SpaServiceImageEntry[]> {
+  async listSpaServiceImages(actor?: WorkspaceActor): Promise<SpaServiceImageEntry[]> {
     const config = await (this.db as any).systemConfig.findFirst({
+      where: workspaceScope(actor),
       select: { spaServiceImages: true },
     })
     const images = this.parseSpaServiceImages(config?.spaServiceImages)
@@ -1085,16 +1157,28 @@ export class PricingService implements OnModuleInit {
     }))
   }
 
-  async uploadSpaServiceImage(packageCode: string, imageUrl: string, label?: string, species?: string | null): Promise<SpaServiceImageEntry> {
+  async uploadSpaServiceImage(
+    packageCode: string,
+    imageUrl: string,
+    label?: string,
+    species?: string | null,
+    actor?: WorkspaceActor,
+  ): Promise<SpaServiceImageEntry> {
     const normalizedCode = this.normalizeText(packageCode, 'Tên dịch vụ')
     const normalizedLabel = this.normalizeOptionalText(label)
     const normalizedSpecies = this.normalizeSpecies(species)
-    const existing = await this.listSpaServiceImages()
-    const updated = existing.filter((item) => !(item.packageCode === normalizedCode && item.species === normalizedSpecies))
-    const entry: SpaServiceImageEntry = { species: normalizedSpecies, packageCode: normalizedCode, imageUrl }
+    const existing = await this.listSpaServiceImages(actor)
+    const updated = existing.filter(
+      (item) => !(item.packageCode === normalizedCode && item.species === normalizedSpecies),
+    )
+    const entry: SpaServiceImageEntry = {
+      species: normalizedSpecies,
+      packageCode: normalizedCode,
+      imageUrl,
+    }
     if (normalizedLabel) entry.label = normalizedLabel
     updated.push(entry)
-    await this.saveSpaServiceImages(updated)
+    await this.saveSpaServiceImages(updated, actor)
     if (normalizedLabel) {
       await this.db.spaPriceRule.updateMany({
         where: { packageCode: normalizedCode },
@@ -1104,19 +1188,25 @@ export class PricingService implements OnModuleInit {
     return entry
   }
 
-  async bulkUpdateSpaServiceImages(images: Array<{ species?: string | null; packageCode: string; imageUrl: string }>) {
+  async bulkUpdateSpaServiceImages(
+    images: Array<{ species?: string | null; packageCode: string; imageUrl: string }>,
+    actor?: WorkspaceActor,
+  ) {
     const normalized = images.map((item) => ({
       species: this.normalizeSpecies(item.species),
       packageCode: this.normalizeText(item.packageCode, 'Tên dịch vụ'),
       imageUrl: this.normalizeText(item.imageUrl, 'URL ảnh dịch vụ'),
     }))
-    await this.saveSpaServiceImages(normalized)
+    await this.saveSpaServiceImages(normalized, actor)
     return normalized
   }
 
-  private async saveSpaServiceImages(images: SpaServiceImageEntry[]) {
+  private async saveSpaServiceImages(images: SpaServiceImageEntry[], actor?: WorkspaceActor) {
     const payload = JSON.stringify(images)
-    const existing = await (this.db as any).systemConfig.findFirst({ select: { id: true } })
+    const existing = await (this.db as any).systemConfig.findFirst({
+      where: workspaceScope(actor),
+      select: { id: true },
+    })
     if (existing) {
       await (this.db as any).systemConfig.update({
         where: { id: existing.id },
@@ -1124,7 +1214,7 @@ export class PricingService implements OnModuleInit {
       })
     } else {
       await (this.db as any).systemConfig.create({
-        data: { spaServiceImages: payload },
+        data: { ...workspaceScope(actor), spaServiceImages: payload },
       })
     }
   }
@@ -1135,16 +1225,20 @@ export class PricingService implements OnModuleInit {
     try {
       const parsed = JSON.parse(rawValue)
       if (!Array.isArray(parsed)) return []
-      return parsed.filter(
-        (item) =>
-          item &&
-          typeof item === 'object' &&
-          typeof item.species === 'string' &&
-          typeof item.imageUrl === 'string',
-      )
+      return parsed
+        .filter(
+          (item) =>
+            item &&
+            typeof item === 'object' &&
+            typeof item.species === 'string' &&
+            typeof item.imageUrl === 'string',
+        )
         .map((item) => ({
           species: item.species.trim(),
-          packageCode: typeof item.packageCode === 'string' && item.packageCode.trim() ? item.packageCode.trim() : 'HOTEL',
+          packageCode:
+            typeof item.packageCode === 'string' && item.packageCode.trim()
+              ? item.packageCode.trim()
+              : 'HOTEL',
           imageUrl: item.imageUrl,
           ...(typeof item.label === 'string' && item.label.trim() ? { label: item.label } : {}),
         }))
@@ -1154,24 +1248,45 @@ export class PricingService implements OnModuleInit {
     }
   }
 
-  async listHotelServiceImages(): Promise<HotelServiceImageEntry[]> {
-    const config = await this.readHotelServiceImagesConfig()
+  async listHotelServiceImages(actor?: WorkspaceActor): Promise<HotelServiceImageEntry[]> {
+    const config = await (this.db as any).systemConfig.findFirst({
+      where: workspaceScope(actor),
+      orderBy: { updatedAt: 'desc' },
+      select: { hotelServiceImages: true },
+    })
     return this.parseHotelServiceImages(config?.hotelServiceImages)
   }
 
-  async uploadHotelServiceImage(species: string, imageUrl: string, label?: string): Promise<HotelServiceImageEntry> {
+  async uploadHotelServiceImage(
+    species: string,
+    imageUrl: string,
+    label?: string,
+    actor?: WorkspaceActor,
+  ): Promise<HotelServiceImageEntry> {
     const normalizedSpecies = this.normalizeText(species, 'Loài thú cưng')
     const normalizedLabel = this.normalizeOptionalText(label)
-    const existing = await this.listHotelServiceImages()
+    const existing = await this.listHotelServiceImages(actor)
     const updated = existing.filter((item) => item.species !== normalizedSpecies)
-    const entry: HotelServiceImageEntry = { species: normalizedSpecies, packageCode: 'HOTEL', imageUrl }
+    const entry: HotelServiceImageEntry = {
+      species: normalizedSpecies,
+      packageCode: 'HOTEL',
+      imageUrl,
+    }
     if (normalizedLabel) entry.label = normalizedLabel
     updated.push(entry)
-    await this.saveHotelServiceImages(updated)
+    await this.saveHotelServiceImages(updated, actor)
     return entry
   }
 
-  async bulkUpdateHotelServiceImages(images: Array<{ species?: string | null; packageCode?: string | null; imageUrl: string; label?: string | null }>) {
+  async bulkUpdateHotelServiceImages(
+    images: Array<{
+      species?: string | null
+      packageCode?: string | null
+      imageUrl: string
+      label?: string | null
+    }>,
+    actor?: WorkspaceActor,
+  ) {
     const normalized = images.map((item) => {
       const entry: HotelServiceImageEntry = {
         species: this.normalizeText(item.species, 'Loài thú cưng'),
@@ -1182,44 +1297,38 @@ export class PricingService implements OnModuleInit {
       if (label) entry.label = label
       return entry
     })
-    await this.saveHotelServiceImages(normalized)
+    await this.saveHotelServiceImages(normalized, actor)
     return normalized
   }
 
-  private async saveHotelServiceImages(images: HotelServiceImageEntry[]) {
+  private async saveHotelServiceImages(images: HotelServiceImageEntry[], actor?: WorkspaceActor) {
     const payload = JSON.stringify(images)
-    const existing = await this.readHotelServiceImagesConfig()
+    const existing = await (this.db as any).systemConfig.findFirst({
+      where: workspaceScope(actor),
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true },
+    })
     if (existing) {
-      await this.db.$executeRawUnsafe(
-        `UPDATE system_configs SET "hotelServiceImages" = $1, "updatedAt" = NOW() WHERE id = $2`,
-        payload,
-        existing.id,
-      )
+      await (this.db as any).systemConfig.update({
+        where: { id: existing.id },
+        data: { hotelServiceImages: payload },
+      })
     } else {
-      await this.db.$executeRawUnsafe(
-        `INSERT INTO system_configs (id, "hotelServiceImages", "updatedAt") VALUES ($1, $2, NOW())`,
-        randomUUID(),
-        payload,
-      )
+      await (this.db as any).systemConfig.create({
+        data: { ...workspaceScope(actor), hotelServiceImages: payload },
+      })
     }
   }
 
-  private async ensureHotelServiceImagesColumn() {
-    await this.db.$executeRawUnsafe(`ALTER TABLE system_configs ADD COLUMN IF NOT EXISTS "hotelServiceImages" TEXT`)
-  }
-
-  private async readHotelServiceImagesConfig(): Promise<{ id: string; hotelServiceImages: string | null } | null> {
-    await this.ensureHotelServiceImagesColumn()
-    const rows = await this.db.$queryRawUnsafe<Array<{ id: string; hotelServiceImages: string | null }>>(
-      `SELECT id, "hotelServiceImages" FROM system_configs ORDER BY "updatedAt" DESC LIMIT 1`,
-    )
-    return rows[0] ?? null
-  }
-
-  async createPricingBackupSnapshot() {
+  async createPricingBackupSnapshot(actor?: WorkspaceActor) {
     const [weightBands, spaRules, hotelRules, holidays, systemConfig] = await Promise.all([
       this.db.serviceWeightBand.findMany({
-        orderBy: [{ serviceType: 'asc' }, { species: 'asc' }, { sortOrder: 'asc' }, { minWeight: 'asc' }],
+        orderBy: [
+          { serviceType: 'asc' },
+          { species: 'asc' },
+          { sortOrder: 'asc' },
+          { minWeight: 'asc' },
+        ],
       } as any),
       this.db.spaPriceRule.findMany({
         orderBy: [{ species: 'asc' }, { packageCode: 'asc' }, { createdAt: 'asc' }],
@@ -1231,7 +1340,14 @@ export class PricingService implements OnModuleInit {
         orderBy: [{ date: 'asc' }, { endDate: 'asc' }],
       } as any),
       (this.db as any).systemConfig.findFirst({
-        select: { id: true, hotelExtraServices: true, spaServiceImages: true, hotelServiceImages: true, updatedAt: true },
+        where: workspaceScope(actor),
+        select: {
+          id: true,
+          hotelExtraServices: true,
+          spaServiceImages: true,
+          hotelServiceImages: true,
+          updatedAt: true,
+        },
       }),
     ])
 
@@ -1245,23 +1361,30 @@ export class PricingService implements OnModuleInit {
     }
   }
 
-  private async writePricingBackupFile() {
+  private async writePricingBackupFile(actor?: WorkspaceActor) {
     try {
       const fs = await import('fs/promises')
       const path = await import('path')
-      const snapshot = await this.createPricingBackupSnapshot()
+      const snapshot = await this.createPricingBackupSnapshot(actor)
       const now = new Date()
       const pad = (value: number) => String(value).padStart(2, '0')
       const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
       const backupDir = path.resolve(process.cwd(), '..', '..', '.backups', 'pricing')
       await fs.mkdir(backupDir, { recursive: true })
-      await fs.writeFile(path.join(backupDir, `pricing-backup-${stamp}.json`), JSON.stringify(snapshot, null, 2))
+      await fs.writeFile(
+        path.join(backupDir, `pricing-backup-${stamp}.json`),
+        JSON.stringify(snapshot, null, 2),
+      )
     } catch (error) {
       this.logger.warn(`Could not write pricing backup before import: ${String(error)}`)
     }
   }
 
-  async exportPricingExcel(input: { mode: PricingExcelMode | string; year?: number }): Promise<Buffer> {
+  async exportPricingExcel(input: {
+    mode: PricingExcelMode | string
+    year?: number
+    actor?: WorkspaceActor
+  }): Promise<Buffer> {
     const mode = this.normalizeExcelMode(input.mode)
     const year = Math.floor(Number(input.year ?? new Date().getFullYear()))
     const ExcelJS = await import('exceljs')
@@ -1270,35 +1393,54 @@ export class PricingService implements OnModuleInit {
     workbook.created = new Date()
 
     if (mode === 'GROOMING') {
-      await this.exportGroomingPricingWorkbook(workbook)
+      await this.exportGroomingPricingWorkbook(workbook, input.actor)
     } else {
-      await this.exportHotelPricingWorkbook(workbook, year)
+      await this.exportHotelPricingWorkbook(workbook, year, input.actor)
     }
 
     const buffer = await workbook.xlsx.writeBuffer()
     return Buffer.from(buffer)
   }
 
-  private async exportGroomingPricingWorkbook(workbook: any) {
+  private async exportGroomingPricingWorkbook(workbook: any, actor?: WorkspaceActor) {
     const [bands, spaRules, serviceImages] = await Promise.all([
       this.db.serviceWeightBand.findMany({
         where: { serviceType: 'GROOMING', isActive: true },
-        orderBy: [{ species: 'asc' }, { sortOrder: 'asc' }, { minWeight: 'asc' }, { createdAt: 'asc' }],
+        orderBy: [
+          { species: 'asc' },
+          { sortOrder: 'asc' },
+          { minWeight: 'asc' },
+          { createdAt: 'asc' },
+        ],
       } as any),
       this.db.spaPriceRule.findMany({
         where: { isActive: true },
         include: { weightBand: true },
-        orderBy: [{ species: 'asc' }, { packageCode: 'asc' }, { weightBand: { sortOrder: 'asc' } }, { minWeight: 'asc' }],
+        orderBy: [
+          { species: 'asc' },
+          { packageCode: 'asc' },
+          { weightBand: { sortOrder: 'asc' } },
+          { minWeight: 'asc' },
+        ],
       } as any),
-      this.listSpaServiceImages(),
+      this.listSpaServiceImages(actor),
     ])
-    const imageByKey = new Map(serviceImages.map((image) => [`${image.species ?? 'NULL'}:${image.packageCode}`, image.imageUrl]))
+    const imageByKey = new Map(
+      serviceImages.map((image) => [
+        `${image.species ?? 'NULL'}:${image.packageCode}`,
+        image.imageUrl,
+      ]),
+    )
 
     for (const species of PRICING_EXCEL_SPECIES) {
       const sheetName = species === 'Chó' ? GROOMING_SHEETS.dog : GROOMING_SHEETS.cat
       const speciesBands = bands.filter((band: any) => band.species === species)
-      const speciesRules = spaRules.filter((rule: any) => rule.weightBandId && (rule.species ?? rule.weightBand?.species) === species)
-      const services = Array.from(new Set(speciesRules.map((rule: any) => rule.packageCode))).sort((left, right) => left.localeCompare(right))
+      const speciesRules = spaRules.filter(
+        (rule: any) => rule.weightBandId && (rule.species ?? rule.weightBand?.species) === species,
+      )
+      const services = Array.from(new Set(speciesRules.map((rule: any) => rule.packageCode))).sort(
+        (left, right) => left.localeCompare(right),
+      )
       const sheet = this.addExcelSheet(workbook, sheetName, [
         { header: 'Mã hạng cân', key: 'bandId', width: 28 },
         { header: 'Tên hạng cân', key: 'label', width: 20 },
@@ -1311,7 +1453,9 @@ export class PricingService implements OnModuleInit {
           { header: `Thời gian - ${service}`, key: `duration:${service}`, width: 18 },
         ]),
       ])
-      const ruleByBandAndService = new Map(speciesRules.map((rule: any) => [`${rule.weightBandId}:${rule.packageCode}`, rule]))
+      const ruleByBandAndService = new Map(
+        speciesRules.map((rule: any) => [`${rule.weightBandId}:${rule.packageCode}`, rule]),
+      )
       for (const band of speciesBands) {
         const row: Record<string, unknown> = {
           bandId: band.id,
@@ -1359,17 +1503,29 @@ export class PricingService implements OnModuleInit {
       { header: 'Giá trị', key: 'value', width: 48 },
       { header: 'Ghi chú', key: 'note', width: 64 },
     ])
-    decodeSheet.addRow({ key: 'version', value: PRICING_EXCEL_VERSION, note: 'Không sửa giá trị này' })
-    decodeSheet.addRow({ key: 'exportedAt', value: new Date().toISOString(), note: 'Thời điểm xuất file' })
+    decodeSheet.addRow({
+      key: 'version',
+      value: PRICING_EXCEL_VERSION,
+      note: 'Không sửa giá trị này',
+    })
+    decodeSheet.addRow({
+      key: 'exportedAt',
+      value: new Date().toISOString(),
+      note: 'Thời điểm xuất file',
+    })
     for (const species of PRICING_EXCEL_SPECIES) {
       decodeSheet.addRow({ key: 'species', value: species, note: `Sheet Grooming ${species}` })
     }
     for (const image of serviceImages) {
-      decodeSheet.addRow({ key: `image:${image.species ?? 'NULL'}:${image.packageCode}`, value: image.imageUrl, note: image.label ?? '' })
+      decodeSheet.addRow({
+        key: `image:${image.species ?? 'NULL'}:${image.packageCode}`,
+        value: image.imageUrl,
+        note: image.label ?? '',
+      })
     }
   }
 
-  private async exportHotelPricingWorkbook(workbook: any, year: number) {
+  private async exportHotelPricingWorkbook(workbook: any, year: number, actor?: WorkspaceActor) {
     const [bands, hotelRules, hotelImages] = await Promise.all([
       this.db.serviceWeightBand.findMany({
         where: { serviceType: 'HOTEL', isActive: true },
@@ -1380,7 +1536,7 @@ export class PricingService implements OnModuleInit {
         include: { weightBand: true },
         orderBy: [{ weightBand: { sortOrder: 'asc' } }, { species: 'asc' }, { dayType: 'asc' }],
       } as any),
-      this.listHotelServiceImages(),
+      this.listHotelServiceImages(actor),
     ])
     const sheet = this.addExcelSheet(workbook, HOTEL_SHEETS.hotel, [
       { header: 'Mã hạng cân', key: 'bandId', width: 28 },
@@ -1394,7 +1550,9 @@ export class PricingService implements OnModuleInit {
       { header: 'Mèo - Ngày thường', key: 'catRegular', width: 18 },
       { header: 'Mèo - Ngày lễ', key: 'catHoliday', width: 18 },
     ])
-    const ruleByKey = new Map(hotelRules.map((rule: any) => [`${rule.weightBandId}:${rule.species}:${rule.dayType}`, rule]))
+    const ruleByKey = new Map(
+      hotelRules.map((rule: any) => [`${rule.weightBandId}:${rule.species}:${rule.dayType}`, rule]),
+    )
     for (const band of bands) {
       const dogRegular = ruleByKey.get(`${band.id}:Chó:REGULAR`)
       const dogHoliday = ruleByKey.get(`${band.id}:Chó:HOLIDAY`)
@@ -1419,16 +1577,28 @@ export class PricingService implements OnModuleInit {
       { header: 'Giá trị', key: 'value', width: 48 },
       { header: 'Ghi chú', key: 'note', width: 64 },
     ])
-    decodeSheet.addRow({ key: 'version', value: PRICING_EXCEL_VERSION, note: 'Không sửa giá trị này' })
+    decodeSheet.addRow({
+      key: 'version',
+      value: PRICING_EXCEL_VERSION,
+      note: 'Không sửa giá trị này',
+    })
     decodeSheet.addRow({ key: 'year', value: year, note: 'Năm áp dụng bảng giá Hotel' })
     decodeSheet.addRow({ key: 'dayType', value: 'REGULAR', note: 'Ngày thường' })
     decodeSheet.addRow({ key: 'dayType', value: 'HOLIDAY', note: 'Ngày lễ' })
     for (const image of hotelImages) {
-      decodeSheet.addRow({ key: `hotelImage:${image.species}`, value: image.imageUrl, note: image.label ?? '' })
+      decodeSheet.addRow({
+        key: `hotelImage:${image.species}`,
+        value: image.imageUrl,
+        note: image.label ?? '',
+      })
     }
   }
 
-  async previewPricingExcelImport(input: { mode: PricingExcelMode | string; year?: number; buffer: Buffer }): Promise<PricingExcelPreviewResult> {
+  async previewPricingExcelImport(input: {
+    mode: PricingExcelMode | string
+    year?: number
+    buffer: Buffer
+  }): Promise<PricingExcelPreviewResult> {
     const mode = this.normalizeExcelMode(input.mode)
     const year = Math.floor(Number(input.year ?? new Date().getFullYear()))
     const ExcelJS = await import('exceljs')
@@ -1436,12 +1606,17 @@ export class PricingService implements OnModuleInit {
     await workbook.xlsx.load(input.buffer as any)
     const errors: PricingExcelIssue[] = []
     const warnings: PricingExcelIssue[] = []
-    const payload = mode === 'GROOMING'
-      ? this.parseGroomingPricingWorkbook(workbook, year, errors, warnings)
-      : this.parseHotelPricingWorkbook(workbook, year, errors, warnings)
+    const payload =
+      mode === 'GROOMING'
+        ? this.parseGroomingPricingWorkbook(workbook, year, errors, warnings)
+        : this.parseHotelPricingWorkbook(workbook, year, errors, warnings)
     const normalizedPayload = errors.length > 0 ? null : payload
-    const imageCount = normalizedPayload ? normalizedPayload.spaImages.length + normalizedPayload.hotelImages.length : 0
-    const ruleCount = normalizedPayload ? normalizedPayload.spaRules.length + normalizedPayload.hotelRules.length : 0
+    const imageCount = normalizedPayload
+      ? normalizedPayload.spaImages.length + normalizedPayload.hotelImages.length
+      : 0
+    const ruleCount = normalizedPayload
+      ? normalizedPayload.spaRules.length + normalizedPayload.hotelRules.length
+      : 0
     return {
       errors,
       warnings,
@@ -1460,7 +1635,12 @@ export class PricingService implements OnModuleInit {
     }
   }
 
-  private parseGroomingPricingWorkbook(workbook: any, year: number, errors: PricingExcelIssue[], warnings: PricingExcelIssue[]): PricingExcelPayload {
+  private parseGroomingPricingWorkbook(
+    workbook: any,
+    year: number,
+    errors: PricingExcelIssue[],
+    warnings: PricingExcelIssue[],
+  ): PricingExcelPayload {
     const bands: PricingExcelBand[] = []
     const spaRules: PricingExcelSpaRule[] = []
     const spaImages: Array<{ species: string | null; packageCode: string; imageUrl: string }> = []
@@ -1470,18 +1650,38 @@ export class PricingService implements OnModuleInit {
     for (const species of PRICING_EXCEL_SPECIES) {
       const sheetName = species === 'Chó' ? GROOMING_SHEETS.dog : GROOMING_SHEETS.cat
       const sheet = workbook.getWorksheet(sheetName)
-      const headers = this.assertExcelHeaders(sheet, sheetName, ['Mã hạng cân', 'Tên hạng cân', 'Từ kg', 'Đến kg'], errors)
+      const headers = this.assertExcelHeaders(
+        sheet,
+        sheetName,
+        ['Mã hạng cân', 'Tên hạng cân', 'Từ kg', 'Đến kg'],
+        errors,
+      )
       if (!sheet) continue
       const serviceNames = headers
         .filter((header) => header.startsWith('Số tiền - '))
         .map((header) => header.replace('Số tiền - ', '').trim())
         .filter(Boolean)
       for (const serviceName of serviceNames) {
-        if (!headers.includes(`Link ảnh - ${serviceName}`)) errors.push({ sheet: sheetName, column: `Link ảnh - ${serviceName}`, message: `Thiếu cột Link ảnh - ${serviceName}` })
-        if (!headers.includes(`SKU - ${serviceName}`)) errors.push({ sheet: sheetName, column: `SKU - ${serviceName}`, message: `Thiếu cột SKU - ${serviceName}` })
-        if (!headers.includes(`Thời gian - ${serviceName}`)) errors.push({ sheet: sheetName, column: `Thời gian - ${serviceName}`, message: `Thiếu cột Thời gian - ${serviceName}` })
+        if (!headers.includes(`Link ảnh - ${serviceName}`))
+          errors.push({
+            sheet: sheetName,
+            column: `Link ảnh - ${serviceName}`,
+            message: `Thiếu cột Link ảnh - ${serviceName}`,
+          })
+        if (!headers.includes(`SKU - ${serviceName}`))
+          errors.push({
+            sheet: sheetName,
+            column: `SKU - ${serviceName}`,
+            message: `Thiếu cột SKU - ${serviceName}`,
+          })
+        if (!headers.includes(`Thời gian - ${serviceName}`))
+          errors.push({
+            sheet: sheetName,
+            column: `Thời gian - ${serviceName}`,
+            message: `Thiếu cột Thời gian - ${serviceName}`,
+          })
       }
-      
+
       sheet.eachRow((row: any, rowNumber: number) => {
         if (rowNumber === 1) return
         const label = this.excelCellText(this.getExcelCell(row, headers, 'Tên hạng cân'))
@@ -1489,34 +1689,85 @@ export class PricingService implements OnModuleInit {
         if (!label && minWeight === null) return
         const sourceId = this.excelCellText(this.getExcelCell(row, headers, 'Mã hạng cân')) || null
         const maxWeight = this.excelCellNumber(this.getExcelCell(row, headers, 'Đến kg'))
-        if (!label) errors.push({ sheet: sheetName, row: rowNumber, column: 'Tên hạng cân', message: 'Tên hạng cân không được trống' })
-        if (minWeight === null) errors.push({ sheet: sheetName, row: rowNumber, column: 'Từ kg', message: 'Từ kg không hợp lệ' })
+        if (!label)
+          errors.push({
+            sheet: sheetName,
+            row: rowNumber,
+            column: 'Tên hạng cân',
+            message: 'Tên hạng cân không được trống',
+          })
+        if (minWeight === null)
+          errors.push({
+            sheet: sheetName,
+            row: rowNumber,
+            column: 'Từ kg',
+            message: 'Từ kg không hợp lệ',
+          })
         if (minWeight !== null && maxWeight !== null && maxWeight <= minWeight) {
-          errors.push({ sheet: sheetName, row: rowNumber, column: 'Đến kg', message: 'Đến kg phải lớn hơn Từ kg' })
+          errors.push({
+            sheet: sheetName,
+            row: rowNumber,
+            column: 'Đến kg',
+            message: 'Đến kg phải lớn hơn Từ kg',
+          })
         }
         if (!label || minWeight === null) return
-        const bandSignature = this.makeBandSignature('GROOMING', species, label, minWeight, maxWeight)
+        const bandSignature = this.makeBandSignature(
+          'GROOMING',
+          species,
+          label,
+          minWeight,
+          maxWeight,
+        )
         if (seenBandSignatures.has(bandSignature)) {
-          errors.push({ sheet: sheetName, row: rowNumber, message: 'Trùng hạng cân trong cùng loài' })
+          errors.push({
+            sheet: sheetName,
+            row: rowNumber,
+            message: 'Trùng hạng cân trong cùng loài',
+          })
         }
         seenBandSignatures.add(bandSignature)
-        bands.push({ sourceId, species, label, minWeight, maxWeight, sortOrder: bands.filter((band) => band.species === species).length })
+        bands.push({
+          sourceId,
+          species,
+          label,
+          minWeight,
+          maxWeight,
+          sortOrder: bands.filter((band) => band.species === species).length,
+        })
         for (const serviceName of serviceNames) {
-          const imageUrl = this.excelCellText(this.getExcelCell(row, headers, `Link ảnh - ${serviceName}`))
+          const imageUrl = this.excelCellText(
+            this.getExcelCell(row, headers, `Link ảnh - ${serviceName}`),
+          )
           if (imageUrl) {
             const imageKey = `${species}:${serviceName}`
-            const existingImage = spaImages.find((image) => `${image.species ?? 'NULL'}:${image.packageCode}` === imageKey)
+            const existingImage = spaImages.find(
+              (image) => `${image.species ?? 'NULL'}:${image.packageCode}` === imageKey,
+            )
             if (existingImage && existingImage.imageUrl !== imageUrl) {
-              warnings.push({ sheet: sheetName, row: rowNumber, column: `Link ảnh - ${serviceName}`, message: 'Phát hiện nhiều link ảnh khác nhau cho cùng dịch vụ, sẽ dùng giá trị ở dòng sau cùng' })
+              warnings.push({
+                sheet: sheetName,
+                row: rowNumber,
+                column: `Link ảnh - ${serviceName}`,
+                message:
+                  'Phát hiện nhiều link ảnh khác nhau cho cùng dịch vụ, sẽ dùng giá trị ở dòng sau cùng',
+              })
               existingImage.imageUrl = imageUrl
             } else if (!existingImage) {
               spaImages.push({ species, packageCode: serviceName, imageUrl })
             }
           }
-          const price = this.excelCellNumber(this.getExcelCell(row, headers, `Số tiền - ${serviceName}`))
+          const price = this.excelCellNumber(
+            this.getExcelCell(row, headers, `Số tiền - ${serviceName}`),
+          )
           if (price === null) continue
           if (price < 0) {
-            errors.push({ sheet: sheetName, row: rowNumber, column: `Số tiền - ${serviceName}`, message: 'Giá phải lớn hơn hoặc bằng 0' })
+            errors.push({
+              sheet: sheetName,
+              row: rowNumber,
+              column: `Số tiền - ${serviceName}`,
+              message: 'Giá phải lớn hơn hoặc bằng 0',
+            })
             continue
           }
           spaRules.push({
@@ -1527,16 +1778,24 @@ export class PricingService implements OnModuleInit {
             bandSignature,
             minWeight: null,
             maxWeight: null,
-            sku: this.excelCellText(this.getExcelCell(row, headers, `SKU - ${serviceName}`)) || null,
+            sku:
+              this.excelCellText(this.getExcelCell(row, headers, `SKU - ${serviceName}`)) || null,
             price,
-            durationMinutes: this.excelCellNumber(this.getExcelCell(row, headers, `Thời gian - ${serviceName}`)),
+            durationMinutes: this.excelCellNumber(
+              this.getExcelCell(row, headers, `Thời gian - ${serviceName}`),
+            ),
           })
         }
       })
     }
 
     const otherSheet = workbook.getWorksheet(GROOMING_SHEETS.other)
-    const otherHeaders = this.assertExcelHeaders(otherSheet, GROOMING_SHEETS.other, ['Mã rule', 'SKU', 'Link ảnh', 'Tên dịch vụ', 'Từ kg', 'Đến kg', 'Giá', 'Phút'], errors)
+    const otherHeaders = this.assertExcelHeaders(
+      otherSheet,
+      GROOMING_SHEETS.other,
+      ['Mã rule', 'SKU', 'Link ảnh', 'Tên dịch vụ', 'Từ kg', 'Đến kg', 'Giá', 'Phút'],
+      errors,
+    )
     if (otherSheet) {
       otherSheet.eachRow((row: any, rowNumber: number) => {
         if (rowNumber === 1) return
@@ -1545,14 +1804,36 @@ export class PricingService implements OnModuleInit {
         if (!name && price === null) return
         const minWeight = this.excelCellNumber(this.getExcelCell(row, otherHeaders, 'Từ kg'))
         const maxWeight = this.excelCellNumber(this.getExcelCell(row, otherHeaders, 'Đến kg'))
-        if (!name) errors.push({ sheet: GROOMING_SHEETS.other, row: rowNumber, column: 'Tên dịch vụ', message: 'Tên dịch vụ không được trống' })
-        if (price === null || price < 0) errors.push({ sheet: GROOMING_SHEETS.other, row: rowNumber, column: 'Giá', message: 'Giá không hợp lệ' })
+        if (!name)
+          errors.push({
+            sheet: GROOMING_SHEETS.other,
+            row: rowNumber,
+            column: 'Tên dịch vụ',
+            message: 'Tên dịch vụ không được trống',
+          })
+        if (price === null || price < 0)
+          errors.push({
+            sheet: GROOMING_SHEETS.other,
+            row: rowNumber,
+            column: 'Giá',
+            message: 'Giá không hợp lệ',
+          })
         if (minWeight !== null && maxWeight !== null && maxWeight <= minWeight) {
-          errors.push({ sheet: GROOMING_SHEETS.other, row: rowNumber, column: 'Đến kg', message: 'Đến kg phải lớn hơn Từ kg' })
+          errors.push({
+            sheet: GROOMING_SHEETS.other,
+            row: rowNumber,
+            column: 'Đến kg',
+            message: 'Đến kg phải lớn hơn Từ kg',
+          })
         }
         if (!name || price === null || price < 0) return
         const signature = `${name.trim().toLocaleLowerCase()}:${minWeight ?? 'NULL'}:${maxWeight ?? 'INF'}`
-        if (seenOtherSignatures.has(signature)) errors.push({ sheet: GROOMING_SHEETS.other, row: rowNumber, message: 'Trùng dịch vụ khác cùng khoảng cân' })
+        if (seenOtherSignatures.has(signature))
+          errors.push({
+            sheet: GROOMING_SHEETS.other,
+            row: rowNumber,
+            message: 'Trùng dịch vụ khác cùng khoảng cân',
+          })
         seenOtherSignatures.add(signature)
         spaRules.push({
           sourceId: this.excelCellText(this.getExcelCell(row, otherHeaders, 'Mã rule')) || null,
@@ -1571,10 +1852,21 @@ export class PricingService implements OnModuleInit {
       })
     }
 
-    if (spaRules.length === 0) warnings.push({ sheet: GROOMING_SHEETS.decode, message: 'File không có dòng giá Grooming nào' })
+    if (spaRules.length === 0)
+      warnings.push({
+        sheet: GROOMING_SHEETS.decode,
+        message: 'File không có dòng giá Grooming nào',
+      })
     const decodeSheet = workbook.getWorksheet(GROOMING_SHEETS.decode)
-    const decodeHeaders = this.assertExcelHeaders(decodeSheet, GROOMING_SHEETS.decode, ['Khóa', 'Giá trị', 'Ghi chú'], errors)
-    const imageByKey = new Map(spaImages.map((image) => [`${image.species ?? 'NULL'}:${image.packageCode}`, image]))
+    const decodeHeaders = this.assertExcelHeaders(
+      decodeSheet,
+      GROOMING_SHEETS.decode,
+      ['Khóa', 'Giá trị', 'Ghi chú'],
+      errors,
+    )
+    const imageByKey = new Map(
+      spaImages.map((image) => [`${image.species ?? 'NULL'}:${image.packageCode}`, image]),
+    )
     for (const row of this.readDecodeRows(decodeSheet, decodeHeaders)) {
       if (!row.key.startsWith('image:') || !row.value) continue
       const [, speciesToken, ...packageParts] = row.key.split(':')
@@ -1585,15 +1877,44 @@ export class PricingService implements OnModuleInit {
       if (imageByKey.has(imageKey)) continue
       imageByKey.set(imageKey, { species, packageCode, imageUrl: row.value })
     }
-    return { mode: 'GROOMING', year, bands, spaRules, spaImages: Array.from(imageByKey.values()), hotelRules: [], hotelImages: [] }
+    return {
+      mode: 'GROOMING',
+      year,
+      bands,
+      spaRules,
+      spaImages: Array.from(imageByKey.values()),
+      hotelRules: [],
+      hotelImages: [],
+    }
   }
 
-  private parseHotelPricingWorkbook(workbook: any, year: number, errors: PricingExcelIssue[], warnings: PricingExcelIssue[]): PricingExcelPayload {
+  private parseHotelPricingWorkbook(
+    workbook: any,
+    year: number,
+    errors: PricingExcelIssue[],
+    warnings: PricingExcelIssue[],
+  ): PricingExcelPayload {
     const bands: PricingExcelBand[] = []
     const hotelRules: PricingExcelHotelRule[] = []
     const seenBandSignatures = new Set<string>()
     const sheet = workbook.getWorksheet(HOTEL_SHEETS.hotel)
-    const headers = this.assertExcelHeaders(sheet, HOTEL_SHEETS.hotel, ['Mã hạng cân', 'Hạng cân', 'Từ kg', 'Đến kg', 'Chó - SKU', 'Chó - Ngày thường', 'Chó - Ngày lễ', 'Mèo - SKU', 'Mèo - Ngày thường', 'Mèo - Ngày lễ'], errors)
+    const headers = this.assertExcelHeaders(
+      sheet,
+      HOTEL_SHEETS.hotel,
+      [
+        'Mã hạng cân',
+        'Hạng cân',
+        'Từ kg',
+        'Đến kg',
+        'Chó - SKU',
+        'Chó - Ngày thường',
+        'Chó - Ngày lễ',
+        'Mèo - SKU',
+        'Mèo - Ngày thường',
+        'Mèo - Ngày lễ',
+      ],
+      errors,
+    )
     if (sheet) {
       sheet.eachRow((row: any, rowNumber: number) => {
         if (rowNumber === 1) return
@@ -1602,52 +1923,110 @@ export class PricingService implements OnModuleInit {
         if (!label && minWeight === null) return
         const sourceId = this.excelCellText(this.getExcelCell(row, headers, 'Mã hạng cân')) || null
         const maxWeight = this.excelCellNumber(this.getExcelCell(row, headers, 'Đến kg'))
-        if (!label) errors.push({ sheet: HOTEL_SHEETS.hotel, row: rowNumber, column: 'Hạng cân', message: 'Hạng cân không được trống' })
-        if (minWeight === null) errors.push({ sheet: HOTEL_SHEETS.hotel, row: rowNumber, column: 'Từ kg', message: 'Từ kg không hợp lệ' })
-        if (minWeight !== null && maxWeight !== null && maxWeight <= minWeight) errors.push({ sheet: HOTEL_SHEETS.hotel, row: rowNumber, column: 'Đến kg', message: 'Đến kg phải lớn hơn Từ kg' })
+        if (!label)
+          errors.push({
+            sheet: HOTEL_SHEETS.hotel,
+            row: rowNumber,
+            column: 'Hạng cân',
+            message: 'Hạng cân không được trống',
+          })
+        if (minWeight === null)
+          errors.push({
+            sheet: HOTEL_SHEETS.hotel,
+            row: rowNumber,
+            column: 'Từ kg',
+            message: 'Từ kg không hợp lệ',
+          })
+        if (minWeight !== null && maxWeight !== null && maxWeight <= minWeight)
+          errors.push({
+            sheet: HOTEL_SHEETS.hotel,
+            row: rowNumber,
+            column: 'Đến kg',
+            message: 'Đến kg phải lớn hơn Từ kg',
+          })
         if (!label || minWeight === null) return
         const bandSignature = this.makeBandSignature('HOTEL', null, label, minWeight, maxWeight)
-        if (seenBandSignatures.has(bandSignature)) errors.push({ sheet: HOTEL_SHEETS.hotel, row: rowNumber, message: 'Trùng hạng cân Hotel' })
+        if (seenBandSignatures.has(bandSignature))
+          errors.push({
+            sheet: HOTEL_SHEETS.hotel,
+            row: rowNumber,
+            message: 'Trùng hạng cân Hotel',
+          })
         seenBandSignatures.add(bandSignature)
-        bands.push({ sourceId, species: null, label, minWeight, maxWeight, sortOrder: bands.length })
+        bands.push({
+          sourceId,
+          species: null,
+          label,
+          minWeight,
+          maxWeight,
+          sortOrder: bands.length,
+        })
         for (const species of PRICING_EXCEL_SPECIES) {
-          const sku = this.excelCellText(this.getExcelCell(row, headers, `${species} - SKU`)) || null
-          for (const [dayType, header] of [['REGULAR', `${species} - Ngày thường`], ['HOLIDAY', `${species} - Ngày lễ`]] as const) {
+          const sku =
+            this.excelCellText(this.getExcelCell(row, headers, `${species} - SKU`)) || null
+          for (const [dayType, header] of [
+            ['REGULAR', `${species} - Ngày thường`],
+            ['HOLIDAY', `${species} - Ngày lễ`],
+          ] as const) {
             const fullDayPrice = this.excelCellNumber(this.getExcelCell(row, headers, header))
             if (fullDayPrice === null) continue
             if (fullDayPrice < 0) {
-              errors.push({ sheet: HOTEL_SHEETS.hotel, row: rowNumber, column: header, message: 'Giá phải lớn hơn hoặc bằng 0' })
+              errors.push({
+                sheet: HOTEL_SHEETS.hotel,
+                row: rowNumber,
+                column: header,
+                message: 'Giá phải lớn hơn hoặc bằng 0',
+              })
               continue
             }
-            hotelRules.push({ sourceId: null, species, dayType, weightBandSourceId: sourceId, bandSignature, sku, fullDayPrice })
+            hotelRules.push({
+              sourceId: null,
+              species,
+              dayType,
+              weightBandSourceId: sourceId,
+              bandSignature,
+              sku,
+              fullDayPrice,
+            })
           }
         }
       })
     }
     const decodeSheet = workbook.getWorksheet(HOTEL_SHEETS.decode)
-    const decodeHeaders = this.assertExcelHeaders(decodeSheet, HOTEL_SHEETS.decode, ['Khóa', 'Giá trị', 'Ghi chú'], errors)
+    const decodeHeaders = this.assertExcelHeaders(
+      decodeSheet,
+      HOTEL_SHEETS.decode,
+      ['Khóa', 'Giá trị', 'Ghi chú'],
+      errors,
+    )
     const hotelImages = this.readDecodeRows(decodeSheet, decodeHeaders).flatMap((row) => {
       if (!row.key.startsWith('hotelImage:') || !row.value) return []
       const species = row.key.replace('hotelImage:', '').trim()
       if (!species) return []
       return [{ species, packageCode: 'HOTEL', imageUrl: row.value, label: row.note || null }]
     })
-    if (hotelRules.length === 0) warnings.push({ sheet: HOTEL_SHEETS.hotel, message: 'File không có dòng giá Hotel nào' })
+    if (hotelRules.length === 0)
+      warnings.push({ sheet: HOTEL_SHEETS.hotel, message: 'File không có dòng giá Hotel nào' })
     return { mode: 'HOTEL', year, bands, spaRules: [], spaImages: [], hotelRules, hotelImages }
   }
 
-  async applyPricingExcelImport(input: { mode: PricingExcelMode | string; year?: number; buffer: Buffer }): Promise<PricingExcelPreviewResult & { applied: boolean }> {
+  async applyPricingExcelImport(input: {
+    mode: PricingExcelMode | string
+    year?: number
+    buffer: Buffer
+    actor?: WorkspaceActor
+  }): Promise<PricingExcelPreviewResult & { applied: boolean }> {
     const preview = await this.previewPricingExcelImport(input)
     if (!preview.normalizedPayload || preview.errors.length > 0) {
       throw new BadRequestException('File Excel còn lỗi, cần preview thành công trước khi áp dụng')
     }
 
-    await this.writePricingBackupFile()
+    await this.writePricingBackupFile(input.actor)
     const run = async (tx: any) => {
       if (preview.normalizedPayload!.mode === 'GROOMING') {
-        await this.replaceGroomingPricingFromExcel(tx, preview.normalizedPayload!)
+        await this.replaceGroomingPricingFromExcel(tx, preview.normalizedPayload!, input.actor)
       } else {
-        await this.replaceHotelPricingFromExcel(tx, preview.normalizedPayload!)
+        await this.replaceHotelPricingFromExcel(tx, preview.normalizedPayload!, input.actor)
       }
     }
 
@@ -1660,18 +2039,24 @@ export class PricingService implements OnModuleInit {
     return { ...preview, applied: true }
   }
 
-  private async replaceGroomingPricingFromExcel(tx: any, payload: PricingExcelPayload) {
+  private async replaceGroomingPricingFromExcel(
+    tx: any,
+    payload: PricingExcelPayload,
+    actor?: WorkspaceActor,
+  ) {
     const bandIdBySource = await this.replacePricingBandsFromExcel(tx, 'GROOMING', payload.bands)
     const existingRules = await tx.spaPriceRule.findMany({ where: { isActive: true } } as any)
     const existingById = new Map(existingRules.map((rule: any) => [rule.id, rule]))
-    const existingByCombo = new Map(existingRules.map((rule: any) => [this.getExcelSpaRuleComboKey(rule), rule]))
+    const existingByCombo = new Map(
+      existingRules.map((rule: any) => [this.getExcelSpaRuleComboKey(rule), rule]),
+    )
     const savedRuleIds: string[] = []
 
     for (const rule of payload.spaRules) {
       const weightBandId = rule.weightBandSourceId
-        ? bandIdBySource.get(rule.weightBandSourceId) ?? null
+        ? (bandIdBySource.get(rule.weightBandSourceId) ?? null)
         : rule.bandSignature
-          ? bandIdBySource.get(rule.bandSignature) ?? null
+          ? (bandIdBySource.get(rule.bandSignature) ?? null)
           : null
       const data = {
         species: rule.species,
@@ -1686,7 +2071,8 @@ export class PricingService implements OnModuleInit {
         isActive: rule.price > 0,
       }
       const comboKey = this.getExcelSpaRuleComboKey(data)
-      const current = ((rule.sourceId ? existingById.get(rule.sourceId) : null) ?? existingByCombo.get(comboKey)) as any
+      const current = ((rule.sourceId ? existingById.get(rule.sourceId) : null) ??
+        existingByCombo.get(comboKey)) as any
       if (rule.price <= 0 && !current) continue
       const saved = current
         ? await tx.spaPriceRule.update({ where: { id: current.id }, data })
@@ -1700,19 +2086,31 @@ export class PricingService implements OnModuleInit {
     })
 
     if (payload.spaImages.length > 0) {
-      await this.saveSpaServiceImagesWithTx(tx, payload.spaImages)
+      await this.saveSpaServiceImagesWithTx(tx, payload.spaImages, actor)
     }
   }
 
-  private async replaceHotelPricingFromExcel(tx: any, payload: PricingExcelPayload) {
+  private async replaceHotelPricingFromExcel(
+    tx: any,
+    payload: PricingExcelPayload,
+    actor?: WorkspaceActor,
+  ) {
     const bandIdBySource = await this.replacePricingBandsFromExcel(tx, 'HOTEL', payload.bands)
-    const existingRules = await tx.hotelPriceRule.findMany({ where: { year: payload.year, isActive: true } } as any)
-    const existingByCombo = new Map(existingRules.map((rule: any) => [`${rule.year}:${rule.species}:${rule.dayType}:${rule.weightBandId}`, rule]))
+    const existingRules = await tx.hotelPriceRule.findMany({
+      where: { year: payload.year, isActive: true },
+    } as any)
+    const existingByCombo = new Map(
+      existingRules.map((rule: any) => [
+        `${rule.year}:${rule.species}:${rule.dayType}:${rule.weightBandId}`,
+        rule,
+      ]),
+    )
     const savedRuleIds: string[] = []
 
     for (const rule of payload.hotelRules) {
-      const weightBandId = (rule.weightBandSourceId ? bandIdBySource.get(rule.weightBandSourceId) : null)
-        ?? bandIdBySource.get(rule.bandSignature)
+      const weightBandId =
+        (rule.weightBandSourceId ? bandIdBySource.get(rule.weightBandSourceId) : null) ??
+        bandIdBySource.get(rule.bandSignature)
       if (!weightBandId) continue
       const data = {
         year: payload.year,
@@ -1725,7 +2123,9 @@ export class PricingService implements OnModuleInit {
         fullDayPrice: rule.fullDayPrice,
         isActive: rule.fullDayPrice > 0,
       }
-      const current = existingByCombo.get(`${payload.year}:${rule.species}:${rule.dayType}:${weightBandId}`) as any
+      const current = existingByCombo.get(
+        `${payload.year}:${rule.species}:${rule.dayType}:${weightBandId}`,
+      ) as any
       if (rule.fullDayPrice <= 0 && !current) continue
       const saved = current
         ? await tx.hotelPriceRule.update({ where: { id: current.id }, data })
@@ -1739,23 +2139,44 @@ export class PricingService implements OnModuleInit {
     })
 
     if (payload.hotelImages.length > 0) {
-      await this.saveHotelServiceImagesWithTx(tx, payload.hotelImages)
+      await this.saveHotelServiceImagesWithTx(tx, payload.hotelImages, actor)
     }
   }
 
-  private async replacePricingBandsFromExcel(tx: any, serviceType: PricingServiceType, bands: PricingExcelBand[]) {
-    const existingBands = await tx.serviceWeightBand.findMany({ where: { serviceType, isActive: true } } as any)
+  private async replacePricingBandsFromExcel(
+    tx: any,
+    serviceType: PricingServiceType,
+    bands: PricingExcelBand[],
+  ) {
+    const existingBands = await tx.serviceWeightBand.findMany({
+      where: { serviceType, isActive: true },
+    } as any)
     const existingById = new Map(existingBands.map((band: any) => [band.id, band]))
-    const existingBySignature = new Map(existingBands.map((band: any) => [
-      this.makeBandSignature(serviceType, band.species ?? null, band.label, band.minWeight, band.maxWeight ?? null),
-      band,
-    ]))
+    const existingBySignature = new Map(
+      existingBands.map((band: any) => [
+        this.makeBandSignature(
+          serviceType,
+          band.species ?? null,
+          band.label,
+          band.minWeight,
+          band.maxWeight ?? null,
+        ),
+        band,
+      ]),
+    )
     const idBySource = new Map<string, string>()
     const savedIds: string[] = []
 
     for (const band of bands) {
-      const signature = this.makeBandSignature(serviceType, band.species, band.label, band.minWeight, band.maxWeight)
-      const current = ((band.sourceId ? existingById.get(band.sourceId) : null) ?? existingBySignature.get(signature)) as any
+      const signature = this.makeBandSignature(
+        serviceType,
+        band.species,
+        band.label,
+        band.minWeight,
+        band.maxWeight,
+      )
+      const current = ((band.sourceId ? existingById.get(band.sourceId) : null) ??
+        existingBySignature.get(signature)) as any
       const data = {
         serviceType,
         species: band.species,
@@ -1780,53 +2201,72 @@ export class PricingService implements OnModuleInit {
     return idBySource
   }
 
-  private getExcelSpaRuleComboKey(rule: { species?: string | null; packageCode: string; weightBandId?: string | null; minWeight?: number | null; maxWeight?: number | null }) {
-    if (rule.weightBandId) return `${rule.species ?? 'NULL'}:${rule.packageCode}:${rule.weightBandId}`
+  private getExcelSpaRuleComboKey(rule: {
+    species?: string | null
+    packageCode: string
+    weightBandId?: string | null
+    minWeight?: number | null
+    maxWeight?: number | null
+  }) {
+    if (rule.weightBandId)
+      return `${rule.species ?? 'NULL'}:${rule.packageCode}:${rule.weightBandId}`
     return `${rule.species ?? 'NULL'}:${rule.packageCode}:${rule.minWeight ?? 'NULL'}:${rule.maxWeight ?? 'INF'}`
   }
 
-  private async saveSpaServiceImagesWithTx(tx: any, images: Array<{ species: string | null; packageCode: string; imageUrl: string }>) {
+  private async saveSpaServiceImagesWithTx(
+    tx: any,
+    images: Array<{ species: string | null; packageCode: string; imageUrl: string }>,
+    actor?: WorkspaceActor,
+  ) {
     const payload = JSON.stringify(images)
-    const existing = await tx.systemConfig.findFirst({ select: { id: true } })
+    const existing = await tx.systemConfig.findFirst({
+      where: workspaceScope(actor),
+      select: { id: true },
+    })
     if (existing) {
-      await tx.systemConfig.update({ where: { id: existing.id }, data: { spaServiceImages: payload } })
+      await tx.systemConfig.update({
+        where: { id: existing.id },
+        data: { spaServiceImages: payload },
+      })
     } else {
-      await tx.systemConfig.create({ data: { spaServiceImages: payload } })
+      await tx.systemConfig.create({
+        data: { ...workspaceScope(actor), spaServiceImages: payload },
+      })
     }
   }
 
-  private async saveHotelServiceImagesWithTx(tx: any, images: Array<{ species: string; packageCode: string; imageUrl: string; label?: string | null }>) {
-    const payload = JSON.stringify(images.map((image) => ({
-      species: image.species,
-      packageCode: image.packageCode || 'HOTEL',
-      imageUrl: image.imageUrl,
-      ...(image.label ? { label: image.label } : {}),
-    })))
-    if (typeof tx.$executeRawUnsafe === 'function' && typeof tx.$queryRawUnsafe === 'function') {
-      await tx.$executeRawUnsafe(`ALTER TABLE system_configs ADD COLUMN IF NOT EXISTS "hotelServiceImages" TEXT`)
-      const rows = await tx.$queryRawUnsafe(`SELECT id FROM system_configs ORDER BY "updatedAt" DESC LIMIT 1`) as Array<{ id: string }>
-      const existing = rows[0]
-      if (existing) {
-        await tx.$executeRawUnsafe(
-          `UPDATE system_configs SET "hotelServiceImages" = $1, "updatedAt" = NOW() WHERE id = $2`,
-          payload,
-          existing.id,
-        )
-      } else {
-        await tx.$executeRawUnsafe(
-          `INSERT INTO system_configs (id, "hotelServiceImages", "updatedAt") VALUES ($1, $2, NOW())`,
-          randomUUID(),
-          payload,
-        )
-      }
-      return
-    }
-    const existing = await tx.systemConfig.findFirst({ select: { id: true } })
+  private async saveHotelServiceImagesWithTx(
+    tx: any,
+    images: Array<{
+      species: string
+      packageCode: string
+      imageUrl: string
+      label?: string | null
+    }>,
+    actor?: WorkspaceActor,
+  ) {
+    const payload = JSON.stringify(
+      images.map((image) => ({
+        species: image.species,
+        packageCode: image.packageCode || 'HOTEL',
+        imageUrl: image.imageUrl,
+        ...(image.label ? { label: image.label } : {}),
+      })),
+    )
+    const existing = await tx.systemConfig.findFirst({
+      where: workspaceScope(actor),
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true },
+    })
     if (existing) {
-      await tx.systemConfig.update({ where: { id: existing.id }, data: { hotelServiceImages: payload } })
+      await tx.systemConfig.update({
+        where: { id: existing.id },
+        data: { hotelServiceImages: payload },
+      })
     } else {
-      await tx.systemConfig.create({ data: { hotelServiceImages: payload } })
+      await tx.systemConfig.create({
+        data: { ...workspaceScope(actor), hotelServiceImages: payload },
+      })
     }
   }
-
 }

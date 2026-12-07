@@ -22,6 +22,7 @@ import type { Request } from 'express'
 import type { Response } from 'express'
 import { Permissions } from '../../common/decorators/permissions.decorator.js'
 import { PermissionsGuard } from '../../common/guards/permissions.guard.js'
+import { WorkspaceMembershipGuard } from '../../common/guards/workspace-membership.guard.js'
 import {
   createMemoryUploadOptions,
   IMAGE_UPLOAD_EXTENSIONS,
@@ -62,23 +63,33 @@ const serviceImageUploadOptions = {
 }
 
 @Controller('pricing')
-@UseGuards(JwtGuard, PermissionsGuard)
+@UseGuards(JwtGuard, WorkspaceMembershipGuard, PermissionsGuard)
 export class PricingController {
   constructor(
     private readonly pricingService: PricingService,
     private readonly storageService: StorageService,
-  ) { }
+  ) {}
 
-  private assertModePermission(user: JwtPayload | undefined, mode: 'GROOMING' | 'HOTEL', action: 'read' | 'update') {
+  private assertModePermission(
+    user: JwtPayload | undefined,
+    mode: 'GROOMING' | 'HOTEL',
+    action: 'read' | 'update',
+  ) {
     if (!user) throw new ForbiddenException('Không có quyền truy cập bảng giá')
-    if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN' || user.permissions?.includes('FULL_BRANCH_ACCESS')) return
+    if (
+      user.role === 'SUPER_ADMIN' ||
+      user.role === 'ADMIN' ||
+      user.permissions?.includes('FULL_BRANCH_ACCESS')
+    )
+      return
     const userPermissions = resolvePermissions([
       ...(user.permissions || []),
       ...getRolePermissions(user.role as any),
     ])
-    const required = mode === 'HOTEL'
-      ? [`hotel.${action}`, 'settings.pricing_policy.manage']
-      : [`grooming.${action}`, 'settings.pricing_policy.manage']
+    const required =
+      mode === 'HOTEL'
+        ? [`hotel.${action}`, 'settings.pricing_policy.manage']
+        : [`grooming.${action}`, 'settings.pricing_policy.manage']
     if (!hasAnyPermission(userPermissions, required)) {
       throw new ForbiddenException('Không có quyền thao tác bảng giá này')
     }
@@ -124,8 +135,8 @@ export class PricingController {
 
   @Get('spa-service-images')
   @Permissions('grooming.read', 'settings.pricing_policy.manage')
-  listSpaServiceImages() {
-    return this.pricingService.listSpaServiceImages()
+  listSpaServiceImages(@Req() req?: Request & { user?: JwtPayload }) {
+    return this.pricingService.listSpaServiceImages(req?.user)
   }
 
   @Post('spa-service-images/:packageCode')
@@ -163,7 +174,13 @@ export class PricingController {
     })
 
     try {
-      return await this.pricingService.uploadSpaServiceImage(packageCode, asset.url, label?.trim(), species?.trim())
+      return await this.pricingService.uploadSpaServiceImage(
+        packageCode,
+        asset.url,
+        label?.trim(),
+        species?.trim(),
+        req?.user,
+      )
     } catch (error) {
       try {
         await this.storageService.unbindAssetReference({
@@ -181,14 +198,18 @@ export class PricingController {
 
   @Put('spa-service-images')
   @Permissions('grooming.update', 'settings.pricing_policy.manage')
-  bulkUpdateSpaServiceImages(@Body() body: { images: Array<{ species?: string | null; packageCode: string; imageUrl: string }> }) {
-    return this.pricingService.bulkUpdateSpaServiceImages(body.images ?? [])
+  bulkUpdateSpaServiceImages(
+    @Body()
+    body: { images: Array<{ species?: string | null; packageCode: string; imageUrl: string }> },
+    @Req() req?: Request & { user?: JwtPayload },
+  ) {
+    return this.pricingService.bulkUpdateSpaServiceImages(body.images ?? [], req?.user)
   }
 
   @Get('hotel-service-images')
   @Permissions('hotel.read', 'settings.pricing_policy.manage')
-  listHotelServiceImages() {
-    return this.pricingService.listHotelServiceImages()
+  listHotelServiceImages(@Req() req?: Request & { user?: JwtPayload }) {
+    return this.pricingService.listHotelServiceImages(req?.user)
   }
 
   @Post('hotel-service-images/:species')
@@ -225,7 +246,12 @@ export class PricingController {
     })
 
     try {
-      return await this.pricingService.uploadHotelServiceImage(species, asset.url, label?.trim())
+      return await this.pricingService.uploadHotelServiceImage(
+        species,
+        asset.url,
+        label?.trim(),
+        req?.user,
+      )
     } catch (error) {
       try {
         await this.storageService.unbindAssetReference({
@@ -243,8 +269,19 @@ export class PricingController {
 
   @Put('hotel-service-images')
   @Permissions('hotel.update', 'settings.pricing_policy.manage')
-  bulkUpdateHotelServiceImages(@Body() body: { images: Array<{ species?: string | null; packageCode?: string | null; imageUrl: string; label?: string | null }> }) {
-    return this.pricingService.bulkUpdateHotelServiceImages(body.images ?? [])
+  bulkUpdateHotelServiceImages(
+    @Body()
+    body: {
+      images: Array<{
+        species?: string | null
+        packageCode?: string | null
+        imageUrl: string
+        label?: string | null
+      }>
+    },
+    @Req() req?: Request & { user?: JwtPayload },
+  ) {
+    return this.pricingService.bulkUpdateHotelServiceImages(body.images ?? [], req?.user)
   }
 
   @Post('service-images/upload')
@@ -295,14 +332,17 @@ export class PricingController {
 
   @Get('hotel-extra-services')
   @Permissions('hotel.read', 'settings.pricing_policy.manage')
-  listHotelExtraServices() {
-    return this.pricingService.listHotelExtraServices()
+  listHotelExtraServices(@Req() req?: Request & { user?: JwtPayload }) {
+    return this.pricingService.listHotelExtraServices(req?.user)
   }
 
   @Put('hotel-extra-services/bulk')
   @Permissions('hotel.update', 'settings.pricing_policy.manage')
-  bulkUpsertHotelExtraServices(@Body() dto: BulkUpsertHotelExtraServicesDto) {
-    return this.pricingService.bulkUpsertHotelExtraServices(dto)
+  bulkUpsertHotelExtraServices(
+    @Body() dto: BulkUpsertHotelExtraServicesDto,
+    @Req() req?: Request & { user?: JwtPayload },
+  ) {
+    return this.pricingService.bulkUpsertHotelExtraServices(dto, req?.user)
   }
 
   @Get('holidays')
@@ -340,9 +380,16 @@ export class PricingController {
     const normalizedMode = String(mode ?? '').toUpperCase() === 'HOTEL' ? 'HOTEL' : 'GROOMING'
     this.assertModePermission(req.user, normalizedMode, 'read')
     const normalizedYear = Math.floor(Number(year ?? new Date().getFullYear()))
-    const buffer = await this.pricingService.exportPricingExcel({ mode: normalizedMode, year: normalizedYear })
+    const buffer = await this.pricingService.exportPricingExcel({
+      mode: normalizedMode,
+      year: normalizedYear,
+      actor: req.user,
+    })
     const filename = `bang-gia-${normalizedMode.toLowerCase()}-${normalizedYear}-${new Date().toISOString().slice(0, 10)}.xlsx`
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
     res.send(buffer)
   }
@@ -396,6 +443,7 @@ export class PricingController {
       mode: normalizedMode,
       year: Math.floor(Number(year ?? new Date().getFullYear())),
       buffer: file.buffer,
+      actor: req.user,
     })
   }
 }
