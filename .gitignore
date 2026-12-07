@@ -15,6 +15,18 @@ build/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.*
+!.env.example
+!.env.*.example
+
+# Keys & DB dumps
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.sql.gz
+*.bak
 
 # Prisma
 *.db
@@ -77,3 +89,6 @@ apps/api/uploads/
 
 # TypeScript build info
 *.tsbuildinfo
+
+# Local UI design preview prototype
+_design-preview/
