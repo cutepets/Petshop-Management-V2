@@ -1,6 +1,5 @@
 'use client'
 
-import ExcelJS from 'exceljs'
 import { importExcelToAoa } from '@/lib/excel'
 import type { ProductExcelRow } from '@/lib/api/inventory.api'
 
@@ -142,6 +141,7 @@ export async function exportProductWorkbook(params: {
   columns?: string[]
   fileName?: string
 }) {
+  const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   const productSheet = workbook.addWorksheet('Products')
   const guideSheet = workbook.addWorksheet('HuongDan')

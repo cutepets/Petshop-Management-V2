@@ -1,7 +1,7 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { ThemeProvider } from 'next-themes'
@@ -15,6 +15,30 @@ import { WebMcpDeclarativeTools } from './webmcp-declarative-tools'
 import { WORKSPACE_CHANGED_EVENT } from '@/stores/auth.store'
 import { getActivityRefetchInterval } from '@/lib/query/activity-refresh'
 import { ActivityRefreshRuntime } from '@/lib/query/activity-refresh-runtime'
+
+const ReactQueryDevtoolsLazy =
+  process.env.NODE_ENV === 'development'
+    ? dynamic(
+        () =>
+          import('@tanstack/react-query-devtools').then((mod) => ({
+            default: mod.ReactQueryDevtools,
+          })),
+        { ssr: false },
+      )
+    : null
+
+function DevOnlyQueryDevtools() {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+  if (!mounted || !ReactQueryDevtoolsLazy) return null
+  return (
+    <div className="hidden lg:block">
+      <ReactQueryDevtoolsLazy initialIsOpen={false} buttonPosition="bottom-left" />
+    </div>
+  )
+}
 
 function isRecoverableAssetLoadError(reason: unknown) {
   const message =
@@ -73,11 +97,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 0, // ERP: Luôn coi data là cũ để tự động fetch mới
+            staleTime: 30_000, // Plan A: 30s default prevents redundant tab-switch refetches; mutations invalidate immediately
+            gcTime: 10 * 60_000,
             retry: 1,
             refetchInterval: getActivityRefetchInterval,
             refetchIntervalInBackground: false,
-            refetchOnWindowFocus: true, // Khi code xong quay lại tab Chrome sẽ tự load DB mới
+            refetchOnWindowFocus: true,
           },
         },
       }),
@@ -95,27 +120,29 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <MSWProvider>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <ThemeInjector />
-      <AnimationProvider />
-      <RecoverFromStaleBuild />
-      <QueryClientProvider client={queryClient}>
-        <ActivityRefreshRuntime queryClient={queryClient} />
-        <ConfirmationProvider>
-          <AuthBootstrap />
-          <WebMcpDeclarativeTools />
-          <PasswordChangePrompt />
-          {children}
-          <Toaster
-            position="top-center"
-            richColors
-            closeButton
-            toastOptions={{
-              duration: 3000,
-            }}
-          />
-        </ConfirmationProvider>
-        <ReactQueryDevtools initialIsOpen={false} />
-      </QueryClientProvider>
+        <ThemeInjector />
+        <AnimationProvider />
+        <RecoverFromStaleBuild />
+        <QueryClientProvider client={queryClient}>
+          <ActivityRefreshRuntime queryClient={queryClient} />
+          <ConfirmationProvider>
+            <AuthBootstrap />
+            <WebMcpDeclarativeTools />
+            <PasswordChangePrompt />
+            {children}
+            <Toaster
+              position="bottom-right"
+              richColors
+              closeButton
+              offset={{ bottom: 68, right: 16 }}
+              mobileOffset={{ bottom: 72, left: 12, right: 12 }}
+              toastOptions={{
+                duration: 3000,
+              }}
+            />
+          </ConfirmationProvider>
+          <DevOnlyQueryDevtools />
+        </QueryClientProvider>
       </ThemeProvider>
     </MSWProvider>
   )
