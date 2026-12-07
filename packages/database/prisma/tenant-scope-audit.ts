@@ -63,10 +63,6 @@ const branchOwnedTables = [
   ['SupplierReturnRefund', 'supplier_return_refunds'],
   ['ProductSalesDaily', 'product_sales_daily'],
   ['PaymentIntent', 'payment_intents'],
-  ['StaffSchedule', 'staff_schedules'],
-  ['AttendanceRecord', 'attendance_records'],
-  ['LeaveRequest', 'leave_requests'],
-  ['PayrollPeriod', 'payroll_periods'],
   ['StockTransaction', 'stock_transactions'],
   ['Equipment', 'equipments'],
 ] as const
@@ -117,7 +113,9 @@ async function run() {
   for (const item of workspaceOwnedTables) {
     if (!(await tableExists(item.table))) continue
 
-    const nullCount = await count(`SELECT COUNT(*) FROM "${item.table}" WHERE "workspaceId" IS NULL`)
+    const nullCount = await count(
+      `SELECT COUNT(*) FROM "${item.table}" WHERE "workspaceId" IS NULL`,
+    )
     const orphanCount = await count(`
       SELECT COUNT(*)
       FROM "${item.table}" AS records
@@ -130,7 +128,10 @@ async function run() {
         model: item.model,
         table: item.table,
         count: nullCount,
-        detail: item.required === false ? 'workspaceId is nullable by contract' : 'records still need tenant backfill',
+        detail:
+          item.required === false
+            ? 'workspaceId is nullable by contract'
+            : 'records still need tenant backfill',
       })
     }
     if (orphanCount > 0) {
@@ -141,7 +142,6 @@ async function run() {
         detail: 'workspaceId references a missing workspace',
       })
     }
-
   }
 
   for (const [model, table, field] of businessKeys) {
@@ -158,7 +158,13 @@ async function run() {
         HAVING COUNT(*) > 1
       ) AS duplicates
     `)
-    if (duplicateCount > 0) duplicateIssues.push({ model, table, count: duplicateCount, detail: `duplicate ${field} values inside a workspace` })
+    if (duplicateCount > 0)
+      duplicateIssues.push({
+        model,
+        table,
+        count: duplicateCount,
+        detail: `duplicate ${field} values inside a workspace`,
+      })
   }
 
   for (const [model, table] of branchOwnedTables) {
@@ -169,7 +175,13 @@ async function run() {
       LEFT JOIN "branches" AS branches ON branches.id = records."branchId"
       WHERE records."branchId" IS NOT NULL AND branches.id IS NULL
     `)
-    if (orphanCount > 0) branchIssues.push({ model, table, count: orphanCount, detail: 'branchId references a missing branch' })
+    if (orphanCount > 0)
+      branchIssues.push({
+        model,
+        table,
+        count: orphanCount,
+        detail: 'branchId references a missing branch',
+      })
   }
 
   const relationChecks = [
@@ -203,14 +215,26 @@ async function run() {
   for (const check of relationChecks) {
     if (!(await tableExists(check.table))) continue
     const relationCount = await count(check.sql)
-    if (relationCount > 0) crossWorkspaceIssues.push({ model: check.model, table: check.table, count: relationCount, detail: check.detail })
+    if (relationCount > 0)
+      crossWorkspaceIssues.push({
+        model: check.model,
+        table: check.table,
+        count: relationCount,
+        detail: check.detail,
+      })
   }
 
   for (const item of pendingTenantTables) {
     if (!(await tableExists(item.table))) continue
     const rows = await count(`SELECT COUNT(*) FROM "${item.table}"`)
     const hasWorkspaceId = await columnExists(item.table, 'workspaceId')
-    if (!hasWorkspaceId) pending.push({ model: item.model, table: item.table, rows, reason: 'table has no workspaceId column' })
+    if (!hasWorkspaceId)
+      pending.push({
+        model: item.model,
+        table: item.table,
+        rows,
+        reason: 'table has no workspaceId column',
+      })
   }
 
   const report = {
@@ -222,8 +246,13 @@ async function run() {
     crossWorkspace: crossWorkspaceIssues,
     pendingTenantTables: pending,
     summary: {
-      dataIssues: workspaceIssues.filter((item) => item.count > 0 && !item.detail.includes('nullable by contract')).length
-        + branchIssues.length + duplicateIssues.length + crossWorkspaceIssues.length,
+      dataIssues:
+        workspaceIssues.filter(
+          (item) => item.count > 0 && !item.detail.includes('nullable by contract'),
+        ).length +
+        branchIssues.length +
+        duplicateIssues.length +
+        crossWorkspaceIssues.length,
       pendingSchemaItems: pending.length,
     },
   }
@@ -235,7 +264,10 @@ async function run() {
     console.log(JSON.stringify(report, null, 2))
   }
 
-  if (report.summary.dataIssues > 0 || (process.argv.includes('--strict') && report.summary.pendingSchemaItems > 0)) {
+  if (
+    report.summary.dataIssues > 0 ||
+    (process.argv.includes('--strict') && report.summary.pendingSchemaItems > 0)
+  ) {
     process.exitCode = 1
   }
 }

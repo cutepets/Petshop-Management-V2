@@ -30,7 +30,13 @@ import {
 import { resolvePrivateStorageKey } from '../../common/utils/private-storage.util.js'
 import { JwtGuard } from '../auth/guards/jwt.guard.js'
 import { StorageService } from '../storage/storage.service.js'
-import { BulkUpdateStaffDto, CreateStaffDto, StaffService, UpdateSelfStaffDto, UpdateStaffDto } from './staff.service.js'
+import {
+  BulkUpdateStaffDto,
+  CreateStaffDto,
+  StaffService,
+  UpdateSelfStaffDto,
+  UpdateStaffDto,
+} from './staff.service.js'
 import { UploadDocumentDto } from './dto/document.dto.js'
 import type { DocumentType } from '@petshop/database'
 import type { JwtPayload } from '@petshop/shared'
@@ -45,7 +51,7 @@ export class StaffController {
   constructor(
     private readonly staffService: StaffService,
     private readonly storageService: StorageService,
-  ) { }
+  ) {}
 
   // =========================================================================
   // Collection Routes (phải đứng TRƯỚC resource routes)
@@ -77,7 +83,10 @@ export class StaffController {
   @UseGuards(SuperAdminGuard)
   @Permissions('staff.update')
   @ApiOperation({ summary: 'Cập nhật hàng loạt chi nhánh, giờ làm, luong va loại hình' })
-  bulkUpdate(@Req() req: StaffRequest, @Body() body: { ids?: string[]; updates?: BulkUpdateStaffDto }) {
+  bulkUpdate(
+    @Req() req: StaffRequest,
+    @Body() body: { ids?: string[]; updates?: BulkUpdateStaffDto },
+  ) {
     return this.staffService.bulkUpdate(body.ids, body.updates ?? {}, req.user?.workspaceId)
   }
 
@@ -123,7 +132,11 @@ export class StaffController {
   @Get('me/activity-logs')
   @ApiOperation({ summary: 'Lay lịch sử hoat dong cua nguoi dung hiện tại' })
   getSelfActivityLogs(@Req() req: StaffRequest, @Query('limit') limit?: string) {
-    return this.staffService.getActivityLogs(req.user!.userId!, limit ? Number(limit) : undefined, req.user?.workspaceId)
+    return this.staffService.getActivityLogs(
+      req.user!.userId!,
+      limit ? Number(limit) : undefined,
+      req.user?.workspaceId,
+    )
   }
 
   // =========================================================================
@@ -158,7 +171,10 @@ export class StaffController {
       type: 'object',
       properties: {
         file: { type: 'string', format: 'binary' },
-        type: { type: 'string', enum: Object.values(require('@petshop/database').DocumentType || {}) },
+        type: {
+          type: 'string',
+          enum: Object.values(require('@petshop/database').DocumentType || {}),
+        },
         description: { type: 'string' },
         expiresAt: { type: 'string', format: 'date-time' },
       },
@@ -195,31 +211,45 @@ export class StaffController {
       },
     })
     ;(file as any).storageAssetUrl = asset.url
-    return this.staffService.uploadDocument(id, req.user?.userId ?? 'system', file, {
-      type: dto.type as DocumentType,
-      ...(dto.description && { description: dto.description }),
-      ...(dto.expiresAt && { expiresAt: new Date(dto.expiresAt) }),
-    }, req.user?.workspaceId)
+    return this.staffService.uploadDocument(
+      id,
+      req.user?.userId ?? 'system',
+      file,
+      {
+        type: dto.type as DocumentType,
+        ...(dto.description && { description: dto.description }),
+        ...(dto.expiresAt && { expiresAt: new Date(dto.expiresAt) }),
+      },
+      req.user?.workspaceId,
+    )
   }
 
   @Get(':id/documents/:docId')
   @Permissions('staff.read')
   @ApiOperation({ summary: 'Tải tài liệu của nhân viên (Proxy)' })
-  async downloadDocument(@Param('id') id: string, @Param('docId') docId: string, @Req() req: StaffRequest, @Res() res: any) {
+  async downloadDocument(
+    @Param('id') id: string,
+    @Param('docId') docId: string,
+    @Req() req: StaffRequest,
+    @Res() res: any,
+  ) {
     const doc = await this.staffService.getDocumentById(id, docId, req.user?.workspaceId)
     try {
       if (doc.fileUrl.startsWith('http')) {
         const response = await fetch(doc.fileUrl)
         const arrayBuffer = await response.arrayBuffer()
         res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream')
-        res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(doc.fileName)}"`)
+        res.setHeader(
+          'Content-Disposition',
+          `attachment; filename="${encodeURIComponent(doc.fileName)}"`,
+        )
         res.send(Buffer.from(arrayBuffer as ArrayBuffer))
       } else {
         const { absolutePath } = doc.fileUrl.startsWith('/uploads/documents/')
           ? resolveUploadedFilePath(doc.fileUrl, {
-            publicPrefix: '/uploads/documents/',
-            rootDir: 'uploads/documents',
-          })
+              publicPrefix: '/uploads/documents/',
+              rootDir: 'uploads/documents',
+            })
           : resolvePrivateStorageKey(doc.fileUrl)
 
         if (!existsSync(absolutePath)) {
@@ -228,12 +258,18 @@ export class StaffController {
         }
 
         res.setHeader('Content-Type', doc.mimeType || 'application/octet-stream')
-        res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(doc.fileName)}"`)
+        res.setHeader(
+          'Content-Disposition',
+          `attachment; filename="${encodeURIComponent(doc.fileName)}"`,
+        )
         createReadStream(absolutePath).pipe(res)
       }
     } catch (e: any) {
       res.setHeader('Content-Type', 'text/plain')
-      res.setHeader('Content-Disposition', `attachment; filename="error_${encodeURIComponent(doc.fileName)}"`)
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="error_${encodeURIComponent(doc.fileName)}"`,
+      )
       res.send('Could not fetch remote file. Error: ' + String(e))
     }
   }
@@ -276,44 +312,14 @@ export class StaffController {
   @Get(':id/activity-logs')
   @Permissions('staff.read')
   @ApiOperation({ summary: 'Lay lịch sử hoat dong cua nhân viên' })
-  getActivityLogs(@Param('id') id: string, @Req() req: StaffRequest, @Query('limit') limit?: string) {
-    return this.staffService.getActivityLogs(id, limit ? Number(limit) : undefined, req.user?.workspaceId)
-  }
-
-  // =========================================================================
-  // Attendance & Salary Routes (specific - phải đứng trước :id)
-  // =========================================================================
-
-  @Get(':id/attendance')
-  @Permissions('staff.read')
-  @ApiOperation({ summary: 'Lấy dữ liệu chấm công của nhân viên' })
-  getAttendance(
+  getActivityLogs(
     @Param('id') id: string,
     @Req() req: StaffRequest,
-    @Query('month') month?: string,
-    @Query('year') year?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.staffService.getAttendance(
+    return this.staffService.getActivityLogs(
       id,
-      month ? parseInt(month) : undefined,
-      year ? parseInt(year) : undefined,
-      req.user?.workspaceId,
-    )
-  }
-
-  @Get(':id/salary')
-  @Permissions('staff.read')
-  @ApiOperation({ summary: 'Lấy bảng lương của nhân viên' })
-  getSalary(
-    @Param('id') id: string,
-    @Req() req: StaffRequest,
-    @Query('month') month?: string,
-    @Query('year') year?: string,
-  ) {
-    return this.staffService.getSalary(
-      id,
-      month ? parseInt(month) : undefined,
-      year ? parseInt(year) : undefined,
+      limit ? Number(limit) : undefined,
       req.user?.workspaceId,
     )
   }

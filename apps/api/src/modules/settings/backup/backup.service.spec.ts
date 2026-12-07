@@ -196,7 +196,7 @@ describe('BackupService', () => {
       },
       {
         blockId: 'staff_equipment',
-        label: 'Nhân viên, chấm công, bảng lương, thưởng phạt, trang thiết bị',
+        label: 'Nhân viên và trang thiết bị',
         description: expect.any(String),
         moduleIds: ['core.organization', 'hr.workforce', 'assets.equipment'],
       },
@@ -287,7 +287,13 @@ describe('BackupService', () => {
     const inspected = service.inspectBackup(exported.buffer, 'backup-password')
     expect(inspected.data.manifest.workspaceId).toBe('workspace-a')
     await expect(
-      service.restoreBackup(exported.buffer, 'backup-password', ['core.settings'], 'replace_selected', 'workspace-b'),
+      service.restoreBackup(
+        exported.buffer,
+        'backup-password',
+        ['core.settings'],
+        'replace_selected',
+        'workspace-b',
+      ),
     ).rejects.toThrow('Backup khong thuoc workspace dang hoat dong')
   })
 

@@ -59,7 +59,13 @@ export interface StaffPerformance {
   monthlyOrders: number
   month: number
   year: number
-  chartData?: { month: number; year: number; revenue: number; orders: number; spaSessions: number }[]
+  chartData?: {
+    month: number
+    year: number
+    revenue: number
+    orders: number
+    spaSessions: number
+  }[]
 }
 
 export interface BranchRole {
@@ -117,64 +123,6 @@ export interface StaffExcelPreviewResult {
   errors: StaffExcelIssue[]
   warnings: StaffExcelIssue[]
   normalizedPayload: unknown | null
-}
-
-// Attendance / Timekeeping interfaces
-export interface ShiftSession {
-  id: string
-  openedAt: string
-  closedAt: string | null
-  status: string
-  branchId: string
-  orderCount: number
-  collectedAmount: number
-  differenceAmount: number | null
-  reviewStatus: string
-}
-
-export interface AttendanceData {
-  month: number
-  year: number
-  totalShifts: number
-  completedShifts: number
-  openShifts: number
-  totalHours: number
-  workingDays: number
-  totalRevenue: number
-  dailyHours: Record<string, number>
-  shifts: ShiftSession[]
-}
-
-// Salary interfaces
-export interface SalaryData {
-  month: number
-  year: number
-  baseSalary: number
-  proRatedBaseSalary: number
-  actualWorkingDays: number
-  expectedWorkingDays: number
-  commission: {
-    rate: number
-    groomingRevenue: number
-    amount: number
-    sessionCount: number
-  }
-  bonuses: {
-    fullAttendance: number
-    revenue: number
-    total: number
-  }
-  deductions: {
-    shortages: number
-    total: number
-  }
-  netSalary: number
-  attendance: {
-    totalShifts: number
-    completedShifts: number
-    workingDays: number
-    totalHours: number
-  }
 }
 
 export interface CreateStaffDto {
@@ -304,7 +252,9 @@ export const staffApi = {
   getSelf: () => api.get<Staff>('/staff/me').then((r) => r.data),
 
   getSelfDocuments: () =>
-    api.get<EmployeeDocument[]>('/staff/me/documents').then((r) => r.data.map(withDocumentDownloadUrl)),
+    api
+      .get<EmployeeDocument[]>('/staff/me/documents')
+      .then((r) => r.data.map(withDocumentDownloadUrl)),
 
   getSelfPerformance: (month?: number, year?: number) => {
     const params = new URLSearchParams()
@@ -317,18 +267,21 @@ export const staffApi = {
   getSelfBranchRoles: () => api.get<BranchRole[]>('/staff/me/branch-roles').then((r) => r.data),
 
   getSelfActivityLogs: (limit = 50) =>
-    api.get<StaffActivityLog[]>(`/staff/me/activity-logs?limit=${encodeURIComponent(String(limit))}`).then((r) => r.data),
+    api
+      .get<StaffActivityLog[]>(`/staff/me/activity-logs?limit=${encodeURIComponent(String(limit))}`)
+      .then((r) => r.data),
 
   create: (data: CreateStaffDto) => api.post<Staff>('/staff', data).then((r) => r.data),
 
   update: (id: string, data: UpdateStaffDto) =>
     api.patch<Staff>(`/staff/${id}`, data).then((r) => r.data),
 
-  updateSelf: (data: UpdateSelfStaffDto) =>
-    api.patch<Staff>('/staff/me', data).then((r) => r.data),
+  updateSelf: (data: UpdateSelfStaffDto) => api.patch<Staff>('/staff/me', data).then((r) => r.data),
 
   deactivate: (id: string) =>
-    api.delete<{ id: string; username: string; status: string }>(`/staff/${id}`).then((r) => r.data),
+    api
+      .delete<{ id: string; username: string; status: string }>(`/staff/${id}`)
+      .then((r) => r.data),
 
   bulkDeactivate: (ids: string[]) =>
     api.post<BulkDeleteResult>('/staff/bulk-delete', { ids }).then((r) => r.data),
@@ -349,28 +302,39 @@ export const staffApi = {
     const res = await api.get<Blob>('/staff/excel-template', {
       responseType: 'blob',
     })
-    const filename = filenameFromDisposition(res.headers['content-disposition']) ?? 'nhan-vien-template.xlsx'
+    const filename =
+      filenameFromDisposition(res.headers['content-disposition']) ?? 'nhan-vien-template.xlsx'
     downloadBlob(res.data, filename)
     return { filename }
   },
 
   previewImport: async (file: File) => {
-    const { data } = await api.post<StaffExcelPreviewResult>('/staff/excel-import/preview', uploadForm(file), {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    const { data } = await api.post<StaffExcelPreviewResult>(
+      '/staff/excel-import/preview',
+      uploadForm(file),
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      },
+    )
     return data
   },
 
   applyImport: async (file: File) => {
-    const { data } = await api.post<StaffExcelPreviewResult>('/staff/excel-import/apply', uploadForm(file), {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    const { data } = await api.post<StaffExcelPreviewResult>(
+      '/staff/excel-import/apply',
+      uploadForm(file),
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      },
+    )
     return data
   },
 
   // Documents
   getDocuments: (userId: string) =>
-    api.get<EmployeeDocument[]>(`/staff/${userId}/documents`).then((r) => r.data.map(withDocumentDownloadUrl)),
+    api
+      .get<EmployeeDocument[]>(`/staff/${userId}/documents`)
+      .then((r) => r.data.map(withDocumentDownloadUrl)),
 
   uploadDocument: (userId: string, file: File, data: UploadDocumentDto) => {
     const formData = new FormData()
@@ -398,25 +362,13 @@ export const staffApi = {
     return api.get<StaffPerformance>(`/staff/${userId}/performance?${params}`).then((r) => r.data)
   },
 
-  getBranchRoles: (userId: string) => api.get<BranchRole[]>(`/staff/${userId}/branch-roles`).then((r) => r.data),
+  getBranchRoles: (userId: string) =>
+    api.get<BranchRole[]>(`/staff/${userId}/branch-roles`).then((r) => r.data),
 
   getActivityLogs: (userId: string, limit = 50) =>
-    api.get<StaffActivityLog[]>(`/staff/${userId}/activity-logs?limit=${encodeURIComponent(String(limit))}`).then((r) => r.data),
-
-  // Attendance & Salary
-  getAttendance: (userId: string, month?: number, year?: number) => {
-    const params = new URLSearchParams()
-    if (month) params.append('month', String(month))
-    if (year) params.append('year', String(year))
-
-    return api.get<AttendanceData>(`/staff/${userId}/attendance?${params}`).then((r) => r.data)
-  },
-
-  getSalary: (userId: string, month?: number, year?: number) => {
-    const params = new URLSearchParams()
-    if (month) params.append('month', String(month))
-    if (year) params.append('year', String(year))
-
-    return api.get<SalaryData>(`/staff/${userId}/salary?${params}`).then((r) => r.data)
-  },
+    api
+      .get<
+        StaffActivityLog[]
+      >(`/staff/${userId}/activity-logs?limit=${encodeURIComponent(String(limit))}`)
+      .then((r) => r.data),
 }

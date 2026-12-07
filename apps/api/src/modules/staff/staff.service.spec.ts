@@ -12,9 +12,11 @@ describe('StaffService listing', () => {
 
     await service.findAll()
 
-    expect(db.user.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { username: { not: 'superadmin' } },
-    }))
+    expect(db.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { username: { not: 'superadmin' } },
+      }),
+    )
   })
 
   it('includes profile and compensation fields used by the staff list', async () => {
@@ -27,18 +29,20 @@ describe('StaffService listing', () => {
 
     await service.findAll()
 
-    expect(db.user.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      select: expect.objectContaining({
-        dob: true,
-        identityCode: true,
-        emergencyContactTitle: true,
-        emergencyContactPhone: true,
-        joinDate: true,
-        spaCommissionRate: true,
-        salaryBankName: true,
-        salaryBankAccount: true,
+    expect(db.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          dob: true,
+          identityCode: true,
+          emergencyContactTitle: true,
+          emergencyContactPhone: true,
+          joinDate: true,
+          spaCommissionRate: true,
+          salaryBankName: true,
+          salaryBankAccount: true,
+        }),
       }),
-    }))
+    )
   })
 
   it('includes branch and salary bank fields in staff details', async () => {
@@ -51,13 +55,15 @@ describe('StaffService listing', () => {
 
     await service.findById('staff-1')
 
-    expect(db.user.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      select: expect.objectContaining({
-        branch: { select: { id: true, name: true } },
-        salaryBankName: true,
-        salaryBankAccount: true,
+    expect(db.user.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          branch: { select: { id: true, name: true } },
+          salaryBankName: true,
+          salaryBankAccount: true,
+        }),
       }),
-    }))
+    )
   })
 })
 
@@ -132,11 +138,13 @@ describe('StaffService role restrictions', () => {
     }
     const service = new StaffService(db as any)
 
-    await expect(service.create({
-      username: 'staff1',
-      fullName: 'Staff One',
-      role: 'role-super',
-    })).rejects.toThrow('Chủ cửa hàng chỉ dành cho tài khoản superadmin')
+    await expect(
+      service.create({
+        username: 'staff1',
+        fullName: 'Staff One',
+        role: 'role-super',
+      }),
+    ).rejects.toThrow('Chủ cửa hàng chỉ dành cho tài khoản superadmin')
   })
 })
 
@@ -151,11 +159,13 @@ describe('StaffService phone uniqueness', () => {
     }
     const service = new StaffService(db as any)
 
-    await expect(service.create({
-      username: 'newstaff',
-      fullName: 'New Staff',
-      phone: '0901234567',
-    })).rejects.toThrow('Số điện thoại đã được sử dụng bởi người khác')
+    await expect(
+      service.create({
+        username: 'newstaff',
+        fullName: 'New Staff',
+        phone: '0901234567',
+      }),
+    ).rejects.toThrow('Số điện thoại đã được sử dụng bởi người khác')
     expect(db.user.create).not.toHaveBeenCalled()
   })
 
@@ -171,8 +181,9 @@ describe('StaffService phone uniqueness', () => {
     }
     const service = new StaffService(db as any)
 
-    await expect(service.update('staff-1', { phone: '0901234567' }))
-      .rejects.toThrow('Số điện thoại đã được sử dụng bởi người khác')
+    await expect(service.update('staff-1', { phone: '0901234567' })).rejects.toThrow(
+      'Số điện thoại đã được sử dụng bởi người khác',
+    )
     expect(db.user.update).not.toHaveBeenCalled()
   })
 })
@@ -252,12 +263,14 @@ describe('StaffService activity logs', () => {
       },
     })
     expect(result).toHaveLength(1)
-    expect(result[0]).toEqual(expect.objectContaining({
-      id: 'log-1',
-      action: 'STAFF_UPDATED',
-      target: 'staff',
-      targetId: 'user-1',
-    }))
+    expect(result[0]).toEqual(
+      expect.objectContaining({
+        id: 'log-1',
+        action: 'STAFF_UPDATED',
+        target: 'staff',
+        targetId: 'user-1',
+      }),
+    )
   })
 
   it('returns an empty activity log list when a staff member has no logs', async () => {
@@ -332,16 +345,11 @@ describe('StaffService bulk operations', () => {
       groomingTimeline: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       hotelStayTimeline: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       hotelStayHealthLog: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      attendanceRecord: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      leaveRequest: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      payrollPeriod: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       stockCountSession: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       stockCountShiftSession: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       storedAsset: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       equipment: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       equipmentHistory: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      payrollSlip: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      staffSchedule: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
       shiftSession: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     }
     const db = {
@@ -373,7 +381,9 @@ describe('StaffService bulk operations', () => {
     }
     const service = new StaffService(db as any)
 
-    await expect(service.hardDelete('root-1')).rejects.toThrow('Không the xoa tài khoản Super Admin goc')
+    await expect(service.hardDelete('root-1')).rejects.toThrow(
+      'Không the xoa tài khoản Super Admin goc',
+    )
   })
 
   it('bulk updates only branch, shift, salary, and employment type fields', async () => {

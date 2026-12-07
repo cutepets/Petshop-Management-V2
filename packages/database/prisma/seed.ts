@@ -3163,38 +3163,20 @@ async function main() {
       sortOrder: 3,
     },
     {
-      key: 'attendance',
-      displayName: 'Chấm công',
-      description: 'Quản lý chấm công, ca làm việc và xét duyệt giờ công',
-      isActive: true,
-      icon: '⏱️',
-      sortOrder: 4,
-    },
-    {
-      key: 'payroll',
-      displayName: 'Bảng lương',
-      description: 'Tính lương, duyệt kỳ lương và xuất phiếu lương nhân viên',
-      isActive: true,
-      icon: '💰',
-      sortOrder: 5,
-    },
-    {
-      key: 'rewards',
-      displayName: 'Thưởng phạt',
-      description: 'Quản lý thưởng, phạt và các khoản điều chỉnh lương',
-      isActive: true,
-      icon: '🎁',
-      sortOrder: 6,
-    },
-    {
       key: 'equipment',
       displayName: 'Trang thiết bị',
       description: 'Quản lý trang thiết bị, quét QR và lịch sử cập nhật',
       isActive: true,
       icon: '🖥️',
-      sortOrder: 7,
+      sortOrder: 4,
     },
   ]
+  await prisma.moduleConfig.deleteMany({
+    where: {
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      key: { in: ['attendance', 'payroll', 'rewards'] },
+    },
+  })
   for (const seed of moduleSeeds) {
     await prisma.moduleConfig.upsert({
       where: { workspaceId_key: { workspaceId: DEFAULT_WORKSPACE_ID, key: seed.key } },
@@ -3226,7 +3208,7 @@ async function main() {
   console.log('✓ Orders:       50')
   console.log('✓ Transactions: 50+ (Auto + 10 Manual)')
   console.log('✓ Equipment:    3')
-  console.log('✓ Modules:       7 (pet, hotel, grooming, attendance, payroll, rewards, equipment)')
+  console.log('✓ Modules:       4 (pet, hotel, grooming, equipment)')
 
   const superAdminRoleId = roleMap.get('SUPER_ADMIN')?.id
   const seededUsers = await prisma.user.findMany({

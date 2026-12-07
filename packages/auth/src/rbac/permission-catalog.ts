@@ -49,9 +49,6 @@ const READ_SCOPE_GROUPS = new Set([
   'report',
   'equipment',
   'staff',
-  'attendance',
-  'payroll',
-  'rewards',
   'pos',
   'promotions',
 ])
@@ -64,7 +61,10 @@ export function getReadScopeCodes(scopeGroup: string): string[] {
   return READ_SCOPE_LEVELS.map((scope) => `${scopeGroup}.read.scope.${scope}`)
 }
 
-export function getSelectedReadScope(permissions: string[], scopeGroup: string): ReadScopeLevel | null {
+export function getSelectedReadScope(
+  permissions: string[],
+  scopeGroup: string,
+): ReadScopeLevel | null {
   for (const scope of READ_SCOPE_LEVELS) {
     if (permissions.includes(`${scopeGroup}.read.scope.${scope}`)) return scope
   }
@@ -80,12 +80,15 @@ function withCatalogMetadata(groups: PermissionGroup[]): PermissionGroup[] {
         permission.code.endsWith('.config') ||
         permission.code.endsWith('.manage') ||
         group.key.startsWith('settings_')
-      const isSensitive = permission.code === 'stock_receipt.cost.read' || permission.code === 'inventory.cost.read'
+      const isSensitive =
+        permission.code === 'stock_receipt.cost.read' || permission.code === 'inventory.cost.read'
       const isRead = permission.code === `${group.key}.read` || permission.code.endsWith('.read')
 
       return {
         ...permission,
-        kind: permission.kind ?? (isSensitive ? 'sensitive' : isSettings ? 'settings' : isRead ? 'read' : 'action'),
+        kind:
+          permission.kind ??
+          (isSensitive ? 'sensitive' : isSettings ? 'settings' : isRead ? 'read' : 'action'),
         scopeGroup: permission.scopeGroup ?? (hasScopedRead && isRead ? group.key : undefined),
         defaultScope: permission.defaultScope ?? (hasScopedRead && isRead ? 'all' : undefined),
       }
@@ -119,7 +122,9 @@ function withCatalogMetadata(groups: PermissionGroup[]): PermissionGroup[] {
       )
     }
 
-    const deduped = Array.from(new Map(permissions.map((permission) => [permission.code, permission])).values())
+    const deduped = Array.from(
+      new Map(permissions.map((permission) => [permission.code, permission])).values(),
+    )
     return { ...group, permissions: deduped }
   })
 }
@@ -134,39 +139,6 @@ const ADDITIONAL_PERMISSION_GROUPS: PermissionGroup[] = [
       { code: 'pos.discount', label: 'Chiết khấu POS' },
       { code: 'pos.shift.close', label: 'Chốt ca POS' },
       { code: 'pos.settings.manage', label: 'Cài đặt POS', kind: 'settings' },
-    ],
-  },
-  {
-    key: 'attendance',
-    label: 'Chấm công',
-    permissions: [
-      { code: 'attendance.read', label: 'Xem chấm công' },
-      { code: 'attendance.create', label: 'Tạo chấm công' },
-      { code: 'attendance.update', label: 'Sửa chấm công' },
-      { code: 'attendance.approve', label: 'Duyệt chấm công' },
-      { code: 'attendance.settings.manage', label: 'Cài đặt chấm công', kind: 'settings' },
-    ],
-  },
-  {
-    key: 'payroll',
-    label: 'Bảng lương',
-    permissions: [
-      { code: 'payroll.read', label: 'Xem bảng lương' },
-      { code: 'payroll.create', label: 'Tạo kỳ lương' },
-      { code: 'payroll.update', label: 'Sửa kỳ lương' },
-      { code: 'payroll.approve', label: 'Duyệt bảng lương' },
-      { code: 'payroll.export', label: 'Xuất file lương' },
-      { code: 'payroll.settings.manage', label: 'Cài đặt lương', kind: 'settings' },
-    ],
-  },
-  {
-    key: 'rewards',
-    label: 'Thưởng phạt',
-    permissions: [
-      { code: 'rewards.read', label: 'Xem thưởng phạt' },
-      { code: 'rewards.create', label: 'Tạo thưởng phạt' },
-      { code: 'rewards.update', label: 'Sửa thưởng phạt' },
-      { code: 'rewards.approve', label: 'Duyệt thưởng phạt' },
     ],
   },
   {
@@ -471,20 +443,20 @@ const BASE_PERMISSION_GROUPS: PermissionGroup[] = [
       { code: 'report.cashbook', label: 'Sổ quỹ' },
     ],
   },
-    {
-      key: 'equipment',
-      label: 'Trang thiết bị',
-      permissions: [
-        { code: 'equipment.read', label: 'Xem thiết bị' },
-        { code: 'equipment.create', label: 'Tạo thiết bị' },
-        { code: 'equipment.update', label: 'Sửa thiết bị' },
-        { code: 'equipment.archive', label: 'Lưu trữ thiết bị' },
-        { code: 'equipment.scan', label: 'Quét mã thiết bị' },
-        { code: 'equipment.config', label: 'Cấu hình thiết bị' },
-      ],
-    },
-    {
-      key: 'branch',
+  {
+    key: 'equipment',
+    label: 'Trang thiết bị',
+    permissions: [
+      { code: 'equipment.read', label: 'Xem thiết bị' },
+      { code: 'equipment.create', label: 'Tạo thiết bị' },
+      { code: 'equipment.update', label: 'Sửa thiết bị' },
+      { code: 'equipment.archive', label: 'Lưu trữ thiết bị' },
+      { code: 'equipment.scan', label: 'Quét mã thiết bị' },
+      { code: 'equipment.config', label: 'Cấu hình thiết bị' },
+    ],
+  },
+  {
+    key: 'branch',
     label: 'Chi nhánh',
     permissions: [
       { code: 'branch.read', label: 'Xem chi nhánh' },
@@ -553,16 +525,12 @@ const BASE_PERMISSION_GROUPS: PermissionGroup[] = [
   {
     key: 'loyalty',
     label: 'Thiết lập Loyalty',
-    permissions: [
-      { code: 'loyalty.manage', label: 'Thiết lập Loyalty' },
-    ],
+    permissions: [{ code: 'loyalty.manage', label: 'Thiết lập Loyalty' }],
   },
   {
     key: 'marketing',
     label: 'Marketing',
-    permissions: [
-      { code: 'marketing.manage', label: 'Quản lý marketing' },
-    ],
+    permissions: [{ code: 'marketing.manage', label: 'Quản lý marketing' }],
   },
   {
     key: 'warranty_policy',
@@ -596,9 +564,7 @@ const BASE_PERMISSION_GROUPS: PermissionGroup[] = [
   {
     key: 'invoice',
     label: 'Hóa đơn điện tử',
-    permissions: [
-      { code: 'invoice.electronic.manage', label: 'Quản lý hóa đơn điện tử' },
-    ],
+    permissions: [{ code: 'invoice.electronic.manage', label: 'Quản lý hóa đơn điện tử' }],
   },
 ]
 
@@ -618,7 +584,13 @@ export const LEGACY_PERMISSION_ALIASES: Record<string, string[]> = {
     'settings.order_flow.manage',
     'settings.return_reason.manage',
   ],
-  MANAGE_PRODUCTS: ['product.read', 'product.create', 'product.update', 'product.delete', 'product.export'],
+  MANAGE_PRODUCTS: [
+    'product.read',
+    'product.create',
+    'product.update',
+    'product.delete',
+    'product.export',
+  ],
   MANAGE_SERVICES: ['service.read', 'service.create', 'service.update', 'service.delete'],
   MANAGE_VACCINES: ['service.read', 'service.create', 'service.update', 'service.delete'],
   MANAGE_PETS: ['pet.read', 'pet.create', 'pet.update', 'pet.delete'],
@@ -650,10 +622,37 @@ export const LEGACY_PERMISSION_ALIASES: Record<string, string[]> = {
     'payment.update',
     'payment.cancel',
   ],
-  MANAGE_MEDICAL_RECORDS: ['medical_record.read', 'medical_record.create', 'medical_record.update', 'medical_record.delete'],
-  MANAGE_APPOINTMENTS: ['grooming.read', 'grooming.create', 'grooming.update', 'hotel.read', 'hotel.create', 'hotel.update'],
-  MANAGE_EQUIPMENT: ['equipment.read', 'equipment.create', 'equipment.update', 'equipment.archive', 'equipment.scan', 'equipment.config'],
-  VIEW_FINANCIAL_REPORTS: ['report.sales', 'report.inventory', 'report.purchase', 'report.profit', 'report.customer', 'report.debt', 'report.cashbook'],
+  MANAGE_MEDICAL_RECORDS: [
+    'medical_record.read',
+    'medical_record.create',
+    'medical_record.update',
+    'medical_record.delete',
+  ],
+  MANAGE_APPOINTMENTS: [
+    'grooming.read',
+    'grooming.create',
+    'grooming.update',
+    'hotel.read',
+    'hotel.create',
+    'hotel.update',
+  ],
+  MANAGE_EQUIPMENT: [
+    'equipment.read',
+    'equipment.create',
+    'equipment.update',
+    'equipment.archive',
+    'equipment.scan',
+    'equipment.config',
+  ],
+  VIEW_FINANCIAL_REPORTS: [
+    'report.sales',
+    'report.inventory',
+    'report.purchase',
+    'report.profit',
+    'report.customer',
+    'report.debt',
+    'report.cashbook',
+  ],
   FULL_BRANCH_ACCESS: ['branch.access.all'],
   'customer.read.assigned': ['customer.read', 'customer.read.scope.user'],
   'customer.read.all': ['customer.read', 'customer.read.scope.all'],
@@ -671,7 +670,9 @@ export const ALL_PERMISSION_CODES = PERMISSION_GROUPS.flatMap((group) =>
   group.permissions.map((permission) => permission.code),
 )
 
-export const KNOWN_PERMISSION_CODES = [...new Set([...ALL_PERMISSION_CODES, ...Object.keys(LEGACY_PERMISSION_ALIASES)])]
+export const KNOWN_PERMISSION_CODES = [
+  ...new Set([...ALL_PERMISSION_CODES, ...Object.keys(LEGACY_PERMISSION_ALIASES)]),
+]
 
 export function isKnownPermission(code: string): boolean {
   return KNOWN_PERMISSION_CODES.includes(code)

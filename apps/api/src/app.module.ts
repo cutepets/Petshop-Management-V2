@@ -18,10 +18,6 @@ import { ReportsModule } from './modules/reports/reports.module.js'
 import { SettingsModule } from './modules/settings/settings.module.js'
 import { ShiftsModule } from './modules/shifts/shifts.module.js'
 import { PricingModule } from './modules/pricing/pricing.module.js'
-import { ScheduleModule } from './modules/schedule/schedule.module.js'
-import { AttendanceModule } from './modules/attendance/attendance.module.js'
-import { LeaveModule } from './modules/leave/leave.module.js'
-import { PayrollModule } from './modules/payroll/payroll.module.js'
 import { EquipmentModule } from './modules/equipment/equipment.module.js'
 import { HealthController } from './health.controller.js'
 import { QueueModule } from './modules/queue/queue.module.js'
@@ -30,7 +26,7 @@ import { StorageModule } from './modules/storage/storage.module.js'
 import { CrmExcelModule } from './modules/crm/crm-excel.module.js'
 import { PromotionsModule } from './modules/promotions/promotions.module.js'
 import { ServicePrepaymentsModule } from './modules/service-prepayments/service-prepayments.module.js'
-import { SapoModule } from './modules/sapo/sapo.module.js';
+import { SapoModule } from './modules/sapo/sapo.module.js'
 import { AiModule } from './modules/ai/ai.module.js'
 import { DatabaseModule } from './database/database.module.js'
 import { RequestMetricsService } from './common/observability/request-metrics.service.js'
@@ -78,11 +74,6 @@ import { ComboModule } from './modules/combo/combo.module.js'
     ShiftsModule,
     PricingModule,
 
-    // Phase 2 — HR modules
-    ScheduleModule,
-    AttendanceModule,
-    LeaveModule,
-    PayrollModule,
     EquipmentModule,
     SapoModule,
     AiModule,
@@ -96,4 +87,4 @@ import { ComboModule } from './modules/combo/combo.module.js'
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
-export class AppModule { }
+export class AppModule {}

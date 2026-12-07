@@ -32,7 +32,11 @@ export interface BackupModuleDefinition {
   supportedImportVersions: number[]
   export(db: BackupDbClient, scope?: BackupScope): Promise<BackupModuleExportResult>
   clearForRestore(db: BackupDbClient, scope?: BackupScope): Promise<void>
-  restore(db: BackupDbClient, moduleVersion: number, datasets: Record<string, unknown[]>): Promise<void>
+  restore(
+    db: BackupDbClient,
+    moduleVersion: number,
+    datasets: Record<string, unknown[]>,
+  ): Promise<void>
 }
 
 function getDelegate(db: BackupDbClient, delegate: string) {
@@ -99,10 +103,6 @@ function createPrismaBackedModule(config: {
       'equipmentLocationPreset',
       'equipment',
       'stockCountSession',
-      'staffSchedule',
-      'attendanceRecord',
-      'leaveRequest',
-      'payrollPeriod',
       'productSalesDaily',
       'promotionRedemption',
       'hotelPriceRule',
@@ -137,9 +137,7 @@ function createPrismaBackedModule(config: {
     if (branchDelegates.has(delegate)) return { branch: workspace }
     if (relationScopes[delegate]) return relationScopes[delegate]
 
-    throw new BadRequestException(
-      `Backup module chua co tenant scope cho dataset ${delegate}`,
-    )
+    throw new BadRequestException(`Backup module chua co tenant scope cho dataset ${delegate}`)
   }
 
   const scopedArgs = (model: BackupModelSpec, scope?: BackupScope) => {
@@ -172,8 +170,7 @@ function createPrismaBackedModule(config: {
 
           if (
             transformed &&
-            (transformed.googleAuthClientSecret ||
-              transformed.googleDriveServiceAccountJson)
+            (transformed.googleAuthClientSecret || transformed.googleDriveServiceAccountJson)
           ) {
             containsSecrets = true
           }
@@ -394,12 +391,7 @@ const registry = [
     moduleId: 'operations.commerce',
     label: 'Vận hành giao dịch',
     moduleVersion: 1,
-    dependencies: [
-      'finance.configuration',
-      'core.organization',
-      'crm.contacts',
-      'catalog.items',
-    ],
+    dependencies: ['finance.configuration', 'core.organization', 'crm.contacts', 'catalog.items'],
     keepsFileRefs: true,
     models: [
       { dataset: 'order', delegate: 'order' },
@@ -425,20 +417,11 @@ const registry = [
   }),
   createPrismaBackedModule({
     moduleId: 'hr.workforce',
-    label: 'Nhân sự và công lương',
+    label: 'Hồ sơ nhân sự',
     moduleVersion: 1,
     dependencies: ['core.organization'],
     keepsFileRefs: true,
-    models: [
-      { dataset: 'staffSchedule', delegate: 'staffSchedule' },
-      { dataset: 'leaveRequest', delegate: 'leaveRequest' },
-      { dataset: 'attendanceRecord', delegate: 'attendanceRecord' },
-      { dataset: 'payrollPeriod', delegate: 'payrollPeriod' },
-      { dataset: 'payrollSlip', delegate: 'payrollSlip' },
-      { dataset: 'payrollLineItem', delegate: 'payrollLineItem' },
-      { dataset: 'faceEmbedding', delegate: 'faceEmbedding' },
-      { dataset: 'employeeDocument', delegate: 'employeeDocument' },
-    ],
+    models: [{ dataset: 'employeeDocument', delegate: 'employeeDocument' }],
   }),
   createPrismaBackedModule({
     moduleId: 'assets.equipment',
@@ -465,9 +448,8 @@ const dataBlocks = [
   },
   {
     blockId: 'staff_equipment',
-    label: 'Nhân viên, chấm công, bảng lương, thưởng phạt, trang thiết bị',
-    description:
-      'Chi nhánh, vai trò, tài khoản, lịch làm, nghỉ phép, chấm công, bảng lương, dòng thưởng phạt và trang thiết bị.',
+    label: 'Nhân viên và trang thiết bị',
+    description: 'Chi nhánh, vai trò, tài khoản, hồ sơ nhân sự và trang thiết bị.',
     moduleIds: ['core.organization', 'hr.workforce', 'assets.equipment'],
   },
   {
@@ -495,10 +477,7 @@ const reverseDependencyMap = registry.reduce<Record<string, BackupModuleId[]>>((
 
 for (const entry of registry) {
   for (const dependency of entry.dependencies) {
-    reverseDependencyMap[dependency] = [
-      ...(reverseDependencyMap[dependency] ?? []),
-      entry.moduleId,
-    ]
+    reverseDependencyMap[dependency] = [...(reverseDependencyMap[dependency] ?? []), entry.moduleId]
   }
 }
 
