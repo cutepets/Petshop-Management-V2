@@ -1,14 +1,18 @@
-import { Metadata } from 'next'
-import { Suspense } from 'react'
-import { SupplierList } from './_components/supplier-list'
+import { Metadata } from 'next';
+import { Suspense } from 'react';
+import { SupplierList } from './_components/supplier-list';
 
 export const metadata: Metadata = {
   title: 'Nhà cung cấp',
   description: 'Quản lý đối tác và nhà cung cấp hàng hóa',
-}
+};
 
 function SuppliersFallback() {
-  return <div className="flex items-center justify-center p-8"><div className="text-foreground-muted">Đang tải...</div></div>
+  return (
+    <div className="flex items-center justify-center p-8">
+      <div className="text-foreground-muted">Đang tải...</div>
+    </div>
+  );
 }
 
 export default function SuppliersPage() {
@@ -16,5 +20,5 @@ export default function SuppliersPage() {
     <Suspense fallback={<SuppliersFallback />}>
       <SupplierList />
     </Suspense>
-  )
+  );
 }

@@ -2,8 +2,12 @@
 // Pure helper functions extracted from create-receipt-form.tsx.
 // No React imports — safe to use in server components and tests.
 
-import dayjs from 'dayjs'
-import { buildProductVariantName, getProductVariantOptionLabel, suggestBranchCodeFromName } from '@petshop/shared'
+import dayjs from 'dayjs';
+import {
+  buildProductVariantName,
+  getProductVariantOptionLabel,
+  suggestBranchCodeFromName,
+} from '@petshop/shared';
 import {
   findParentTrueVariant as resolveParentTrueVariant,
   getConversionVariants as resolveConversionVariants,
@@ -12,7 +16,7 @@ import {
   getTrueVariants as resolveTrueVariants,
   isConversionVariant as isConversionVariantValue,
   sumBranchStockRows,
-} from '@/lib/inventory-conversion-stock'
+} from '@/lib/inventory-conversion-stock';
 import type {
   BranchStock,
   ExtraCostRow,
@@ -22,59 +26,59 @@ import type {
   SelectedItem,
   SupplierQuickDraftItem,
   SupplierQuickForm,
-} from './receipt.types'
-import { RECEIPT_META_MARKER } from './receipt.constants'
+} from './receipt.types';
+import { RECEIPT_META_MARKER } from './receipt.constants';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
 export function fmt(value: number) {
-  return value.toLocaleString('vi-VN')
+  return value.toLocaleString('vi-VN');
 }
 
 export function formatReceiptDateTime(value?: string | Date | null) {
-  return value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—'
+  return value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—';
 }
 
 export function getPaymentMethodLabel(value?: string | null) {
   switch (`${value ?? ''}`.trim().toUpperCase()) {
     case 'CASH':
-      return 'Tiền mặt'
+      return 'Tiền mặt';
     case 'BANK':
-      return 'Chuyển khoản'
+      return 'Chuyển khoản';
     case 'CARD':
-      return 'Thẻ'
+      return 'Thẻ';
     case 'MIXED':
-      return 'Kết hợp'
+      return 'Kết hợp';
     default:
-      return value?.trim() || '—'
+      return value?.trim() || '—';
   }
 }
 
 // ─── Data extractors ──────────────────────────────────────────────────────────
 
 export function getSuppliers(data: unknown): any[] {
-  if (Array.isArray((data as any)?.data?.data)) return (data as any).data.data
-  if (Array.isArray((data as any)?.data)) return (data as any).data
-  if (Array.isArray(data)) return data
-  return []
+  if (Array.isArray((data as any)?.data?.data)) return (data as any).data.data;
+  if (Array.isArray((data as any)?.data)) return (data as any).data;
+  if (Array.isArray(data)) return data;
+  return [];
 }
 
 export function getProducts(data: unknown): any[] {
-  if (Array.isArray((data as any)?.data?.data)) return (data as any).data.data
-  if (Array.isArray((data as any)?.data)) return (data as any).data
-  if (Array.isArray(data)) return data
-  return []
+  if (Array.isArray((data as any)?.data?.data)) return (data as any).data.data;
+  if (Array.isArray((data as any)?.data)) return (data as any).data;
+  if (Array.isArray(data)) return data;
+  return [];
 }
 
 export function getReceipts(data: unknown): any[] {
-  if (Array.isArray((data as any)?.data?.data)) return (data as any).data.data
-  if (Array.isArray((data as any)?.data)) return (data as any).data
-  if (Array.isArray(data)) return data
-  return []
+  if (Array.isArray((data as any)?.data?.data)) return (data as any).data.data;
+  if (Array.isArray((data as any)?.data)) return (data as any).data;
+  if (Array.isArray(data)) return data;
+  return [];
 }
 
 export function getReceiptRedirectId(receipt: any, fallbackId?: string) {
-  return receipt?.receiptNumber || receipt?.id || fallbackId || ''
+  return receipt?.receiptNumber || receipt?.id || fallbackId || '';
 }
 
 // ─── Text / Search ────────────────────────────────────────────────────────────
@@ -85,24 +89,24 @@ export function normalizeText(value?: string | null) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[đĐ]/g, (char) => (char === 'đ' ? 'd' : 'D'))
     .toLowerCase()
-    .trim()
+    .trim();
 }
 
 export function filterSuppliers(suppliers: any[], query: string) {
-  const normalizedQuery = normalizeText(query)
-  if (!normalizedQuery) return suppliers.slice(0, 12)
+  const normalizedQuery = normalizeText(query);
+  if (!normalizedQuery) return suppliers.slice(0, 12);
   return suppliers
     .filter((supplier) =>
       [supplier.code, supplier.name, supplier.phone, supplier.email, supplier.address]
         .filter(Boolean)
         .some((value) => normalizeText(value).includes(normalizedQuery)),
     )
-    .slice(0, 12)
+    .slice(0, 12);
 }
 
 export function createSupplierDraft(query: string): SupplierQuickForm {
-  const trimmed = query.trim()
-  const isPhoneLike = /^[0-9+\-\s]+$/.test(trimmed) && trimmed.length >= 3
+  const trimmed = query.trim();
+  const isPhoneLike = /^[0-9+\-\s]+$/.test(trimmed) && trimmed.length >= 3;
   return {
     code: isPhoneLike ? '' : suggestBranchCodeFromName(trimmed),
     name: isPhoneLike ? '' : trimmed,
@@ -110,21 +114,21 @@ export function createSupplierDraft(query: string): SupplierQuickForm {
     email: '',
     address: '',
     notes: '',
-  }
+  };
 }
 
 export function findExactProductMatch(products: any[], rawQuery: string) {
-  const q = rawQuery.trim().toLowerCase()
-  if (!q) return null
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return null;
 
   for (const product of products) {
-    const baseVariant = getTrueVariants(product.variants)[0] ?? null
+    const baseVariant = getTrueVariants(product.variants)[0] ?? null;
     const rootMatched = [product.name, baseVariant?.sku, baseVariant?.barcode]
       .filter(Boolean)
-      .some((value: any) => `${value}`.trim().toLowerCase() === q)
+      .some((value: any) => `${value}`.trim().toLowerCase() === q);
 
     if (rootMatched) {
-      return { product, productVariantId: baseVariant?.id ?? null }
+      return { product, productVariantId: baseVariant?.id ?? null };
     }
 
     if (Array.isArray(product.variants)) {
@@ -132,74 +136,74 @@ export function findExactProductMatch(products: any[], rawQuery: string) {
         [variant?.name, variant?.sku, variant?.barcode]
           .filter(Boolean)
           .some((value: any) => `${value}`.trim().toLowerCase() === q),
-      )
+      );
 
       if (matchedVariant) {
-        return { product, productVariantId: matchedVariant.id as string }
+        return { product, productVariantId: matchedVariant.id as string };
       }
     }
   }
 
-  return null
+  return null;
 }
 
 // ─── ID Helpers ───────────────────────────────────────────────────────────────
 
 export function createLineId() {
-  return `receipt-line-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  return `receipt-line-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export function getItemIdentity(productId: string, productVariantId?: string | null) {
-  return `${productId}:${productVariantId ?? 'base'}`
+  return `${productId}:${productVariantId ?? 'base'}`;
 }
 
 // ─── JSON ─────────────────────────────────────────────────────────────────────
 
 export function safeParseJson(value?: string | null) {
-  if (!value) return null
+  if (!value) return null;
   try {
-    return JSON.parse(value)
+    return JSON.parse(value);
   } catch {
-    return null
+    return null;
   }
 }
 
 // ─── Variant helpers ──────────────────────────────────────────────────────────
 
 export function isConversionVariant(variant?: ProductVariantOption | null) {
-  return isConversionVariantValue(variant)
+  return isConversionVariantValue(variant);
 }
 
 export function getTrueVariants(variants?: ProductVariantOption[]) {
-  return resolveTrueVariants(variants)
+  return resolveTrueVariants(variants);
 }
 
 export function getVariantShortLabel(name?: string | null, productName?: string | null) {
-  return getProductVariantOptionLabel(productName ?? null, { name })
+  return getProductVariantOptionLabel(productName ?? null, { name });
 }
 
 function getNormalizedVariantLabels(
   productName?: string | null,
   variant?: ProductVariantOption | null,
 ) {
-  const resolved = resolveVariantLabels(productName, variant)
-  const normalizedProductName = normalizeText(productName)
-  const normalizedVariantLabel = normalizeText(resolved.variantLabel)
+  const resolved = resolveVariantLabels(productName, variant);
+  const normalizedProductName = normalizeText(productName);
+  const normalizedVariantLabel = normalizeText(resolved.variantLabel);
 
   return {
     variantLabel:
       normalizedVariantLabel && normalizedVariantLabel !== normalizedProductName
-        ? resolved.variantLabel ?? null
+        ? (resolved.variantLabel ?? null)
         : null,
     unitLabel: resolved.unitLabel ?? null,
-  }
+  };
 }
 
 function normalizeProductVariantOption(
   productName: string | null | undefined,
   variant: ProductVariantOption,
 ): ProductVariantOption {
-  const labels = getNormalizedVariantLabels(productName, variant)
+  const labels = getNormalizedVariantLabels(productName, variant);
 
   return {
     ...variant,
@@ -208,7 +212,7 @@ function normalizeProductVariantOption(
     children: Array.isArray(variant.children)
       ? variant.children.map((child) => normalizeProductVariantOption(productName, child))
       : undefined,
-  }
+  };
 }
 
 function normalizeProductVariantOptions(
@@ -217,7 +221,7 @@ function normalizeProductVariantOptions(
 ) {
   return Array.isArray(variants)
     ? variants.map((variant) => normalizeProductVariantOption(productName, variant))
-    : []
+    : [];
 }
 
 export function getConversionUnitLabel(
@@ -225,19 +229,19 @@ export function getConversionUnitLabel(
   productName?: string | null,
   parentTrueVariant?: ProductVariantOption | null,
 ) {
-  const resolved = getNormalizedVariantLabels(productName, variant)
-  if (resolved.unitLabel) return resolved.unitLabel
+  const resolved = getNormalizedVariantLabels(productName, variant);
+  if (resolved.unitLabel) return resolved.unitLabel;
 
-  const fallbackLabel = getVariantShortLabel(variant?.name, productName)
-  const parentLabels = getNormalizedVariantLabels(productName, parentTrueVariant)
-  const parentVariantLabel = parentLabels.variantLabel?.trim()
+  const fallbackLabel = getVariantShortLabel(variant?.name, productName);
+  const parentLabels = getNormalizedVariantLabels(productName, parentTrueVariant);
+  const parentVariantLabel = parentLabels.variantLabel?.trim();
 
-  if (!parentVariantLabel) return fallbackLabel
-  const prefix = `${parentVariantLabel} - `
+  if (!parentVariantLabel) return fallbackLabel;
+  const prefix = `${parentVariantLabel} - `;
 
   return fallbackLabel.startsWith(prefix)
     ? fallbackLabel.slice(prefix.length).trim()
-    : fallbackLabel
+    : fallbackLabel;
 }
 
 export function findParentTrueVariant(
@@ -245,7 +249,7 @@ export function findParentTrueVariant(
   selectedVariant?: ProductVariantOption | null,
   productName?: string | null,
 ) {
-  return resolveParentTrueVariant(variants, selectedVariant, productName)
+  return resolveParentTrueVariant(variants, selectedVariant, productName);
 }
 
 export function getConversionVariants(
@@ -253,24 +257,25 @@ export function getConversionVariants(
   currentTrueVariant?: ProductVariantOption | null,
   productName?: string | null,
 ) {
-  return resolveConversionVariants(variants, currentTrueVariant, productName)
+  return resolveConversionVariants(variants, currentTrueVariant, productName);
 }
 
 // ─── Stock ─────────────────────────────────────────────────────────────────────
 
 export function sumBranchStock(branchStocks?: BranchStock[]) {
-  return sumBranchStockRows(branchStocks, 'stock')
+  return sumBranchStockRows(branchStocks, 'stock');
 }
 
 export function getVariantSnapshot(item: SelectedItem) {
-  const variants = item.variants ?? []
-  const selectedVariant =
-    variants.find((variant) => variant.id === item.productVariantId) ?? null
-  const selectedLabels = selectedVariant ? getNormalizedVariantLabels(item.name, selectedVariant) : null
+  const variants = item.variants ?? [];
+  const selectedVariant = variants.find((variant) => variant.id === item.productVariantId) ?? null;
+  const selectedLabels = selectedVariant
+    ? getNormalizedVariantLabels(item.name, selectedVariant)
+    : null;
   const stockSource =
     selectedVariant && isConversionVariant(selectedVariant)
-      ? findParentTrueVariant(variants, selectedVariant, item.name) ?? selectedVariant
-      : selectedVariant
+      ? (findParentTrueVariant(variants, selectedVariant, item.name) ?? selectedVariant)
+      : selectedVariant;
   const branchStocks = getDisplayBranchStocks(
     {
       name: item.name,
@@ -278,7 +283,7 @@ export function getVariantSnapshot(item: SelectedItem) {
       variants,
     },
     stockSource?.id ?? item.productVariantId ?? null,
-  ) as BranchStock[]
+  ) as BranchStock[];
 
   const totalStock =
     branchStocks.length > 0
@@ -287,23 +292,23 @@ export function getVariantSnapshot(item: SelectedItem) {
         ? stockSource.stock !== undefined && stockSource.stock !== null
           ? Number(stockSource.stock)
           : 0
-        : item.baseTotalStock ?? item.totalStock ?? 0
+        : (item.baseTotalStock ?? item.totalStock ?? 0);
   const totalAvailableStock =
     stockSource?.availableStock !== undefined && stockSource.availableStock !== null
       ? Number(stockSource.availableStock)
       : branchStocks.length > 0
         ? branchStocks.reduce((sum, row) => {
-          const available =
-            row.availableStock !== undefined && row.availableStock !== null
-              ? Number(row.availableStock)
-              : Number(row.stock ?? 0) - Number(row.reservedStock ?? (row as any).reserved ?? 0)
-          return sum + available
-        }, 0)
-        : totalStock - Number((stockSource as any)?.trading ?? (stockSource as any)?.reserved ?? 0)
+            const available =
+              row.availableStock !== undefined && row.availableStock !== null
+                ? Number(row.availableStock)
+                : Number(row.stock ?? 0) - Number(row.reservedStock ?? (row as any).reserved ?? 0);
+            return sum + available;
+          }, 0)
+        : totalStock - Number((stockSource as any)?.trading ?? (stockSource as any)?.reserved ?? 0);
   const totalTradingStock =
     (stockSource as any)?.trading !== undefined && (stockSource as any)?.trading !== null
       ? Number((stockSource as any).trading)
-      : null
+      : null;
 
   return {
     selectedVariant,
@@ -317,7 +322,7 @@ export function getVariantSnapshot(item: SelectedItem) {
       : item.name,
     displaySku: selectedVariant?.sku ?? item.sku ?? item.baseSku ?? null,
     displayBarcode: selectedVariant?.barcode ?? item.barcode ?? item.baseBarcode ?? null,
-  }
+  };
 }
 
 export function applyVariantSelection(item: SelectedItem, variantId: string): SelectedItem {
@@ -333,28 +338,28 @@ export function applyVariantSelection(item: SelectedItem, variantId: string): Se
       unitCost: item.baseUnitCost ?? item.unitCost,
       totalStock: item.baseTotalStock ?? item.totalStock,
       branchStocks: item.baseBranchStocks ?? item.branchStocks,
-    }
+    };
   }
 
-  let selectedVariant: any = item.variants?.find((variant) => variant.id === variantId)
+  let selectedVariant: any = item.variants?.find((variant) => variant.id === variantId);
   if (!selectedVariant) {
-    for (const v of (item.variants || [])) {
+    for (const v of item.variants || []) {
       if ((v as any).children) {
-        const child = (v as any).children.find((ch: any) => ch.id === variantId)
+        const child = (v as any).children.find((ch: any) => ch.id === variantId);
         if (child) {
-          selectedVariant = child
-          break
+          selectedVariant = child;
+          break;
         }
       }
     }
   }
 
-  if (!selectedVariant) return item
+  if (!selectedVariant) return item;
 
-  const selectedLabels = getNormalizedVariantLabels(item.name, selectedVariant)
+  const selectedLabels = getNormalizedVariantLabels(item.name, selectedVariant);
   const branchStocks = Array.isArray(selectedVariant.branchStocks)
     ? selectedVariant.branchStocks
-    : []
+    : [];
 
   return {
     ...item,
@@ -370,20 +375,22 @@ export function applyVariantSelection(item: SelectedItem, variantId: string): Se
         ? Number(selectedVariant.stock)
         : sumBranchStock(branchStocks),
     branchStocks,
-  }
+  };
 }
 
 // ─── Normalizers ──────────────────────────────────────────────────────────────
 
 export function normalizeProduct(product: any): SelectedItem {
-  const variants = normalizeProductVariantOptions(product.name, product.variants)
-  const baseDisplayBranchStocks = getDisplayBranchStocks(product) as BranchStock[]
-  const defaultVariant = getTrueVariants(variants)[0] ?? variants[0] ?? null
+  const variants = normalizeProductVariantOptions(product.name, product.variants);
+  const baseDisplayBranchStocks = getDisplayBranchStocks(product) as BranchStock[];
+  const defaultVariant = getTrueVariants(variants)[0] ?? variants[0] ?? null;
   const defaultBranchStocks = defaultVariant
-    ? getDisplayBranchStocks(product, defaultVariant.id) as BranchStock[]
-    : baseDisplayBranchStocks
+    ? (getDisplayBranchStocks(product, defaultVariant.id) as BranchStock[])
+    : baseDisplayBranchStocks;
 
-  const defaultLabels = defaultVariant ? getNormalizedVariantLabels(product.name, defaultVariant) : null
+  const defaultLabels = defaultVariant
+    ? getNormalizedVariantLabels(product.name, defaultVariant)
+    : null;
   return {
     lineId: createLineId(),
     productId: product.id,
@@ -394,14 +401,17 @@ export function normalizeProduct(product: any): SelectedItem {
     image: product.image ?? null,
     unit: defaultVariant?.unit ?? defaultVariant?.unitLabel ?? null,
     sellingPrice: Number(
-      defaultVariant?.sellingPrice ?? defaultVariant?.price ?? product.price ?? product.salePrice ?? 0,
+      defaultVariant?.sellingPrice ??
+        defaultVariant?.price ??
+        product.price ??
+        product.salePrice ??
+        0,
     ),
     quantity: 1,
     unitCost: Number(defaultVariant?.costPrice ?? product.costPrice ?? 0),
     discount: 0,
     note: '',
-    monthlySellThrough:
-      defaultVariant?.monthlySellThrough ?? product.monthlySellThrough ?? null,
+    monthlySellThrough: defaultVariant?.monthlySellThrough ?? product.monthlySellThrough ?? null,
     totalStock:
       defaultBranchStocks.length > 0
         ? sumBranchStock(defaultBranchStocks)
@@ -427,7 +437,7 @@ export function normalizeProduct(product: any): SelectedItem {
           : null,
     baseMonthlySellThrough: product.monthlySellThrough ?? null,
     baseBranchStocks: baseDisplayBranchStocks,
-  }
+  };
 }
 
 export function normalizeSupplierQuickDraftItem(item: SupplierQuickDraftItem): SelectedItem {
@@ -459,11 +469,11 @@ export function normalizeSupplierQuickDraftItem(item: SupplierQuickDraftItem): S
     baseTotalStock: null,
     baseMonthlySellThrough: null,
     baseBranchStocks: [],
-  }
+  };
 }
 
 export function normalizeReceiptItem(item: any): SelectedItem {
-  const product = item?.product ?? {}
+  const product = item?.product ?? {};
   const normalizedVariants = normalizeProductVariantOptions(
     product?.name,
     Array.isArray(product?.variants)
@@ -471,11 +481,17 @@ export function normalizeReceiptItem(item: any): SelectedItem {
       : item?.productVariant
         ? [item.productVariant]
         : [],
-  )
+  );
   const selectedVariant =
-    normalizedVariants.find((variant) => variant.id === (item?.productVariantId ?? item?.productVariant?.id)) ??
-    (item?.productVariant ? normalizeProductVariantOption(product?.name, item.productVariant) : null)
-  const selectedLabels = selectedVariant ? getNormalizedVariantLabels(product?.name, selectedVariant) : null
+    normalizedVariants.find(
+      (variant) => variant.id === (item?.productVariantId ?? item?.productVariant?.id),
+    ) ??
+    (item?.productVariant
+      ? normalizeProductVariantOption(product?.name, item.productVariant)
+      : null);
+  const selectedLabels = selectedVariant
+    ? getNormalizedVariantLabels(product?.name, selectedVariant)
+    : null;
 
   return {
     lineId: item?.id ?? createLineId(),
@@ -489,10 +505,10 @@ export function normalizeReceiptItem(item: any): SelectedItem {
     unit: selectedVariant?.unit ?? product?.unit ?? null,
     sellingPrice: Number(
       selectedVariant?.sellingPrice ??
-      selectedVariant?.price ??
-      product?.price ??
-      product?.salePrice ??
-      0,
+        selectedVariant?.price ??
+        product?.price ??
+        product?.salePrice ??
+        0,
     ),
     quantity: Math.max(1, Number(item?.quantity ?? 1)),
     unitCost: Math.max(0, Number(item?.unitPrice ?? item?.unitCost ?? 0)),
@@ -515,7 +531,7 @@ export function normalizeReceiptItem(item: any): SelectedItem {
     receivedQuantity: Math.max(0, Number(item?.receivedQuantity ?? 0)),
     returnedQuantity: Math.max(0, Number(item?.returnedQuantity ?? 0)),
     closedQuantity: Math.max(0, Number(item?.closedQuantity ?? 0)),
-  }
+  };
 }
 
 // ─── Extra Costs ──────────────────────────────────────────────────────────────
@@ -525,7 +541,7 @@ export function createExtraCostRow(): ExtraCostRow {
     id: `extra-cost-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     label: '',
     amount: 0,
-  }
+  };
 }
 
 export function normalizeExtraCosts(rows: ExtraCostRow[]) {
@@ -535,33 +551,38 @@ export function normalizeExtraCosts(rows: ExtraCostRow[]) {
       label: r.label.trim() || `Chi phí khác ${i + 1}`,
       amount: Math.max(0, Number.isFinite(r.amount) ? r.amount : 0),
     }))
-    .filter((r) => r.amount > 0)
+    .filter((r) => r.amount > 0);
 }
 
 // ─── Notes / Meta ─────────────────────────────────────────────────────────────
 
 export function buildReceiptNotes(
   note: string,
-  adj: { discount: number; tax: number; extraCosts: ExtraCostRow[]; editSessions?: ReceiptEditSession[] },
+  adj: {
+    discount: number;
+    tax: number;
+    extraCosts: ExtraCostRow[];
+    editSessions?: ReceiptEditSession[];
+  },
 ) {
-  const cleanNote = note.trim()
+  const cleanNote = note.trim();
   const payload: ReceiptMetaPayload = {
     discount: Math.max(0, adj.discount),
     tax: Math.max(0, adj.tax),
     extraCosts: normalizeExtraCosts(adj.extraCosts),
     ...(adj.editSessions && adj.editSessions.length > 0 ? { editSessions: adj.editSessions } : {}),
-  }
+  };
   const hasMeta =
     payload.discount > 0 ||
     payload.tax > 0 ||
     payload.extraCosts.length > 0 ||
-    (payload.editSessions?.length ?? 0) > 0
-  if (!hasMeta) return cleanNote || undefined
-  return [cleanNote, RECEIPT_META_MARKER, JSON.stringify(payload)].filter(Boolean).join('\n\n')
+    (payload.editSessions?.length ?? 0) > 0;
+  if (!hasMeta) return cleanNote || undefined;
+  return [cleanNote, RECEIPT_META_MARKER, JSON.stringify(payload)].filter(Boolean).join('\n\n');
 }
 
 export function parseReceiptNotes(value?: string | null) {
-  const raw = `${value ?? ''}`
+  const raw = `${value ?? ''}`;
   if (!raw.includes(RECEIPT_META_MARKER)) {
     return {
       note: raw.trim(),
@@ -569,18 +590,18 @@ export function parseReceiptNotes(value?: string | null) {
       tax: 0,
       extraCosts: [] as ExtraCostRow[],
       editSessions: [] as ReceiptEditSession[],
-    }
+    };
   }
 
-  const [notePart, metaPart] = raw.split(RECEIPT_META_MARKER)
-  const parsed = safeParseJson(metaPart?.trim())
+  const [notePart, metaPart] = raw.split(RECEIPT_META_MARKER);
+  const parsed = safeParseJson(metaPart?.trim());
   const extraCosts = Array.isArray(parsed?.extraCosts)
     ? parsed.extraCosts.map((item: any, index: number) => ({
-      id: `receipt-extra-cost-${index + 1}`,
-      label: `${item?.label ?? ''}`.trim() || `Chi phí khác ${index + 1}`,
-      amount: Math.max(0, Number(item?.amount ?? 0)),
-    }))
-    : []
+        id: `receipt-extra-cost-${index + 1}`,
+        label: `${item?.label ?? ''}`.trim() || `Chi phí khác ${index + 1}`,
+        amount: Math.max(0, Number(item?.amount ?? 0)),
+      }))
+    : [];
 
   return {
     note: notePart.trim(),
@@ -589,28 +610,28 @@ export function parseReceiptNotes(value?: string | null) {
     extraCosts,
     editSessions: Array.isArray(parsed?.editSessions)
       ? parsed.editSessions
-        .filter((session: any) => session?.editedAt && session?.editedBy)
-        .map((session: any, index: number) => ({
-          id: `${session?.id ?? `edit-session-${index + 1}`}`,
-          editedAt: `${session.editedAt}`,
-          editedBy: `${session.editedBy}`,
-          itemCount: Math.max(0, Number(session?.itemCount ?? 0)),
-          totalQuantity: Math.max(0, Number(session?.totalQuantity ?? 0)),
-        }))
+          .filter((session: any) => session?.editedAt && session?.editedBy)
+          .map((session: any, index: number) => ({
+            id: `${session?.id ?? `edit-session-${index + 1}`}`,
+            editedAt: `${session.editedAt}`,
+            editedBy: `${session.editedBy}`,
+            itemCount: Math.max(0, Number(session?.itemCount ?? 0)),
+            totalQuantity: Math.max(0, Number(session?.totalQuantity ?? 0)),
+          }))
       : [],
-  }
+  };
 }
 
 // ─── Draft Signature ──────────────────────────────────────────────────────────
 
 export function createReceiptDraftSignature(payload: {
-  supplierId?: string
-  branchId?: string
-  notes?: string
-  items: SelectedItem[]
-  discount: number
-  tax: number
-  extraCosts: ExtraCostRow[]
+  supplierId?: string;
+  branchId?: string;
+  notes?: string;
+  items: SelectedItem[];
+  discount: number;
+  tax: number;
+  extraCosts: ExtraCostRow[];
 }) {
   return JSON.stringify({
     supplierId: payload.supplierId ?? '',
@@ -627,7 +648,7 @@ export function createReceiptDraftSignature(payload: {
     discount: Math.max(0, Number(payload.discount ?? 0)),
     tax: Math.max(0, Number(payload.tax ?? 0)),
     extraCosts: normalizeExtraCosts(payload.extraCosts),
-  })
+  });
 }
 
 // ─── Status View ──────────────────────────────────────────────────────────────
@@ -637,46 +658,61 @@ export function getReceiptStatusView(receipt?: any) {
     return {
       label: 'Đặt hàng',
       toneClass: 'border-amber-500/30 bg-amber-500/10 text-amber-700',
-    }
+    };
   }
 
-  const totalAmount = Math.max(0, Number(receipt?.totalAmount ?? 0))
-  const paidAmount = Math.max(0, Number(receipt?.paidAmount ?? 0))
+  const totalAmount = Math.max(0, Number(receipt?.totalAmount ?? 0));
+  const paidAmount = Math.max(0, Number(receipt?.paidAmount ?? 0));
   const hasPaymentAllocations =
-    Array.isArray(receipt?.paymentAllocations) && receipt.paymentAllocations.length > 0
-  const isCancelled = receipt.status === 'CANCELLED' || receipt.receiptStatus === 'CANCELLED'
+    Array.isArray(receipt?.paymentAllocations) && receipt.paymentAllocations.length > 0;
+  const isCancelled = receipt.status === 'CANCELLED' || receipt.receiptStatus === 'CANCELLED';
   const isFullyReturned =
     receipt.receiptStatus === 'RETURNED' ||
     (Number(receipt?.returnedQty ?? 0) > 0 &&
-      Number(receipt?.returnedQty ?? 0) >= Number(receipt?.receivedQty ?? receipt?.orderedQty ?? 1))
-  const isPartiallyReturned = !isFullyReturned && Number(receipt?.returnedQty ?? 0) > 0
+      Number(receipt?.returnedQty ?? 0) >=
+        Number(receipt?.receivedQty ?? receipt?.orderedQty ?? 1));
+  const isPartiallyReturned = !isFullyReturned && Number(receipt?.returnedQty ?? 0) > 0;
   const isReceiveDone =
     receipt.status === 'RECEIVED' ||
     receipt.receiptStatus === 'FULL_RECEIVED' ||
     receipt.receiptStatus === 'SHORT_CLOSED' ||
-    !!receipt.completedAt
+    !!receipt.completedAt;
   const hasAnyReceive =
     isReceiveDone ||
     receipt.receiptStatus === 'PARTIAL_RECEIVED' ||
     Math.max(0, Number(receipt?.receivedQty ?? 0)) > 0 ||
-    !!receipt.receivedAt
-  const hasAnyPayment = paidAmount > 0 || hasPaymentAllocations
+    !!receipt.receivedAt;
+  const hasAnyPayment = paidAmount > 0 || hasPaymentAllocations;
   const isPaid =
-    totalAmount > 0
-      ? paidAmount >= Math.max(0, totalAmount - 1)
-      : receipt.paymentStatus === 'PAID'
+    totalAmount > 0 ? paidAmount >= Math.max(0, totalAmount - 1) : receipt.paymentStatus === 'PAID';
 
-  if (isCancelled) return { label: 'Đã hủy', toneClass: 'border-error/30 bg-error/10 text-error' }
-  if (isFullyReturned) return { label: 'Đã hoàn trả', toneClass: 'border-rose-500/30 bg-rose-500/10 text-rose-500' }
-  if (isPartiallyReturned) return { label: 'Hoàn 1 phần', toneClass: 'border-rose-400/30 bg-rose-400/10 text-rose-400' }
-  if (isReceiveDone && isPaid) return { label: 'Hoàn thành', toneClass: 'border-primary-500/30 bg-primary-500/10 text-primary-500' }
-  if (isReceiveDone) return { label: 'Nhận hàng', toneClass: 'border-sky-500/30 bg-sky-500/10 text-sky-500' }
-  if (hasAnyReceive) return { label: 'Nhận hàng 1 phần', toneClass: 'border-sky-500/30 bg-sky-500/10 text-sky-500' }
-  if (isPaid) return { label: 'Đã thanh toán', toneClass: 'border-primary-500/30 bg-primary-500/10 text-primary-500' }
-  if (hasAnyPayment) return { label: 'Thanh toán 1 phần', toneClass: 'border-orange-500/30 bg-orange-500/10 text-orange-400' }
+  if (isCancelled) return { label: 'Đã hủy', toneClass: 'border-error/30 bg-error/10 text-error' };
+  if (isFullyReturned)
+    return { label: 'Đã hoàn trả', toneClass: 'border-rose-500/30 bg-rose-500/10 text-rose-500' };
+  if (isPartiallyReturned)
+    return { label: 'Hoàn 1 phần', toneClass: 'border-rose-400/30 bg-rose-400/10 text-rose-400' };
+  if (isReceiveDone && isPaid)
+    return {
+      label: 'Hoàn thành',
+      toneClass: 'border-primary-500/30 bg-primary-500/10 text-primary-500',
+    };
+  if (isReceiveDone)
+    return { label: 'Nhận hàng', toneClass: 'border-sky-500/30 bg-sky-500/10 text-sky-500' };
+  if (hasAnyReceive)
+    return { label: 'Nhận hàng 1 phần', toneClass: 'border-sky-500/30 bg-sky-500/10 text-sky-500' };
+  if (isPaid)
+    return {
+      label: 'Đã thanh toán',
+      toneClass: 'border-primary-500/30 bg-primary-500/10 text-primary-500',
+    };
+  if (hasAnyPayment)
+    return {
+      label: 'Thanh toán 1 phần',
+      toneClass: 'border-orange-500/30 bg-orange-500/10 text-orange-400',
+    };
 
   return {
     label: 'Đặt hàng',
     toneClass: 'border-amber-500/30 bg-amber-500/10 text-amber-700',
-  }
+  };
 }

@@ -41,7 +41,9 @@ export function PosNotifications() {
               </div>
               <div className="flex-1">
                 <div className="text-sm font-medium text-foreground">Cập nhật phiên bản mới</div>
-                <div className="text-xs text-foreground-muted mt-0.5 line-clamp-2">Hệ thống đã cập nhật tính năng thanh toán trả chuồng.</div>
+                <div className="text-xs text-foreground-muted mt-0.5 line-clamp-2">
+                  Hệ thống đã cập nhật tính năng thanh toán trả chuồng.
+                </div>
                 <div className="text-[10px] text-foreground-muted mt-1">10 phút trước</div>
               </div>
             </div>
@@ -52,14 +54,18 @@ export function PosNotifications() {
               </div>
               <div className="flex-1">
                 <div className="text-sm font-medium text-foreground">Sắp hết hàng</div>
-                <div className="text-xs text-foreground-muted mt-0.5 line-clamp-2">Sản phẩm Hạt Royal Canin còn dưới 5kg trong kho.</div>
+                <div className="text-xs text-foreground-muted mt-0.5 line-clamp-2">
+                  Sản phẩm Hạt Royal Canin còn dưới 5kg trong kho.
+                </div>
                 <div className="text-[10px] text-foreground-muted mt-1">2 giờ trước</div>
               </div>
             </div>
           </div>
 
           <div className="p-2 border-t border-border text-center">
-            <button className="text-sm text-primary-600 font-medium hover:underline w-full py-1">Xem tất cả</button>
+            <button className="text-sm text-primary-600 font-medium hover:underline w-full py-1">
+              Xem tất cả
+            </button>
           </div>
         </div>
       )}

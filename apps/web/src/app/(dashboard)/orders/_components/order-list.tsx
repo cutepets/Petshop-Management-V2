@@ -1,9 +1,9 @@
-'use client'
+'use client';
 
-import { useState, useMemo } from 'react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, useMemo } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
   CircleDashed,
@@ -20,17 +20,17 @@ import {
   RotateCcw,
   ShoppingBag,
   Trash2,
-} from 'lucide-react'
-import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list'
-import { orderApi } from '@/lib/api/order.api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { getPaymentMethodColorClasses } from '@/lib/payment-methods'
-import { cn, formatCurrency, formatDateTime } from '@/lib/utils'
-import { OrderStatusBadge } from './order/order-badges'
-import { buildOrderPaymentBadges as buildSharedOrderPaymentBadges } from './order/order-payment-display'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+} from 'lucide-react';
+import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list';
+import { orderApi } from '@/lib/api/order.api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { getPaymentMethodColorClasses } from '@/lib/payment-methods';
+import { cn, formatCurrency, formatDateTime } from '@/lib/utils';
+import { OrderStatusBadge } from './order/order-badges';
+import { buildOrderPaymentBadges as buildSharedOrderPaymentBadges } from './order/order-payment-display';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   ColumnConfigButton,
   DataListPage,
@@ -50,7 +50,7 @@ import {
   toolbarIconButtonClass,
   toolbarPrimaryButtonClass,
   type DenseColumnDef,
-} from '@/components/ui/dense-data-table'
+} from '@/components/ui/dense-data-table';
 
 // ── Types & Constants ────────────────────────────────────────────────────────
 
@@ -72,10 +72,10 @@ type DisplayColumnId =
   | 'branch'
   | 'creator'
   | 'created'
-  | 'updated'
+  | 'updated';
 
-type PinFilterId = 'paymentStatus' | 'orderStatus'
-type DatePreset = '' | 'today' | '7d' | '30d' | 'month'
+type PinFilterId = 'paymentStatus' | 'orderStatus';
+type DatePreset = '' | 'today' | '7d' | '30d' | 'month';
 
 const STATUS_TABS: PageTabItem[] = [
   { id: '', label: 'Tất cả' },
@@ -85,7 +85,7 @@ const STATUS_TABS: PageTabItem[] = [
   { id: 'COMPLETED', label: 'Hoàn thành' },
   { id: 'CANCELLED', label: 'Đã hủy' },
   { id: 'REFUNDED', label: 'Đã hoàn tiền' },
-]
+];
 
 const PAYMENT_STATUS_OPTIONS = [
   { value: '', label: 'Thanh toán: Tất cả' },
@@ -94,7 +94,7 @@ const PAYMENT_STATUS_OPTIONS = [
   { value: 'PAID', label: 'Đã thanh toán đủ' },
   { value: 'COMPLETED', label: 'Hoàn thành' },
   { value: 'REFUNDED', label: 'Đã hoàn tiền' },
-]
+];
 
 const DATE_PRESET_OPTIONS = [
   { value: '', label: 'Thời gian: Tất cả' },
@@ -102,7 +102,7 @@ const DATE_PRESET_OPTIONS = [
   { value: '7d', label: '7 ngày qua' },
   { value: '30d', label: '30 ngày qua' },
   { value: 'month', label: 'Tháng này' },
-]
+];
 
 const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
   'code',
@@ -117,7 +117,7 @@ const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
   'created',
   'branch',
   'creator',
-]
+];
 
 const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
   {
@@ -145,73 +145,73 @@ const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
   { id: 'creator', label: 'Nhân viên', width: 'w-[120px]', priority: 4 },
   { id: 'created', label: 'Ngày tạo', width: 'w-[134px]', priority: 3 },
   { id: 'updated', label: 'Cập nhật', width: 'w-[134px]', priority: 4 },
-]
+];
 
-const LOCKED_COLUMNS = new Set<DisplayColumnId>(['code'])
+const LOCKED_COLUMNS = new Set<DisplayColumnId>(['code']);
 
 function resolveDateRange(preset: DatePreset): { dateFrom?: string; dateTo?: string } {
-  if (!preset) return {}
-  const now = new Date()
-  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)
-  let start: Date
+  if (!preset) return {};
+  const now = new Date();
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  let start: Date;
 
   if (preset === 'today') {
-    start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
+    start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
   } else if (preset === '7d') {
-    start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0)
+    start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
   } else if (preset === '30d') {
-    start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29, 0, 0, 0, 0)
+    start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29, 0, 0, 0, 0);
   } else {
-    start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0)
+    start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
   }
 
   return {
     dateFrom: start.toISOString(),
     dateTo: endOfDay.toISOString(),
-  }
+  };
 }
 
 function getPaymentMethodLabel(value?: string | null) {
   switch (`${value ?? ''}`.trim().toUpperCase()) {
     case 'CASH':
-      return 'Tiền mặt'
+      return 'Tiền mặt';
     case 'BANK':
-      return 'Chuyển khoản'
+      return 'Chuyển khoản';
     case 'CARD':
-      return 'Thẻ'
+      return 'Thẻ';
     case 'EWALLET':
-      return 'Ví điện tử'
+      return 'Ví điện tử';
     case 'MIXED':
-      return 'Kết hợp'
+      return 'Kết hợp';
     case 'ORDER_CREDIT':
-      return 'Công nợ'
+      return 'Công nợ';
     default:
-      return value?.trim() || '—'
+      return value?.trim() || '—';
   }
 }
 
 function getOrderPaymentColorClasses(method?: string | null) {
   switch (`${method ?? ''}`.trim().toUpperCase()) {
     case 'BANK':
-      return { text: getPaymentMethodColorClasses('BANK').text }
+      return { text: getPaymentMethodColorClasses('BANK').text };
     case 'CARD':
-      return { text: getPaymentMethodColorClasses('CARD').text }
+      return { text: getPaymentMethodColorClasses('CARD').text };
     case 'EWALLET':
-      return { text: getPaymentMethodColorClasses('EWALLET').text }
+      return { text: getPaymentMethodColorClasses('EWALLET').text };
     case 'CASH':
-      return { text: getPaymentMethodColorClasses('CASH').text }
+      return { text: getPaymentMethodColorClasses('CASH').text };
     case 'MIXED':
-      return { text: 'text-amber-600 dark:text-amber-400' }
+      return { text: 'text-amber-600 dark:text-amber-400' };
     case 'ORDER_CREDIT':
-      return { text: 'text-foreground-muted' }
+      return { text: 'text-foreground-muted' };
     default:
-      return { text: 'text-foreground-secondary' }
+      return { text: 'text-foreground-secondary' };
   }
 }
 
 function getOrderPaymentBadges(order: any) {
-  const sharedPaymentBadges = buildSharedOrderPaymentBadges(order)
-  if (sharedPaymentBadges.length > 0) return sharedPaymentBadges
+  const sharedPaymentBadges = buildSharedOrderPaymentBadges(order);
+  if (sharedPaymentBadges.length > 0) return sharedPaymentBadges;
   const paymentBadges = Array.isArray(order?.payments)
     ? Array.from(
         new Map(
@@ -219,57 +219,57 @@ function getOrderPaymentBadges(order: any) {
             .map((payment: any) => {
               const method = String(payment?.method ?? '')
                 .trim()
-                .toUpperCase()
-              const paymentAccountLabel = String(payment?.paymentAccountLabel ?? '').trim()
-              const label = paymentAccountLabel || getPaymentMethodLabel(method)
-              if (!label || label === '—') return null
+                .toUpperCase();
+              const paymentAccountLabel = String(payment?.paymentAccountLabel ?? '').trim();
+              const label = paymentAccountLabel || getPaymentMethodLabel(method);
+              if (!label || label === '—') return null;
 
-              return [`${method}:${label}`, { label, method }]
+              return [`${method}:${label}`, { label, method }];
             })
             .filter(Boolean) as Array<[string, { label: string; method: string }]>,
         ).values(),
       )
-    : []
+    : [];
 
   if (paymentBadges.length > 0) {
-    return paymentBadges
+    return paymentBadges;
   }
 
-  const legacyPaymentMethod = String(order?.paymentMethod ?? '').trim()
+  const legacyPaymentMethod = String(order?.paymentMethod ?? '').trim();
   if (legacyPaymentMethod) {
-    return [{ label: getPaymentMethodLabel(legacyPaymentMethod), method: legacyPaymentMethod }]
+    return [{ label: getPaymentMethodLabel(legacyPaymentMethod), method: legacyPaymentMethod }];
   }
 
-  return []
+  return [];
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
 
 export function OrderList() {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { isSuperAdmin } = useAuthorization()
-  const searchParams = useSearchParams()
-  const urlProductId = searchParams.get('productId') ?? ''
-  const urlStaffId = searchParams.get('staffId') ?? ''
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { isSuperAdmin } = useAuthorization();
+  const searchParams = useSearchParams();
+  const urlProductId = searchParams.get('productId') ?? '';
+  const urlStaffId = searchParams.get('staffId') ?? '';
 
-  const [search, setSearch] = useState('')
-  const [paymentStatus, setPaymentStatus] = useState('')
-  const [orderStatus, setOrderStatus] = useState('')
-  const [datePreset, setDatePreset] = useState<DatePreset>('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [search, setSearch] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState('');
+  const [orderStatus, setOrderStatus] = useState('');
+  const [datePreset, setDatePreset] = useState<DatePreset>('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
     initialVisibleColumns: INITIAL_VISIBLE_COLUMNS,
     initialTopFilterVisibility: { paymentStatus: true, orderStatus: false },
     storageKey: 'petshop:orderList:config_v2',
-  })
+  });
 
-  const { orderedVisibleColumns, visibleColumns, columnOrder } = dataListState
+  const { orderedVisibleColumns, visibleColumns, columnOrder } = dataListState;
 
-  const dateRange = useMemo(() => resolveDateRange(datePreset), [datePreset])
+  const dateRange = useMemo(() => resolveDateRange(datePreset), [datePreset]);
 
   // ── Queries ────────────────────────────────────────────────────────────────
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
@@ -296,13 +296,13 @@ export function OrderList() {
         page,
         limit: pageSize,
       }),
-  })
+  });
 
-  const rawOrders = useMemo(() => (data as any)?.data ?? [], [data])
-  const total = Number((data as any)?.total ?? 0)
-  const totalPages = Math.max(1, Number((data as any)?.totalPages ?? 1))
+  const rawOrders = useMemo(() => (data as any)?.data ?? [], [data]);
+  const total = Number((data as any)?.total ?? 0);
+  const totalPages = Math.max(1, Number((data as any)?.totalPages ?? 1));
 
-  const visibleRowIds = useMemo(() => rawOrders.map((o: any) => `o:${o.id}`), [rawOrders])
+  const visibleRowIds = useMemo(() => rawOrders.map((o: any) => `o:${o.id}`), [rawOrders]);
 
   const {
     selectedRowIds,
@@ -310,42 +310,42 @@ export function OrderList() {
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
 
   const selectedOrderIds = useMemo(
     () => Array.from(selectedRowIds).map((id) => id.replace('o:', '')),
     [selectedRowIds],
-  )
+  );
 
   // Quick monetary totals for current page (MISA sticky summary bar)
   const pageSummary = useMemo(() => {
     const targetRows =
       selectedOrderIds.length > 0
         ? rawOrders.filter((o: any) => selectedOrderIds.includes(o.id))
-        : rawOrders
+        : rawOrders;
     return targetRows.reduce(
       (acc: { total: number; paid: number }, order: any) => {
-        acc.total += Number(order.total || 0)
-        acc.paid += Number(order.paidAmount || 0)
-        return acc
+        acc.total += Number(order.total || 0);
+        acc.paid += Number(order.paidAmount || 0);
+        return acc;
       },
       { total: 0, paid: 0 },
-    )
-  }, [rawOrders, selectedOrderIds])
+    );
+  }, [rawOrders, selectedOrderIds]);
 
   // Ensure sticky-left 'code' column stays first among active columns
   const activeColumns = useMemo(() => {
-    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]))
-    const list: DenseColumnDef<DisplayColumnId>[] = []
-    const codeCol = colMap.get('code')
-    if (codeCol) list.push(codeCol)
+    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]));
+    const list: DenseColumnDef<DisplayColumnId>[] = [];
+    const codeCol = colMap.get('code');
+    if (codeCol) list.push(codeCol);
     for (const id of orderedVisibleColumns) {
-      if (id === 'code') continue
-      const col = colMap.get(id)
-      if (col) list.push(col)
+      if (id === 'code') continue;
+      const col = colMap.get(id);
+      if (col) list.push(col);
     }
-    return list
-  }, [orderedVisibleColumns])
+    return list;
+  }, [orderedVisibleColumns]);
 
   // ── Mutations ──────────────────────────────────────────────────────────────
   const { mutate: exportOrders, isPending: isExporting } = useMutation({
@@ -353,11 +353,11 @@ export function OrderList() {
       const targetOrders =
         onlySelected && selectedOrderIds.length > 0
           ? rawOrders.filter((o: any) => selectedOrderIds.includes(o.id))
-          : rawOrders
+          : rawOrders;
       if (targetOrders.length === 0) {
-        throw new Error('Không có đơn hàng để xuất Excel')
+        throw new Error('Không có đơn hàng để xuất Excel');
       }
-      const { exportOrdersToExcel } = await import('@/lib/order-export')
+      const { exportOrdersToExcel } = await import('@/lib/order-export');
       const exportData = targetOrders.map((o: any) => ({
         orderNumber: o.orderNumber,
         createdAt: o.createdAt,
@@ -376,60 +376,61 @@ export function OrderList() {
         itemCount: o.items?.length || 0,
         stockExportedAt: o.stockExportedAt,
         settledAt: o.settledAt,
-      }))
-      await exportOrdersToExcel(exportData)
-      return targetOrders.length
+      }));
+      await exportOrdersToExcel(exportData);
+      return targetOrders.length;
     },
     onSuccess: (count) => toast.success(`Đã xuất Excel ${count} đơn hàng`),
     onError: (err: any) => toast.error(err?.message || 'Lỗi khi xuất Excel'),
-  })
+  });
 
   const bulkDeleteOrdersMutation = useMutation({
     mutationFn: (ids: string[]) => orderApi.bulkDelete(ids),
     onSuccess: (result) => {
-      if (result.deletedIds.length > 0) toast.success(`Đã xóa ${result.deletedIds.length} đơn hàng`)
-      if (result.blocked.length > 0) toast.error(`${result.blocked.length} đơn hàng không thể xóa`)
-      queryClient.invalidateQueries({ queryKey: ['orders'] })
-      clearSelection()
+      if (result.deletedIds.length > 0)
+        toast.success(`Đã xóa ${result.deletedIds.length} đơn hàng`);
+      if (result.blocked.length > 0) toast.error(`${result.blocked.length} đơn hàng không thể xóa`);
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      clearSelection();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể xóa các đơn hàng đã chọn')
+      toast.error(error?.response?.data?.message || 'Không thể xóa các đơn hàng đã chọn');
     },
-  })
+  });
 
-  const canDeleteOrders = isSuperAdmin()
+  const canDeleteOrders = isSuperAdmin();
   const hasActiveFilters = Boolean(
     search || paymentStatus || orderStatus || datePreset || urlProductId || urlStaffId,
-  )
+  );
 
   const clearFilters = () => {
-    setPaymentStatus('')
-    setOrderStatus('')
-    setDatePreset('')
-    setSearch('')
-    setPage(1)
+    setPaymentStatus('');
+    setOrderStatus('');
+    setDatePreset('');
+    setSearch('');
+    setPage(1);
     if (urlProductId || urlStaffId) {
-      router.replace('/orders')
+      router.replace('/orders');
     }
-  }
+  };
 
   const handleResetColumns = () => {
     try {
-      window.localStorage.removeItem('petshop:orderList:config_v2')
+      window.localStorage.removeItem('petshop:orderList:config_v2');
     } catch {
       // ignore storage errors
     }
-    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS)
+    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS);
     COLUMN_OPTIONS.forEach((col) => {
-      const shouldShow = defaultVisible.has(col.id)
+      const shouldShow = defaultVisible.has(col.id);
       if (visibleColumns.has(col.id) !== shouldShow) {
-        dataListState.toggleColumn(col.id)
+        dataListState.toggleColumn(col.id);
       }
-    })
-  }
+    });
+  };
 
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawOrders.length)
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawOrders.length);
 
   // ── Render Cell Helper ─────────────────────────────────────────────────────
   const renderCellContent = (o: any, columnId: DisplayColumnId) => {
@@ -446,46 +447,46 @@ export function OrderList() {
               </div>
             ) : null}
           </div>
-        )
+        );
       case 'customerPhone':
         return (
           <span className="text-foreground-secondary text-[12.5px] tabular-nums">
             {o.customer?.phone || '—'}
           </span>
-        )
+        );
       case 'items':
         return (
           <span className="bg-background-tertiary text-foreground-secondary inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px] font-medium tabular-nums">
             <ShoppingBag size={10} className="text-foreground-muted" />
             {o.items?.length || 0}
           </span>
-        )
+        );
       case 'discount':
         return (
           <span className="text-foreground-secondary text-[12.5px] tabular-nums">
             {Number(o.discount || 0) > 0 ? formatCurrency(o.discount) : '—'}
           </span>
-        )
+        );
       case 'shippingFee':
         return (
           <span className="text-foreground-secondary text-[12.5px] tabular-nums">
             {Number(o.shippingFee || 0) > 0 ? formatCurrency(o.shippingFee) : '—'}
           </span>
-        )
+        );
       case 'total':
         return (
           <span className="text-foreground-base text-[13px] font-semibold tabular-nums">
             {formatCurrency(o.total || 0)}
           </span>
-        )
+        );
       case 'customerPaid':
         return (
           <span className="text-foreground-secondary text-[12.5px] font-medium tabular-nums">
             {formatCurrency(o.paidAmount || 0)}
           </span>
-        )
+        );
       case 'payment': {
-        const badges = getOrderPaymentBadges(o)
+        const badges = getOrderPaymentBadges(o);
         return (
           <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[12px]">
             {badges.length > 0 ? (
@@ -503,7 +504,7 @@ export function OrderList() {
               <span className="text-foreground-muted">—</span>
             )}
           </div>
-        )
+        );
       }
       case 'status': {
         const title =
@@ -515,7 +516,7 @@ export function OrderList() {
                 ? 'Chưa thanh toán'
                 : o.paymentStatus === 'REFUNDED'
                   ? 'Đã hoàn tiền'
-                  : o.paymentStatus || 'Chưa thanh toán'
+                  : o.paymentStatus || 'Chưa thanh toán';
         return (
           <div className="flex justify-center" title={title}>
             {o.paymentStatus === 'PAID' ? (
@@ -528,10 +529,10 @@ export function OrderList() {
               <CircleDashed size={15} className="text-amber-500" />
             )}
           </div>
-        )
+        );
       }
       case 'orderStatus':
-        return <OrderStatusBadge status={o.status} />
+        return <OrderStatusBadge status={o.status} />;
       case 'stockStatus':
         return (
           <div
@@ -544,13 +545,13 @@ export function OrderList() {
               <PackageMinus size={15} className="text-foreground-muted/60" />
             )}
           </div>
-        )
+        );
       case 'linkedCodes': {
         const hasAny =
           Boolean(o.transactions?.length) ||
           Boolean(o.groomingSessions?.length) ||
-          Boolean(o.hotelStays?.length)
-        if (!hasAny) return <span className="text-foreground-muted text-[12px]">—</span>
+          Boolean(o.hotelStays?.length);
+        if (!hasAny) return <span className="text-foreground-muted text-[12px]">—</span>;
         return (
           <div className="flex flex-wrap gap-1">
             {o.transactions?.map((t: any, idx: number) => (
@@ -583,7 +584,7 @@ export function OrderList() {
               </span>
             ))}
           </div>
-        )
+        );
       }
       case 'note':
         return (
@@ -593,35 +594,35 @@ export function OrderList() {
           >
             {o.notes || '—'}
           </div>
-        )
+        );
       case 'branch':
         return (
           <span className="text-foreground-secondary truncate text-[12.5px]">
             {o.branch?.name || '—'}
           </span>
-        )
+        );
       case 'creator':
         return (
           <span className="text-foreground-secondary truncate text-[12.5px]">
             {o.staff?.fullName || o.staff?.name || '—'}
           </span>
-        )
+        );
       case 'created':
         return (
           <span className="text-foreground-muted text-[12px] tabular-nums">
             {o.createdAt ? formatDateTime(o.createdAt) : '—'}
           </span>
-        )
+        );
       case 'updated':
         return (
           <span className="text-foreground-muted text-[12px] tabular-nums">
             {o.updatedAt ? formatDateTime(o.updatedAt) : '—'}
           </span>
-        )
+        );
       default:
-        return null
+        return null;
     }
-  }
+  };
 
   return (
     <DataListPage
@@ -634,9 +635,9 @@ export function OrderList() {
           )}
           activeTab={orderStatus}
           onChange={(tabId) => {
-            setOrderStatus(tabId)
-            setPage(1)
-            clearSelection()
+            setOrderStatus(tabId);
+            setPage(1);
+            clearSelection();
           }}
           rightSlot={
             <Link
@@ -653,8 +654,8 @@ export function OrderList() {
         <FilterBar
           searchValue={search}
           onSearchChange={(val) => {
-            setSearch(val)
-            setPage(1)
+            setSearch(val);
+            setPage(1);
           }}
           searchPlaceholder="Tìm mã đơn, tên KH, số điện thoại..."
           hasActiveFilters={hasActiveFilters}
@@ -665,8 +666,8 @@ export function OrderList() {
                 ariaLabel="Lọc trạng thái thanh toán"
                 value={paymentStatus}
                 onChange={(val) => {
-                  setPaymentStatus(val)
-                  setPage(1)
+                  setPaymentStatus(val);
+                  setPage(1);
                 }}
                 options={PAYMENT_STATUS_OPTIONS}
               />
@@ -674,8 +675,8 @@ export function OrderList() {
                 ariaLabel="Lọc theo thời gian"
                 value={datePreset}
                 onChange={(val) => {
-                  setDatePreset(val as DatePreset)
-                  setPage(1)
+                  setDatePreset(val as DatePreset);
+                  setPage(1);
                 }}
                 options={DATE_PRESET_OPTIONS}
               />
@@ -683,9 +684,9 @@ export function OrderList() {
                 <FilterChip
                   label="Đang lọc theo sản phẩm"
                   onRemove={() => {
-                    const next = new URLSearchParams(searchParams.toString())
-                    next.delete('productId')
-                    router.replace(next.toString() ? `/orders?${next.toString()}` : '/orders')
+                    const next = new URLSearchParams(searchParams.toString());
+                    next.delete('productId');
+                    router.replace(next.toString() ? `/orders?${next.toString()}` : '/orders');
                   }}
                 />
               ) : null}
@@ -693,9 +694,9 @@ export function OrderList() {
                 <FilterChip
                   label="Đang lọc theo nhân viên"
                   onRemove={() => {
-                    const next = new URLSearchParams(searchParams.toString())
-                    next.delete('staffId')
-                    router.replace(next.toString() ? `/orders?${next.toString()}` : '/orders')
+                    const next = new URLSearchParams(searchParams.toString());
+                    next.delete('staffId');
+                    router.replace(next.toString() ? `/orders?${next.toString()}` : '/orders');
                   }}
                 />
               ) : null}
@@ -769,7 +770,7 @@ export function OrderList() {
                     `Xóa vĩnh viễn ${selectedOrderIds.length} đơn hàng đã chọn và toàn bộ chứng từ liên quan?`,
                   )
                 ) {
-                  bulkDeleteOrdersMutation.mutate(selectedOrderIds)
+                  bulkDeleteOrdersMutation.mutate(selectedOrderIds);
                 }
               }}
               className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/15 disabled:opacity-50 dark:text-rose-400"
@@ -829,13 +830,13 @@ export function OrderList() {
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
             onPageChange={(nextPage) => {
-              setPage(nextPage)
-              clearSelection()
+              setPage(nextPage);
+              clearSelection();
             }}
             onPageSizeChange={(nextSize) => {
-              setPageSize(nextSize)
-              setPage(1)
-              clearSelection()
+              setPageSize(nextSize);
+              setPage(1);
+              clearSelection();
             }}
             pageSizeOptions={[20, 50, 100]}
             summarySlot={
@@ -872,9 +873,9 @@ export function OrderList() {
         }
       >
         {rawOrders.map((o: any) => {
-          const rowId = `o:${o.id}`
-          const isSelected = selectedRowIds.has(rowId)
-          const detailHref = `/orders/${o.orderNumber || o.id}`
+          const rowId = `o:${o.id}`;
+          const isSelected = selectedRowIds.has(rowId);
+          const detailHref = `/orders/${o.orderNumber || o.id}`;
 
           return (
             <tr
@@ -904,7 +905,7 @@ export function OrderList() {
                         {o.orderNumber || '—'}
                       </Link>
                     </DenseStickyLeftCell>
-                  )
+                  );
                 }
 
                 const alignClass =
@@ -912,7 +913,7 @@ export function OrderList() {
                     ? 'text-right'
                     : col.align === 'center'
                       ? 'text-center'
-                      : 'text-left'
+                      : 'text-left';
 
                 return (
                   <td
@@ -927,7 +928,7 @@ export function OrderList() {
                   >
                     {renderCellContent(o, col.id)}
                   </td>
-                )
+                );
               })}
 
               <DenseStickyRightCell selected={isSelected} className="w-[78px]">
@@ -952,9 +953,9 @@ export function OrderList() {
                 </div>
               </DenseStickyRightCell>
             </tr>
-          )
+          );
         })}
       </DenseDataTable>
     </DataListPage>
-  )
+  );
 }

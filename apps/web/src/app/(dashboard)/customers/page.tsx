@@ -1,11 +1,11 @@
-import { Metadata } from 'next'
-import { Suspense } from 'react'
-import { CustomerList } from './_components/customer-list'
+import { Metadata } from 'next';
+import { Suspense } from 'react';
+import { CustomerList } from './_components/customer-list';
 
 export const metadata: Metadata = {
   title: 'Khách hàng',
   description: 'Quản lý khách hàng hội viên',
-}
+};
 
 function CustomerListFallback() {
   return (
@@ -14,7 +14,7 @@ function CustomerListFallback() {
       <div className="bg-background-secondary h-11 w-full animate-pulse rounded-lg" />
       <div className="bg-background-secondary flex-1 animate-pulse rounded-lg" />
     </div>
-  )
+  );
 }
 
 export default function CustomersPage() {
@@ -24,5 +24,5 @@ export default function CustomersPage() {
         <CustomerList />
       </Suspense>
     </div>
-  )
+  );
 }

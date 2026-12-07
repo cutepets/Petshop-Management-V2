@@ -1,40 +1,40 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, Loader2, Scissors } from 'lucide-react'
-import { toast } from 'sonner'
-import { usePetPricingSuggestions } from '@/app/(dashboard)/pos/_hooks/use-pos-queries'
-import { money, moneyRaw } from '@/app/(dashboard)/_shared/payment/payment.utils'
-import { petApi } from '@/lib/api/pet.api'
-import { orderApi } from '@/lib/api/order.api'
-import { settingsApi } from '@/lib/api/settings.api'
-import { filterVisiblePaymentMethods } from '@/lib/payment-methods'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeftRight, Loader2, Scissors } from 'lucide-react';
+import { toast } from 'sonner';
+import { usePetPricingSuggestions } from '@/app/(dashboard)/pos/_hooks/use-pos-queries';
+import { money, moneyRaw } from '@/app/(dashboard)/_shared/payment/payment.utils';
+import { petApi } from '@/lib/api/pet.api';
+import { orderApi } from '@/lib/api/order.api';
+import { settingsApi } from '@/lib/api/settings.api';
+import { filterVisiblePaymentMethods } from '@/lib/payment-methods';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 type SwapGroomingServiceModalProps = {
-  isOpen: boolean
-  onClose: () => void
-  orderId: string
-  itemId: string
-  branchId?: string
-  orderTotal: number
-  amountPaid: number
-  itemDescription: string
-  currentUnitPrice: number
-  quantity: number
-  discountItem: number
-  petId?: string
-  petName?: string
-  pricingRuleId?: string
-  packageCode?: string
-  sessionId?: string | null
-}
+  isOpen: boolean;
+  onClose: () => void;
+  orderId: string;
+  itemId: string;
+  branchId?: string;
+  orderTotal: number;
+  amountPaid: number;
+  itemDescription: string;
+  currentUnitPrice: number;
+  quantity: number;
+  discountItem: number;
+  petId?: string;
+  petName?: string;
+  pricingRuleId?: string;
+  packageCode?: string;
+  sessionId?: string | null;
+};
 
 export function SwapGroomingServiceModal({
   isOpen,
@@ -54,43 +54,43 @@ export function SwapGroomingServiceModal({
   packageCode,
   sessionId,
 }: SwapGroomingServiceModalProps) {
-  const queryClient = useQueryClient()
-  const [selectedPricingRuleId, setSelectedPricingRuleId] = useState<string>('')
-  const [refundPaymentMethodId, setRefundPaymentMethodId] = useState<string>('')
-  const [note, setNote] = useState('')
+  const queryClient = useQueryClient();
+  const [selectedPricingRuleId, setSelectedPricingRuleId] = useState<string>('');
+  const [refundPaymentMethodId, setRefundPaymentMethodId] = useState<string>('');
+  const [note, setNote] = useState('');
 
   const { data: pet, isLoading: petLoading } = useQuery({
     queryKey: ['pet', petId],
     queryFn: () => petApi.getPet(petId!),
     enabled: isOpen && Boolean(petId),
     staleTime: 60_000,
-  })
+  });
 
-  const { data: suggestions = [], isLoading: suggestionsLoading } = usePetPricingSuggestions(pet)
+  const { data: suggestions = [], isLoading: suggestionsLoading } = usePetPricingSuggestions(pet);
 
   const { data: paymentMethods = [] } = useQuery({
     queryKey: ['settings', 'payment-methods'],
     queryFn: () => settingsApi.getPaymentMethods(),
     enabled: isOpen,
     staleTime: 60_000,
-  })
+  });
 
   const candidates = useMemo(
     () =>
       suggestions.filter((entry: any) => {
-        const role = entry.serviceRole ?? entry.pricingSnapshot?.serviceRole ?? 'MAIN'
-        const group = entry.suggestionGroup ?? 'PRIMARY'
-        const ruleId = entry.pricingRuleId ?? entry.pricingSnapshot?.pricingRuleId
+        const role = entry.serviceRole ?? entry.pricingSnapshot?.serviceRole ?? 'MAIN';
+        const group = entry.suggestionGroup ?? 'PRIMARY';
+        const ruleId = entry.pricingRuleId ?? entry.pricingSnapshot?.pricingRuleId;
         return (
           entry.type === 'grooming' &&
           role !== 'EXTRA' &&
           group !== 'OTHER' &&
           Boolean(ruleId) &&
           ruleId !== pricingRuleId
-        )
+        );
       }),
     [pricingRuleId, suggestions],
-  )
+  );
 
   const selectedCandidate = useMemo(
     () =>
@@ -99,14 +99,14 @@ export function SwapGroomingServiceModal({
           (entry.pricingRuleId ?? entry.pricingSnapshot?.pricingRuleId) === selectedPricingRuleId,
       ) ?? null,
     [candidates, selectedPricingRuleId],
-  )
+  );
 
-  const currentLineTotal = Math.max(0, currentUnitPrice * quantity - discountItem)
-  const selectedGross = Math.max(0, Number(selectedCandidate?.price ?? 0) * quantity)
-  const selectedDiscount = Math.min(discountItem, selectedGross)
-  const selectedLineTotal = Math.max(0, selectedGross - selectedDiscount)
-  const projectedTotal = Math.max(0, orderTotal - currentLineTotal + selectedLineTotal)
-  const overpaidAmount = Math.max(0, amountPaid - projectedTotal)
+  const currentLineTotal = Math.max(0, currentUnitPrice * quantity - discountItem);
+  const selectedGross = Math.max(0, Number(selectedCandidate?.price ?? 0) * quantity);
+  const selectedDiscount = Math.min(discountItem, selectedGross);
+  const selectedLineTotal = Math.max(0, selectedGross - selectedDiscount);
+  const projectedTotal = Math.max(0, orderTotal - currentLineTotal + selectedLineTotal);
+  const overpaidAmount = Math.max(0, amountPaid - projectedTotal);
 
   const visiblePaymentMethods = useMemo(
     () =>
@@ -116,37 +116,37 @@ export function SwapGroomingServiceModal({
         selectedId: refundPaymentMethodId || null,
       }),
     [branchId, overpaidAmount, paymentMethods, refundPaymentMethodId],
-  )
+  );
 
   useEffect(() => {
-    if (!isOpen) return
-    setSelectedPricingRuleId('')
-    setRefundPaymentMethodId('')
-    setNote('')
-  }, [isOpen, itemId])
+    if (!isOpen) return;
+    setSelectedPricingRuleId('');
+    setRefundPaymentMethodId('');
+    setNote('');
+  }, [isOpen, itemId]);
 
   useEffect(() => {
     if (overpaidAmount <= 0) {
-      setRefundPaymentMethodId('')
-      return
+      setRefundPaymentMethodId('');
+      return;
     }
     if (!refundPaymentMethodId && visiblePaymentMethods.length > 0) {
-      setRefundPaymentMethodId(visiblePaymentMethods[0].id)
+      setRefundPaymentMethodId(visiblePaymentMethods[0].id);
     }
-  }, [overpaidAmount, refundPaymentMethodId, visiblePaymentMethods])
+  }, [overpaidAmount, refundPaymentMethodId, visiblePaymentMethods]);
 
   const swapMutation = useMutation({
     mutationFn: async () => {
       if (!selectedCandidate) {
-        throw new Error('Vui lòng chọn gói dịch vụ muốn đổi')
+        throw new Error('Vui lòng chọn gói dịch vụ muốn đổi');
       }
 
       const selectedRefundMethod = visiblePaymentMethods.find(
         (method) => method.id === refundPaymentMethodId,
-      )
+      );
 
       if (overpaidAmount > 0 && !selectedRefundMethod) {
-        throw new Error('Vui lòng chọn phương thức hoàn tiền')
+        throw new Error('Vui lòng chọn phương thức hoàn tiền');
       }
 
       return orderApi.swapGroomingService(orderId, itemId, {
@@ -157,60 +157,60 @@ export function SwapGroomingServiceModal({
         refundPaymentAccountId: selectedRefundMethod?.id,
         refundPaymentAccountLabel: selectedRefundMethod?.name,
         note: note.trim() || undefined,
-      })
+      });
     },
     onSuccess: (updatedOrder) => {
-      toast.success('Đã đổi gói SPA')
+      toast.success('Đã đổi gói SPA');
       queryClient.setQueriesData(
         { predicate: (query) => query.queryKey[0] === 'order' },
         (previous) => {
-          if (!previous || typeof previous !== 'object') return previous
-          const cachedOrder = previous as Record<string, any>
-          const cachedId = String(cachedOrder.id ?? '')
-          const cachedNumber = String(cachedOrder.orderNumber ?? '')
-          const nextId = String((updatedOrder as any)?.id ?? '')
-          const nextNumber = String((updatedOrder as any)?.orderNumber ?? '')
+          if (!previous || typeof previous !== 'object') return previous;
+          const cachedOrder = previous as Record<string, any>;
+          const cachedId = String(cachedOrder.id ?? '');
+          const cachedNumber = String(cachedOrder.orderNumber ?? '');
+          const nextId = String((updatedOrder as any)?.id ?? '');
+          const nextNumber = String((updatedOrder as any)?.orderNumber ?? '');
 
-          if (!nextId && !nextNumber) return previous
+          if (!nextId && !nextNumber) return previous;
           if (
             cachedId === nextId ||
             cachedId === nextNumber ||
             cachedNumber === nextId ||
             cachedNumber === nextNumber
           ) {
-            return updatedOrder
+            return updatedOrder;
           }
-          return previous
+          return previous;
         },
-      )
-      void queryClient.invalidateQueries({ queryKey: ['orders'] })
-      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'order' })
+      );
+      void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'order' });
       void queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === 'order-timeline',
-      })
+      });
       void queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === 'order-payment-intents',
-      })
-      void queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
+      });
+      void queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
       void queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === 'grooming-session',
-      })
+      });
       if (sessionId) {
-        void queryClient.invalidateQueries({ queryKey: ['grooming-session', sessionId] })
+        void queryClient.invalidateQueries({ queryKey: ['grooming-session', sessionId] });
       }
-      onClose()
+      onClose();
     },
     onError: (error: any) => {
-      const message = error?.response?.data?.message ?? error?.message ?? 'Không thể đổi gói SPA'
-      toast.error(message)
+      const message = error?.response?.data?.message ?? error?.message ?? 'Không thể đổi gói SPA';
+      toast.error(message);
     },
-  })
+  });
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !swapMutation.isPending) onClose()
+        if (!open && !swapMutation.isPending) onClose();
       }}
       title="Đổi gói dịch vụ SPA"
       description={`${petName || pet?.name || 'Thú cưng'} · ${itemDescription}`}
@@ -296,11 +296,11 @@ export function SwapGroomingServiceModal({
             ) : (
               <div className="space-y-2">
                 {candidates.map((entry: any) => {
-                  const entryRuleId = entry.pricingRuleId ?? entry.pricingSnapshot?.pricingRuleId
-                  const entryGross = Math.max(0, Number(entry.price ?? 0) * quantity)
-                  const entryDiscount = Math.min(discountItem, entryGross)
-                  const entryTotal = Math.max(0, entryGross - entryDiscount)
-                  const isActive = entryRuleId === selectedPricingRuleId
+                  const entryRuleId = entry.pricingRuleId ?? entry.pricingSnapshot?.pricingRuleId;
+                  const entryGross = Math.max(0, Number(entry.price ?? 0) * quantity);
+                  const entryDiscount = Math.min(discountItem, entryGross);
+                  const entryTotal = Math.max(0, entryGross - entryDiscount);
+                  const isActive = entryRuleId === selectedPricingRuleId;
 
                   return (
                     <button
@@ -345,7 +345,7 @@ export function SwapGroomingServiceModal({
                         </div>
                       </div>
                     </button>
-                  )
+                  );
                 })}
               </div>
             )}
@@ -441,5 +441,5 @@ export function SwapGroomingServiceModal({
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

@@ -1,5 +1,5 @@
-import { UnauthorizedException } from '@nestjs/common'
-import { createActorContext, getRequestId } from './actor-context.js'
+import { UnauthorizedException } from '@nestjs/common';
+import { createActorContext, getRequestId } from './actor-context.js';
 
 describe('ActorContext', () => {
   it('normalizes the authenticated workspace and branch perimeter', () => {
@@ -14,7 +14,7 @@ describe('ActorContext', () => {
         authorizedBranchIds: ['branch-2'],
         sessionId: 'session-1',
       } as any,
-    } as any)
+    } as any);
 
     expect(actor).toEqual({
       userId: 'user-1',
@@ -26,17 +26,18 @@ describe('ActorContext', () => {
       branchId: 'branch-1',
       requestId: 'request-123',
       sessionId: 'session-1',
-    })
-  })
+    });
+  });
 
   it('requires an active workspace context', () => {
-    expect(() => createActorContext({ headers: {}, user: { userId: 'user-1' } as any } as any))
-      .toThrow(UnauthorizedException)
-  })
+    expect(() =>
+      createActorContext({ headers: {}, user: { userId: 'user-1' } as any } as any),
+    ).toThrow(UnauthorizedException);
+  });
 
   it('rejects unsafe caller supplied request ids and generates a correlation id', () => {
-    const requestId = getRequestId({ headers: { 'x-request-id': 'contains spaces' } } as any)
+    const requestId = getRequestId({ headers: { 'x-request-id': 'contains spaces' } } as any);
 
-    expect(requestId).toMatch(/^[0-9a-f-]{36}$/)
-  })
-})
+    expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});

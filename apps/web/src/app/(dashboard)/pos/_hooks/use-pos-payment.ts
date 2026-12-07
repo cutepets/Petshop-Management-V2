@@ -20,7 +20,7 @@ import { usePaymentIntentSession } from '@/app/(dashboard)/_shared/payment/use-p
 import { resolveCartItemStockState } from '@/app/(dashboard)/_shared/cart/stock.utils';
 import { usePosStore, useActiveTab, useCartTotal } from '@/stores/pos.store';
 import { useCreateOrder } from './use-pos-mutations';
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 import { resolvePosServiceNavigationTarget } from './pos-service-navigation';
 import type { HotelServiceConfirmPayload } from '../components/HotelServiceConfirmModal';
 
@@ -126,13 +126,15 @@ export function usePosPayment() {
   const activeTabPromotionVoucherCode = activeTab?.promotionVoucherCode;
   const isMultiPaymentSummary = tabPayments.length > 1;
   const selectedSinglePayment = tabPayments.length === 1 ? tabPayments[0] : null;
-  const currentSinglePaymentMethod =
-    selectedSinglePayment?.paymentAccountId
-      ? visiblePaymentMethods.find((method) => method.id === selectedSinglePayment.paymentAccountId) ??
+  const currentSinglePaymentMethod = selectedSinglePayment?.paymentAccountId
+    ? (visiblePaymentMethods.find(
+        (method) => method.id === selectedSinglePayment.paymentAccountId,
+      ) ??
       paymentMethods.find((method) => method.id === selectedSinglePayment.paymentAccountId) ??
-      preferredPaymentMethod
-      : preferredPaymentMethod;
-  const currentSinglePaymentType = currentSinglePaymentMethod?.type ?? selectedSinglePayment?.method ?? 'CASH';
+      preferredPaymentMethod)
+    : preferredPaymentMethod;
+  const currentSinglePaymentType =
+    currentSinglePaymentMethod?.type ?? selectedSinglePayment?.method ?? 'CASH';
   const currentSinglePaymentAmount =
     currentSinglePaymentType === 'CASH'
       ? parseMoneyInputValue(customerMoneyInput || money(cartTotal))
@@ -142,8 +144,12 @@ export function usePosPayment() {
     currentSinglePaymentMethod?.type === 'BANK' &&
     Boolean(currentSinglePaymentMethod.qrEnabled);
   const guestMoney = currentSinglePaymentType === 'CASH' ? currentSinglePaymentAmount : cartTotal;
-  const returnMoney = currentSinglePaymentType === 'CASH' && guestMoney > cartTotal ? guestMoney - cartTotal : 0;
-  const multiPaymentTotal = tabPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const returnMoney =
+    currentSinglePaymentType === 'CASH' && guestMoney > cartTotal ? guestMoney - cartTotal : 0;
+  const multiPaymentTotal = tabPayments.reduce(
+    (sum, payment) => sum + Number(payment.amount || 0),
+    0,
+  );
   const hasServiceItems =
     activeTabCart.some(
       (item) =>
@@ -218,7 +224,8 @@ export function usePosPayment() {
 
     const parsedCurrent = parseMoneyInputValue(customerMoneyInput);
     const previousSeed = autoCashSeedRef.current;
-    const shouldSeed = !customerMoneyInput || (previousSeed !== null && parsedCurrent === previousSeed);
+    const shouldSeed =
+      !customerMoneyInput || (previousSeed !== null && parsedCurrent === previousSeed);
 
     if (shouldSeed) {
       const nextCustomerMoneyInput = cartTotal > 0 ? money(cartTotal) : '';
@@ -247,7 +254,6 @@ export function usePosPayment() {
     document.addEventListener('mousedown', handleOutsideMenu);
     return () => document.removeEventListener('mousedown', handleOutsideMenu);
   }, [isPaymentMenuOpen]);
-
 
   const handleSelectSinglePaymentMethod = useCallback(
     (method: (typeof paymentMethods)[number]) => {
@@ -352,7 +358,8 @@ export function usePosPayment() {
           orderId,
           orderNumber: orderResult?.orderNumber || activeTab.linkedOrderNumber || orderId,
           paymentStatus: orderResult?.paymentStatus || activeTab.linkedPaymentStatus || 'UNPAID',
-          amountPaid: orderResult?.paidAmount ?? orderResult?.amountPaid ?? activeTab.linkedAmountPaid ?? 0,
+          amountPaid:
+            orderResult?.paidAmount ?? orderResult?.amountPaid ?? activeTab.linkedAmountPaid ?? 0,
           branchId: orderResult?.branchId || activeTab.branchId,
         });
 
@@ -363,9 +370,13 @@ export function usePosPayment() {
 
         openQrIntent(intent);
         setCustomerMoneyInput('');
-        toast.success(activeTab.linkedOrderId ? 'Đã làm mới QR chuyển khoản' : 'Đã tạo QR chuyển khoản');
+        toast.success(
+          activeTab.linkedOrderId ? 'Đã làm mới QR chuyển khoản' : 'Đã tạo QR chuyển khoản',
+        );
       } catch (error: any) {
-        toast.error(error?.response?.data?.message || error?.message || 'Không thể tạo QR chuyển khoản');
+        toast.error(
+          error?.response?.data?.message || error?.message || 'Không thể tạo QR chuyển khoản',
+        );
       } finally {
         setIsQrIntentPending(false);
       }
@@ -382,61 +393,57 @@ export function usePosPayment() {
     ],
   );
 
-  const handleCreateServiceFlow = useCallback(async (hotelCheckInConfirmation?: HotelServiceConfirmPayload) => {
-    if (!activeTab || activeTab.cart.length === 0) return;
-    const serviceNavigationTarget = resolvePosServiceNavigationTarget(activeTab.cart);
-    if (!serviceNavigationTarget) return;
-    if (hasHotelItems && !hotelCheckInConfirmation) {
-      toast.error('Cần xác nhận check-in và cọc cho toàn bộ pet hotel trước khi tạo dịch vụ.');
-      return;
-    }
-
-    const serviceTab = window.open('', serviceNavigationTarget.target);
-    if (!serviceTab) {
-      toast.error('Trình duyệt đã chặn cửa sổ mới. Vui lòng cho phép popup.');
-      return;
-    }
-
-    const payload = buildCheckoutPayload(undefined, undefined, hotelCheckInConfirmation);
-    if (!payload) {
-      serviceTab.close();
-      return;
-    }
-
-    try {
-      let orderResult: any;
-      if (activeTab.linkedOrderId) {
-        orderResult = await orderApi.update(activeTab.linkedOrderId, payload);
-      } else {
-        orderResult = await createOrder.mutateAsync(payload);
+  const handleCreateServiceFlow = useCallback(
+    async (hotelCheckInConfirmation?: HotelServiceConfirmPayload) => {
+      if (!activeTab || activeTab.cart.length === 0) return;
+      const serviceNavigationTarget = resolvePosServiceNavigationTarget(activeTab.cart);
+      if (!serviceNavigationTarget) return;
+      if (hasHotelItems && !hotelCheckInConfirmation) {
+        toast.error('Cần xác nhận check-in và cọc cho toàn bộ pet hotel trước khi tạo dịch vụ.');
+        return;
       }
-      if (orderResult?.id) {
-        store.setReceiptData({
-          ...payload,
-          id: orderResult.id,
-          code: orderResult.orderNumber || `ORD-${Math.floor(Math.random() * 10000)}`,
-          total: orderResult.total ?? cartTotal,
-          paidAmount: orderResult.paidAmount ?? orderResult.amountPaid ?? 0,
-        });
-        store.closeTab(activeTab.id);
-        serviceTab.location.href = serviceNavigationTarget.href;
-        serviceTab.focus();
-      } else {
+
+      const serviceTab = window.open('', serviceNavigationTarget.target);
+      if (!serviceTab) {
+        toast.error('Trình duyệt đã chặn cửa sổ mới. Vui lòng cho phép popup.');
+        return;
+      }
+
+      const payload = buildCheckoutPayload(undefined, undefined, hotelCheckInConfirmation);
+      if (!payload) {
         serviceTab.close();
-        toast.error('Có lỗi khi tạo đơn');
+        return;
       }
-    } catch (error: any) {
-      serviceTab.close();
-      toast.error(error?.response?.data?.message || error?.message || 'Có lỗi khi tạo đơn');
-    }
-  }, [
-    activeTab,
-    buildCheckoutPayload,
-    cartTotal,
-    createOrder,
-    hasHotelItems,
-    store,
-  ]);
+
+      try {
+        let orderResult: any;
+        if (activeTab.linkedOrderId) {
+          orderResult = await orderApi.update(activeTab.linkedOrderId, payload);
+        } else {
+          orderResult = await createOrder.mutateAsync(payload);
+        }
+        if (orderResult?.id) {
+          store.setReceiptData({
+            ...payload,
+            id: orderResult.id,
+            code: orderResult.orderNumber || `ORD-${Math.floor(Math.random() * 10000)}`,
+            total: orderResult.total ?? cartTotal,
+            paidAmount: orderResult.paidAmount ?? orderResult.amountPaid ?? 0,
+          });
+          store.closeTab(activeTab.id);
+          serviceTab.location.href = serviceNavigationTarget.href;
+          serviceTab.focus();
+        } else {
+          serviceTab.close();
+          toast.error('Có lỗi khi tạo đơn');
+        }
+      } catch (error: any) {
+        serviceTab.close();
+        toast.error(error?.response?.data?.message || error?.message || 'Có lỗi khi tạo đơn');
+      }
+    },
+    [activeTab, buildCheckoutPayload, cartTotal, createOrder, hasHotelItems, store],
+  );
 
   const handleCheckout = useCallback(
     async (paymentMethod: string, overrideNote?: string) => {
@@ -446,16 +453,18 @@ export function usePosPayment() {
           ? []
           : activeTab.payments.length > 0
             ? activeTab.payments.map((payment, index) => ({
-              ...payment,
-              amount: activeTab.payments.length === 1 && index === 0 ? cartTotal : payment.amount,
-            }))
+                ...payment,
+                amount: activeTab.payments.length === 1 && index === 0 ? cartTotal : payment.amount,
+              }))
             : preferredPaymentMethod
-              ? ([{
-                method: preferredPaymentMethod.type,
-                amount: cartTotal,
-                paymentAccountId: preferredPaymentMethod.id,
-                paymentAccountLabel: preferredPaymentMethod.name,
-              }] as PaymentEntry[])
+              ? ([
+                  {
+                    method: preferredPaymentMethod.type,
+                    amount: cartTotal,
+                    paymentAccountId: preferredPaymentMethod.id,
+                    paymentAccountLabel: preferredPaymentMethod.name,
+                  },
+                ] as PaymentEntry[])
               : [];
 
       if (paymentMethod !== 'UNPAID' && effectivePayments.length === 0) {
@@ -463,7 +472,10 @@ export function usePosPayment() {
         return;
       }
 
-      if (paymentMethod !== 'UNPAID' && effectivePayments.some((payment) => !payment.paymentAccountId)) {
+      if (
+        paymentMethod !== 'UNPAID' &&
+        effectivePayments.some((payment) => !payment.paymentAccountId)
+      ) {
         toast.error('Chọn tài khoản nhận tiền trước khi thanh toán.');
         return;
       }
@@ -493,13 +505,14 @@ export function usePosPayment() {
         paymentMethod === 'UNPAID'
           ? undefined
           : effectivePayments.map((payment) => ({
-            method: payment.method,
-            amount: Number(payment.amount) || 0,
-            note: payment.note,
-            paymentAccountId: payment.paymentAccountId,
-            paymentAccountLabel: payment.paymentAccountLabel,
-          }));
-      const checkoutPaymentTotal = checkoutPayments?.reduce((sum, payment) => sum + payment.amount, 0) ?? 0;
+              method: payment.method,
+              amount: Number(payment.amount) || 0,
+              note: payment.note,
+              paymentAccountId: payment.paymentAccountId,
+              paymentAccountLabel: payment.paymentAccountLabel,
+            }));
+      const checkoutPaymentTotal =
+        checkoutPayments?.reduce((sum, payment) => sum + payment.amount, 0) ?? 0;
       const payload = buildCheckoutPayload(checkoutPayments, overrideNote);
       if (!payload) return;
 
@@ -509,7 +522,8 @@ export function usePosPayment() {
         orderResult = await orderApi.update(activeTab.linkedOrderId, payload);
         const outstanding = Math.max(
           0,
-          (orderResult?.total ?? cartTotal) - (orderResult?.paidAmount ?? orderResult?.amountPaid ?? 0),
+          (orderResult?.total ?? cartTotal) -
+            (orderResult?.paidAmount ?? orderResult?.amountPaid ?? 0),
         );
 
         if (paymentMethod !== 'UNPAID') {
@@ -533,12 +547,12 @@ export function usePosPayment() {
                 activeTab.linkedOrderId,
                 shouldRefund
                   ? {
-                    payments: checkoutPayments ?? [],
-                    overpaymentAction: 'REFUND',
-                    refundMethod: checkoutPayments?.[0]?.method ?? paymentMethod,
-                    refundPaymentAccountId: checkoutPayments?.[0]?.paymentAccountId,
-                    refundPaymentAccountLabel: checkoutPayments?.[0]?.paymentAccountLabel,
-                  }
+                      payments: checkoutPayments ?? [],
+                      overpaymentAction: 'REFUND',
+                      refundMethod: checkoutPayments?.[0]?.method ?? paymentMethod,
+                      refundPaymentAccountId: checkoutPayments?.[0]?.paymentAccountId,
+                      refundPaymentAccountLabel: checkoutPayments?.[0]?.paymentAccountLabel,
+                    }
                   : { payments: checkoutPayments ?? [], overpaymentAction: 'KEEP_CREDIT' },
               );
             } else {
@@ -546,8 +560,8 @@ export function usePosPayment() {
                 activeTab.linkedOrderId,
                 outstanding > 0
                   ? {
-                    payments: checkoutPayments ?? [],
-                  }
+                      payments: checkoutPayments ?? [],
+                    }
                   : {},
               );
             }

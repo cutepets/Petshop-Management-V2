@@ -3,7 +3,7 @@ export function shouldShowGroomingKanbanColumn(
   visibleSessionCount: number,
   isLoading: boolean,
 ) {
-  if (isLoading) return true
-  if ((status === 'BOOKED' || status === 'CANCELLED') && visibleSessionCount === 0) return false
-  return true
+  if (isLoading) return true;
+  if ((status === 'BOOKED' || status === 'CANCELLED') && visibleSessionCount === 0) return false;
+  return true;
 }

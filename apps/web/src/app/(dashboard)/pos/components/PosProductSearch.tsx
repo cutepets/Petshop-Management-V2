@@ -11,15 +11,20 @@ export interface PosProductSearchProps {
   // Optional overrides — khi dùng ngoài POS (e.g. OrderWorkspace)
   branchId?: string;
   priceBookId?: string;
-  cartItems?: { productId?: string; productVariantId?: string; serviceId?: string; quantity: number }[];
-  isMultiSelectControlled?: boolean;        // nếu true → dùng isMultiSelectValue/onSetMultiSelect
+  cartItems?: {
+    productId?: string;
+    productVariantId?: string;
+    serviceId?: string;
+    quantity: number;
+  }[];
+  isMultiSelectControlled?: boolean; // nếu true → dùng isMultiSelectValue/onSetMultiSelect
   isMultiSelectValue?: boolean;
   onSetMultiSelect?: (v: boolean) => void;
   outOfStockHidden?: boolean;
   disabled?: boolean;
   // Style overrides — cho phép override màu container và dropdown panel từ bên ngoài
   containerClassName?: string;
-  inputClassName?: string;    // override wrapper input (mặc định bg-white cho POS)
+  inputClassName?: string; // override wrapper input (mặc định bg-white cho POS)
   panelClassName?: string;
   resultsVariant?: 'pos' | 'order' | 'kiosk';
 }
@@ -35,7 +40,8 @@ function getSellableQuantity(stockSource: any, branchId?: string) {
     if (!branchStock) return 0;
 
     const available =
-      branchStock.availableStock ?? ((branchStock.stock ?? 0) - (branchStock.reservedStock ?? branchStock.reserved ?? 0));
+      branchStock.availableStock ??
+      (branchStock.stock ?? 0) - (branchStock.reservedStock ?? branchStock.reserved ?? 0);
 
     return Math.max(0, Number(available) || 0);
   }
@@ -45,7 +51,10 @@ function getSellableQuantity(stockSource: any, branchId?: string) {
   }
 
   if (stockSource.stock !== undefined && stockSource.stock !== null) {
-    return Math.max(0, Number(stockSource.stock || 0) - Number(stockSource.trading ?? stockSource.reserved ?? 0));
+    return Math.max(
+      0,
+      Number(stockSource.stock || 0) - Number(stockSource.trading ?? stockSource.reserved ?? 0),
+    );
   }
 
   return null;
@@ -70,16 +79,18 @@ export function PosProductSearch({
   const [isOpen, setIsOpen] = useState(false);
 
   // POS store — only used when not in controlled mode
-  const posIsMultiSelect = usePosStore(s => s.isMultiSelect);
-  const setPosIsMultiSelect = usePosStore(s => s.setIsMultiSelect);
-  const posOutOfStockHidden = usePosStore(s => s.outOfStockHidden);
+  const posIsMultiSelect = usePosStore((s) => s.isMultiSelect);
+  const setPosIsMultiSelect = usePosStore((s) => s.setIsMultiSelect);
+  const posOutOfStockHidden = usePosStore((s) => s.outOfStockHidden);
   const activeTab = useActiveTab();
 
   // Resolved values: prefer props, fall back to POS store
   const effectiveBranchId = branchIdProp ?? activeTab?.branchId;
   const effectivePriceBookId =
     priceBookIdProp ??
-    (branchIdProp === undefined && cartItemsProp === undefined ? activeTab?.customerPricing?.priceBookId : undefined);
+    (branchIdProp === undefined && cartItemsProp === undefined
+      ? activeTab?.customerPricing?.priceBookId
+      : undefined);
   const effectiveCartItems = cartItemsProp ?? activeTab?.cart ?? [];
   const isMultiSelect = isMultiSelectControlled ? isMultiSelectValue : posIsMultiSelect;
   const setIsMultiSelect = isMultiSelectControlled
@@ -94,7 +105,10 @@ export function PosProductSearch({
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const isProgrammaticFocus = useRef(false);
 
-  const { data: products = [], isLoading: loadingProducts } = usePosProducts(query, effectivePriceBookId);
+  const { data: products = [], isLoading: loadingProducts } = usePosProducts(
+    query,
+    effectivePriceBookId,
+  );
   const { data: combos = [], isLoading: loadingCombos } = usePosCombos(query, effectivePriceBookId);
 
   const results = [...products, ...combos]
@@ -107,9 +121,7 @@ export function PosProductSearch({
   const loading = loadingProducts || loadingCombos;
   const resolvedInputClassName =
     inputClassName ??
-    (resultsVariant === 'kiosk'
-      ? 'border border-white/35 bg-white shadow-sm'
-      : 'bg-background');
+    (resultsVariant === 'kiosk' ? 'border border-white/35 bg-white shadow-sm' : 'bg-background');
   const resolvedPanelClassName =
     panelClassName ??
     (resultsVariant === 'kiosk'
@@ -147,7 +159,8 @@ export function PosProductSearch({
         (catalogItem.productVariantId
           ? cartItem.productVariantId === catalogItem.productVariantId
           : !cartItem.productVariantId);
-      const sameService = catalogItem.duration !== undefined && cartItem.serviceId === catalogItem.id;
+      const sameService =
+        catalogItem.duration !== undefined && cartItem.serviceId === catalogItem.id;
       return sameProduct || sameService ? total + (cartItem.quantity ?? 0) : total;
     }, 0);
   };
@@ -197,7 +210,7 @@ export function PosProductSearch({
     onSelect(item);
 
     if (isMultiSelect) {
-      setSessionAdded(prev => ({ ...prev, [entryId]: (prev[entryId] || 0) + 1 }));
+      setSessionAdded((prev) => ({ ...prev, [entryId]: (prev[entryId] || 0) + 1 }));
     }
 
     if (!isMultiSelect) {
@@ -212,7 +225,10 @@ export function PosProductSearch({
         isProgrammaticFocus.current = false;
       }
     } else {
-      const input = window.innerWidth < 1024 ? mobileInputRef.current : containerRef.current?.querySelector('input');
+      const input =
+        window.innerWidth < 1024
+          ? mobileInputRef.current
+          : containerRef.current?.querySelector('input');
       if (input) {
         isProgrammaticFocus.current = true;
         input.focus();
@@ -237,8 +253,12 @@ export function PosProductSearch({
   return (
     <div className={`relative flex-1 max-w-[400px] ${containerClassName ?? ''}`} ref={containerRef}>
       {/* Desktop & default header input */}
-      <div className={`flex items-center rounded-md overflow-hidden h-9 w-full border-b-2 border-transparent transition-colors focus-within:border-amber-400 ${resolvedInputClassName} ${disabled ? 'opacity-60 pointer-events-none' : ''}`}>
-        <div className={`pl-3 pr-2 ${resultsVariant === 'kiosk' ? 'text-slate-400' : 'text-foreground-muted'}`}>
+      <div
+        className={`flex items-center rounded-md overflow-hidden h-9 w-full border-b-2 border-transparent transition-colors focus-within:border-amber-400 ${resolvedInputClassName} ${disabled ? 'opacity-60 pointer-events-none' : ''}`}
+      >
+        <div
+          className={`pl-3 pr-2 ${resultsVariant === 'kiosk' ? 'text-slate-400' : 'text-foreground-muted'}`}
+        >
           <Search size={16} />
         </div>
         <input
@@ -258,14 +278,19 @@ export function PosProductSearch({
 
       {isOpen && (
         <div className={resolvedPanelClassName}>
-
           {/* Mobile Only Header inside the Full-screen Modal */}
           <div className={mobileHeaderClassName}>
-            <button onClick={handleClose} className={`p-1 rounded-full transition-colors ${resultsVariant === 'kiosk' ? 'text-slate-500 hover:bg-slate-100' : 'text-foreground-muted hover:bg-background-secondary'}`}>
+            <button
+              onClick={handleClose}
+              className={`p-1 rounded-full transition-colors ${resultsVariant === 'kiosk' ? 'text-slate-500 hover:bg-slate-100' : 'text-foreground-muted hover:bg-background-secondary'}`}
+            >
               <ArrowLeft size={22} />
             </button>
             <div className={mobileSearchClassName}>
-              <Search size={16} className={`mr-2 shrink-0 ${resultsVariant === 'kiosk' ? 'text-slate-400' : 'text-foreground-muted'}`} />
+              <Search
+                size={16}
+                className={`mr-2 shrink-0 ${resultsVariant === 'kiosk' ? 'text-slate-400' : 'text-foreground-muted'}`}
+              />
               <input
                 ref={mobileInputRef}
                 className={`flex-1 bg-transparent border-none outline-none text-[15px] h-full w-full ${resultsVariant === 'kiosk' ? 'text-slate-900 placeholder:text-slate-400' : 'text-foreground placeholder:text-foreground-muted'}`}
@@ -278,17 +303,29 @@ export function PosProductSearch({
 
           {/* Multi-select Toolbar (Mobile only) */}
           <div className={mobileToolbarClassName}>
-            <span className={`text-[14px] font-medium cursor-pointer ${resultsVariant === 'kiosk' ? 'text-slate-700' : 'text-foreground'}`}>Tất cả loại sản phẩm ▾</span>
+            <span
+              className={`text-[14px] font-medium cursor-pointer ${resultsVariant === 'kiosk' ? 'text-slate-700' : 'text-foreground'}`}
+            >
+              Tất cả loại sản phẩm ▾
+            </span>
             <label className="flex items-center gap-2 cursor-pointer select-none">
-              <span className={`text-[14px] ${resultsVariant === 'kiosk' ? 'text-slate-700' : 'text-foreground'}`}>Chọn nhiều</span>
+              <span
+                className={`text-[14px] ${resultsVariant === 'kiosk' ? 'text-slate-700' : 'text-foreground'}`}
+              >
+                Chọn nhiều
+              </span>
               <input
                 type="checkbox"
                 className="hidden"
                 checked={isMultiSelect}
                 onChange={(e) => setIsMultiSelect(e.target.checked)}
               />
-              <div className={`w-11 h-6 rounded-full flex items-center p-1 transition-colors ${isMultiSelect ? 'bg-[#006E82]' : 'bg-gray-300'}`}>
-                <div className={`w-4 h-4 bg-white rounded-full shadow-sm transform transition-transform ${isMultiSelect ? 'translate-x-5' : 'translate-x-0'}`} />
+              <div
+                className={`w-11 h-6 rounded-full flex items-center p-1 transition-colors ${isMultiSelect ? 'bg-[#006E82]' : 'bg-gray-300'}`}
+              >
+                <div
+                  className={`w-4 h-4 bg-white rounded-full shadow-sm transform transition-transform ${isMultiSelect ? 'translate-x-5' : 'translate-x-0'}`}
+                />
               </div>
             </label>
           </div>

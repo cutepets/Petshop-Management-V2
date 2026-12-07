@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-import dayjs from 'dayjs'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { getOrderStatusMeta, getPaymentStatusMeta } from './order.utils'
-import type { OrderPrintPayload } from './order.types'
-import { resolveComboComponents } from '@/app/(dashboard)/_shared/cart/combo-display.utils'
-import { escapeHtml } from '@/lib/sanitize-print-html'
+import dayjs from 'dayjs';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { getOrderStatusMeta, getPaymentStatusMeta } from './order.utils';
+import type { OrderPrintPayload } from './order.types';
+import { resolveComboComponents } from '@/app/(dashboard)/_shared/cart/combo-display.utils';
+import { escapeHtml } from '@/lib/sanitize-print-html';
 
 function buildRowsHtml(payload: OrderPrintPayload) {
   return payload.items
@@ -15,7 +15,7 @@ function buildRowsHtml(payload: OrderPrintPayload) {
           (component) =>
             `<div style="padding-left:10px;color:#666;font-size:0.9em;">- ${escapeHtml(component.name)} x${escapeHtml(component.totalQuantity)}${component.unit ? ` ${escapeHtml(component.unit)}` : ''}</div>`,
         )
-        .join('')
+        .join('');
 
       return `
         <tr>
@@ -25,21 +25,21 @@ function buildRowsHtml(payload: OrderPrintPayload) {
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${escapeHtml(item.quantity)}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${Number(item.unitPrice ?? 0).toLocaleString('vi-VN')}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${(Number(item.quantity ?? 0) * Number(item.unitPrice ?? 0) - Number(item.discountItem ?? 0)).toLocaleString('vi-VN')}</td>
-        </tr>`
+        </tr>`;
     })
-    .join('')
+    .join('');
 }
 
 function buildOrderPrintHtml(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'pdf') {
-  const isK80 = type === 'k80'
-  const pageWidth = isK80 ? '80mm' : '210mm'
-  const orderCode = payload.order?.orderNumber ?? payload.order?.id ?? '—'
+  const isK80 = type === 'k80';
+  const pageWidth = isK80 ? '80mm' : '210mm';
+  const orderCode = payload.order?.orderNumber ?? payload.order?.id ?? '—';
   const createdAt = payload.order?.createdAt
     ? dayjs(payload.order.createdAt).format('DD/MM/YYYY HH:mm')
-    : '—'
-  const orderStatus = getOrderStatusMeta(payload.orderStatus)
-  const paymentStatus = getPaymentStatusMeta(payload.paymentStatus)
-  const rowsHtml = buildRowsHtml(payload)
+    : '—';
+  const orderStatus = getOrderStatusMeta(payload.orderStatus);
+  const paymentStatus = getPaymentStatusMeta(payload.paymentStatus);
+  const rowsHtml = buildRowsHtml(payload);
 
   return `<!DOCTYPE html>
 <html lang="vi">
@@ -113,72 +113,72 @@ function buildOrderPrintHtml(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'p
   ${payload.notes ? `<div style="margin-top:8px;font-size:${isK80 ? '9px' : '11px'};color:#555;">Ghi chú: ${escapeHtml(payload.notes)}</div>` : ''}
   <div class="footer">In lúc ${dayjs().format('DD/MM/YYYY HH:mm')} • Phần mềm Petshop</div>
 </body>
-</html>`
+</html>`;
 }
 
 function openPrintWindow(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'pdf') {
-  const iframe = document.createElement('iframe')
+  const iframe = document.createElement('iframe');
 
-  iframe.setAttribute('aria-hidden', 'true')
-  iframe.style.position = 'fixed'
-  iframe.style.left = '0'
-  iframe.style.top = '0'
-  iframe.style.width = '1px'
-  iframe.style.height = '1px'
-  iframe.style.border = '0'
-  iframe.style.opacity = '0'
-  iframe.style.pointerEvents = 'none'
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.position = 'fixed';
+  iframe.style.left = '0';
+  iframe.style.top = '0';
+  iframe.style.width = '1px';
+  iframe.style.height = '1px';
+  iframe.style.border = '0';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
 
-  document.body.appendChild(iframe)
+  document.body.appendChild(iframe);
 
-  const printDocument = iframe.contentDocument ?? iframe.contentWindow?.document
-  const printWindow = iframe.contentWindow
+  const printDocument = iframe.contentDocument ?? iframe.contentWindow?.document;
+  const printWindow = iframe.contentWindow;
 
   if (!printDocument || !printWindow) {
-    iframe.remove()
-    toast.error('Không the tao noi dung in hoa don.')
-    return
+    iframe.remove();
+    toast.error('Không the tao noi dung in hoa don.');
+    return;
   }
 
-  let cleanupTimer: number | undefined
-  let didPrint = false
+  let cleanupTimer: number | undefined;
+  let didPrint = false;
 
   const cleanup = () => {
-    if (cleanupTimer) window.clearTimeout(cleanupTimer)
-    printWindow.removeEventListener('afterprint', cleanup)
-    window.removeEventListener('afterprint', cleanup)
-    iframe.remove()
-  }
+    if (cleanupTimer) window.clearTimeout(cleanupTimer);
+    printWindow.removeEventListener('afterprint', cleanup);
+    window.removeEventListener('afterprint', cleanup);
+    iframe.remove();
+  };
 
   const print = () => {
-    if (didPrint) return
-    didPrint = true
-    printWindow.focus()
-    printWindow.print()
-    cleanupTimer = window.setTimeout(cleanup, 5 * 60_000)
-  }
+    if (didPrint) return;
+    didPrint = true;
+    printWindow.focus();
+    printWindow.print();
+    cleanupTimer = window.setTimeout(cleanup, 5 * 60_000);
+  };
 
-  printWindow.addEventListener('afterprint', cleanup)
-  window.addEventListener('afterprint', cleanup)
-  iframe.onload = print
+  printWindow.addEventListener('afterprint', cleanup);
+  window.addEventListener('afterprint', cleanup);
+  iframe.onload = print;
 
-  printDocument.open()
-  printDocument.write(buildOrderPrintHtml(payload, type))
-  printDocument.close()
+  printDocument.open();
+  printDocument.write(buildOrderPrintHtml(payload, type));
+  printDocument.close();
 
   if (printDocument.readyState === 'complete') {
-    window.setTimeout(print, 0)
+    window.setTimeout(print, 0);
   }
 }
 
 export function printOrderA4(payload: OrderPrintPayload) {
-  openPrintWindow(payload, 'a4')
+  openPrintWindow(payload, 'a4');
 }
 
 export function printOrderK80(payload: OrderPrintPayload) {
-  openPrintWindow(payload, 'k80')
+  openPrintWindow(payload, 'k80');
 }
 
 export function printOrderPdf(payload: OrderPrintPayload) {
-  openPrintWindow(payload, 'pdf')
+  openPrintWindow(payload, 'pdf');
 }

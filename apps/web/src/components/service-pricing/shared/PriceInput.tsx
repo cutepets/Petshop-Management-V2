@@ -1,5 +1,5 @@
-import { cn } from '@/lib/utils'
-import { normalizeCurrencyInput } from './pricing-helpers'
+import { cn } from '@/lib/utils';
+import { normalizeCurrencyInput } from './pricing-helpers';
 
 export function PriceInput({
   value,
@@ -7,10 +7,10 @@ export function PriceInput({
   placeholder,
   disabled = false,
 }: {
-  value: string
-  onChange: (value: string) => void
-  placeholder?: string
-  disabled?: boolean
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
 }) {
   return (
     <input
@@ -24,5 +24,5 @@ export function PriceInput({
         value ? 'border-input-border' : 'border-amber-500/45',
       )}
     />
-  )
+  );
 }

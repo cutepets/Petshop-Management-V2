@@ -1,7 +1,9 @@
-import { PromotionEngineService } from './promotion-engine.service'
-import type { PromotionRule, PromotionPreviewContext } from './promotion-engine.types'
+import { PromotionEngineService } from './promotion-engine.service';
+import type { PromotionRule, PromotionPreviewContext } from './promotion-engine.types';
 
-const baseContext = (overrides: Partial<PromotionPreviewContext> = {}): PromotionPreviewContext => ({
+const baseContext = (
+  overrides: Partial<PromotionPreviewContext> = {},
+): PromotionPreviewContext => ({
   now: new Date('2026-05-10T10:00:00.000Z'),
   branchId: 'branch-1',
   customer: {
@@ -36,7 +38,7 @@ const baseContext = (overrides: Partial<PromotionPreviewContext> = {}): Promotio
   manualDiscount: 0,
   voucherCode: undefined,
   ...overrides,
-})
+});
 
 const activeRule = (overrides: Partial<PromotionRule>): PromotionRule => ({
   id: 'promo-1',
@@ -55,24 +57,32 @@ const activeRule = (overrides: Partial<PromotionRule>): PromotionRule => ({
   usageLimit: null,
   redeemedCount: 0,
   ...overrides,
-})
+});
 
 describe('PromotionEngineService', () => {
-  const engine = new PromotionEngineService()
+  const engine = new PromotionEngineService();
 
   it('applies the highest priority eligible order discount with max cap', () => {
     const result = engine.preview(baseContext(), [
-      activeRule({ id: 'low', priority: 1, reward: { type: 'AMOUNT_OFF', scope: 'ORDER', value: 5_000 } }),
-      activeRule({ id: 'high', priority: 20, reward: { type: 'PERCENT_OFF', scope: 'ORDER', value: 10, maxDiscount: 20_000 } }),
-    ])
+      activeRule({
+        id: 'low',
+        priority: 1,
+        reward: { type: 'AMOUNT_OFF', scope: 'ORDER', value: 5_000 },
+      }),
+      activeRule({
+        id: 'high',
+        priority: 20,
+        reward: { type: 'PERCENT_OFF', scope: 'ORDER', value: 10, maxDiscount: 20_000 },
+      }),
+    ]);
 
-    expect(result.enabled).toBe(true)
-    expect(result.discountTotal).toBe(20_000)
-    expect(result.finalTotal).toBe(230_000)
+    expect(result.enabled).toBe(true);
+    expect(result.discountTotal).toBe(20_000);
+    expect(result.finalTotal).toBe(230_000);
     expect(result.appliedPromotions).toEqual([
       expect.objectContaining({ promotionId: 'high', discountAmount: 20_000 }),
-    ])
-  })
+    ]);
+  });
 
   it('adds free gift lines for buy-x-get-y rules', () => {
     const result = engine.preview(baseContext(), [
@@ -90,7 +100,7 @@ describe('PromotionEngineService', () => {
           unitPrice: 50_000,
         },
       }),
-    ])
+    ]);
 
     expect(result.giftLines).toEqual([
       expect.objectContaining({
@@ -101,22 +111,30 @@ describe('PromotionEngineService', () => {
         originalUnitPrice: 50_000,
         promotionId: 'gift',
       }),
-    ])
-  })
+    ]);
+  });
 
   it('requires voucher code when a voucher promotion has codes', () => {
     const voucherRule = activeRule({
       id: 'voucher-promo',
       type: 'VOUCHER',
       voucherCodes: [
-        { code: 'PET10', status: 'ACTIVE', customerId: 'customer-1', redeemedCount: 0, usageLimit: 1 },
+        {
+          code: 'PET10',
+          status: 'ACTIVE',
+          customerId: 'customer-1',
+          redeemedCount: 0,
+          usageLimit: 1,
+        },
       ],
       reward: { type: 'AMOUNT_OFF', scope: 'ORDER', value: 30_000 },
-    })
+    });
 
-    expect(engine.preview(baseContext(), [voucherRule]).discountTotal).toBe(0)
-    expect(engine.preview(baseContext({ voucherCode: 'PET10' }), [voucherRule]).discountTotal).toBe(30_000)
-  })
+    expect(engine.preview(baseContext(), [voucherRule]).discountTotal).toBe(0);
+    expect(engine.preview(baseContext({ voucherCode: 'PET10' }), [voucherRule]).discountTotal).toBe(
+      30_000,
+    );
+  });
 
   it('supports customer and pet birthday conditions', () => {
     const result = engine.preview(baseContext(), [
@@ -126,10 +144,10 @@ describe('PromotionEngineService', () => {
         conditions: { birthdayTarget: 'CUSTOMER_OR_PET', birthdayWindowDays: 0 },
         reward: { type: 'AMOUNT_OFF', scope: 'ORDER', value: 15_000 },
       }),
-    ])
+    ]);
 
-    expect(result.discountTotal).toBe(15_000)
-  })
+    expect(result.discountTotal).toBe(15_000);
+  });
 
   it('applies promotions only when schedule month, weekday, and time range match', () => {
     const scheduledRule = activeRule({
@@ -142,26 +160,28 @@ describe('PromotionEngineService', () => {
         },
       ],
       reward: { type: 'AMOUNT_OFF', scope: 'ORDER', value: 25_000 },
-    })
+    });
 
     expect(
       engine.preview(baseContext({ now: new Date(2026, 4, 10, 17, 0, 0) }), [scheduledRule])
         .discountTotal,
-    ).toBe(25_000)
+    ).toBe(25_000);
     expect(
       engine.preview(baseContext({ now: new Date(2026, 4, 10, 19, 0, 0) }), [scheduledRule])
         .rejectedPromotions,
-    ).toEqual([expect.objectContaining({ promotionId: 'scheduled', reason: 'SCHEDULE_NOT_MATCHED' })])
-  })
+    ).toEqual([
+      expect.objectContaining({ promotionId: 'scheduled', reason: 'SCHEDULE_NOT_MATCHED' }),
+    ]);
+  });
 
   it('returns a disabled result without applying promotions when module is off', () => {
     const result = engine.preview(baseContext({ featureEnabled: false }), [
       activeRule({ id: 'disabled' }),
-    ])
+    ]);
 
-    expect(result.enabled).toBe(false)
-    expect(result.appliedPromotions).toEqual([])
-    expect(result.discountTotal).toBe(0)
-    expect(result.finalTotal).toBe(250_000)
-  })
-})
+    expect(result.enabled).toBe(false);
+    expect(result.appliedPromotions).toEqual([]);
+    expect(result.discountTotal).toBe(0);
+    expect(result.finalTotal).toBe(250_000);
+  });
+});

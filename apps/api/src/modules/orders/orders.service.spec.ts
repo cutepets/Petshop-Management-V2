@@ -51,7 +51,11 @@ describe('OrdersService facade', () => {
       createReturnRequest: jest.fn().mockResolvedValue({ returnRequest: { id: 'return-1' } }),
     };
     deletions = {
-      deleteOrderCascade: jest.fn().mockResolvedValue({ success: true, deletedIds: ['order-1'], deletedOrderNumbers: ['DH1'] }),
+      deleteOrderCascade: jest.fn().mockResolvedValue({
+        success: true,
+        deletedIds: ['order-1'],
+        deletedOrderNumbers: ['DH1'],
+      }),
       bulkDeleteOrders: jest.fn().mockResolvedValue({ success: true }),
     };
     swaps = {
@@ -81,8 +85,12 @@ describe('OrdersService facade', () => {
   it('delegates catalog and query methods', async () => {
     await expect(service.getProducts()).resolves.toEqual(['product']);
     await expect(service.getServices()).resolves.toEqual(['service']);
-    await expect(service.findAll({ page: 1 }, { userId: 'u1' } as any)).resolves.toEqual({ data: [] });
-    await expect(service.findOne('order-1', { userId: 'u1' } as any)).resolves.toEqual({ id: 'order-1' });
+    await expect(service.findAll({ page: 1 }, { userId: 'u1' } as any)).resolves.toEqual({
+      data: [],
+    });
+    await expect(service.findOne('order-1', { userId: 'u1' } as any)).resolves.toEqual({
+      id: 'order-1',
+    });
 
     expect(catalog.getProducts).toHaveBeenCalledTimes(1);
     expect(catalog.getServices).toHaveBeenCalledTimes(1);
@@ -91,7 +99,11 @@ describe('OrdersService facade', () => {
   });
 
   it('delegates create, update, and payment methods', async () => {
-    const createDto = { items: [{ description: 'Pate', type: 'product', quantity: 1, unitPrice: 10_000, productId: 'p1' }] };
+    const createDto = {
+      items: [
+        { description: 'Pate', type: 'product', quantity: 1, unitPrice: 10_000, productId: 'p1' },
+      ],
+    };
     const updateDto = { ...createDto, discount: 1_000 };
     const payDto = { payments: [{ method: 'CASH', amount: 9_000 }] };
     const intentDto = { paymentMethodId: 'pm-1', amount: 9_000 };
@@ -104,11 +116,15 @@ describe('OrdersService facade', () => {
     await service.createPaymentIntent('order-1', intentDto as any, { userId: 'u1' } as any);
 
     expect(createService.createOrder).toHaveBeenCalledWith(createDto, 'staff-1');
-    expect(updateService.updateOrder).toHaveBeenCalledWith('order-1', updateDto, 'staff-1', { userId: 'u1' });
+    expect(updateService.updateOrder).toHaveBeenCalledWith('order-1', updateDto, 'staff-1', {
+      userId: 'u1',
+    });
     expect(payments.payOrder).toHaveBeenCalledWith('order-1', payDto, 'staff-1', { userId: 'u1' });
     expect(paymentIntents.listPaymentIntents).toHaveBeenCalledWith('order-1', { userId: 'u1' });
     expect(paymentIntents.getPaymentIntentByCode).toHaveBeenCalledWith('PI1', { userId: 'u1' });
-    expect(paymentIntents.createPaymentIntent).toHaveBeenCalledWith('order-1', intentDto, { userId: 'u1' });
+    expect(paymentIntents.createPaymentIntent).toHaveBeenCalledWith('order-1', intentDto, {
+      userId: 'u1',
+    });
   });
 
   it('delegates lifecycle, return, deletion, swap, and timeline methods', async () => {
@@ -116,30 +132,78 @@ describe('OrdersService facade', () => {
 
     await service.completeOrder('order-1', { forceComplete: true } as any, 'staff-1', user);
     await service.cancelOrder('order-1', { reason: 'Khách đổi y' } as any, 'staff-1', user);
-    await service.refundOrder('order-1', { status: 'PARTIALLY_REFUNDED', reason: 'Loi SP' } as any, 'staff-1', user);
+    await service.refundOrder(
+      'order-1',
+      { status: 'PARTIALLY_REFUNDED', reason: 'Loi SP' } as any,
+      'staff-1',
+      user,
+    );
     await service.removeOrderItem('order-1', 'item-1', user);
-    await service.createReturnRequest('order-1', { type: 'PARTIAL', items: [] } as any, 'staff-1', user);
+    await service.createReturnRequest(
+      'order-1',
+      { type: 'PARTIAL', items: [] } as any,
+      'staff-1',
+      user,
+    );
     await service.deleteOrderCascade('order-1', 'staff-1', user);
     await service.bulkDeleteOrders(['order-1'], 'staff-1', user);
     await service.approveOrder('order-1', { note: 'OK' }, 'staff-1', user);
     await service.exportStock('order-1', { note: 'Xuat' }, 'staff-1', user);
     await service.settleOrder('order-1', { note: 'Done' }, 'staff-1', user);
-    await service.swapTempItem('order-1', 'item-1', { realProductId: 'p1', realProductVariantId: 'v1' }, 'staff-1', user);
-    await service.swapGroomingService('order-1', 'item-2', { targetPricingRuleId: 'rule-2' } as any, 'staff-1', user);
+    await service.swapTempItem(
+      'order-1',
+      'item-1',
+      { realProductId: 'p1', realProductVariantId: 'v1' },
+      'staff-1',
+      user,
+    );
+    await service.swapGroomingService(
+      'order-1',
+      'item-2',
+      { targetPricingRuleId: 'rule-2' } as any,
+      'staff-1',
+      user,
+    );
     await service.getOrderTimeline('order-1', user);
     await service.getTimeline('order-1');
 
-    expect(lifecycle.completeOrder).toHaveBeenCalledWith('order-1', { forceComplete: true }, 'staff-1', user);
-    expect(lifecycle.cancelOrder).toHaveBeenCalledWith('order-1', { reason: 'Khách đổi y' }, 'staff-1', user);
+    expect(lifecycle.completeOrder).toHaveBeenCalledWith(
+      'order-1',
+      { forceComplete: true },
+      'staff-1',
+      user,
+    );
+    expect(lifecycle.cancelOrder).toHaveBeenCalledWith(
+      'order-1',
+      { reason: 'Khách đổi y' },
+      'staff-1',
+      user,
+    );
     expect(returns.refundOrder).toHaveBeenCalled();
     expect(returns.removeOrderItem).toHaveBeenCalledWith('order-1', 'item-1', user);
     expect(returns.createReturnRequest).toHaveBeenCalled();
     expect(deletions.deleteOrderCascade).toHaveBeenCalledWith('order-1', 'staff-1', user);
     expect(deletions.bulkDeleteOrders).toHaveBeenCalledWith(['order-1'], 'staff-1', user);
     expect(lifecycle.approveOrder).toHaveBeenCalledWith('order-1', { note: 'OK' }, 'staff-1', user);
-    expect(lifecycle.exportStock).toHaveBeenCalledWith('order-1', { note: 'Xuat' }, 'staff-1', user);
-    expect(lifecycle.settleOrder).toHaveBeenCalledWith('order-1', { note: 'Done' }, 'staff-1', user);
-    expect(swaps.swapTempItem).toHaveBeenCalledWith('order-1', 'item-1', { realProductId: 'p1', realProductVariantId: 'v1' }, 'staff-1', user);
+    expect(lifecycle.exportStock).toHaveBeenCalledWith(
+      'order-1',
+      { note: 'Xuat' },
+      'staff-1',
+      user,
+    );
+    expect(lifecycle.settleOrder).toHaveBeenCalledWith(
+      'order-1',
+      { note: 'Done' },
+      'staff-1',
+      user,
+    );
+    expect(swaps.swapTempItem).toHaveBeenCalledWith(
+      'order-1',
+      'item-1',
+      { realProductId: 'p1', realProductVariantId: 'v1' },
+      'staff-1',
+      user,
+    );
     expect(swaps.swapGroomingService).toHaveBeenCalled();
     expect(timeline.getOrderTimeline).toHaveBeenCalledWith('order-1', user);
     expect(timeline.getTimeline).toHaveBeenCalledWith('order-1');

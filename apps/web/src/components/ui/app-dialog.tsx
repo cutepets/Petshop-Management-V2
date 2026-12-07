@@ -1,9 +1,9 @@
-'use client'
+'use client';
 
-import React from 'react'
-import * as Dialog from '@radix-ui/react-dialog'
-import { X } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import React from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const MAX_WIDTH_MAP = {
   sm: 'max-w-sm',
@@ -12,19 +12,19 @@ const MAX_WIDTH_MAP = {
   xl: 'max-w-xl',
   '2xl': 'max-w-2xl',
   '3xl': 'max-w-3xl',
-} as const
+} as const;
 
 export interface AppDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  title: React.ReactNode
-  description?: React.ReactNode
-  eyebrow?: string
-  icon?: React.ReactNode
-  maxWidth?: keyof typeof MAX_WIDTH_MAP
-  footer?: React.ReactNode
-  children: React.ReactNode
-  contentClassName?: string
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  eyebrow?: string;
+  icon?: React.ReactNode;
+  maxWidth?: keyof typeof MAX_WIDTH_MAP;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+  contentClassName?: string;
 }
 
 export function AppDialog({
@@ -87,5 +87,5 @@ export function AppDialog({
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
-  )
+  );
 }

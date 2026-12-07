@@ -1,14 +1,19 @@
-import { AlertCircle, QrCode, RefreshCw } from 'lucide-react'
+import { AlertCircle, QrCode, RefreshCw } from 'lucide-react';
 
 type OrderQrResumeBannerProps = {
-  show: boolean
-  intent: unknown
-  onOpenQr: () => void
-  onSwitchPayment: () => void
-}
+  show: boolean;
+  intent: unknown;
+  onOpenQr: () => void;
+  onSwitchPayment: () => void;
+};
 
-export function OrderQrResumeBanner({ show, intent, onOpenQr, onSwitchPayment }: OrderQrResumeBannerProps) {
-  if (!show || !intent) return null
+export function OrderQrResumeBanner({
+  show,
+  intent,
+  onOpenQr,
+  onSwitchPayment,
+}: OrderQrResumeBannerProps) {
+  if (!show || !intent) return null;
 
   return (
     <div className="flex items-center gap-3 rounded-xl border border-sky-500/25 bg-sky-500/8 px-4 py-2.5">
@@ -33,11 +38,11 @@ export function OrderQrResumeBanner({ show, intent, onOpenQr, onSwitchPayment }:
         Đổi hình thức TT
       </button>
     </div>
-  )
+  );
 }
 
 export function OrderTempItemBanner({ count }: { count: number }) {
-  if (count <= 0) return null
+  if (count <= 0) return null;
 
   return (
     <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/8 px-4 py-2.5">
@@ -46,5 +51,5 @@ export function OrderTempItemBanner({ count }: { count: number }) {
         Đơn có <strong>{count} sản phẩm tạm</strong> chưa được đổi sang thật - tồn kho chưa cập nhật
       </span>
     </div>
-  )
+  );
 }

@@ -1,21 +1,21 @@
-'use client'
+'use client';
 
-import { ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
-import { useDataList } from './DataListShell'
+import { ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { useDataList } from './DataListShell';
 
 interface DataListPaginationProps {
-  page: number
-  totalPages: number
-  pageSize: number
-  total: number
-  rangeStart: number
-  rangeEnd: number
-  onPageChange: (page: number) => void
-  onPageSizeChange: (size: number) => void
-  pageSizeOptions?: number[]
-  totalItemText?: ReactNode
-  attachedToTable?: boolean
+  page: number;
+  totalPages: number;
+  pageSize: number;
+  total: number;
+  rangeStart: number;
+  rangeEnd: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  pageSizeOptions?: number[];
+  totalItemText?: ReactNode;
+  attachedToTable?: boolean;
 }
 
 export function DataListPagination({
@@ -31,9 +31,9 @@ export function DataListPagination({
   totalItemText,
   attachedToTable = false,
 }: DataListPaginationProps) {
-  const { variant } = useDataList()
-  const isPageVariant = variant === 'page'
-  const safeTotalPages = Math.max(1, totalPages)
+  const { variant } = useDataList();
+  const isPageVariant = variant === 'page';
+  const safeTotalPages = Math.max(1, totalPages);
 
   return (
     <div
@@ -123,5 +123,5 @@ export function DataListPagination({
         </div>
       </div>
     </div>
-  )
+  );
 }

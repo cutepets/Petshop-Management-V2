@@ -92,11 +92,19 @@ export function PosBranchSelect() {
               >
                 <div className="flex items-center gap-2">
                   <MapPin size={14} className="text-foreground-muted" />
-                  <span className={selectedBranch?.id === branch.id ? 'font-semibold text-primary-700' : 'text-foreground'}>
+                  <span
+                    className={
+                      selectedBranch?.id === branch.id
+                        ? 'font-semibold text-primary-700'
+                        : 'text-foreground'
+                    }
+                  >
                     {branch.name}
                   </span>
                 </div>
-                {selectedBranch?.id === branch.id && <Check size={14} className="text-primary-600" />}
+                {selectedBranch?.id === branch.id && (
+                  <Check size={14} className="text-primary-600" />
+                )}
               </button>
             ))}
           </div>

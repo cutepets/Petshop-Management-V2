@@ -77,7 +77,9 @@ export class SapoController {
     if (event.status !== 'DUPLICATE') {
       void this.sapoWebhookDispatcher
         .dispatch({ eventId: externalEventId, workspaceId: connection.workspaceId, topic, payload })
-        .catch((error) => this.logger.error(`Sapo webhook dispatch failed: ${error?.message ?? error}`));
+        .catch((error) =>
+          this.logger.error(`Sapo webhook dispatch failed: ${error?.message ?? error}`),
+        );
     }
 
     const orderId = payload.id;
@@ -101,7 +103,12 @@ export class SapoController {
     const locations = await this.sapoService.listLocations(actor.workspaceId);
     const imported = [];
     for (const location of locations) {
-      imported.push(await this.sapoSyncService.importLocation(SapoToCanonicalMapper.locationToCanonical(location), actor.workspaceId));
+      imported.push(
+        await this.sapoSyncService.importLocation(
+          SapoToCanonicalMapper.locationToCanonical(location),
+          actor.workspaceId,
+        ),
+      );
     }
 
     return { success: true, count: imported.length };
@@ -130,7 +137,9 @@ export class SapoController {
     if (!connection) {
       throw new UnauthorizedException('Gateway secret is not mapped to a workspace');
     }
-    const forwardSecret = await this.sapoSyncService.getGatewayForwardSecret(connection.workspaceId);
+    const forwardSecret = await this.sapoSyncService.getGatewayForwardSecret(
+      connection.workspaceId,
+    );
     const bodyText = JSON.stringify(payload);
     if (!forwardSecret || !verifyGatewaySignature(bodyText, gatewaySignature, forwardSecret)) {
       this.logger.warn('Gateway webhook signature verification failed');
@@ -149,7 +158,9 @@ export class SapoController {
     if (event.status !== 'DUPLICATE') {
       void this.sapoWebhookDispatcher
         .dispatch({ eventId: externalEventId, workspaceId: connection.workspaceId, topic, payload })
-        .catch((error) => this.logger.error(`Webhook-SAPO dispatch failed: ${error?.message ?? error}`));
+        .catch((error) =>
+          this.logger.error(`Webhook-SAPO dispatch failed: ${error?.message ?? error}`),
+        );
     }
 
     return res.status(200).send('OK');
@@ -170,7 +181,10 @@ export class SapoController {
       metadata?: Record<string, unknown>;
     },
   ) {
-    return this.sapoSyncService.upsertConnection({ ...body, workspaceId: getActorContext(req).workspaceId });
+    return this.sapoSyncService.upsertConnection({
+      ...body,
+      workspaceId: getActorContext(req).workspaceId,
+    });
   }
 
   @Get('gateway/defaults')
@@ -211,11 +225,15 @@ export class SapoController {
   ) {
     const actor = getActorContext(req);
     const gatewayBaseUrl = body.gatewayBaseUrl.trim().replace(/\/+$/, '');
-    const webhookUrl = body.webhookUrl?.trim() || this.sapoGatewayService.defaultWebhookUrl(gatewayBaseUrl);
+    const webhookUrl =
+      body.webhookUrl?.trim() || this.sapoGatewayService.defaultWebhookUrl(gatewayBaseUrl);
     const forwardUrl = body.forwardUrl?.trim() || this.sapoGatewayService.defaultForwardUrl();
     const topics = body.topics?.length ? body.topics : [...DEFAULT_SAPO_WEBHOOK_TOPICS];
     const existingConnection = await this.sapoSyncService.getConnection(actor.workspaceId);
-    const existingGateway = ((existingConnection?.metadata as any)?.gateway ?? {}) as Record<string, any>;
+    const existingGateway = ((existingConnection?.metadata as any)?.gateway ?? {}) as Record<
+      string,
+      any
+    >;
     const forwardSecretForMetadata = body.forwardSecret ?? existingGateway.forwardSecret;
 
     const gatewayResult = await this.sapoGatewayService.configureGateway({
@@ -322,7 +340,12 @@ export class SapoController {
     const products = await this.sapoService.listProducts(actor.workspaceId);
     const imported = [];
     for (const product of products) {
-      imported.push(await this.sapoSyncService.importCatalogProduct(SapoToCanonicalMapper.productToCatalog(product), actor.workspaceId));
+      imported.push(
+        await this.sapoSyncService.importCatalogProduct(
+          SapoToCanonicalMapper.productToCatalog(product),
+          actor.workspaceId,
+        ),
+      );
     }
 
     return { success: true, count: imported.length };
@@ -339,7 +362,12 @@ export class SapoController {
     const orders = await this.sapoService.listOrders(actor.workspaceId, body);
     const imported = [];
     for (const order of orders) {
-      imported.push(await this.sapoSyncService.recordOrderMirror(SapoToCanonicalMapper.orderToCommerce(order), actor.workspaceId));
+      imported.push(
+        await this.sapoSyncService.recordOrderMirror(
+          SapoToCanonicalMapper.orderToCommerce(order),
+          actor.workspaceId,
+        ),
+      );
     }
 
     return { success: true, count: imported.length };
@@ -354,7 +382,11 @@ export class SapoController {
     @Req() req: Request & RequestWithActor,
   ) {
     const numAmount = parseInt(amount, 10) || 2000;
-    return this.sapoService.createVietQrPaymentRequest(numAmount, note, getActorContext(req).workspaceId);
+    return this.sapoService.createVietQrPaymentRequest(
+      numAmount,
+      note,
+      getActorContext(req).workspaceId,
+    );
   }
 }
 
@@ -365,7 +397,10 @@ function cryptoHash(value: string): string {
 function verifyGatewaySignature(rawBody: string, signatureHeader: string, secret: string): boolean {
   const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   try {
-    return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signatureHeader, 'hex'));
+    return crypto.timingSafeEqual(
+      Buffer.from(expected, 'hex'),
+      Buffer.from(signatureHeader, 'hex'),
+    );
   } catch {
     return false;
   }

@@ -58,7 +58,10 @@ export function PosCartItems({
       },
     [callbacks, store],
   );
-  const activeBranches = useMemo(() => branches.filter((branch: any) => branch.isActive), [branches]);
+  const activeBranches = useMemo(
+    () => branches.filter((branch: any) => branch.isActive),
+    [branches],
+  );
 
   if (cart.length === 0) {
     return (
@@ -73,16 +76,24 @@ export function PosCartItems({
   return (
     <div className="w-full">
       <div className="sticky top-0 z-10 hidden lg:grid grid-cols-[40px_32px_minmax(0,1fr)_90px_100px_110px_110px_120px] gap-2 border-b border-border bg-background-secondary/80 px-4 py-2">
-        {['#', '', 'Sản phẩm', 'ĐVT', 'Số lượng', 'Đơn giá', 'Chiết khấu', 'Thành tiền'].map((header, index) => (
-          <div
-            key={header + index}
-            className={`text-[11px] font-semibold uppercase tracking-wide text-foreground-muted ${
-              index === 0 ? 'text-center' : index === 3 || index === 4 ? 'text-center' : index >= 5 ? 'text-right' : ''
-            }`}
-          >
-            {header}
-          </div>
-        ))}
+        {['#', '', 'Sản phẩm', 'ĐVT', 'Số lượng', 'Đơn giá', 'Chiết khấu', 'Thành tiền'].map(
+          (header, index) => (
+            <div
+              key={header + index}
+              className={`text-[11px] font-semibold uppercase tracking-wide text-foreground-muted ${
+                index === 0
+                  ? 'text-center'
+                  : index === 3 || index === 4
+                    ? 'text-center'
+                    : index >= 5
+                      ? 'text-right'
+                      : ''
+              }`}
+            >
+              {header}
+            </div>
+          ),
+        )}
       </div>
 
       {cart.map((item, idx) => {

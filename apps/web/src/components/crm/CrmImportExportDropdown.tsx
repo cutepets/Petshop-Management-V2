@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import { useRef, useState } from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import dynamic from 'next/dynamic';
+import { useRef, useState } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,19 +11,19 @@ import {
   FileSpreadsheet,
   RefreshCw,
   Upload,
-} from 'lucide-react'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { crmApi, type CrmExcelPreviewResult } from '@/lib/api/crm.api'
-import { cn } from '@/lib/utils'
-import type { ExportColumnOption, ExportScope } from '@/components/export/ExportDataModal'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { toolbarIconButtonClass } from '@/components/ui/dense-data-table'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
+} from 'lucide-react';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { crmApi, type CrmExcelPreviewResult } from '@/lib/api/crm.api';
+import { cn } from '@/lib/utils';
+import type { ExportColumnOption, ExportScope } from '@/components/export/ExportDataModal';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { toolbarIconButtonClass } from '@/components/ui/dense-data-table';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 const ExportDataModal = dynamic(
   () => import('@/components/export/ExportDataModal').then((mod) => mod.ExportDataModal),
   { ssr: false },
-)
+);
 
 const CUSTOMER_EXPORT_COLUMNS: ExportColumnOption[] = [
   { id: 'customerCode', label: 'Mã KH', group: 'Khách hàng', required: true },
@@ -52,7 +52,7 @@ const CUSTOMER_EXPORT_COLUMNS: ExportColumnOption[] = [
   { id: 'isActive', label: 'Trạng thái', group: 'Trạng thái' },
   { id: 'createdAt', label: 'Ngày tạo', group: 'Trạng thái' },
   { id: 'updatedAt', label: 'Ngày cập nhật', group: 'Trạng thái', defaultSelected: false },
-]
+];
 
 export function CrmImportExportDropdown({
   canImport,
@@ -62,112 +62,112 @@ export function CrmImportExportDropdown({
   currentPageCount = 0,
   totalCustomerCount = 0,
 }: {
-  canImport: boolean
-  onImported: () => void
-  customerFilters?: Record<string, any>
-  selectedCustomerIds?: string[]
-  currentPageCount?: number
-  totalCustomerCount?: number
+  canImport: boolean;
+  onImported: () => void;
+  customerFilters?: Record<string, any>;
+  selectedCustomerIds?: string[];
+  currentPageCount?: number;
+  totalCustomerCount?: number;
 }) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const [isExporting, setIsExporting] = useState(false)
-  const [isTemplateLoading, setIsTemplateLoading] = useState(false)
-  const [isPreviewing, setIsPreviewing] = useState(false)
-  const [isApplying, setIsApplying] = useState(false)
-  const [isCustomerExportOpen, setIsCustomerExportOpen] = useState(false)
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [preview, setPreview] = useState<CrmExcelPreviewResult | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isTemplateLoading, setIsTemplateLoading] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [isApplying, setIsApplying] = useState(false);
+  const [isCustomerExportOpen, setIsCustomerExportOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<CrmExcelPreviewResult | null>(null);
 
   const handleExport = async () => {
-    setIsExporting(true)
+    setIsExporting(true);
     try {
-      await crmApi.exportExcel('all')
-      toast.success('Đã tải file Excel Khách hàng/Pet')
+      await crmApi.exportExcel('all');
+      toast.success('Đã tải file Excel Khách hàng/Pet');
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không xuất được file Excel')
+      toast.error(error?.response?.data?.message || 'Không xuất được file Excel');
     } finally {
-      setIsExporting(false)
+      setIsExporting(false);
     }
-  }
+  };
 
   const handleCustomerExport = async (payload: { scope: ExportScope; columns: string[] }) => {
     if (payload.scope === 'selected' && selectedCustomerIds.length === 0) {
-      toast.error('Hãy chọn ít nhất một khách hàng để xuất')
-      return
+      toast.error('Hãy chọn ít nhất một khách hàng để xuất');
+      return;
     }
-    setIsExporting(true)
+    setIsExporting(true);
     try {
       await crmApi.exportCustomers({
         scope: payload.scope,
         filters: payload.scope === 'all' ? undefined : customerFilters,
         customerIds: payload.scope === 'selected' ? selectedCustomerIds : undefined,
         columns: payload.columns,
-      })
-      toast.success('Đã tải file Excel khách hàng')
-      setIsCustomerExportOpen(false)
+      });
+      toast.success('Đã tải file Excel khách hàng');
+      setIsCustomerExportOpen(false);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không xuất được file Excel khách hàng')
+      toast.error(error?.response?.data?.message || 'Không xuất được file Excel khách hàng');
     } finally {
-      setIsExporting(false)
+      setIsExporting(false);
     }
-  }
+  };
 
   const handleTemplate = async () => {
-    setIsTemplateLoading(true)
+    setIsTemplateLoading(true);
     try {
-      await crmApi.downloadTemplate()
-      toast.success('Đã tải mẫu nhập CRM')
+      await crmApi.downloadTemplate();
+      toast.success('Đã tải mẫu nhập CRM');
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không tải được mẫu nhập')
+      toast.error(error?.response?.data?.message || 'Không tải được mẫu nhập');
     } finally {
-      setIsTemplateLoading(false)
+      setIsTemplateLoading(false);
     }
-  }
+  };
 
   const handlePreviewFile = async (file: File) => {
-    setSelectedFile(file)
-    setPreview(null)
-    setIsPreviewing(true)
+    setSelectedFile(file);
+    setPreview(null);
+    setIsPreviewing(true);
     try {
-      const result = await crmApi.previewImport(file)
-      setPreview(result)
+      const result = await crmApi.previewImport(file);
+      setPreview(result);
       if (result.summary.errorCount > 0) {
-        toast.error(`File Excel có ${result.summary.errorCount} lỗi, chưa thể áp dụng`)
+        toast.error(`File Excel có ${result.summary.errorCount} lỗi, chưa thể áp dụng`);
       } else {
-        toast.success('Preview Excel hợp lệ, có thể áp dụng import')
+        toast.success('Preview Excel hợp lệ, có thể áp dụng import');
       }
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không đọc được file Excel')
-      setSelectedFile(null)
+      toast.error(error?.response?.data?.message || 'Không đọc được file Excel');
+      setSelectedFile(null);
     } finally {
-      setIsPreviewing(false)
+      setIsPreviewing(false);
     }
-  }
+  };
 
   const handleApply = async () => {
-    if (!selectedFile || !preview || preview.summary.errorCount > 0) return
-    setIsApplying(true)
+    if (!selectedFile || !preview || preview.summary.errorCount > 0) return;
+    setIsApplying(true);
     try {
-      const result = await crmApi.applyImport(selectedFile)
-      setPreview(result)
+      const result = await crmApi.applyImport(selectedFile);
+      setPreview(result);
       if (result.summary.errorCount > 0) {
-        toast.error(`File Excel có ${result.summary.errorCount} lỗi, chưa thể áp dụng`)
-        return
+        toast.error(`File Excel có ${result.summary.errorCount} lỗi, chưa thể áp dụng`);
+        return;
       }
-      toast.success('Đã áp dụng dữ liệu Khách hàng/Pet từ Excel')
-      setPreview(null)
-      setSelectedFile(null)
-      onImported()
+      toast.success('Đã áp dụng dữ liệu Khách hàng/Pet từ Excel');
+      setPreview(null);
+      setSelectedFile(null);
+      onImported();
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không áp dụng được file Excel')
+      toast.error(error?.response?.data?.message || 'Không áp dụng được file Excel');
     } finally {
-      setIsApplying(false)
+      setIsApplying(false);
     }
-  }
+  };
 
-  const isBusy = isExporting || isTemplateLoading || isPreviewing
-  const issueLines = [...(preview?.errors ?? []), ...(preview?.warnings ?? [])]
-  const isPreviewOpen = Boolean(selectedFile || preview || isPreviewing)
+  const isBusy = isExporting || isTemplateLoading || isPreviewing;
+  const issueLines = [...(preview?.errors ?? []), ...(preview?.warnings ?? [])];
+  const isPreviewOpen = Boolean(selectedFile || preview || isPreviewing);
 
   return (
     <>
@@ -224,7 +224,7 @@ export function CrmImportExportDropdown({
             <DropdownMenu.Item
               disabled={!canImport}
               onSelect={() => {
-                if (canImport) fileInputRef.current?.click()
+                if (canImport) fileInputRef.current?.click();
               }}
               className="text-foreground-base hover:bg-background-tertiary focus:bg-background-tertiary flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium outline-none transition-colors data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45"
             >
@@ -241,9 +241,9 @@ export function CrmImportExportDropdown({
         accept=".xlsx,.xls"
         className="hidden"
         onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ''
-          if (file) void handlePreviewFile(file)
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void handlePreviewFile(file);
         }}
       />
 
@@ -291,8 +291,8 @@ export function CrmImportExportDropdown({
           open={isPreviewOpen}
           onOpenChange={(open) => {
             if (!open && !isApplying) {
-              setPreview(null)
-              setSelectedFile(null)
+              setPreview(null);
+              setSelectedFile(null);
             }
           }}
           title="Preview nhập Excel"
@@ -308,8 +308,8 @@ export function CrmImportExportDropdown({
               <button
                 type="button"
                 onClick={() => {
-                  setPreview(null)
-                  setSelectedFile(null)
+                  setPreview(null);
+                  setSelectedFile(null);
                 }}
                 disabled={isApplying}
                 className={uiButtonSecondaryClass}
@@ -406,5 +406,5 @@ export function CrmImportExportDropdown({
         </AppDialog>
       ) : null}
     </>
-  )
+  );
 }

@@ -1,22 +1,22 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CheckCircle2, Clock, Package, PlayCircle, XCircle } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { stockCountApi } from '@/lib/api/stock-count.api'
-import { useAuthStore } from '@/stores/auth.store'
-import { confirmDialog, promptDialog } from '@/components/ui/confirmation-provider'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarDays, CheckCircle2, Clock, Package, PlayCircle, XCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { stockCountApi } from '@/lib/api/stock-count.api';
+import { useAuthStore } from '@/stores/auth.store';
+import { confirmDialog, promptDialog } from '@/components/ui/confirmation-provider';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
 import {
   FormSection,
   FormWorkspace,
   uiButtonDangerClass,
   uiButtonPrimaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
-const DAY_ORDER = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
+const DAY_ORDER = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const DAY_LABELS: Record<string, string> = {
   MON: 'Thứ 2',
   TUE: 'Thứ 3',
@@ -24,52 +24,52 @@ const DAY_LABELS: Record<string, string> = {
   THU: 'Thứ 5',
   FRI: 'Thứ 6',
   SAT: 'Thứ 7',
-}
+};
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Đang kiểm',
   SUBMITTED: 'Chờ duyệt',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Từ chối',
-}
+};
 
 function formatDate(value: string | Date) {
-  const date = new Date(value)
+  const date = new Date(value);
   return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1)
     .toString()
-    .padStart(2, '0')}/${date.getFullYear()}`
+    .padStart(2, '0')}/${date.getFullYear()}`;
 }
 
 function toInputDate(value: string | Date) {
-  return new Date(value).toISOString().slice(0, 10)
+  return new Date(value).toISOString().slice(0, 10);
 }
 
 function clampSuggestedDate(startDate: string | Date, endDate: string | Date) {
-  const start = new Date(startDate)
-  const end = new Date(endDate)
-  start.setHours(0, 0, 0, 0)
-  end.setHours(0, 0, 0, 0)
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  start.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-  if (today < start) return toInputDate(start)
-  if (today > end) return toInputDate(end)
-  return toInputDate(today)
+  if (today < start) return toInputDate(start);
+  if (today > end) return toInputDate(end);
+  return toInputDate(today);
 }
 
 function getShiftTone(shift: any) {
-  if (shift.status === 'APPROVED') return 'border-emerald-500/30 bg-emerald-500/10'
-  if (shift.status === 'SUBMITTED') return 'border-amber-500/30 bg-amber-500/10'
-  if (shift.startedAt) return 'border-blue-500/30 bg-blue-500/10'
-  return 'border-border bg-background-tertiary/50'
+  if (shift.status === 'APPROVED') return 'border-emerald-500/30 bg-emerald-500/10';
+  if (shift.status === 'SUBMITTED') return 'border-amber-500/30 bg-amber-500/10';
+  if (shift.startedAt) return 'border-blue-500/30 bg-blue-500/10';
+  return 'border-border bg-background-tertiary/50';
 }
 
 export function SessionDetailClient({ sessionId }: { sessionId: string }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const user = useAuthStore((state) => state.user)
-  const [selectedDate, setSelectedDate] = useState('')
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
+  const [selectedDate, setSelectedDate] = useState('');
 
   const {
     data: sessionResponse,
@@ -78,17 +78,17 @@ export function SessionDetailClient({ sessionId }: { sessionId: string }) {
   } = useQuery({
     queryKey: ['stock-count-session', sessionId],
     queryFn: () => stockCountApi.getSession(sessionId),
-  })
+  });
 
-  const session = (sessionResponse as any)?.data ?? null
+  const session = (sessionResponse as any)?.data ?? null;
 
   useEffect(() => {
     if (session?.startDate && session?.endDate) {
       setSelectedDate(
         (current) => current || clampSuggestedDate(session.startDate, session.endDate),
-      )
+      );
     }
-  }, [session?.startDate, session?.endDate])
+  }, [session?.startDate, session?.endDate]);
 
   const claimShiftMutation = useMutation({
     mutationFn: (countDate: string) =>
@@ -96,93 +96,93 @@ export function SessionDetailClient({ sessionId }: { sessionId: string }) {
         countDate,
       }),
     onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['stock-count-session', sessionId] })
-      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] })
-      const shiftId = (response as any)?.data?.id
+      queryClient.invalidateQueries({ queryKey: ['stock-count-session', sessionId] });
+      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] });
+      const shiftId = (response as any)?.data?.id;
       if (shiftId) {
-        router.push(`/inventory/counting/shifts/${shiftId}`)
+        router.push(`/inventory/counting/shifts/${shiftId}`);
       }
     },
-  })
+  });
 
   const approveMutation = useMutation({
     mutationFn: () => stockCountApi.approveSession(sessionId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['stock-count-session', sessionId] })
-      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] })
-      queryClient.invalidateQueries({ queryKey: ['stock-count-sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['stock-count-session', sessionId] });
+      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] });
+      queryClient.invalidateQueries({ queryKey: ['stock-count-sessions'] });
     },
-  })
+  });
 
   const rejectMutation = useMutation({
     mutationFn: (rejectionReason: string) =>
       stockCountApi.rejectSession(sessionId, { rejectionReason }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['stock-count-session', sessionId] })
-      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] })
-      queryClient.invalidateQueries({ queryKey: ['stock-count-sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['stock-count-session', sessionId] });
+      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] });
+      queryClient.invalidateQueries({ queryKey: ['stock-count-sessions'] });
     },
-  })
+  });
 
   const handleClaimShift = async () => {
     if (!selectedDate) {
-      toast.error('Vui lòng chọn ngày kiểm.')
-      return
+      toast.error('Vui lòng chọn ngày kiểm.');
+      return;
     }
 
     try {
-      await claimShiftMutation.mutateAsync(selectedDate)
+      await claimShiftMutation.mutateAsync(selectedDate);
     } catch (error: any) {
       const message =
-        error?.response?.data?.message ?? 'Không thể nhận ca kiểm ngẫu nhiên cho ngày đã chọn.'
-      toast.error(Array.isArray(message) ? message.join('\n') : message)
+        error?.response?.data?.message ?? 'Không thể nhận ca kiểm ngẫu nhiên cho ngày đã chọn.';
+      toast.error(Array.isArray(message) ? message.join('\n') : message);
     }
-  }
+  };
 
   const handleApprove = async () => {
     if (!(await confirmDialog('Duyệt phiếu kiểm và áp chênh lệch vào tồn kho hiện tại?'))) {
-      return
+      return;
     }
 
     try {
-      await approveMutation.mutateAsync()
-      toast.success('Phiếu kiểm đã được duyệt.')
+      await approveMutation.mutateAsync();
+      toast.success('Phiếu kiểm đã được duyệt.');
     } catch (error: any) {
-      const message = error?.response?.data?.message ?? 'Không thể duyệt phiếu kiểm.'
-      toast.error(Array.isArray(message) ? message.join('\n') : message)
+      const message = error?.response?.data?.message ?? 'Không thể duyệt phiếu kiểm.';
+      toast.error(Array.isArray(message) ? message.join('\n') : message);
     }
-  }
+  };
 
   const handleReject = async () => {
-    const rejectionReason = await promptDialog('Nhập lý do từ chối phiếu kiểm:')
+    const rejectionReason = await promptDialog('Nhập lý do từ chối phiếu kiểm:');
     if (!rejectionReason?.trim()) {
-      return
+      return;
     }
 
     try {
-      await rejectMutation.mutateAsync(rejectionReason.trim())
-      toast.success('Phiếu kiểm đã bị từ chối.')
+      await rejectMutation.mutateAsync(rejectionReason.trim());
+      toast.success('Phiếu kiểm đã bị từ chối.');
     } catch (error: any) {
-      const message = error?.response?.data?.message ?? 'Không thể từ chối phiếu kiểm.'
-      toast.error(Array.isArray(message) ? message.join('\n') : message)
+      const message = error?.response?.data?.message ?? 'Không thể từ chối phiếu kiểm.';
+      toast.error(Array.isArray(message) ? message.join('\n') : message);
     }
-  }
+  };
 
   if (isLoading) {
     return (
       <div className="text-foreground-muted p-8 text-center text-sm">Đang tải phiếu kiểm...</div>
-    )
+    );
   }
 
   if (error || !session) {
-    return <div className="text-error p-8 text-center text-sm">Không tìm thấy phiếu kiểm kho.</div>
+    return <div className="text-error p-8 text-center text-sm">Không tìm thấy phiếu kiểm kho.</div>;
   }
 
-  const progressPercent = session.progressPercent ?? 0
+  const progressPercent = session.progressPercent ?? 0;
   const shiftsByDay = DAY_ORDER.map((dayKey) => ({
     dayKey,
     shifts: (session.shifts ?? []).filter((shift: any) => shift.shift?.startsWith(dayKey)),
-  }))
+  }));
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -316,9 +316,9 @@ export function SessionDetailClient({ sessionId }: { sessionId: string }) {
                     </div>
                   ) : (
                     shifts.map((shift: any) => {
-                      const isOwnedByCurrentUser = shift.counter?.id === user?.id
+                      const isOwnedByCurrentUser = shift.counter?.id === user?.id;
                       const canOpen =
-                        shift.status !== 'DRAFT' || shift.startedAt || isOwnedByCurrentUser
+                        shift.status !== 'DRAFT' || shift.startedAt || isOwnedByCurrentUser;
 
                       return (
                         <button
@@ -360,7 +360,7 @@ export function SessionDetailClient({ sessionId }: { sessionId: string }) {
                             )}
                           </div>
                         </button>
-                      )
+                      );
                     })
                   )}
                 </div>
@@ -378,5 +378,5 @@ export function SessionDetailClient({ sessionId }: { sessionId: string }) {
         ) : null}
       </FormWorkspace>
     </div>
-  )
+  );
 }

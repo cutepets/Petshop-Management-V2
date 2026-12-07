@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import { AppDialog } from '@/components/ui/app-dialog'
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   uiButtonPrimaryClass,
@@ -8,10 +8,10 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import type { ReceiptReturnModalProps } from './receipt.types'
-import { RECEIPT_PAYMENT_METHOD_OPTIONS } from './receipt.constants'
-import { fmt } from './receipt.utils'
+} from '@/components/ui/form-layout';
+import type { ReceiptReturnModalProps } from './receipt.types';
+import { RECEIPT_PAYMENT_METHOD_OPTIONS } from './receipt.constants';
+import { fmt } from './receipt.utils';
 
 export function ReceiptReturnModal({
   isOpen,
@@ -25,13 +25,13 @@ export function ReceiptReturnModal({
   onChangeRefundPaymentMethod,
   onConfirm,
 }: ReceiptReturnModalProps) {
-  const shouldShowSettlementOptions = estimatedRefundAmount > 0
+  const shouldShowSettlementOptions = estimatedRefundAmount > 0;
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !isPending) onClose()
+        if (!open && !isPending) onClose();
       }}
       eyebrow="Hoàn trả phiếu nhập"
       title="Chọn hàng cần hoàn trả cho nhà cung cấp"
@@ -171,5 +171,5 @@ export function ReceiptReturnModal({
         </FormField>
       </div>
     </AppDialog>
-  )
+  );
 }

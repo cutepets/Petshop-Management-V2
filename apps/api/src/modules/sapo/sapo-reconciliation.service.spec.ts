@@ -1,4 +1,4 @@
-import { SapoReconciliationService } from './sapo-reconciliation.service.js'
+import { SapoReconciliationService } from './sapo-reconciliation.service.js';
 
 describe('SapoReconciliationService', () => {
   const buildDb = () => ({
@@ -20,21 +20,21 @@ describe('SapoReconciliationService', () => {
     externalSyncConflict: {
       create: jest.fn(),
     },
-  })
+  });
 
   it('creates conflicts for mapped Sapo entities whose local record is missing', async () => {
-    const db = buildDb()
+    const db = buildDb();
     db.externalEntityMap.findMany.mockResolvedValue([
       { entityType: 'PRODUCT', externalId: '1001', localId: 'missing-product' },
       { entityType: 'VARIANT', externalId: '2001', localId: 'local-variant' },
-    ])
-    db.product.findUnique.mockResolvedValue(null)
-    db.productVariant.findUnique.mockResolvedValue({ id: 'local-variant' })
-    const service = new SapoReconciliationService(db as any)
+    ]);
+    db.product.findUnique.mockResolvedValue(null);
+    db.productVariant.findUnique.mockResolvedValue({ id: 'local-variant' });
+    const service = new SapoReconciliationService(db as any);
 
-    const result = await service.reconcileMappings('workspace-a')
+    const result = await service.reconcileMappings('workspace-a');
 
-    expect(result).toEqual({ checked: 2, conflicts: 1 })
+    expect(result).toEqual({ checked: 2, conflicts: 1 });
     expect(db.externalSyncConflict.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         provider: 'SAPO',
@@ -44,6 +44,6 @@ describe('SapoReconciliationService', () => {
         reason: 'LOCAL_RECORD_MISSING',
         status: 'OPEN',
       }),
-    })
-  })
-})
+    });
+  });
+});

@@ -27,17 +27,17 @@ const isExtraService = (service: any) =>
   service?.isSpaExtraService === true;
 
 const isHotelExtraCartItem = (item: any) =>
-  item?.type === 'hotel' && (
-    item?.hotelDetails?.serviceRole === 'EXTRA' ||
-    item?.hotelDetails?.pricingSnapshot?.serviceRole === 'EXTRA'
-  );
+  item?.type === 'hotel' &&
+  (item?.hotelDetails?.serviceRole === 'EXTRA' ||
+    item?.hotelDetails?.pricingSnapshot?.serviceRole === 'EXTRA');
 
 const findMainHotelItemForPet = (cart: any[], petId?: string) =>
-  cart.find((item) =>
-    item?.type === 'hotel' &&
-    item?.hotelDetails?.petId === petId &&
-    item?.hotelDetails?.bookingGroupKey &&
-    !isHotelExtraCartItem(item),
+  cart.find(
+    (item) =>
+      item?.type === 'hotel' &&
+      item?.hotelDetails?.petId === petId &&
+      item?.hotelDetails?.bookingGroupKey &&
+      !isHotelExtraCartItem(item),
   );
 
 const countHotelGroupItems = (cart: any[], bookingGroupKey?: string) =>
@@ -50,7 +50,8 @@ export const findReplaceableMainSpaCartItem = (cart: any[], service: any, petId:
 
   return cart.find((item) => {
     const itemPetId = item?.groomingDetails?.petId ?? item?.petId;
-    const serviceRole = item?.groomingDetails?.serviceRole ?? item?.pricingSnapshot?.serviceRole ?? 'MAIN';
+    const serviceRole =
+      item?.groomingDetails?.serviceRole ?? item?.pricingSnapshot?.serviceRole ?? 'MAIN';
 
     return item?.type === 'grooming' && itemPetId === petId && serviceRole !== 'EXTRA';
   });
@@ -67,7 +68,8 @@ export function buildPosProductCartItem(item: any) {
     unitLabel: item.unitLabel,
   });
   const variantLabel =
-    resolvedLabels.variantLabel && resolvedLabels.variantLabel.trim().toLowerCase() !== normalizedProductName
+    resolvedLabels.variantLabel &&
+    resolvedLabels.variantLabel.trim().toLowerCase() !== normalizedProductName
       ? resolvedLabels.variantLabel
       : undefined;
   const unitLabel = resolvedLabels.unitLabel ?? undefined;
@@ -76,21 +78,22 @@ export function buildPosProductCartItem(item: any) {
   const baseSku = item.baseSku ?? item.productSku ?? item.sku;
   const baseUnitPrice = item.baseProductPrice ?? unitPrice;
   const rawVariants = Array.isArray(item.variants) ? item.variants : undefined;
-  const variants = rawVariants && rawVariants.some((variant: any) => !isConversionVariant(variant))
-    ? rawVariants
-    : rawVariants
-      ? [
-        {
-          id: 'base',
-          sku: baseSku,
-          unit: baseUnit,
-          price: baseUnitPrice,
-          sellingPrice: baseUnitPrice,
-          priceBookPrices: item.baseProductPriceBookPrices ?? item.priceBookPrices,
-        },
-        ...rawVariants,
-      ]
-      : undefined;
+  const variants =
+    rawVariants && rawVariants.some((variant: any) => !isConversionVariant(variant))
+      ? rawVariants
+      : rawVariants
+        ? [
+            {
+              id: 'base',
+              sku: baseSku,
+              unit: baseUnit,
+              price: baseUnitPrice,
+              sellingPrice: baseUnitPrice,
+              priceBookPrices: item.baseProductPriceBookPrices ?? item.priceBookPrices,
+            },
+            ...rawVariants,
+          ]
+        : undefined;
 
   return {
     id: buildCartLineId('product', productId, productVariantId ?? 'base'),
@@ -136,135 +139,150 @@ export function usePosCart() {
     setTimeout(() => setLastAddedItemId(null), 700);
   }, []);
 
-  const handleAddItem = useCallback((item: any) => {
-  const activePetId = activeTab?.activePetIds?.[0];
-  const cart = activeTab?.cart ?? [];
+  const handleAddItem = useCallback(
+    (item: any) => {
+      const activePetId = activeTab?.activePetIds?.[0];
+      const cart = activeTab?.cart ?? [];
 
-    if (item.entryType === 'combo' || item.comboId) {
-      const cartItem = {
-        id: `combo:${item.comboId}:${item.comboVersionId ?? 'published'}`,
-        comboId: item.comboId,
-        comboVersionId: item.comboVersionId,
-        description: `Combo: ${item.name ?? item.description}`,
-        sku: item.code ?? item.sku,
-        unitPrice: item.sellingPrice ?? item.price ?? 0,
-        type: 'combo',
-        unit: 'Combo',
-        image: item.image,
-        availableStock: item.availableStock,
-        branchStocks: item.branchStocks,
-        comboAvailability: item.comboAvailability,
-        components: item.components,
-      };
-      store.addItem(cartItem as any);
-      flashItem(cartItem.id);
-      return;
-    }
+      if (item.entryType === 'combo' || item.comboId) {
+        const cartItem = {
+          id: `combo:${item.comboId}:${item.comboVersionId ?? 'published'}`,
+          comboId: item.comboId,
+          comboVersionId: item.comboVersionId,
+          description: `Combo: ${item.name ?? item.description}`,
+          sku: item.code ?? item.sku,
+          unitPrice: item.sellingPrice ?? item.price ?? 0,
+          type: 'combo',
+          unit: 'Combo',
+          image: item.image,
+          availableStock: item.availableStock,
+          branchStocks: item.branchStocks,
+          comboAvailability: item.comboAvailability,
+          components: item.components,
+        };
+        store.addItem(cartItem as any);
+        flashItem(cartItem.id);
+        return;
+      }
 
-    if (isHotelService(item)) {
-      const resolvedPetId = item.petId ?? item.petSnapshot?.id ?? activePetId;
-      if (isExtraService(item)) {
-        const mainHotelItem = findMainHotelItemForPet(cart, resolvedPetId);
-        if (!mainHotelItem) {
-          toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
+      if (isHotelService(item)) {
+        const resolvedPetId = item.petId ?? item.petSnapshot?.id ?? activePetId;
+        if (isExtraService(item)) {
+          const mainHotelItem = findMainHotelItemForPet(cart, resolvedPetId);
+          if (!mainHotelItem) {
+            toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
+            return;
+          }
+          const cartItem = buildHotelExtraCartItem(
+            item,
+            mainHotelItem,
+            countHotelGroupItems(cart, mainHotelItem.hotelDetails?.bookingGroupKey),
+          );
+          store.addItem(cartItem);
+          flashItem(cartItem.id);
+          toast.success('Da them dịch vụ phu hotel vao gio');
           return;
         }
-        const cartItem = buildHotelExtraCartItem(
+        const cartItem = buildHotelMainDraftCartItem(item, resolvedPetId);
+        store.addItem(cartItem);
+        flashItem(cartItem.id);
+        toast.success('Da them dịch vụ vao gio');
+        return;
+      }
+
+      if (isGroomingService(item)) {
+        const cartItem = buildGroomingCartItem(
           item,
-          mainHotelItem,
-          countHotelGroupItems(cart, mainHotelItem.hotelDetails?.bookingGroupKey),
+          item.petId ?? item.petSnapshot?.id ?? activePetId,
         );
         store.addItem(cartItem);
         flashItem(cartItem.id);
-        toast.success('Da them dịch vụ phu hotel vao gio');
+        toast.success('Da them dịch vụ vao gio');
         return;
       }
-      const cartItem = buildHotelMainDraftCartItem(item, resolvedPetId);
-      store.addItem(cartItem);
-      flashItem(cartItem.id);
-      toast.success('Da them dịch vụ vao gio');
-      return;
-    }
 
-    if (isGroomingService(item)) {
-      const cartItem = buildGroomingCartItem(item, item.petId ?? item.petSnapshot?.id ?? activePetId);
-      store.addItem(cartItem);
-      flashItem(cartItem.id);
-      toast.success('Da them dịch vụ vao gio');
-      return;
-    }
-
-    if (isCatalogService(item)) {
-      const cartItem = buildDirectServiceCartItem(item, item.petId ?? item.petSnapshot?.id ?? activePetId);
-      store.addItem(cartItem);
-      flashItem(cartItem.id);
-      toast.success('Da them dịch vụ vao gio');
-      return;
-    }
-
-    const cartItem = buildPosProductCartItem(item);
-    store.addItem(cartItem as any);
-    flashItem(cartItem.id);
-  }, [activeTab?.activePetIds, activeTab?.cart, flashItem, store]);
-
-  const handleSelectSuggestedService = useCallback((service: any, petId: string, petName?: string) => {
-    const cart = store.tabs.find((t) => t.id === store.activeTabId)?.cart ?? [];
-    const isRepeatableService = isExtraService(service);
-    const replaceableMainSpaItem = findReplaceableMainSpaCartItem(cart, service, petId);
-    const isDuplicate = !isRepeatableService && !replaceableMainSpaItem && cart.some(
-      (item) =>
-        item.petId === petId &&
-        (item.serviceId === service.id ||
-          (item.sku && service.sku && item.sku === service.sku) ||
-          item.description === service.name ||
-          (item.type === 'hotel' && service.suggestionKind === 'HOTEL') ||
-          (item.type === 'grooming' && service.suggestionKind === 'SPA')),
-    );
-
-    if (isDuplicate) {
-      toast.warning(`Dịch vụ "${service.name}" da co trong gio hang.`);
-      return;
-    }
-
-    if (isHotelService(service)) {
-      const mainHotelItem = isExtraService(service)
-        ? findMainHotelItemForPet(cart, petId)
-        : null;
-      if (isExtraService(service) && !mainHotelItem) {
-        toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
+      if (isCatalogService(item)) {
+        const cartItem = buildDirectServiceCartItem(
+          item,
+          item.petId ?? item.petSnapshot?.id ?? activePetId,
+        );
+        store.addItem(cartItem);
+        flashItem(cartItem.id);
+        toast.success('Da them dịch vụ vao gio');
         return;
       }
-      const cartItem = mainHotelItem
-        ? buildHotelExtraCartItem(
-          service,
-          mainHotelItem,
-          countHotelGroupItems(cart, mainHotelItem.hotelDetails?.bookingGroupKey),
-          petName,
-        )
-        : buildHotelMainDraftCartItem(service, petId, petName);
-      if (petName) cartItem.itemNotes = `Thu cung: ${petName}`;
+
+      const cartItem = buildPosProductCartItem(item);
       store.addItem(cartItem as any);
-      toast.success('Da them dịch vụ luu chuong vao gio');
-      return;
-    }
+      flashItem(cartItem.id);
+    },
+    [activeTab?.activePetIds, activeTab?.cart, flashItem, store],
+  );
 
-    const cartItem = buildGroomingCartItem(service, petId);
-    if (petName) cartItem.itemNotes = `Thu cung: ${petName}`;
-    if (replaceableMainSpaItem) {
-      store.removeItem(replaceableMainSpaItem.id);
+  const handleSelectSuggestedService = useCallback(
+    (service: any, petId: string, petName?: string) => {
+      const cart = store.tabs.find((t) => t.id === store.activeTabId)?.cart ?? [];
+      const isRepeatableService = isExtraService(service);
+      const replaceableMainSpaItem = findReplaceableMainSpaCartItem(cart, service, petId);
+      const isDuplicate =
+        !isRepeatableService &&
+        !replaceableMainSpaItem &&
+        cart.some(
+          (item) =>
+            item.petId === petId &&
+            (item.serviceId === service.id ||
+              (item.sku && service.sku && item.sku === service.sku) ||
+              item.description === service.name ||
+              (item.type === 'hotel' && service.suggestionKind === 'HOTEL') ||
+              (item.type === 'grooming' && service.suggestionKind === 'SPA')),
+        );
+
+      if (isDuplicate) {
+        toast.warning(`Dịch vụ "${service.name}" da co trong gio hang.`);
+        return;
+      }
+
+      if (isHotelService(service)) {
+        const mainHotelItem = isExtraService(service) ? findMainHotelItemForPet(cart, petId) : null;
+        if (isExtraService(service) && !mainHotelItem) {
+          toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
+          return;
+        }
+        const cartItem = mainHotelItem
+          ? buildHotelExtraCartItem(
+              service,
+              mainHotelItem,
+              countHotelGroupItems(cart, mainHotelItem.hotelDetails?.bookingGroupKey),
+              petName,
+            )
+          : buildHotelMainDraftCartItem(service, petId, petName);
+        if (petName) cartItem.itemNotes = `Thu cung: ${petName}`;
+        store.addItem(cartItem as any);
+        toast.success('Da them dịch vụ luu chuong vao gio');
+        return;
+      }
+
+      const cartItem = buildGroomingCartItem(service, petId);
+      if (petName) cartItem.itemNotes = `Thu cung: ${petName}`;
+      if (replaceableMainSpaItem) {
+        store.removeItem(replaceableMainSpaItem.id);
+        store.addItem(cartItem);
+        toast.success('Đã đổi dịch vụ spa trong gio');
+        return;
+      }
       store.addItem(cartItem);
-      toast.success('Đã đổi dịch vụ spa trong gio');
-      return;
-    }
-    store.addItem(cartItem);
-    toast.success('Da them dịch vụ vao gio');
-  }, [store]);
+      toast.success('Da them dịch vụ vao gio');
+    },
+    [store],
+  );
 
   const navigateRowUp = useCallback(() => {
     if (!activeTab || activeTab.cart.length === 0) return;
     setSelectedRowIndex((prev) => {
       const next = prev > 0 ? prev - 1 : 0;
-      document.getElementById(`cart-row-${activeTab.cart[next].id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      document
+        .getElementById(`cart-row-${activeTab.cart[next].id}`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return next;
     });
   }, [activeTab]);
@@ -273,7 +291,9 @@ export function usePosCart() {
     if (!activeTab || activeTab.cart.length === 0) return;
     setSelectedRowIndex((prev) => {
       const next = prev < activeTab.cart.length - 1 ? prev + 1 : activeTab.cart.length - 1;
-      document.getElementById(`cart-row-${activeTab.cart[next].id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      document
+        .getElementById(`cart-row-${activeTab.cart[next].id}`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return next;
     });
   }, [activeTab]);

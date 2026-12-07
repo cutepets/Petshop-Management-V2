@@ -1,23 +1,23 @@
 type QueryOptions = {
-  branchIdFilter?: unknown
-  workspaceId?: string | null
-  where: any
-  openingWhere: any
-  includeMeta: boolean
-  transactionSources: string[]
-  normalizeTransaction: (tx: any) => any
-}
+  branchIdFilter?: unknown;
+  workspaceId?: string | null;
+  where: any;
+  openingWhere: any;
+  includeMeta: boolean;
+  transactionSources: string[];
+  normalizeTransaction: (tx: any) => any;
+};
 
 export async function runFinanceTransactionQuery(
   db: any,
   pagination: { page: number; limit: number; includeMeta: boolean },
   options: QueryOptions,
 ) {
-  const skip = (pagination.page - 1) * pagination.limit
+  const skip = (pagination.page - 1) * pagination.limit;
   const transactionScope = {
     ...(options.branchIdFilter !== undefined ? { branchId: options.branchIdFilter } : {}),
     ...(options.workspaceId ? { branch: { workspaceId: options.workspaceId } } : {}),
-  }
+  };
 
   const listPromise = Promise.all([
     db.transaction.findMany({
@@ -51,7 +51,7 @@ export async function runFinanceTransactionQuery(
           _sum: { amount: true },
         })
       : Promise.resolve({ _sum: { amount: 0 } }),
-  ])
+  ]);
 
   const metaPromise = options.includeMeta
     ? Promise.all([
@@ -93,15 +93,15 @@ export async function runFinanceTransactionQuery(
           distinct: ['source'],
         }),
       ])
-    : Promise.resolve(null)
+    : Promise.resolve(null);
 
   const [[rows, total, incomeAgg, expenseAgg, openingIncomeAgg, openingExpenseAgg], metaResult] =
-    await Promise.all([listPromise, metaPromise])
+    await Promise.all([listPromise, metaPromise]);
 
-  const openingBalance = (openingIncomeAgg._sum.amount ?? 0) - (openingExpenseAgg._sum.amount ?? 0)
-  const totalIncome = incomeAgg._sum.amount ?? 0
-  const totalExpense = expenseAgg._sum.amount ?? 0
-  const closingBalance = openingBalance + totalIncome - totalExpense
+  const openingBalance = (openingIncomeAgg._sum.amount ?? 0) - (openingExpenseAgg._sum.amount ?? 0);
+  const totalIncome = incomeAgg._sum.amount ?? 0;
+  const totalExpense = expenseAgg._sum.amount ?? 0;
+  const closingBalance = openingBalance + totalIncome - totalExpense;
 
   const data: any = {
     transactions: rows.map((tx: any) => options.normalizeTransaction(tx)),
@@ -113,32 +113,37 @@ export async function runFinanceTransactionQuery(
     totalIncome,
     totalExpense,
     closingBalance,
-  }
+  };
 
   if (metaResult) {
-    const [branches, creators, paymentMethods, sources] = metaResult
+    const [branches, creators, paymentMethods, sources] = metaResult;
     const paymentMethodEntries = Array.from(
       paymentMethods.reduce((map: Map<string, string>, item: any) => {
-        const value = item.paymentAccountId ?? item.paymentMethod
-        const label = item.paymentAccountLabel ?? item.paymentMethod
+        const value = item.paymentAccountId ?? item.paymentMethod;
+        const label = item.paymentAccountLabel ?? item.paymentMethod;
         if (value && label && !map.has(value)) {
-          map.set(value, label)
+          map.set(value, label);
         }
-        return map
+        return map;
       }, new Map<string, string>()),
-    ) as Array<[string, string]>
+    ) as Array<[string, string]>;
 
     const paymentMethodOptions = paymentMethodEntries
       .map(([value, label]) => ({ value, label }))
-      .sort((left, right) => left.label.localeCompare(right.label, 'vi'))
+      .sort((left, right) => left.label.localeCompare(right.label, 'vi'));
 
     data.meta = {
       branches,
       paymentMethods: paymentMethodOptions,
       creators: creators.map((item: any) => ({ id: item.id, name: item.fullName })),
-      sources: Array.from(new Set([...options.transactionSources, ...sources.map((item: any) => item.source).filter(Boolean)])).sort(),
-    }
+      sources: Array.from(
+        new Set([
+          ...options.transactionSources,
+          ...sources.map((item: any) => item.source).filter(Boolean),
+        ]),
+      ).sort(),
+    };
   }
 
-  return { success: true, data }
+  return { success: true, data };
 }

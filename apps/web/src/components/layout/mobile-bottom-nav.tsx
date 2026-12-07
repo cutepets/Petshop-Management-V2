@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import React, { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ExternalLink,
   LayoutDashboard,
@@ -11,51 +11,56 @@ import {
   ReceiptText,
   ShoppingCart,
   X,
-} from 'lucide-react'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { useModuleConfig } from '@/hooks/useModuleConfig'
-import { cn } from '@/lib/utils'
-import { canAccessNavItem, NAV_GROUPS, SETTINGS_NAV_ITEM, SETTINGS_PERMISSIONS } from './nav-config'
+} from 'lucide-react';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { useModuleConfig } from '@/hooks/useModuleConfig';
+import { cn } from '@/lib/utils';
+import {
+  canAccessNavItem,
+  NAV_GROUPS,
+  SETTINGS_NAV_ITEM,
+  SETTINGS_PERMISSIONS,
+} from './nav-config';
 
-const PRIMARY_MOBILE_HREFS = new Set(['/dashboard', '/orders', '/products'])
+const PRIMARY_MOBILE_HREFS = new Set(['/dashboard', '/orders', '/products']);
 
 interface MobileBottomNavProps {
-  moreOpen: boolean
-  onOpenMore: () => void
-  onCloseMore: () => void
+  moreOpen: boolean;
+  onOpenMore: () => void;
+  onCloseMore: () => void;
 }
 
 export function MobileBottomNav({ moreOpen, onOpenMore, onCloseMore }: MobileBottomNavProps) {
-  const pathname = usePathname()
-  const { hasRole, hasAnyPermission } = useAuthorization()
-  const { isModuleActive } = useModuleConfig()
-  const [keyboardOpen, setKeyboardOpen] = useState(false)
+  const pathname = usePathname();
+  const { hasRole, hasAnyPermission } = useAuthorization();
+  const { isModuleActive } = useModuleConfig();
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   // Auto-hide when real mobile virtual keyboard shrinks visualViewport significantly
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.visualViewport) return
-    const vv = window.visualViewport
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
     const handleResize = () => {
-      const ratio = vv.height / window.innerHeight
-      setKeyboardOpen(ratio < 0.72)
-    }
-    vv.addEventListener('resize', handleResize)
-    return () => vv.removeEventListener('resize', handleResize)
-  }, [])
+      const ratio = vv.height / window.innerHeight;
+      setKeyboardOpen(ratio < 0.72);
+    };
+    vv.addEventListener('resize', handleResize);
+    return () => vv.removeEventListener('resize', handleResize);
+  }, []);
 
   // Close sheet when route changes
   useEffect(() => {
-    onCloseMore()
-  }, [pathname, onCloseMore])
+    onCloseMore();
+  }, [pathname, onCloseMore]);
 
   // Hide completely on POS fullscreen or login routes
   if (pathname.startsWith('/pos') || pathname.startsWith('/login')) {
-    return null
+    return null;
   }
 
-  const accessOpts = { hasRole, hasAnyPermission, isModuleActive }
+  const accessOpts = { hasRole, hasAnyPermission, isModuleActive };
   const canViewSettings =
-    hasAnyPermission(SETTINGS_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN'])
+    hasAnyPermission(SETTINGS_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN']);
 
   const primaryTabs = [
     {
@@ -76,16 +81,16 @@ export function MobileBottomNav({ moreOpen, onOpenMore, onCloseMore }: MobileBot
       icon: Package,
       isActive: pathname === '/products' || pathname.startsWith('/products/'),
     },
-  ]
+  ];
 
-  const isOnMoreRoute = !primaryTabs.some((t) => t.isActive)
+  const isOnMoreRoute = !primaryTabs.some((t) => t.isActive);
 
   const sheetGroups = NAV_GROUPS.map((group) => ({
     title: group.group || 'Chung',
     items: group.items.filter(
       (item) => !PRIMARY_MOBILE_HREFS.has(item.href) && canAccessNavItem(item, accessOpts),
     ),
-  })).filter((g) => g.items.length > 0)
+  })).filter((g) => g.items.length > 0);
 
   return (
     <>
@@ -97,7 +102,7 @@ export function MobileBottomNav({ moreOpen, onOpenMore, onCloseMore }: MobileBot
         >
           <div className="grid grid-cols-4 items-stretch">
             {primaryTabs.map((tab) => {
-              const Icon = tab.icon
+              const Icon = tab.icon;
               return (
                 <Link
                   key={tab.href}
@@ -119,7 +124,7 @@ export function MobileBottomNav({ moreOpen, onOpenMore, onCloseMore }: MobileBot
                   <Icon size={20} />
                   <span>{tab.label}</span>
                 </Link>
-              )
+              );
             })}
 
             <button
@@ -179,8 +184,8 @@ export function MobileBottomNav({ moreOpen, onOpenMore, onCloseMore }: MobileBot
               <button
                 type="button"
                 onClick={() => {
-                  onCloseMore()
-                  window.open('/pos', '_blank')
+                  onCloseMore();
+                  window.open('/pos', '_blank');
                 }}
                 className="bg-primary-600 shadow-xs hover:bg-primary-700 flex min-h-[48px] w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-white transition-colors"
               >
@@ -207,9 +212,9 @@ export function MobileBottomNav({ moreOpen, onOpenMore, onCloseMore }: MobileBot
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     {group.items.map((item) => {
-                      const Icon = item.icon
+                      const Icon = item.icon;
                       const isActive =
-                        pathname === item.href || pathname.startsWith(`${item.href}/`)
+                        pathname === item.href || pathname.startsWith(`${item.href}/`);
                       return (
                         <Link
                           key={item.href}
@@ -243,7 +248,7 @@ export function MobileBottomNav({ moreOpen, onOpenMore, onCloseMore }: MobileBot
                             ) : null}
                           </span>
                         </Link>
-                      )
+                      );
                     })}
                   </div>
                 </div>
@@ -283,5 +288,5 @@ export function MobileBottomNav({ moreOpen, onOpenMore, onCloseMore }: MobileBot
         </div>
       ) : null}
     </>
-  )
+  );
 }

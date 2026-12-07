@@ -1,4 +1,4 @@
-import type { JwtPayload } from '@petshop/shared'
+import type { JwtPayload } from '@petshop/shared';
 
 export class FindStayHealthLogsQuery {
   constructor(

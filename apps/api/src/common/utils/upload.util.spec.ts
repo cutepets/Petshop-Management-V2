@@ -1,16 +1,16 @@
-import { BadRequestException } from '@nestjs/common'
-import { resolveUploadedFilePath, validateUploadedFile } from './upload.util'
+import { BadRequestException } from '@nestjs/common';
+import { resolveUploadedFilePath, validateUploadedFile } from './upload.util';
 
 describe('upload.util', () => {
   it('resolves a valid uploaded file path inside the configured root', () => {
     const result = resolveUploadedFilePath('/uploads/files/test.pdf', {
       publicPrefix: '/uploads/files/',
       rootDir: 'uploads/files',
-    })
+    });
 
-    expect(result.relativePath).toBe('test.pdf')
-    expect(result.absolutePath).toContain('uploads')
-  })
+    expect(result.relativePath).toBe('test.pdf');
+    expect(result.absolutePath).toContain('uploads');
+  });
 
   it('rejects path traversal attempts', () => {
     expect(() =>
@@ -18,8 +18,8 @@ describe('upload.util', () => {
         publicPrefix: '/uploads/files/',
         rootDir: 'uploads/files',
       }),
-    ).toThrow(BadRequestException)
-  })
+    ).toThrow(BadRequestException);
+  });
 
   it('rejects mismatched upload prefixes', () => {
     expect(() =>
@@ -27,8 +27,8 @@ describe('upload.util', () => {
         publicPrefix: '/uploads/files/',
         rootDir: 'uploads/files',
       }),
-    ).toThrow(BadRequestException)
-  })
+    ).toThrow(BadRequestException);
+  });
 
   it('validates uploaded file size and type', () => {
     const options = {
@@ -36,7 +36,7 @@ describe('upload.util', () => {
       allowedExtensions: new Set(['.pdf']),
       maxFileSize: 1024,
       errorMessage: 'Invalid file',
-    }
+    };
 
     expect(() =>
       validateUploadedFile(
@@ -48,7 +48,7 @@ describe('upload.util', () => {
         } as Express.Multer.File,
         options,
       ),
-    ).toThrow(BadRequestException)
+    ).toThrow(BadRequestException);
 
     expect(() =>
       validateUploadedFile(
@@ -60,7 +60,7 @@ describe('upload.util', () => {
         } as Express.Multer.File,
         options,
       ),
-    ).toThrow(BadRequestException)
+    ).toThrow(BadRequestException);
 
     expect(() =>
       validateUploadedFile(
@@ -72,8 +72,8 @@ describe('upload.util', () => {
         } as Express.Multer.File,
         options,
       ),
-    ).not.toThrow()
-  })
+    ).not.toThrow();
+  });
 
   it('allows memory uploads without stored filename metadata', () => {
     const options = {
@@ -81,7 +81,7 @@ describe('upload.util', () => {
       allowedExtensions: new Set(['.png']),
       maxFileSize: 1024,
       errorMessage: 'Invalid file',
-    }
+    };
 
     expect(() =>
       validateUploadedFile(
@@ -92,8 +92,8 @@ describe('upload.util', () => {
         } as Express.Multer.File,
         options,
       ),
-    ).not.toThrow()
-  })
+    ).not.toThrow();
+  });
 
   it('requires stored filename metadata when explicitly requested', () => {
     const options = {
@@ -102,7 +102,7 @@ describe('upload.util', () => {
       maxFileSize: 1024,
       errorMessage: 'Invalid file',
       requireStoredFilename: true,
-    }
+    };
 
     expect(() =>
       validateUploadedFile(
@@ -113,6 +113,6 @@ describe('upload.util', () => {
         } as Express.Multer.File,
         options,
       ),
-    ).toThrow(BadRequestException)
-  })
-})
+    ).toThrow(BadRequestException);
+  });
+});

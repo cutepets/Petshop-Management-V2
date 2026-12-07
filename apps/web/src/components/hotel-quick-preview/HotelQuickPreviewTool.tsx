@@ -1,8 +1,15 @@
-'use client'
+'use client';
 
-import * as Popover from '@radix-ui/react-popover'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import * as Popover from '@radix-ui/react-popover';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   addDays,
   addMonths,
@@ -14,7 +21,7 @@ import {
   isSameMonth,
   startOfMonth,
   startOfWeek,
-} from 'date-fns'
+} from 'date-fns';
 import {
   Calculator,
   CalendarDays,
@@ -24,96 +31,107 @@ import {
   Hotel,
   RefreshCw,
   X,
-} from 'lucide-react'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { hotelApi } from '@/lib/api/hotel.api'
-import { pricingApi, type HolidayCalendarDate } from '@/lib/api/pricing.api'
-import { cn, formatCurrency } from '@/lib/utils'
+} from 'lucide-react';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { hotelApi } from '@/lib/api/hotel.api';
+import { pricingApi, type HolidayCalendarDate } from '@/lib/api/pricing.api';
+import { cn, formatCurrency } from '@/lib/utils';
 
 type HotelQuickPreviewToolProps = {
-  triggerClassName?: string
-  triggerLabelClassName?: string
-  panelClassName?: string
-  buttonLabel?: string
-}
+  triggerClassName?: string;
+  triggerLabelClassName?: string;
+  panelClassName?: string;
+  buttonLabel?: string;
+};
 
 type HotelQuickPreviewForm = {
-  species: string
-  weight: string
-  checkIn: string
-  checkOut: string
-}
+  species: string;
+  weight: string;
+  checkIn: string;
+  checkOut: string;
+};
 
-type HotelQuickPreviewResult = Awaited<ReturnType<typeof hotelApi.calculatePrice>>
+type HotelQuickPreviewResult = Awaited<ReturnType<typeof hotelApi.calculatePrice>>;
 
 const SPECIES_OPTIONS = [
   { value: 'Chó', label: 'Chó' },
   { value: 'Mèo', label: 'Mèo' },
-]
+];
 
-const WINDOW_PADDING = 16
+const WINDOW_PADDING = 16;
 
 function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max)
+  return Math.min(Math.max(value, min), max);
 }
 
 function toDateTimeLocalValue(value: Date) {
-  const offsetMs = value.getTimezoneOffset() * 60_000
-  return new Date(value.getTime() - offsetMs).toISOString().slice(0, 16)
+  const offsetMs = value.getTimezoneOffset() * 60_000;
+  return new Date(value.getTime() - offsetMs).toISOString().slice(0, 16);
 }
 
 function toDateInputValue(value: Date) {
-  return toDateTimeLocalValue(value).slice(0, 10)
+  return toDateTimeLocalValue(value).slice(0, 10);
 }
 
 function parseDateInputValue(value: string) {
-  const [year, month, day] = String(value ?? '').split('-').map(Number)
-  return new Date(year, Math.max(0, (month ?? 1) - 1), day ?? 1)
+  const [year, month, day] = String(value ?? '')
+    .split('-')
+    .map(Number);
+  return new Date(year, Math.max(0, (month ?? 1) - 1), day ?? 1);
 }
 
 function getMonthTitle(date: Date) {
-  return date.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })
+  return date.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' });
 }
 
 function getPreviewTimeValue(value: string, fallback: string) {
-  const time = value.split('T')[1]?.slice(0, 5)
-  return time && /^\d{2}:\d{2}$/.test(time) ? time : fallback
+  const time = value.split('T')[1]?.slice(0, 5);
+  return time && /^\d{2}:\d{2}$/.test(time) ? time : fallback;
 }
 
 function parseWeightInput(value: string) {
-  const normalized = String(value ?? '').trim().replace(/\s+/g, '').replace(',', '.')
-  if (!normalized) return null
-  const parsedValue = Number(normalized)
-  return Number.isFinite(parsedValue) ? parsedValue : null
+  const normalized = String(value ?? '')
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(',', '.');
+  if (!normalized) return null;
+  const parsedValue = Number(normalized);
+  return Number.isFinite(parsedValue) ? parsedValue : null;
 }
 
-function getWeightBandLabel(line: HotelQuickPreviewResult['chargeLines'][number], preview?: HotelQuickPreviewResult) {
-  const snapshot = line.pricingSnapshot as Record<string, unknown> | undefined
-  return String(snapshot?.weightBandLabel ?? preview?.weightBand?.label ?? 'theo cân nặng')
+function getWeightBandLabel(
+  line: HotelQuickPreviewResult['chargeLines'][number],
+  preview?: HotelQuickPreviewResult,
+) {
+  const snapshot = line.pricingSnapshot as Record<string, unknown> | undefined;
+  return String(snapshot?.weightBandLabel ?? preview?.weightBand?.label ?? 'theo cân nặng');
 }
 
 function aggregatePreviewLines(preview: HotelQuickPreviewResult) {
   return [...preview.chargeLines]
     .sort((left, right) => left.sortOrder - right.sortOrder)
     .map((line) => {
-      const snapshot = line.pricingSnapshot as Record<string, unknown> | undefined
-      const weightBandLabel = getWeightBandLabel(line, preview)
-      const holidayName = String(snapshot?.holidayName ?? '').trim()
-      const fullDayPrice = Number(snapshot?.fullDayPrice)
-      const label = line.dayType === 'HOLIDAY'
-        ? holidayName
-          ? `Hotel ng\u00E0y l\u1EC5 ${holidayName} - ${weightBandLabel}`
-          : `Hotel ng\u00E0y l\u1EC5 - ${weightBandLabel}`
-        : `Hotel ${weightBandLabel}`
+      const snapshot = line.pricingSnapshot as Record<string, unknown> | undefined;
+      const weightBandLabel = getWeightBandLabel(line, preview);
+      const holidayName = String(snapshot?.holidayName ?? '').trim();
+      const fullDayPrice = Number(snapshot?.fullDayPrice);
+      const label =
+        line.dayType === 'HOLIDAY'
+          ? holidayName
+            ? `Hotel ng\u00E0y l\u1EC5 ${holidayName} - ${weightBandLabel}`
+            : `Hotel ng\u00E0y l\u1EC5 - ${weightBandLabel}`
+          : `Hotel ${weightBandLabel}`;
 
       return {
         ...line,
         label,
-        unitPriceLabel: formatCurrency(Number.isFinite(fullDayPrice) ? fullDayPrice : line.unitPrice),
+        unitPriceLabel: formatCurrency(
+          Number.isFinite(fullDayPrice) ? fullDayPrice : line.unitPrice,
+        ),
         quantityDays: Math.round(line.quantityDays * 10) / 10,
         subtotal: Math.round(line.subtotal),
-      }
-    })
+      };
+    });
 }
 
 function buildInitialForm(): HotelQuickPreviewForm {
@@ -122,7 +140,7 @@ function buildInitialForm(): HotelQuickPreviewForm {
     weight: '5',
     checkIn: `${toDateInputValue(new Date())}T09:00`,
     checkOut: `${toDateInputValue(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000))}T18:00`,
-  }
+  };
 }
 
 function HotelQuickPreviewDateTimeRangeField({
@@ -131,87 +149,96 @@ function HotelQuickPreviewDateTimeRangeField({
   onChange,
   disabled,
 }: {
-  checkIn: string
-  checkOut: string
-  onChange: (patch: { checkIn: string; checkOut: string }) => void
-  disabled?: boolean
+  checkIn: string;
+  checkOut: string;
+  onChange: (patch: { checkIn: string; checkOut: string }) => void;
+  disabled?: boolean;
 }) {
-  const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState({ checkIn, checkOut })
-  const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(parseDateInputValue(checkIn.slice(0, 10))))
-  const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState({ checkIn, checkOut });
+  const [visibleMonth, setVisibleMonth] = useState(() =>
+    startOfMonth(parseDateInputValue(checkIn.slice(0, 10))),
+  );
+  const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   useEffect(() => {
-    if (!open) return
-    setDraft({ checkIn, checkOut })
-    setVisibleMonth(startOfMonth(parseDateInputValue(checkIn.slice(0, 10))))
-  }, [checkIn, checkOut, open])
+    if (!open) return;
+    setDraft({ checkIn, checkOut });
+    setVisibleMonth(startOfMonth(parseDateInputValue(checkIn.slice(0, 10))));
+  }, [checkIn, checkOut, open]);
 
   const applyRange = (nextStart: Date, nextEnd: Date) => {
     setDraft((current) => ({
       ...current,
       checkIn: `${toDateInputValue(nextStart)}T${getPreviewTimeValue(current.checkIn, '09:00')}`,
       checkOut: `${toDateInputValue(nextEnd)}T${getPreviewTimeValue(current.checkOut, '18:00')}`,
-    }))
-  }
+    }));
+  };
 
   const handlePickDate = (pickedDate: Date) => {
-    const normalizedDate = new Date(pickedDate.getFullYear(), pickedDate.getMonth(), pickedDate.getDate())
-    const currentStartDate = draft.checkIn.slice(0, 10)
-    const currentEndDate = draft.checkOut.slice(0, 10)
+    const normalizedDate = new Date(
+      pickedDate.getFullYear(),
+      pickedDate.getMonth(),
+      pickedDate.getDate(),
+    );
+    const currentStartDate = draft.checkIn.slice(0, 10);
+    const currentEndDate = draft.checkOut.slice(0, 10);
 
-    if (!currentStartDate || (currentStartDate && currentEndDate && currentStartDate !== currentEndDate)) {
-      applyRange(normalizedDate, normalizedDate)
-      return
+    if (
+      !currentStartDate ||
+      (currentStartDate && currentEndDate && currentStartDate !== currentEndDate)
+    ) {
+      applyRange(normalizedDate, normalizedDate);
+      return;
     }
 
-    const currentStart = parseDateInputValue(currentStartDate)
+    const currentStart = parseDateInputValue(currentStartDate);
     if (normalizedDate < currentStart) {
-      applyRange(normalizedDate, currentStart)
-      return
+      applyRange(normalizedDate, currentStart);
+      return;
     }
 
-    applyRange(currentStart, normalizedDate)
-  }
+    applyRange(currentStart, normalizedDate);
+  };
 
   const handlePickToday = () => {
-    const today = new Date()
-    const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate())
-    applyRange(normalizedToday, normalizedToday)
-    setVisibleMonth(startOfMonth(normalizedToday))
-  }
+    const today = new Date();
+    const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    applyRange(normalizedToday, normalizedToday);
+    setVisibleMonth(startOfMonth(normalizedToday));
+  };
 
   const buildCalendarDays = (month: Date) => {
-    const monthStart = startOfMonth(month)
-    const monthEnd = endOfMonth(month)
-    const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 })
-    const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 })
-    const days: Date[] = []
-    let cursor = calendarStart
+    const monthStart = startOfMonth(month);
+    const monthEnd = endOfMonth(month);
+    const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 });
+    const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
+    const days: Date[] = [];
+    let cursor = calendarStart;
 
     while (cursor <= calendarEnd) {
-      days.push(cursor)
-      cursor = addDays(cursor, 1)
+      days.push(cursor);
+      cursor = addDays(cursor, 1);
     }
 
-    return days
-  }
+    return days;
+  };
 
   const formatDisplay = (start: string, end: string) => {
     try {
-      const [startDate, startTimeRaw] = start.split('T')
-      const [endDate, endTimeRaw] = end.split('T')
-      const startTime = startTimeRaw.slice(0, 5)
-      const endTime = endTimeRaw.slice(0, 5)
-      return `${startTime} ${startDate.split('-').reverse().join('/')} - ${endTime} ${endDate.split('-').reverse().join('/')}`
+      const [startDate, startTimeRaw] = start.split('T');
+      const [endDate, endTimeRaw] = end.split('T');
+      const startTime = startTimeRaw.slice(0, 5);
+      const endTime = endTimeRaw.slice(0, 5);
+      return `${startTime} ${startDate.split('-').reverse().join('/')} - ${endTime} ${endDate.split('-').reverse().join('/')}`;
     } catch {
-      return ''
+      return '';
     }
-  }
+  };
 
-  const startDate = parseDateInputValue(draft.checkIn.slice(0, 10))
-  const endDate = parseDateInputValue(draft.checkOut.slice(0, 10))
-  const hasPendingStart = draft.checkIn.slice(0, 10) === draft.checkOut.slice(0, 10)
+  const startDate = parseDateInputValue(draft.checkIn.slice(0, 10));
+  const endDate = parseDateInputValue(draft.checkOut.slice(0, 10));
+  const hasPendingStart = draft.checkIn.slice(0, 10) === draft.checkOut.slice(0, 10);
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -221,7 +248,9 @@ function HotelQuickPreviewDateTimeRangeField({
           disabled={disabled}
           className="flex h-11 w-full items-center justify-between gap-3 rounded-xl border border-border bg-background-base px-4 text-left outline-none transition-colors hover:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <span className="truncate text-sm font-bold text-foreground">{formatDisplay(checkIn, checkOut)}</span>
+          <span className="truncate text-sm font-bold text-foreground">
+            {formatDisplay(checkIn, checkOut)}
+          </span>
           <CalendarDays size={16} className="shrink-0 text-foreground-muted" />
         </button>
       </Popover.Trigger>
@@ -254,16 +283,21 @@ function HotelQuickPreviewDateTimeRangeField({
 
               <div className="grid grid-cols-7 gap-1">
                 {weekDays.map((day) => (
-                  <div key={`${visibleMonth.toISOString()}-${day}`} className="py-1 text-center text-xs font-semibold text-foreground-muted">
+                  <div
+                    key={`${visibleMonth.toISOString()}-${day}`}
+                    className="py-1 text-center text-xs font-semibold text-foreground-muted"
+                  >
                     {day}
                   </div>
                 ))}
 
                 {buildCalendarDays(visibleMonth).map((day) => {
-                  const inVisibleMonth = isSameMonth(day, visibleMonth)
-                  const isStart = isSameDay(day, startDate)
-                  const isEnd = isSameDay(day, endDate)
-                  const inRange = hasPendingStart ? isStart : !isBefore(day, startDate) && !isAfter(day, endDate)
+                  const inVisibleMonth = isSameMonth(day, visibleMonth);
+                  const isStart = isSameDay(day, startDate);
+                  const isEnd = isSameDay(day, endDate);
+                  const inRange = hasPendingStart
+                    ? isStart
+                    : !isBefore(day, startDate) && !isAfter(day, endDate);
 
                   return (
                     <button
@@ -279,35 +313,55 @@ function HotelQuickPreviewDateTimeRangeField({
                     >
                       {day.getDate()}
                     </button>
-                  )
+                  );
                 })}
               </div>
             </div>
 
             <div className="flex w-full flex-col gap-4 border-t border-border pt-5 lg:w-[200px] lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
               <label className="grid gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">Check-in</span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+                  Check-in
+                </span>
                 <div className="relative">
                   <input
                     type="time"
                     value={getPreviewTimeValue(draft.checkIn, '09:00')}
-                    onChange={(event) => setDraft((current) => ({ ...current, checkIn: `${current.checkIn.split('T')[0]}T${event.target.value}` }))}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        checkIn: `${current.checkIn.split('T')[0]}T${event.target.value}`,
+                      }))
+                    }
                     className="h-11 w-full rounded-xl border border-border bg-background-base px-4 pr-10 text-sm font-semibold text-foreground outline-none focus:border-primary-500"
                   />
-                  <Clock3 size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+                  <Clock3
+                    size={16}
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted"
+                  />
                 </div>
               </label>
 
               <label className="grid gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">Check-out</span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+                  Check-out
+                </span>
                 <div className="relative">
                   <input
                     type="time"
                     value={getPreviewTimeValue(draft.checkOut, '18:00')}
-                    onChange={(event) => setDraft((current) => ({ ...current, checkOut: `${current.checkOut.split('T')[0]}T${event.target.value}` }))}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        checkOut: `${current.checkOut.split('T')[0]}T${event.target.value}`,
+                      }))
+                    }
                     className="h-11 w-full rounded-xl border border-border bg-background-base px-4 pr-10 text-sm font-semibold text-foreground outline-none focus:border-primary-500"
                   />
-                  <Clock3 size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+                  <Clock3
+                    size={16}
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted"
+                  />
                 </div>
               </label>
             </div>
@@ -324,8 +378,8 @@ function HotelQuickPreviewDateTimeRangeField({
             <button
               type="button"
               onClick={() => {
-                onChange(draft)
-                setOpen(false)
+                onChange(draft);
+                setOpen(false);
               }}
               className="inline-flex h-10 items-center justify-center rounded-xl bg-primary-500 px-8 text-sm font-bold text-white transition-colors hover:bg-primary-400"
             >
@@ -335,7 +389,7 @@ function HotelQuickPreviewDateTimeRangeField({
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  )
+  );
 }
 
 export function HotelQuickPreviewTool({
@@ -344,25 +398,25 @@ export function HotelQuickPreviewTool({
   panelClassName,
   buttonLabel = 'Báo giá Hotel',
 }: HotelQuickPreviewToolProps) {
-  const panelRef = useRef<HTMLDivElement | null>(null)
-  const dragOffsetRef = useRef<{ offsetX: number; offsetY: number } | null>(null)
-  const [isOpen, setIsOpen] = useState(false)
-  const [isDragging, setIsDragging] = useState(false)
-  const [form, setForm] = useState<HotelQuickPreviewForm>(() => buildInitialForm())
-  const [position, setPosition] = useState({ x: WINDOW_PADDING, y: WINDOW_PADDING })
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const dragOffsetRef = useRef<{ offsetX: number; offsetY: number } | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [form, setForm] = useState<HotelQuickPreviewForm>(() => buildInitialForm());
+  const [position, setPosition] = useState({ x: WINDOW_PADDING, y: WINDOW_PADDING });
 
   const previewMutation = useMutation({
     mutationFn: async () => {
-      const weight = parseWeightInput(form.weight)
-      if (weight === null) throw new Error('Cân nặng không hợp lệ')
+      const weight = parseWeightInput(form.weight);
+      if (weight === null) throw new Error('Cân nặng không hợp lệ');
 
-      const checkInDate = new Date(form.checkIn)
-      const checkOutDate = new Date(form.checkOut)
+      const checkInDate = new Date(form.checkIn);
+      const checkOutDate = new Date(form.checkOut);
       if (Number.isNaN(checkInDate.getTime()) || Number.isNaN(checkOutDate.getTime())) {
-        throw new Error('Thời gian nhận và trả không hợp lệ')
+        throw new Error('Thời gian nhận và trả không hợp lệ');
       }
       if (checkOutDate <= checkInDate) {
-        throw new Error('Thời gian trả phải sau thời gian nhận')
+        throw new Error('Thời gian trả phải sau thời gian nhận');
       }
 
       return hotelApi.calculatePrice({
@@ -370,140 +424,142 @@ export function HotelQuickPreviewTool({
         weight,
         checkIn: checkInDate.toISOString(),
         checkOut: checkOutDate.toISOString(),
-      })
+      });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || error?.message || 'Không tính thử được giá Hotel')
+      toast.error(
+        error?.response?.data?.message || error?.message || 'Không tính thử được giá Hotel',
+      );
     },
-  })
+  });
 
-  const currentYear = new Date().getFullYear()
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const currentYear = new Date().getFullYear();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
   const holidaysQuery = useQuery({
     queryKey: ['hotel-quick-preview-holidays', currentYear],
     queryFn: () => pricingApi.getHolidays({ year: currentYear, isActive: true }),
     enabled: isOpen,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   const upcomingHolidays = useMemo(() => {
-    const todayStr = new Date().toDateString()
-    const todayStart = new Date(todayStr)
-    if (!holidaysQuery.data) return []
+    const todayStr = new Date().toDateString();
+    const todayStart = new Date(todayStr);
+    if (!holidaysQuery.data) return [];
     return holidaysQuery.data
       .filter((h) => {
-        const endDate = h.endDate ? new Date(h.endDate) : new Date(h.date)
-        endDate.setHours(23, 59, 59, 999)
-        return endDate >= todayStart
+        const endDate = h.endDate ? new Date(h.endDate) : new Date(h.date);
+        endDate.setHours(23, 59, 59, 999);
+        return endDate >= todayStart;
       })
-      .sort((a, b) => a.date.localeCompare(b.date))
-  }, [holidaysQuery.data])
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }, [holidaysQuery.data]);
 
   const aggregatedPreviewLines = useMemo(
     () => (previewMutation.data ? aggregatePreviewLines(previewMutation.data) : []),
     [previewMutation.data],
-  )
+  );
 
   const recenterPanel = () => {
-    const panel = panelRef.current
-    if (!panel) return
+    const panel = panelRef.current;
+    if (!panel) return;
 
-    const width = panel.offsetWidth
-    const height = panel.offsetHeight
+    const width = panel.offsetWidth;
+    const height = panel.offsetHeight;
     setPosition({
       x: Math.max(WINDOW_PADDING, Math.round((window.innerWidth - width) / 2)),
       y: Math.max(WINDOW_PADDING, Math.round((window.innerHeight - height) / 2)),
-    })
-  }
+    });
+  };
 
   useLayoutEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
     const frameId = window.requestAnimationFrame(() => {
-      recenterPanel()
-    })
-    return () => window.cancelAnimationFrame(frameId)
-  }, [isOpen])
+      recenterPanel();
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     const handleResize = () => {
-      const panel = panelRef.current
-      if (!panel) return
+      const panel = panelRef.current;
+      if (!panel) return;
 
       setPosition((current) => {
-        const width = panel.offsetWidth
-        const height = panel.offsetHeight
-        const maxX = Math.max(WINDOW_PADDING, window.innerWidth - width - WINDOW_PADDING)
-        const maxY = Math.max(WINDOW_PADDING, window.innerHeight - height - WINDOW_PADDING)
+        const width = panel.offsetWidth;
+        const height = panel.offsetHeight;
+        const maxX = Math.max(WINDOW_PADDING, window.innerWidth - width - WINDOW_PADDING);
+        const maxY = Math.max(WINDOW_PADDING, window.innerHeight - height - WINDOW_PADDING);
         return {
           x: clamp(current.x, WINDOW_PADDING, maxX),
           y: clamp(current.y, WINDOW_PADDING, maxY),
-        }
-      })
-    }
+        };
+      });
+    };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
-    }
+      if (event.key === 'Escape') setIsOpen(false);
+    };
 
-    window.addEventListener('resize', handleResize)
-    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('resize', handleResize)
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen])
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
-    if (!isDragging) return
+    if (!isDragging) return;
 
     const handlePointerMove = (event: PointerEvent) => {
-      const dragOffset = dragOffsetRef.current
-      const panel = panelRef.current
-      if (!dragOffset || !panel) return
+      const dragOffset = dragOffsetRef.current;
+      const panel = panelRef.current;
+      if (!dragOffset || !panel) return;
 
-      const width = panel.offsetWidth
-      const height = panel.offsetHeight
-      const maxX = Math.max(WINDOW_PADDING, window.innerWidth - width - WINDOW_PADDING)
-      const maxY = Math.max(WINDOW_PADDING, window.innerHeight - height - WINDOW_PADDING)
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      const maxX = Math.max(WINDOW_PADDING, window.innerWidth - width - WINDOW_PADDING);
+      const maxY = Math.max(WINDOW_PADDING, window.innerHeight - height - WINDOW_PADDING);
 
       setPosition({
         x: clamp(event.clientX - dragOffset.offsetX, WINDOW_PADDING, maxX),
         y: clamp(event.clientY - dragOffset.offsetY, WINDOW_PADDING, maxY),
-      })
-    }
+      });
+    };
 
     const handlePointerUp = () => {
-      setIsDragging(false)
-      dragOffsetRef.current = null
-      document.body.style.removeProperty('user-select')
-    }
+      setIsDragging(false);
+      dragOffsetRef.current = null;
+      document.body.style.removeProperty('user-select');
+    };
 
-    document.body.style.userSelect = 'none'
-    window.addEventListener('pointermove', handlePointerMove)
-    window.addEventListener('pointerup', handlePointerUp)
+    document.body.style.userSelect = 'none';
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
     return () => {
-      document.body.style.removeProperty('user-select')
-      window.removeEventListener('pointermove', handlePointerMove)
-      window.removeEventListener('pointerup', handlePointerUp)
-    }
-  }, [isDragging])
+      document.body.style.removeProperty('user-select');
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isDragging]);
 
   const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return
+    if (event.button !== 0) return;
 
-    const panel = panelRef.current
-    if (!panel) return
+    const panel = panelRef.current;
+    if (!panel) return;
 
     dragOffsetRef.current = {
       offsetX: event.clientX - position.x,
       offsetY: event.clientY - position.y,
-    }
-    setIsDragging(true)
-  }
+    };
+    setIsDragging(true);
+  };
 
   return (
     <>
@@ -569,14 +625,18 @@ export function HotelQuickPreviewTool({
                         disabled={previewMutation.isPending}
                         className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 text-sm font-bold text-white transition-colors hover:bg-primary-400 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {previewMutation.isPending ? <RefreshCw size={13} className="animate-spin" /> : null}
+                        {previewMutation.isPending ? (
+                          <RefreshCw size={13} className="animate-spin" />
+                        ) : null}
                         Tính
                       </button>
                     </div>
 
                     <div className="grid grid-cols-[minmax(0,1fr)_56px_148px] gap-2">
                       <label className="grid gap-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">Thời gian</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+                          Thời gian
+                        </span>
                         <HotelQuickPreviewDateTimeRangeField
                           checkIn={form.checkIn}
                           checkOut={form.checkOut}
@@ -586,10 +646,14 @@ export function HotelQuickPreviewTool({
                       </label>
 
                       <label className="grid gap-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">KG</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+                          KG
+                        </span>
                         <input
                           value={form.weight}
-                          onChange={(event) => setForm((current) => ({ ...current, weight: event.target.value }))}
+                          onChange={(event) =>
+                            setForm((current) => ({ ...current, weight: event.target.value }))
+                          }
                           placeholder="0"
                           disabled={previewMutation.isPending}
                           className="h-11 w-full rounded-xl border border-border bg-background-secondary px-1 text-center text-sm font-bold text-foreground outline-none transition-colors focus:border-primary-500 disabled:opacity-60"
@@ -597,14 +661,18 @@ export function HotelQuickPreviewTool({
                       </label>
 
                       <label className="grid gap-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">Loài</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+                          Loài
+                        </span>
                         <div className="flex h-11 rounded-xl border border-border bg-background-secondary p-1">
                           {SPECIES_OPTIONS.map((speciesOption) => (
                             <button
                               key={speciesOption.value}
                               type="button"
                               disabled={previewMutation.isPending}
-                              onClick={() => setForm((current) => ({ ...current, species: speciesOption.value }))}
+                              onClick={() =>
+                                setForm((current) => ({ ...current, species: speciesOption.value }))
+                              }
                               className={cn(
                                 'flex-1 rounded-lg px-2 text-sm font-bold transition-all',
                                 form.species === speciesOption.value
@@ -636,10 +704,18 @@ export function HotelQuickPreviewTool({
                         key={`${line.dayType}-${index}`}
                         className="grid grid-cols-[minmax(0,1fr)_44px_96px_104px] items-center gap-1 border-b border-border/60 px-3 py-2 text-sm last:border-b-0"
                       >
-                        <span className="truncate font-semibold text-foreground" title={line.label}>{line.label}</span>
-                        <span className="text-right tabular-nums text-foreground-muted">{line.quantityDays}</span>
-                        <span className="text-right tabular-nums text-foreground-muted">{line.unitPriceLabel}</span>
-                        <span className="text-right font-black tabular-nums text-primary-500">{formatCurrency(line.subtotal)}</span>
+                        <span className="truncate font-semibold text-foreground" title={line.label}>
+                          {line.label}
+                        </span>
+                        <span className="text-right tabular-nums text-foreground-muted">
+                          {line.quantityDays}
+                        </span>
+                        <span className="text-right tabular-nums text-foreground-muted">
+                          {line.unitPriceLabel}
+                        </span>
+                        <span className="text-right font-black tabular-nums text-primary-500">
+                          {formatCurrency(line.subtotal)}
+                        </span>
                       </div>
                     ))}
                     <div className="flex items-center justify-between border-t border-border bg-primary-500/10 px-3 py-2 text-sm font-black text-primary-500">
@@ -655,16 +731,24 @@ export function HotelQuickPreviewTool({
                 <div className="overflow-hidden rounded-2xl border border-border bg-background-base">
                   <div className="flex items-center gap-2 border-b border-border px-3 py-2">
                     <CalendarDays size={13} className="shrink-0 text-primary-500" />
-                    <span className="text-[10px] font-black uppercase tracking-[0.14em] text-foreground">Lịch ngày lễ</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.14em] text-foreground">
+                      Lịch ngày lễ
+                    </span>
                   </div>
                   <div className="custom-scrollbar max-h-[240px] overflow-y-auto">
                     {holidaysQuery.isLoading ? (
-                      <p className="px-3 py-6 text-center text-xs text-foreground-muted">Đang tải...</p>
+                      <p className="px-3 py-6 text-center text-xs text-foreground-muted">
+                        Đang tải...
+                      </p>
                     ) : upcomingHolidays.length === 0 ? (
-                      <p className="px-3 py-6 text-center text-xs text-foreground-muted">Không có ngày lễ sắp tới.</p>
-                    ) : upcomingHolidays.map((holiday) => (
-                      <HolidayRow key={holiday.id} holiday={holiday} />
-                    ))}
+                      <p className="px-3 py-6 text-center text-xs text-foreground-muted">
+                        Không có ngày lễ sắp tới.
+                      </p>
+                    ) : (
+                      upcomingHolidays.map((holiday) => (
+                        <HolidayRow key={holiday.id} holiday={holiday} />
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -673,25 +757,27 @@ export function HotelQuickPreviewTool({
         </div>
       ) : null}
     </>
-  )
+  );
 }
 
 function HolidayRow({ holiday }: { holiday: HolidayCalendarDate }) {
   const formatDateShort = (dateStr: string) => {
-    const [y, m, d] = dateStr.split('-')
-    return `${parseInt(d, 10)}/${parseInt(m, 10)}/${y}`
-  }
+    const [y, m, d] = dateStr.split('-');
+    return `${parseInt(d, 10)}/${parseInt(m, 10)}/${y}`;
+  };
 
-  const dateLabel = holiday.endDate && holiday.endDate !== holiday.date
-    ? `${formatDateShort(holiday.date)} - ${formatDateShort(holiday.endDate)}`
-    : formatDateShort(holiday.date)
+  const dateLabel =
+    holiday.endDate && holiday.endDate !== holiday.date
+      ? `${formatDateShort(holiday.date)} - ${formatDateShort(holiday.endDate)}`
+      : formatDateShort(holiday.date);
 
   return (
     <div className="border-b border-border/60 px-3 py-2.5 last:border-b-0">
       <p className="text-xs font-bold text-foreground leading-snug">{holiday.name}</p>
       <p className="mt-0.5 text-[10px] text-foreground-muted">
-        {dateLabel}{holiday.isRecurring ? ' · Hàng năm' : ''}
+        {dateLabel}
+        {holiday.isRecurring ? ' · Hàng năm' : ''}
       </p>
     </div>
-  )
+  );
 }

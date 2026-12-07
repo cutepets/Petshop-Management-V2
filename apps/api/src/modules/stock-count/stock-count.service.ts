@@ -3,12 +3,12 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
-} from '@nestjs/common'
-import { DatabaseService } from '../../database/database.service.js'
+} from '@nestjs/common';
+import { DatabaseService } from '../../database/database.service.js';
 import {
   getInventorySourceKey,
   resolveInventoryLedgerMovement,
-} from '../../common/utils/inventory-ledger.util.js'
+} from '../../common/utils/inventory-ledger.util.js';
 import {
   CreateStockCountSessionDto,
   AssignShiftsDto,
@@ -16,9 +16,12 @@ import {
   ApproveSessionDto,
   StartShiftSessionDto,
   ClaimRandomShiftDto,
-} from './dto/index.js'
-import { buildSessionProgressUpdate, resolveCountedQuantity } from './policies/stock-count.policy.js'
-import { resolveProductVariantLabels } from '@petshop/shared'
+} from './dto/index.js';
+import {
+  buildSessionProgressUpdate,
+  resolveCountedQuantity,
+} from './policies/stock-count.policy.js';
+import { resolveProductVariantLabels } from '@petshop/shared';
 
 const SHIFT_SEQUENCE = [
   'MON_A',
@@ -45,9 +48,9 @@ const SHIFT_SEQUENCE = [
   'SAT_B',
   'SAT_C',
   'SAT_D',
-] as const
+] as const;
 
-type ShiftKey = (typeof SHIFT_SEQUENCE)[number]
+type ShiftKey = (typeof SHIFT_SEQUENCE)[number];
 
 const SHIFT_LABELS: Record<ShiftKey, string> = {
   MON_A: 'Thứ 2 | Ca A',
@@ -74,7 +77,7 @@ const SHIFT_LABELS: Record<ShiftKey, string> = {
   SAT_B: 'Thứ 7 | Ca B',
   SAT_C: 'Thứ 7 | Ca C',
   SAT_D: 'Thứ 7 | Ca D',
-}
+};
 
 const SHIFT_DAY_INDEX: Record<ShiftKey, number> = {
   MON_A: 0,
@@ -101,7 +104,7 @@ const SHIFT_DAY_INDEX: Record<ShiftKey, number> = {
   SAT_B: 5,
   SAT_C: 5,
   SAT_D: 5,
-}
+};
 
 const DAY_SHIFT_GROUPS: Record<string, ShiftKey[]> = {
   MON: ['MON_A', 'MON_B', 'MON_C', 'MON_D'],
@@ -110,7 +113,7 @@ const DAY_SHIFT_GROUPS: Record<string, ShiftKey[]> = {
   THU: ['THU_A', 'THU_B', 'THU_C', 'THU_D'],
   FRI: ['FRI_A', 'FRI_B', 'FRI_C', 'FRI_D'],
   SAT: ['SAT_A', 'SAT_B', 'SAT_C', 'SAT_D'],
-}
+};
 
 const DAY_LABELS: Record<string, string> = {
   MON: 'Thứ 2',
@@ -119,7 +122,7 @@ const DAY_LABELS: Record<string, string> = {
   THU: 'Thứ 5',
   FRI: 'Thứ 6',
   SAT: 'Thứ 7',
-}
+};
 
 const CATEGORY_DAY_PREFERENCES: Array<{ keywords: string[]; days: string[] }> = [
   { keywords: ['thuc an', 'food', 'treat', 'snack'], days: ['MON', 'TUE'] },
@@ -127,38 +130,38 @@ const CATEGORY_DAY_PREFERENCES: Array<{ keywords: string[]; days: string[] }> = 
   { keywords: ['cham soc', 'care', 'supplement'], days: ['THU', 'FRI'] },
   { keywords: ['phu kien', 'accessory', 'toy'], days: ['FRI', 'SAT'] },
   { keywords: ['thuoc', 'medicine', 'med'], days: ['SAT', 'FRI'] },
-]
+];
 
 type BranchCountRow = {
-  productId: string
-  productVariantId: string | null
-  stock: number
-  reservedStock: number
-  minStock: number
+  productId: string;
+  productVariantId: string | null;
+  stock: number;
+  reservedStock: number;
+  minStock: number;
   product: {
-    id: string
-    name: string
-    category: string | null
-    image: string | null
-  }
+    id: string;
+    name: string;
+    category: string | null;
+    image: string | null;
+  };
   variant: {
-    id: string
-    name: string
-    variantLabel?: string | null
-    unitLabel?: string | null
-    sku: string | null
-    lastCountShift: ShiftKey | null
-    conversions?: string | null
-  } | null
-}
+    id: string;
+    name: string;
+    variantLabel?: string | null;
+    unitLabel?: string | null;
+    sku: string | null;
+    lastCountShift: ShiftKey | null;
+    conversions?: string | null;
+  } | null;
+};
 
 type ProductShiftCandidate = {
-  id: string
-  name: string
-  category: string | null
-  lastCountShift: ShiftKey | null
-  rowCount: number
-}
+  id: string;
+  name: string;
+  category: string | null;
+  lastCountShift: ShiftKey | null;
+  rowCount: number;
+};
 
 @Injectable()
 export class StockCountService {
@@ -176,7 +179,7 @@ export class StockCountService {
       },
       creator: { select: { id: true, fullName: true, username: true } },
       approver: { select: { id: true, fullName: true, username: true } },
-    }
+    };
   }
 
   private shiftInclude() {
@@ -185,7 +188,16 @@ export class StockCountService {
         orderBy: [{ product: { name: 'asc' as const } }, { variant: { name: 'asc' as const } }],
         include: {
           product: { select: { id: true, name: true, image: true } },
-          variant: { select: { id: true, name: true, variantLabel: true, unitLabel: true, sku: true, image: true } },
+          variant: {
+            select: {
+              id: true,
+              name: true,
+              variantLabel: true,
+              unitLabel: true,
+              sku: true,
+              image: true,
+            },
+          },
         },
       },
       session: {
@@ -201,13 +213,13 @@ export class StockCountService {
         },
       },
       counter: { select: { id: true, fullName: true, username: true } },
-    }
+    };
   }
 
   async createSession(userId: string, dto: CreateStockCountSessionDto) {
-    const startDate = this.normalizeDate(dto.startDate)
-    const endDate = this.normalizeDate(dto.endDate)
-    this.assertValidSessionDates(startDate, endDate)
+    const startDate = this.normalizeDate(dto.startDate);
+    const endDate = this.normalizeDate(dto.endDate);
+    this.assertValidSessionDates(startDate, endDate);
 
     const existing = await this.prisma.stockCountSession.findUnique({
       where: {
@@ -217,21 +229,21 @@ export class StockCountService {
           year: dto.year,
         },
       },
-    })
+    });
 
     if (existing) {
       throw new BadRequestException(
         `Phiếu kiểm tuần ${dto.weekNumber}/${dto.year} đã tồn tại cho chi nhánh này`,
-      )
+      );
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const rows = await this.loadBranchCountRows(tx, dto.branchId)
+      const rows = await this.loadBranchCountRows(tx, dto.branchId);
       if (rows.length === 0) {
-        throw new BadRequestException('Chi nhánh này chưa có dữ liệu tồn kho để kiểm')
+        throw new BadRequestException('Chi nhánh này chưa có dữ liệu tồn kho để kiểm');
       }
 
-      await this.ensureProductShiftAssignments(tx, rows)
+      await this.ensureProductShiftAssignments(tx, rows);
 
       const session = await tx.stockCountSession.create({
         data: {
@@ -244,30 +256,30 @@ export class StockCountService {
           totalProducts: rows.length,
           countedProducts: 0,
         },
-      })
+      });
 
-      await this.syncSessionShifts(tx, session.id)
+      await this.syncSessionShifts(tx, session.id);
 
       const created = await tx.stockCountSession.findUnique({
         where: { id: session.id },
         include: this.sessionInclude(),
-      })
+      });
 
       if (!created) {
-        throw new NotFoundException('Không thể tạo phiếu kiểm kho')
+        throw new NotFoundException('Không thể tạo phiếu kiểm kho');
       }
 
-      return created
-    })
+      return created;
+    });
   }
 
   async findSessions(branchId: string, weekNumber?: number, year?: number, page = 1, limit = 20) {
-    const where: Record<string, any> = { branchId }
-    if (weekNumber) where.weekNumber = Number(weekNumber)
-    if (year) where.year = Number(year)
+    const where: Record<string, any> = { branchId };
+    if (weekNumber) where.weekNumber = Number(weekNumber);
+    if (year) where.year = Number(year);
 
-    const currentPage = Number(page) > 0 ? Number(page) : 1
-    const currentLimit = Number(limit) > 0 ? Number(limit) : 20
+    const currentPage = Number(page) > 0 ? Number(page) : 1;
+    const currentLimit = Number(limit) > 0 ? Number(limit) : 20;
 
     const [sessions, total] = await Promise.all([
       this.prisma.stockCountSession.findMany({
@@ -281,7 +293,7 @@ export class StockCountService {
         },
       }),
       this.prisma.stockCountSession.count({ where }),
-    ])
+    ]);
 
     return {
       data: sessions,
@@ -289,64 +301,70 @@ export class StockCountService {
       page: currentPage,
       limit: currentLimit,
       totalPages: Math.ceil(total / currentLimit),
-    }
+    };
   }
 
   async findSessionById(sessionId: string) {
     const session = await this.prisma.stockCountSession.findUnique({
       where: { id: sessionId },
       include: this.sessionInclude(),
-    })
+    });
 
     if (!session) {
-      throw new NotFoundException('Không tìm thấy phiếu kiểm kho')
+      throw new NotFoundException('Không tìm thấy phiếu kiểm kho');
     }
 
     const progressPercent =
-      session.totalProducts > 0 ? Math.round((session.countedProducts / session.totalProducts) * 100) : 0
+      session.totalProducts > 0
+        ? Math.round((session.countedProducts / session.totalProducts) * 100)
+        : 0;
 
     return {
       ...session,
       progressPercent,
-    }
+    };
   }
 
   async assignShiftsToProducts(sessionId: string, dto: AssignShiftsDto) {
-    void dto
+    void dto;
 
     return this.prisma.$transaction(async (tx) => {
       const session = await tx.stockCountSession.findUnique({
         where: { id: sessionId },
         include: { shifts: true },
-      })
+      });
 
       if (!session) {
-        throw new NotFoundException('Không tìm thấy phiếu kiểm kho')
+        throw new NotFoundException('Không tìm thấy phiếu kiểm kho');
       }
 
       if (session.status !== 'DRAFT') {
-        throw new BadRequestException('Chỉ có thể đồng bộ ca khi phiếu đang ở trạng thái nháp')
+        throw new BadRequestException('Chỉ có thể đồng bộ ca khi phiếu đang ở trạng thái nháp');
       }
 
       const hasProgress = session.shifts.some(
-        (shift) => shift.startedAt || shift.completedAt || shift.countedItems > 0 || shift.status !== 'DRAFT',
-      )
+        (shift) =>
+          shift.startedAt ||
+          shift.completedAt ||
+          shift.countedItems > 0 ||
+          shift.status !== 'DRAFT',
+      );
 
       if (hasProgress) {
-        throw new BadRequestException('Phiếu đã có dữ liệu kiểm. Không thể phân ca lại')
+        throw new BadRequestException('Phiếu đã có dữ liệu kiểm. Không thể phân ca lại');
       }
 
-      const summary = await this.syncSessionShifts(tx, sessionId, true)
+      const summary = await this.syncSessionShifts(tx, sessionId, true);
 
       return {
         shiftsCreated: summary.shiftsCreated,
         totalProductsAssigned: summary.totalItems,
-      }
-    })
+      };
+    });
   }
 
   async claimRandomShift(sessionId: string, userId: string, dto: ClaimRandomShiftDto) {
-    const targetDate = this.normalizeDate(dto.countDate)
+    const targetDate = this.normalizeDate(dto.countDate);
 
     const pickedShiftId = await this.prisma.$transaction(async (tx) => {
       const session = await tx.stockCountSession.findUnique({
@@ -354,21 +372,21 @@ export class StockCountService {
         include: {
           shifts: true,
         },
-      })
+      });
 
       if (!session) {
-        throw new NotFoundException('Không tìm thấy phiếu kiểm kho')
+        throw new NotFoundException('Không tìm thấy phiếu kiểm kho');
       }
 
       if (session.status !== 'DRAFT') {
-        throw new BadRequestException('Phiếu kiểm không còn ở trạng thái đang kiểm')
+        throw new BadRequestException('Phiếu kiểm không còn ở trạng thái đang kiểm');
       }
 
-      this.assertDateInsideSession(session.startDate, session.endDate, targetDate)
+      this.assertDateInsideSession(session.startDate, session.endDate, targetDate);
 
-      const dayKey = this.getDayKeyFromDate(targetDate)
+      const dayKey = this.getDayKeyFromDate(targetDate);
       if (dayKey === 'SUN') {
-        throw new BadRequestException('Chủ nhật không thực hiện kiểm kho')
+        throw new BadRequestException('Chủ nhật không thực hiện kiểm kho');
       }
 
       const ownedShiftForSelectedDay = session.shifts.find(
@@ -377,10 +395,10 @@ export class StockCountService {
           shift.status === 'DRAFT' &&
           !shift.completedAt &&
           shift.shift.startsWith(dayKey),
-      )
+      );
 
       if (ownedShiftForSelectedDay) {
-        return ownedShiftForSelectedDay.id
+        return ownedShiftForSelectedDay.id;
       }
 
       const candidates = session.shifts.filter(
@@ -390,15 +408,17 @@ export class StockCountService {
           shift.totalItems > 0 &&
           shift.shift.startsWith(dayKey) &&
           !shift.countedBy,
-      )
+      );
 
       if (candidates.length === 0) {
-        throw new BadRequestException(`Không còn ca kiểm khả dụng cho ${DAY_LABELS[dayKey] ?? dayKey}`)
+        throw new BadRequestException(
+          `Không còn ca kiểm khả dụng cho ${DAY_LABELS[dayKey] ?? dayKey}`,
+        );
       }
 
-      const picked = candidates[Math.floor(Math.random() * candidates.length)]
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
       if (!picked) {
-        throw new BadRequestException('Không thể chọn ca kiểm khả dụng')
+        throw new BadRequestException('Không thể chọn ca kiểm khả dụng');
       }
       await tx.stockCountShiftSession.update({
         where: { id: picked.id },
@@ -407,55 +427,55 @@ export class StockCountService {
           startedAt: new Date(),
           notes: dto.notes ?? picked.notes ?? null,
         },
-      })
+      });
 
-      return picked.id
-    })
+      return picked.id;
+    });
 
-    return this.getShiftSessionDetail(pickedShiftId)
+    return this.getShiftSessionDetail(pickedShiftId);
   }
 
   async getShiftSessionDetail(shiftSessionId: string) {
     const shift = await this.prisma.stockCountShiftSession.findUnique({
       where: { id: shiftSessionId },
       include: this.shiftInclude(),
-    })
+    });
 
     if (!shift) {
-      throw new NotFoundException('Không tìm thấy ca kiểm')
+      throw new NotFoundException('Không tìm thấy ca kiểm');
     }
 
     const items = [...shift.items].sort((left, right) =>
       this.getItemDisplayName(left).localeCompare(this.getItemDisplayName(right), 'vi'),
-    )
+    );
 
     return {
       ...shift,
       shiftLabel: this.getShiftLabel(shift.shift as ShiftKey),
       items,
-    }
+    };
   }
 
   async startShiftSession(shiftSessionId: string, userId: string, dto?: StartShiftSessionDto) {
     const shift = await this.prisma.stockCountShiftSession.findUnique({
       where: { id: shiftSessionId },
       include: { session: true },
-    })
+    });
 
     if (!shift) {
-      throw new NotFoundException('Không tìm thấy ca kiểm')
+      throw new NotFoundException('Không tìm thấy ca kiểm');
     }
 
     if (shift.session.status !== 'DRAFT') {
-      throw new BadRequestException('Phiếu kiểm không còn ở trạng thái đang kiểm')
+      throw new BadRequestException('Phiếu kiểm không còn ở trạng thái đang kiểm');
     }
 
     if (shift.status !== 'DRAFT') {
-      throw new BadRequestException('Ca kiểm này đã hoàn thành')
+      throw new BadRequestException('Ca kiểm này đã hoàn thành');
     }
 
     if (shift.countedBy && shift.countedBy !== userId) {
-      throw new ForbiddenException('Ca kiểm này đang được người khác thực hiện')
+      throw new ForbiddenException('Ca kiểm này đang được người khác thực hiện');
     }
 
     await this.prisma.stockCountShiftSession.update({
@@ -465,27 +485,27 @@ export class StockCountService {
         startedAt: shift.startedAt ?? new Date(),
         notes: dto?.notes ?? shift.notes ?? null,
       },
-    })
+    });
 
-    return this.getShiftSessionDetail(shiftSessionId)
+    return this.getShiftSessionDetail(shiftSessionId);
   }
 
   async completeShiftSession(shiftSessionId: string, userId: string) {
     const shift = await this.prisma.stockCountShiftSession.findUnique({
       where: { id: shiftSessionId },
       include: { items: true, session: true },
-    })
+    });
 
     if (!shift) {
-      throw new NotFoundException('Không tìm thấy ca kiểm')
+      throw new NotFoundException('Không tìm thấy ca kiểm');
     }
 
     if (shift.countedBy && shift.countedBy !== userId) {
-      throw new ForbiddenException('Bạn không phải người đang kiểm ca này')
+      throw new ForbiddenException('Bạn không phải người đang kiểm ca này');
     }
 
     if (shift.items.some((item) => item.variance === null)) {
-      throw new BadRequestException('Vẫn còn sản phẩm chưa nhập chênh lệch kiểm kho')
+      throw new BadRequestException('Vẫn còn sản phẩm chưa nhập chênh lệch kiểm kho');
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -498,15 +518,15 @@ export class StockCountService {
           completedAt: new Date(),
           countedItems: shift.items.length,
         },
-      })
+      });
 
-      await this.updateSessionProgress(tx, shift.sessionId)
-    })
+      await this.updateSessionProgress(tx, shift.sessionId);
+    });
 
     return {
       success: true,
       message: 'Ca kiểm đã được gửi quản lý duyệt',
-    }
+    };
   }
 
   async submitCountItem(itemId: string, userId: string, dto: SubmitCountItemDto) {
@@ -519,23 +539,23 @@ export class StockCountService {
           },
         },
       },
-    })
+    });
 
     if (!item) {
-      throw new NotFoundException('Không tìm thấy sản phẩm kiểm')
+      throw new NotFoundException('Không tìm thấy sản phẩm kiểm');
     }
 
     if (item.shiftSession.session.status !== 'DRAFT' || item.shiftSession.status !== 'DRAFT') {
-      throw new BadRequestException('Ca kiểm này đã khóa, không thể cập nhật')
+      throw new BadRequestException('Ca kiểm này đã khóa, không thể cập nhật');
     }
 
     if (item.shiftSession.countedBy && item.shiftSession.countedBy !== userId) {
-      throw new ForbiddenException('Ca kiểm này đang được người khác thực hiện')
+      throw new ForbiddenException('Ca kiểm này đang được người khác thực hiện');
     }
 
-    const countedQuantity = resolveCountedQuantity(item.systemQuantity, dto.variance)
+    const countedQuantity = resolveCountedQuantity(item.systemQuantity, dto.variance);
     if (countedQuantity < 0) {
-      throw new BadRequestException('Chênh lệch đang làm số lượng thực tế âm')
+      throw new BadRequestException('Chênh lệch đang làm số lượng thực tế âm');
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -546,7 +566,7 @@ export class StockCountService {
             countedBy: userId,
             startedAt: item.shiftSession.startedAt ?? new Date(),
           },
-        })
+        });
       }
 
       const result = await tx.stockCountItem.update({
@@ -558,17 +578,19 @@ export class StockCountService {
         },
         include: {
           product: { select: { id: true, name: true } },
-          variant: { select: { id: true, name: true, variantLabel: true, unitLabel: true, sku: true } },
+          variant: {
+            select: { id: true, name: true, variantLabel: true, unitLabel: true, sku: true },
+          },
         },
-      })
+      });
 
-      await this.syncShiftProgress(tx, item.shiftSessionId)
-      await this.updateSessionProgress(tx, item.shiftSession.sessionId)
+      await this.syncShiftProgress(tx, item.shiftSessionId);
+      await this.updateSessionProgress(tx, item.shiftSession.sessionId);
 
-      return result
-    })
+      return result;
+    });
 
-    return updated
+    return updated;
   }
 
   async approveSession(sessionId: string, approverId: string) {
@@ -595,30 +617,30 @@ export class StockCountService {
           },
         },
       },
-    })
+    });
 
     if (!session) {
-      throw new NotFoundException('Không tìm thấy phiếu kiểm kho')
+      throw new NotFoundException('Không tìm thấy phiếu kiểm kho');
     }
 
     if (session.status !== 'SUBMITTED') {
-      throw new BadRequestException('Phiếu kiểm phải ở trạng thái chờ duyệt')
+      throw new BadRequestException('Phiếu kiểm phải ở trạng thái chờ duyệt');
     }
 
-    const allSubmitted = session.shifts.every((shift) => shift.status === 'SUBMITTED')
+    const allSubmitted = session.shifts.every((shift) => shift.status === 'SUBMITTED');
     if (!allSubmitted) {
-      throw new BadRequestException('Tất cả ca kiểm phải hoàn thành trước khi duyệt')
+      throw new BadRequestException('Tất cả ca kiểm phải hoàn thành trước khi duyệt');
     }
 
     return this.prisma.$transaction(async (tx) => {
-      let adjustedItems = 0
-      const countedSourceKeys = new Map<string, string>()
+      let adjustedItems = 0;
+      const countedSourceKeys = new Map<string, string>();
 
       for (const shift of session.shifts) {
         for (const item of shift.items) {
-          const productId = item.productId ?? item.variant?.productId
+          const productId = item.productId ?? item.variant?.productId;
           if (!productId) {
-            throw new BadRequestException('Item kiểm kho đang thiếu productId để điều chỉnh tồn')
+            throw new BadRequestException('Item kiểm kho đang thiếu productId để điều chỉnh tồn');
           }
 
           const movement = await resolveInventoryLedgerMovement(tx, {
@@ -626,31 +648,31 @@ export class StockCountService {
             productVariantId: item.productVariantId ?? null,
             quantity: 1,
             quantityLabel: 'SKU kiểm kho',
-          })
-          const sourceKey = getInventorySourceKey(productId, movement.sourceVariantId)
-          const existingLabel = countedSourceKeys.get(sourceKey)
-          const currentLabel = this.getItemDisplayName(item)
+          });
+          const sourceKey = getInventorySourceKey(productId, movement.sourceVariantId);
+          const existingLabel = countedSourceKeys.get(sourceKey);
+          const currentLabel = this.getItemDisplayName(item);
 
           if (existingLabel) {
             throw new BadRequestException(
               `Nguon ton ${currentLabel} dang được kiem trung voi ${existingLabel} trong cung phieu kiem`,
-            )
+            );
           }
 
-          countedSourceKeys.set(sourceKey, currentLabel)
+          countedSourceKeys.set(sourceKey, currentLabel);
         }
       }
 
       for (const shift of session.shifts) {
         for (const item of shift.items) {
-          const variance = item.variance ?? 0
+          const variance = item.variance ?? 0;
           if (variance === 0) {
-            continue
+            continue;
           }
 
-          const productId = item.productId ?? item.variant?.productId
+          const productId = item.productId ?? item.variant?.productId;
           if (!productId) {
-            throw new BadRequestException('Item kiểm kho đang thiếu productId để điều chỉnh tồn')
+            throw new BadRequestException('Item kiểm kho đang thiếu productId để điều chỉnh tồn');
           }
 
           const movement = await resolveInventoryLedgerMovement(tx, {
@@ -658,9 +680,9 @@ export class StockCountService {
             productVariantId: item.productVariantId ?? null,
             quantity: variance,
             quantityLabel: 'Chenh lech kiểm kho',
-          })
-          const effectiveVariantId = movement.sourceVariantId
-          const effectiveVariance = movement.sourceQuantity
+          });
+          const effectiveVariantId = movement.sourceVariantId;
+          const effectiveVariance = movement.sourceQuantity;
 
           const branchStock = await tx.branchStock.findFirst({
             where: {
@@ -668,13 +690,13 @@ export class StockCountService {
               productId,
               productVariantId: effectiveVariantId,
             },
-          })
+          });
 
           if (!branchStock) {
             if (effectiveVariance < 0) {
               throw new BadRequestException(
                 `Không thể trừ tồn cho ${this.getItemDisplayName(item)} vì chi nhánh không còn bản ghi tồn kho`,
-              )
+              );
             }
 
             await tx.branchStock.create({
@@ -686,15 +708,15 @@ export class StockCountService {
                 reservedStock: 0,
                 minStock: 5,
               },
-            })
+            });
           } else {
-            const nextStock = branchStock.stock + effectiveVariance
+            const nextStock = branchStock.stock + effectiveVariance;
             if (nextStock < 0) {
               throw new BadRequestException(
                 `Không thể duyệt vì ${this.getItemDisplayName(item)} hiện chỉ còn ${branchStock.stock}, không đủ để trừ ${Math.abs(
                   effectiveVariance,
                 )}`,
-              )
+              );
             }
 
             await tx.branchStock.update({
@@ -704,7 +726,7 @@ export class StockCountService {
                   increment: effectiveVariance,
                 },
               },
-            })
+            });
           }
 
           await tx.stockTransaction.create({
@@ -723,9 +745,9 @@ export class StockCountService {
               )}`,
               referenceId: session.id,
             },
-          })
+          });
 
-          adjustedItems += 1
+          adjustedItems += 1;
         }
       }
 
@@ -734,7 +756,7 @@ export class StockCountService {
         data: {
           status: 'APPROVED',
         },
-      })
+      });
 
       await tx.stockCountSession.update({
         where: { id: sessionId },
@@ -743,33 +765,33 @@ export class StockCountService {
           approvedBy: approverId,
           approvedAt: new Date(),
         },
-      })
+      });
 
       return {
         success: true,
         adjustedItems,
         message: 'Phiếu kiểm đã được duyệt và áp chênh lệch vào tồn kho',
-      }
-    })
+      };
+    });
   }
 
   async rejectSession(sessionId: string, approverId: string, dto: ApproveSessionDto) {
-    void approverId
+    void approverId;
 
     if (!dto.rejectionReason?.trim()) {
-      throw new BadRequestException('Bắt buộc phải có lý do từ chối')
+      throw new BadRequestException('Bắt buộc phải có lý do từ chối');
     }
 
     const session = await this.prisma.stockCountSession.findUnique({
       where: { id: sessionId },
-    })
+    });
 
     if (!session) {
-      throw new NotFoundException('Không tìm thấy phiếu kiểm kho')
+      throw new NotFoundException('Không tìm thấy phiếu kiểm kho');
     }
 
     if (session.status !== 'SUBMITTED') {
-      throw new BadRequestException('Phiếu kiểm phải ở trạng thái chờ duyệt')
+      throw new BadRequestException('Phiếu kiểm phải ở trạng thái chờ duyệt');
     }
 
     await this.prisma.stockCountSession.update({
@@ -778,12 +800,12 @@ export class StockCountService {
         status: 'REJECTED',
         rejectionReason: dto.rejectionReason.trim(),
       },
-    })
+    });
 
     return {
       success: true,
       message: 'Phiếu kiểm đã bị từ chối',
-    }
+    };
   }
 
   async getWeeklyProgress(branchId: string, weekNumber: number, year: number) {
@@ -805,29 +827,34 @@ export class StockCountService {
         },
         branch: { select: { id: true, name: true, code: true } },
       },
-    })
+    });
 
     if (!session) {
-      throw new NotFoundException('Không tìm thấy phiếu kiểm cho tuần này')
+      throw new NotFoundException('Không tìm thấy phiếu kiểm cho tuần này');
     }
 
-    const totalShifts = session.shifts.length
+    const totalShifts = session.shifts.length;
     const completedShifts = session.shifts.filter((shift) =>
       ['SUBMITTED', 'APPROVED'].includes(shift.status),
-    ).length
+    ).length;
     const inProgressShifts = session.shifts.filter(
       (shift) => shift.status === 'DRAFT' && !!shift.startedAt && !shift.completedAt,
-    ).length
+    ).length;
     const progressPercent =
-      session.totalProducts > 0 ? Math.round((session.countedProducts / session.totalProducts) * 100) : 0
+      session.totalProducts > 0
+        ? Math.round((session.countedProducts / session.totalProducts) * 100)
+        : 0;
 
-    const shiftsByDay = Object.keys(DAY_SHIFT_GROUPS).reduce<Record<string, any[]>>((acc, dayKey) => {
-      acc[dayKey] = []
-      return acc
-    }, {})
+    const shiftsByDay = Object.keys(DAY_SHIFT_GROUPS).reduce<Record<string, any[]>>(
+      (acc, dayKey) => {
+        acc[dayKey] = [];
+        return acc;
+      },
+      {},
+    );
 
     for (const shift of session.shifts) {
-      const dayKey = this.getShiftDayKey(shift.shift as ShiftKey)
+      const dayKey = this.getShiftDayKey(shift.shift as ShiftKey);
       shiftsByDay[dayKey]!.push({
         id: shift.id,
         shift: shift.shift,
@@ -839,7 +866,7 @@ export class StockCountService {
         counter: shift.counter,
         totalItems: shift.totalItems,
         countedItems: shift.countedItems,
-      })
+      });
     }
 
     return {
@@ -862,68 +889,68 @@ export class StockCountService {
         inProgressShifts,
         remainingShifts: Math.max(0, totalShifts - completedShifts),
       },
-    }
+    };
   }
 
   getDateForShift(session: { startDate: Date }, shift: string): Date {
-    const dayOffset = SHIFT_DAY_INDEX[shift as ShiftKey] ?? 0
-    const date = new Date(session.startDate)
-    date.setDate(date.getDate() + dayOffset)
-    return date
+    const dayOffset = SHIFT_DAY_INDEX[shift as ShiftKey] ?? 0;
+    const date = new Date(session.startDate);
+    date.setDate(date.getDate() + dayOffset);
+    return date;
   }
 
   private async syncSessionShifts(tx: any, sessionId: string, forceReset = false) {
     const session = await tx.stockCountSession.findUnique({
       where: { id: sessionId },
       include: { shifts: true },
-    })
+    });
 
     if (!session) {
-      throw new NotFoundException('Không tìm thấy phiếu kiểm kho')
+      throw new NotFoundException('Không tìm thấy phiếu kiểm kho');
     }
 
     if (forceReset && session.shifts.length > 0) {
-      await tx.stockCountShiftSession.deleteMany({ where: { sessionId } })
+      await tx.stockCountShiftSession.deleteMany({ where: { sessionId } });
     }
 
-    const rows = await this.loadBranchCountRows(tx, session.branchId)
+    const rows = await this.loadBranchCountRows(tx, session.branchId);
     if (rows.length === 0) {
-      throw new BadRequestException('Chi nhánh này chưa có dữ liệu tồn kho để kiểm')
+      throw new BadRequestException('Chi nhánh này chưa có dữ liệu tồn kho để kiểm');
     }
 
-    const fallbackAssignments = await this.ensureProductShiftAssignments(tx, rows)
+    const fallbackAssignments = await this.ensureProductShiftAssignments(tx, rows);
     const assignments = new Map<
       ShiftKey,
       Array<{ productId: string; productVariantId: string | null; systemQuantity: number }>
-    >()
+    >();
 
     for (const shift of SHIFT_SEQUENCE) {
-      assignments.set(shift, [])
+      assignments.set(shift, []);
     }
 
     for (const row of rows) {
-      const assignmentKey = row.productVariantId ?? row.productId
+      const assignmentKey = row.productVariantId ?? row.productId;
       const assignedShift = (row.variant?.lastCountShift ??
-        fallbackAssignments.get(assignmentKey)) as ShiftKey | undefined
+        fallbackAssignments.get(assignmentKey)) as ShiftKey | undefined;
       if (!assignedShift) {
-        throw new BadRequestException(`Sản phẩm ${row.product.name} chưa có ca kiểm`)
+        throw new BadRequestException(`Sản phẩm ${row.product.name} chưa có ca kiểm`);
       }
 
       assignments.get(assignedShift)!.push({
         productId: row.productId,
         productVariantId: row.productVariantId ?? null,
         systemQuantity: row.stock,
-      })
+      });
     }
 
     if (!forceReset && session.shifts.length > 0) {
-      throw new BadRequestException('Phiếu đã có ca kiểm. Không thể sinh lại dữ liệu')
+      throw new BadRequestException('Phiếu đã có ca kiểm. Không thể sinh lại dữ liệu');
     }
 
     for (const shift of SHIFT_SEQUENCE) {
-      const items = assignments.get(shift)!
+      const items = assignments.get(shift)!;
       if (items.length === 0) {
-        continue
+        continue;
       }
 
       await tx.stockCountShiftSession.create({
@@ -943,7 +970,7 @@ export class StockCountService {
             })),
           },
         },
-      })
+      });
     }
 
     await tx.stockCountSession.update({
@@ -954,12 +981,12 @@ export class StockCountService {
         status: 'DRAFT',
         rejectionReason: null,
       },
-    })
+    });
 
     return {
       shiftsCreated: Array.from(assignments.values()).filter((items) => items.length > 0).length,
       totalItems: rows.length,
-    }
+    };
   }
 
   private async loadBranchCountRows(tx: any, branchId: string): Promise<BranchCountRow[]> {
@@ -994,23 +1021,23 @@ export class StockCountService {
         },
       },
       orderBy: [{ product: { category: 'asc' } }, { product: { name: 'asc' } }],
-    })
+    });
 
-    return rows.filter((row: any) => !row.variant?.conversions) as BranchCountRow[]
+    return rows.filter((row: any) => !row.variant?.conversions) as BranchCountRow[];
   }
 
   private async ensureProductShiftAssignments(tx: any, rows: BranchCountRow[]) {
-    const loadByShift = new Map<ShiftKey, number>()
+    const loadByShift = new Map<ShiftKey, number>();
     for (const shift of SHIFT_SEQUENCE) {
-      loadByShift.set(shift, 0)
+      loadByShift.set(shift, 0);
     }
 
-    const byProduct = new Map<string, ProductShiftCandidate>()
+    const byProduct = new Map<string, ProductShiftCandidate>();
     for (const row of rows) {
-      const assignmentKey = row.productVariantId ?? row.productId
-      const current = byProduct.get(assignmentKey)
+      const assignmentKey = row.productVariantId ?? row.productId;
+      const current = byProduct.get(assignmentKey);
       if (current) {
-        current.rowCount += 1
+        current.rowCount += 1;
       } else {
         byProduct.set(assignmentKey, {
           id: assignmentKey,
@@ -1018,51 +1045,51 @@ export class StockCountService {
           category: row.product.category,
           lastCountShift: row.variant?.lastCountShift ?? null,
           rowCount: 1,
-        })
+        });
       }
 
       if (row.variant?.lastCountShift) {
         loadByShift.set(
           row.variant.lastCountShift,
           (loadByShift.get(row.variant.lastCountShift) ?? 0) + 1,
-        )
+        );
       }
     }
 
     const missingProducts = Array.from(byProduct.values())
       .filter((product) => !product.lastCountShift)
       .sort((left, right) => {
-        const categoryCompare = (left.category ?? '').localeCompare(right.category ?? '', 'vi')
+        const categoryCompare = (left.category ?? '').localeCompare(right.category ?? '', 'vi');
         if (categoryCompare !== 0) {
-          return categoryCompare
+          return categoryCompare;
         }
-        return left.name.localeCompare(right.name, 'vi')
-      })
+        return left.name.localeCompare(right.name, 'vi');
+      });
 
-    const assigned = new Map<string, ShiftKey>()
+    const assigned = new Map<string, ShiftKey>();
     if (missingProducts.length === 0) {
-      return assigned
+      return assigned;
     }
 
     for (const product of missingProducts) {
-      const shift = this.pickSuggestedShiftForProduct(product, loadByShift)
-      assigned.set(product.id, shift)
-      loadByShift.set(shift, (loadByShift.get(shift) ?? 0) + product.rowCount)
+      const shift = this.pickSuggestedShiftForProduct(product, loadByShift);
+      assigned.set(product.id, shift);
+      loadByShift.set(shift, (loadByShift.get(shift) ?? 0) + product.rowCount);
     }
 
-    const productIdsByShift = new Map<ShiftKey, string[]>()
+    const productIdsByShift = new Map<ShiftKey, string[]>();
     for (const shift of SHIFT_SEQUENCE) {
-      productIdsByShift.set(shift, [])
+      productIdsByShift.set(shift, []);
     }
 
     for (const [productId, shift] of assigned.entries()) {
-      productIdsByShift.get(shift)!.push(productId)
+      productIdsByShift.get(shift)!.push(productId);
     }
 
     for (const shift of SHIFT_SEQUENCE) {
-      const productIds = productIdsByShift.get(shift)!
+      const productIds = productIdsByShift.get(shift)!;
       if (productIds.length === 0) {
-        continue
+        continue;
       }
 
       await tx.productVariant.updateMany({
@@ -1074,50 +1101,50 @@ export class StockCountService {
         data: {
           lastCountShift: shift,
         },
-      })
+      });
     }
 
-    return assigned
+    return assigned;
   }
 
   private pickLeastLoadedShift(loadByShift: Map<ShiftKey, number>) {
     return SHIFT_SEQUENCE.reduce((bestShift, shift) => {
-      const bestLoad = loadByShift.get(bestShift) ?? 0
-      const currentLoad = loadByShift.get(shift) ?? 0
-      return currentLoad < bestLoad ? shift : bestShift
-    }, SHIFT_SEQUENCE[0])
+      const bestLoad = loadByShift.get(bestShift) ?? 0;
+      const currentLoad = loadByShift.get(shift) ?? 0;
+      return currentLoad < bestLoad ? shift : bestShift;
+    }, SHIFT_SEQUENCE[0]);
   }
 
   private pickSuggestedShiftForProduct(
     product: Pick<ProductShiftCandidate, 'category'>,
     loadByShift: Map<ShiftKey, number>,
   ) {
-    const preferredDays = this.getPreferredDaysForCategory(product.category)
+    const preferredDays = this.getPreferredDaysForCategory(product.category);
     if (preferredDays.length > 0) {
-      const preferredShifts = preferredDays.flatMap((dayKey) => DAY_SHIFT_GROUPS[dayKey] ?? [])
+      const preferredShifts = preferredDays.flatMap((dayKey) => DAY_SHIFT_GROUPS[dayKey] ?? []);
       if (preferredShifts.length > 0) {
         return preferredShifts.reduce((bestShift, shift) => {
-          const bestLoad = loadByShift.get(bestShift) ?? 0
-          const currentLoad = loadByShift.get(shift) ?? 0
-          return currentLoad < bestLoad ? shift : bestShift
-        }, preferredShifts[0]!)
+          const bestLoad = loadByShift.get(bestShift) ?? 0;
+          const currentLoad = loadByShift.get(shift) ?? 0;
+          return currentLoad < bestLoad ? shift : bestShift;
+        }, preferredShifts[0]!);
       }
     }
 
-    return this.pickLeastLoadedShift(loadByShift)
+    return this.pickLeastLoadedShift(loadByShift);
   }
 
   private getPreferredDaysForCategory(category: string | null) {
-    const normalizedCategory = this.normalizeCategory(category)
+    const normalizedCategory = this.normalizeCategory(category);
     if (!normalizedCategory) {
-      return []
+      return [];
     }
 
     const matchedRule = CATEGORY_DAY_PREFERENCES.find((rule) =>
       rule.keywords.some((keyword) => normalizedCategory.includes(keyword)),
-    )
+    );
 
-    return matchedRule?.days ?? []
+    return matchedRule?.days ?? [];
   }
 
   private normalizeCategory(value: string | null) {
@@ -1126,7 +1153,7 @@ export class StockCountService {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd')
       .toLowerCase()
-      .trim()
+      .trim();
   }
 
   private async syncShiftProgress(tx: any, shiftSessionId: string) {
@@ -1135,14 +1162,14 @@ export class StockCountService {
         shiftSessionId,
         variance: { not: null },
       },
-    })
+    });
 
     await tx.stockCountShiftSession.update({
       where: { id: shiftSessionId },
       data: {
         countedItems,
       },
-    })
+    });
   }
 
   private async updateSessionProgress(tx: any, sessionId: string) {
@@ -1157,13 +1184,13 @@ export class StockCountService {
           },
         },
       },
-    })
+    });
 
     if (!session) {
-      throw new NotFoundException('Không tìm thấy phiếu kiểm kho')
+      throw new NotFoundException('Không tìm thấy phiếu kiểm kho');
     }
 
-    const progressUpdate = buildSessionProgressUpdate(session)
+    const progressUpdate = buildSessionProgressUpdate(session);
 
     await tx.stockCountSession.update({
       where: { id: sessionId },
@@ -1171,73 +1198,78 @@ export class StockCountService {
         countedProducts: progressUpdate.countedProducts,
         status: progressUpdate.status,
       },
-    })
+    });
   }
 
   private normalizeDate(value: string | Date) {
-    const date = new Date(value)
-    date.setHours(0, 0, 0, 0)
-    return date
+    const date = new Date(value);
+    date.setHours(0, 0, 0, 0);
+    return date;
   }
 
   private assertValidSessionDates(startDate: Date, endDate: Date) {
     if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
-      throw new BadRequestException('Ngày kiểm kho không hợp lệ')
+      throw new BadRequestException('Ngày kiểm kho không hợp lệ');
     }
 
     if (endDate < startDate) {
-      throw new BadRequestException('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu')
+      throw new BadRequestException('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu');
     }
 
-    const startDay = startDate.getDay()
-    const endDay = endDate.getDay()
+    const startDay = startDate.getDay();
+    const endDay = endDate.getDay();
     if (startDay !== 1 || endDay !== 6) {
-      throw new BadRequestException('Phiếu kiểm tuần phải bắt đầu từ thứ 2 và kết thúc vào thứ 7')
+      throw new BadRequestException('Phiếu kiểm tuần phải bắt đầu từ thứ 2 và kết thúc vào thứ 7');
     }
   }
 
   private assertDateInsideSession(startDate: Date, endDate: Date, targetDate: Date) {
-    const normalizedStart = this.normalizeDate(startDate)
-    const normalizedEnd = this.normalizeDate(endDate)
+    const normalizedStart = this.normalizeDate(startDate);
+    const normalizedEnd = this.normalizeDate(endDate);
     if (targetDate < normalizedStart || targetDate > normalizedEnd) {
-      throw new BadRequestException('Ngày kiểm phải nằm trong tuần của phiếu kiểm')
+      throw new BadRequestException('Ngày kiểm phải nằm trong tuần của phiếu kiểm');
     }
   }
 
   private getDayKeyFromDate(date: Date) {
-    const day = date.getDay()
+    const day = date.getDay();
     switch (day) {
       case 1:
-        return 'MON'
+        return 'MON';
       case 2:
-        return 'TUE'
+        return 'TUE';
       case 3:
-        return 'WED'
+        return 'WED';
       case 4:
-        return 'THU'
+        return 'THU';
       case 5:
-        return 'FRI'
+        return 'FRI';
       case 6:
-        return 'SAT'
+        return 'SAT';
       default:
-        return 'SUN'
+        return 'SUN';
     }
   }
 
   private getShiftDayKey(shift: ShiftKey) {
-    return shift.split('_')[0]!
+    return shift.split('_')[0]!;
   }
 
   private getShiftLabel(shift: ShiftKey) {
-    return SHIFT_LABELS[shift] ?? shift
+    return SHIFT_LABELS[shift] ?? shift;
   }
 
   private getItemDisplayName(item: {
-    product?: { name?: string | null } | null
-    variant?: { name?: string | null; variantLabel?: string | null; unitLabel?: string | null; sku?: string | null } | null
+    product?: { name?: string | null } | null;
+    variant?: {
+      name?: string | null;
+      variantLabel?: string | null;
+      unitLabel?: string | null;
+      sku?: string | null;
+    } | null;
   }) {
-    const productName = item.product?.name ?? 'Sản phẩm'
-    if (!item.variant) return productName
-    return resolveProductVariantLabels(productName, item.variant).displayName || productName
+    const productName = item.product?.name ?? 'Sản phẩm';
+    if (!item.variant) return productName;
+    return resolveProductVariantLabels(productName, item.variant).displayName || productName;
   }
 }

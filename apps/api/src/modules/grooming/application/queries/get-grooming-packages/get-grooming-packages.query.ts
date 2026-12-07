@@ -1,5 +1,3 @@
 export class GetGroomingPackagesQuery {
-    constructor(
-        public readonly species: string | undefined,
-    ) { }
+  constructor(public readonly species: string | undefined) {}
 }

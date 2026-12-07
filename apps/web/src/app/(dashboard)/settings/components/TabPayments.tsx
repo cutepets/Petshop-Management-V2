@@ -1,8 +1,8 @@
-'use client'
-import Image from 'next/image'
+'use client';
+import Image from 'next/image';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRightLeft,
   Banknote,
@@ -18,9 +18,9 @@ import {
   Smartphone,
   Star,
   Trash2,
-} from 'lucide-react'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { useAuthorization } from '@/hooks/useAuthorization'
+} from 'lucide-react';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   getPaymentMethodColorClasses,
   PAYMENT_METHOD_TYPE_LABELS,
@@ -28,7 +28,7 @@ import {
   PAYMENT_METHOD_TYPE_OPTIONS,
   summarizePaymentMethodConditions,
   WEEKDAY_OPTIONS,
-} from '@/lib/payment-methods'
+} from '@/lib/payment-methods';
 import {
   settingsApi,
   type CreatedPaymentWebhookSecret,
@@ -38,39 +38,39 @@ import {
   type PaymentWebhookTestResult,
   type PaymentMethodType,
   type SettingsBranch,
-} from '@/lib/api/settings.api'
-import { findVietQrBank, VIETQR_BANKS, type VietQrBank } from '@/lib/constants/vietqr-banks'
-import { useAuthStore } from '@/stores/auth.store'
-import { toast as systemToast } from 'sonner'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from '@/lib/api/settings.api';
+import { findVietQrBank, VIETQR_BANKS, type VietQrBank } from '@/lib/constants/vietqr-banks';
+import { useAuthStore } from '@/stores/auth.store';
+import { toast as systemToast } from 'sonner';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 type PaymentMethodFormData = {
-  name: string
-  type: PaymentMethodType
-  colorKey: PaymentMethodColorKey
-  isDefault: boolean
-  isActive: boolean
-  sortOrder: string
-  minAmount: string
-  maxAmount: string
-  timeFrom: string
-  timeTo: string
-  weekdays: number[]
-  branchIds: string[]
-  notes: string
-  bankName: string
-  accountNumber: string
-  accountHolder: string
-  qrEnabled: boolean
-  qrBankBin: string
-  qrTemplate: string
-  transferNotePrefix: string
-}
+  name: string;
+  type: PaymentMethodType;
+  colorKey: PaymentMethodColorKey;
+  isDefault: boolean;
+  isActive: boolean;
+  sortOrder: string;
+  minAmount: string;
+  maxAmount: string;
+  timeFrom: string;
+  timeTo: string;
+  weekdays: number[];
+  branchIds: string[];
+  notes: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  qrEnabled: boolean;
+  qrBankBin: string;
+  qrTemplate: string;
+  transferNotePrefix: string;
+};
 
 const EMPTY_FORM: PaymentMethodFormData = {
   name: '',
@@ -93,23 +93,23 @@ const EMPTY_FORM: PaymentMethodFormData = {
   qrBankBin: '',
   qrTemplate: 'compact2',
   transferNotePrefix: '',
-}
+};
 
-const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:3001'
-const WEBHOOK_PROVIDER_EXAMPLE = 'primary'
-const WEBHOOK_SECRET_HEADER = 'x-webhook-secret'
-const BANK_TRANSACTIONS_TAB_URL = '/finance?tab=bank-transactions'
+const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:3001';
+const WEBHOOK_PROVIDER_EXAMPLE = 'primary';
+const WEBHOOK_SECRET_HEADER = 'x-webhook-secret';
+const BANK_TRANSACTIONS_TAB_URL = '/finance?tab=bank-transactions';
 
 function formatDate(value: string) {
   try {
-    return new Date(value).toLocaleString('vi-VN')
+    return new Date(value).toLocaleString('vi-VN');
   } catch {
-    return value
+    return value;
   }
 }
 
 function toFormData(method?: PaymentMethod | null): PaymentMethodFormData {
-  if (!method) return EMPTY_FORM
+  if (!method) return EMPTY_FORM;
 
   return {
     name: method.name,
@@ -134,14 +134,14 @@ function toFormData(method?: PaymentMethod | null): PaymentMethodFormData {
     qrBankBin: method.qrBankBin ?? '',
     qrTemplate: method.qrTemplate ?? 'compact2',
     transferNotePrefix: method.transferNotePrefix ?? '',
-  }
+  };
 }
 
 function normalizeOptionalNumber(value: string) {
-  const normalized = value.trim()
-  if (!normalized) return null
-  const parsed = Number(normalized)
-  return Number.isFinite(parsed) ? parsed : null
+  const normalized = value.trim();
+  if (!normalized) return null;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function buildSubmitPayload(formData: PaymentMethodFormData) {
@@ -173,14 +173,14 @@ function buildSubmitPayload(formData: PaymentMethodFormData) {
       formData.type === 'BANK' && formData.qrEnabled
         ? formData.transferNotePrefix.trim().toUpperCase() || null
         : null,
-  }
+  };
 }
 
 function getTypeIcon(type: PaymentMethodType) {
-  if (type === 'CASH') return Banknote
-  if (type === 'BANK') return Landmark
-  if (type === 'EWALLET') return Smartphone
-  return CreditCard
+  if (type === 'CASH') return Banknote;
+  if (type === 'BANK') return Landmark;
+  if (type === 'EWALLET') return Smartphone;
+  return CreditCard;
 }
 
 function sanitizeTransferToken(value: string, maxLength: number) {
@@ -189,36 +189,36 @@ function sanitizeTransferToken(value: string, maxLength: number) {
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
-    .slice(0, maxLength)
+    .slice(0, maxLength);
 }
 
 function buildTransferContentPreview(params: {
-  prefix: string
-  branchCode?: string | null
-  orderCode?: string | null
-  paymentAccountName?: string | null
+  prefix: string;
+  branchCode?: string | null;
+  orderCode?: string | null;
+  paymentAccountName?: string | null;
 }) {
-  let prefix = sanitizeTransferToken(params.prefix, 5) || 'PET'
-  let branchCode = sanitizeTransferToken(params.branchCode ?? '', 4) || 'CN'
-  const orderCode = sanitizeTransferToken(params.orderCode ?? '', 14) || 'ORDER_CODE'
-  const paymentAccountName = sanitizeTransferToken(params.paymentAccountName ?? '', 6) || 'TK'
+  let prefix = sanitizeTransferToken(params.prefix, 5) || 'PET';
+  let branchCode = sanitizeTransferToken(params.branchCode ?? '', 4) || 'CN';
+  const orderCode = sanitizeTransferToken(params.orderCode ?? '', 14) || 'ORDER_CODE';
+  const paymentAccountName = sanitizeTransferToken(params.paymentAccountName ?? '', 6) || 'TK';
 
-  let base = `${prefix}${branchCode}${orderCode}`
+  let base = `${prefix}${branchCode}${orderCode}`;
   if (base.length > 23 && prefix.length > 3) {
-    const overflow = base.length - 23
-    prefix = prefix.slice(0, Math.max(3, prefix.length - overflow))
-    base = `${prefix}${branchCode}${orderCode}`
+    const overflow = base.length - 23;
+    prefix = prefix.slice(0, Math.max(3, prefix.length - overflow));
+    base = `${prefix}${branchCode}${orderCode}`;
   }
 
   if (base.length > 23 && branchCode.length > 2) {
-    const overflow = base.length - 23
-    branchCode = branchCode.slice(0, Math.max(2, branchCode.length - overflow))
-    base = `${prefix}${branchCode}${orderCode}`
+    const overflow = base.length - 23;
+    branchCode = branchCode.slice(0, Math.max(2, branchCode.length - overflow));
+    base = `${prefix}${branchCode}${orderCode}`;
   }
 
-  const remaining = Math.max(0, 25 - base.length)
-  const accountToken = paymentAccountName.slice(0, remaining)
-  return `${base}${accountToken}`.slice(0, 25)
+  const remaining = Math.max(0, 25 - base.length);
+  const accountToken = paymentAccountName.slice(0, remaining);
+  return `${base}${accountToken}`.slice(0, 25);
 }
 
 function BankCombobox({
@@ -226,18 +226,18 @@ function BankCombobox({
   onChange,
   disabled,
 }: {
-  value: VietQrBank | null
-  onChange: (bank: VietQrBank) => void
-  disabled?: boolean
+  value: VietQrBank | null;
+  onChange: (bank: VietQrBank) => void;
+  disabled?: boolean;
 }) {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const containerRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const filteredBanks = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    const availableBanks = VIETQR_BANKS.filter((bank) => bank.transferSupported || bank.isTransfer)
-    if (!query) return availableBanks.slice(0, 40)
+    const query = search.trim().toLowerCase();
+    const availableBanks = VIETQR_BANKS.filter((bank) => bank.transferSupported || bank.isTransfer);
+    if (!query) return availableBanks.slice(0, 40);
 
     return availableBanks
       .filter(
@@ -247,19 +247,19 @@ function BankCombobox({
           bank.code.toLowerCase().includes(query) ||
           bank.bin.includes(query),
       )
-      .slice(0, 40)
-  }, [search])
+      .slice(0, 40);
+  }, [search]);
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false)
+        setOpen(false);
       }
-    }
+    };
 
-    document.addEventListener('mousedown', handleOutsideClick)
-    return () => document.removeEventListener('mousedown', handleOutsideClick)
-  }, [])
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   return (
     <div ref={containerRef} className="relative">
@@ -331,15 +331,15 @@ function BankCombobox({
               </div>
             ) : (
               filteredBanks.map((bank) => {
-                const isSelected = value?.bin === bank.bin
+                const isSelected = value?.bin === bank.bin;
                 return (
                   <button
                     key={bank.id}
                     type="button"
                     onClick={async () => {
-                      onChange(bank)
-                      setOpen(false)
-                      setSearch('')
+                      onChange(bank);
+                      setOpen(false);
+                      setSearch('');
                     }}
                     className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
                       isSelected ? 'bg-primary-500/12' : 'hover:bg-black/10'
@@ -369,14 +369,14 @@ function BankCombobox({
                     </div>
                     {isSelected ? <Check size={16} className="text-primary-500 shrink-0" /> : null}
                   </button>
-                )
+                );
               })
             )}
           </div>
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function TypeSelectDropdown({
@@ -384,21 +384,21 @@ function TypeSelectDropdown({
   onChange,
   disabled,
 }: {
-  value: PaymentMethodType
-  onChange: (type: PaymentMethodType, colorKey: PaymentMethodColorKey) => void
-  disabled?: boolean
+  value: PaymentMethodType;
+  onChange: (type: PaymentMethodType, colorKey: PaymentMethodColorKey) => void;
+  disabled?: boolean;
 }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  const selectedLabel = PAYMENT_METHOD_TYPE_LABELS[value] ?? value
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const selectedLabel = PAYMENT_METHOD_TYPE_LABELS[value] ?? value;
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   return (
     <div ref={ref} className="relative">
@@ -417,7 +417,7 @@ function TypeSelectDropdown({
       {open && (
         <div className="border-border/60 bg-background-secondary absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border shadow-xl">
           {PAYMENT_METHOD_TYPE_OPTIONS.map((option) => {
-            const isSelected = value === option.value
+            const isSelected = value === option.value;
             const autoColor: PaymentMethodColorKey =
               option.value === 'CASH'
                 ? 'emerald'
@@ -425,14 +425,14 @@ function TypeSelectDropdown({
                   ? 'sky'
                   : option.value === 'EWALLET'
                     ? 'orange'
-                    : 'violet'
+                    : 'violet';
             return (
               <button
                 key={option.value}
                 type="button"
                 onClick={async () => {
-                  onChange(option.value as PaymentMethodType, autoColor)
-                  setOpen(false)
+                  onChange(option.value as PaymentMethodType, autoColor);
+                  setOpen(false);
                 }}
                 className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors ${
                   isSelected
@@ -443,33 +443,33 @@ function TypeSelectDropdown({
                 {option.label}
                 {isSelected && <Check size={14} className="text-primary-500 shrink-0" />}
               </button>
-            )
+            );
           })}
         </div>
       )}
     </div>
-  )
+  );
 }
 
 export function TabPayments() {
-  const queryClient = useQueryClient()
-  const { hasPermission } = useAuthorization()
-  const allowedBranches = useAuthStore((state) => state.allowedBranches)
-  const activeBranchId = useAuthStore((state) => state.activeBranchId)
-  const canManage = hasPermission('settings.payment.manage')
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [formData, setFormData] = useState<PaymentMethodFormData>(EMPTY_FORM)
-  const [conditionsEnabled, setConditionsEnabled] = useState(false)
-  const [isWebhookPanelOpen, setIsWebhookPanelOpen] = useState(false)
+  const queryClient = useQueryClient();
+  const { hasPermission } = useAuthorization();
+  const allowedBranches = useAuthStore((state) => state.allowedBranches);
+  const activeBranchId = useAuthStore((state) => state.activeBranchId);
+  const canManage = hasPermission('settings.payment.manage');
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formData, setFormData] = useState<PaymentMethodFormData>(EMPTY_FORM);
+  const [conditionsEnabled, setConditionsEnabled] = useState(false);
+  const [isWebhookPanelOpen, setIsWebhookPanelOpen] = useState(false);
   const [webhookSecretForm, setWebhookSecretForm] = useState({
     name: '',
     provider: WEBHOOK_PROVIDER_EXAMPLE,
-  })
+  });
   const [createdWebhookSecret, setCreatedWebhookSecret] =
-    useState<CreatedPaymentWebhookSecret | null>(null)
-  const [webhookTestPayload, setWebhookTestPayload] = useState('')
-  const [webhookTestResult, setWebhookTestResult] = useState<PaymentWebhookTestResult | null>(null)
+    useState<CreatedPaymentWebhookSecret | null>(null);
+  const [webhookTestPayload, setWebhookTestPayload] = useState('');
+  const [webhookTestResult, setWebhookTestResult] = useState<PaymentWebhookTestResult | null>(null);
 
   const {
     data: methods = [],
@@ -479,97 +479,97 @@ export function TabPayments() {
   } = useQuery({
     queryKey: ['settings', 'payment-methods'],
     queryFn: () => settingsApi.getPaymentMethods(),
-  })
+  });
   const { data: branches = [] } = useQuery({
     queryKey: ['settings', 'branches'],
     queryFn: () => settingsApi.getBranches(),
     staleTime: 60_000,
-  })
+  });
   const webhookSecretsQuery = useQuery({
     queryKey: ['settings', 'payment-webhook-secrets'],
     queryFn: () => settingsApi.getPaymentWebhookSecrets(),
     enabled: canManage,
-  })
-  const { data: webhookSecrets = [] } = webhookSecretsQuery
+  });
+  const { data: webhookSecrets = [] } = webhookSecretsQuery;
 
   const closeForm = () => {
-    setIsFormOpen(false)
-    setEditingId(null)
-    setFormData(EMPTY_FORM)
-    setConditionsEnabled(false)
-  }
+    setIsFormOpen(false);
+    setEditingId(null);
+    setFormData(EMPTY_FORM);
+    setConditionsEnabled(false);
+  };
 
   const openCreate = () => {
-    if (!canManage) return
-    setEditingId(null)
-    setFormData(EMPTY_FORM)
-    setConditionsEnabled(false)
-    setIsFormOpen(true)
-  }
+    if (!canManage) return;
+    setEditingId(null);
+    setFormData(EMPTY_FORM);
+    setConditionsEnabled(false);
+    setIsFormOpen(true);
+  };
 
   const openEdit = (method: PaymentMethod) => {
-    if (!canManage) return
-    setEditingId(method.id)
-    const nextForm = toFormData(method)
-    setFormData(nextForm)
+    if (!canManage) return;
+    setEditingId(method.id);
+    const nextForm = toFormData(method);
+    setFormData(nextForm);
     setConditionsEnabled(
       Boolean(
         nextForm.branchIds.length > 0 ||
-        nextForm.weekdays.length > 0 ||
-        nextForm.timeFrom ||
-        nextForm.timeTo ||
-        nextForm.minAmount ||
-        nextForm.maxAmount,
+          nextForm.weekdays.length > 0 ||
+          nextForm.timeFrom ||
+          nextForm.timeTo ||
+          nextForm.minAmount ||
+          nextForm.maxAmount,
       ),
-    )
-    setIsFormOpen(true)
-  }
+    );
+    setIsFormOpen(true);
+  };
 
   const createMutation = useMutation({
     mutationFn: () => settingsApi.createPaymentMethod(buildSubmitPayload(formData)),
     onSuccess: () => {
-      toast.success('Đã thêm phương thức thanh toán')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-methods'] })
-      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transfer-accounts'] })
-      closeForm()
+      toast.success('Đã thêm phương thức thanh toán');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-methods'] });
+      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transfer-accounts'] });
+      closeForm();
     },
     onError: (error: any) => {
       toast.error(
         error?.response?.data?.message ?? error?.message ?? 'Không thể tạo phương thức thanh toán',
-      )
+      );
     },
-  })
+  });
 
   const updateMutation = useMutation({
     mutationFn: () => settingsApi.updatePaymentMethod(editingId!, buildSubmitPayload(formData)),
     onSuccess: () => {
-      toast.success('Đã cập nhật phương thức thanh toán')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-methods'] })
-      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transfer-accounts'] })
-      closeForm()
+      toast.success('Đã cập nhật phương thức thanh toán');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-methods'] });
+      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transfer-accounts'] });
+      closeForm();
     },
     onError: (error: any) => {
       toast.error(
         error?.response?.data?.message ??
           error?.message ??
           'Không thể cập nhật phương thức thanh toán',
-      )
+      );
     },
-  })
+  });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => settingsApi.deletePaymentMethod(id),
     onSuccess: () => {
-      toast.success('Đã xóa phương thức thanh toán')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-methods'] })
-      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transfer-accounts'] })
+      toast.success('Đã xóa phương thức thanh toán');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-methods'] });
+      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transfer-accounts'] });
     },
     onError: (error: any) => {
       toast.error(
         error?.response?.data?.message ?? error?.message ?? 'Không thể xóa phương thức thanh toán',
-      )
+      );
     },
-  })
+  });
   const createWebhookSecretMutation = useMutation({
     mutationFn: () =>
       settingsApi.createPaymentWebhookSecret({
@@ -577,61 +577,61 @@ export function TabPayments() {
         provider: webhookSecretForm.provider.trim(),
       }),
     onSuccess: (secret) => {
-      setCreatedWebhookSecret(secret)
-      setWebhookSecretForm((current) => ({ ...current, name: '' }))
-      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-webhook-secrets'] })
-      systemToast.success('Đã tạo key webhook mới.')
+      setCreatedWebhookSecret(secret);
+      setWebhookSecretForm((current) => ({ ...current, name: '' }));
+      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-webhook-secrets'] });
+      systemToast.success('Đã tạo key webhook mới.');
     },
     onError: (error: any) => {
       systemToast.error(
         error?.response?.data?.message ?? error?.message ?? 'Không thể tạo key webhook',
-      )
+      );
     },
-  })
+  });
   const deleteWebhookSecretMutation = useMutation({
     mutationFn: (id: string) => settingsApi.deletePaymentWebhookSecret(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-webhook-secrets'] })
-      systemToast.success('Đã thu hồi key webhook')
+      queryClient.invalidateQueries({ queryKey: ['settings', 'payment-webhook-secrets'] });
+      systemToast.success('Đã thu hồi key webhook');
     },
     onError: (error: any) => {
       systemToast.error(
         error?.response?.data?.message ?? error?.message ?? 'Không thể thu hồi key webhook',
-      )
+      );
     },
-  })
+  });
   const testWebhookMutation = useMutation({
     mutationFn: (payload: { provider: string; payload: Record<string, unknown> }) =>
       settingsApi.testPaymentWebhook(payload),
     onSuccess: (result) => {
-      setWebhookTestResult(result)
-      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transactions'] })
-      systemToast.success('Đã gửi payload test')
+      setWebhookTestResult(result);
+      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transactions'] });
+      systemToast.success('Đã gửi payload test');
     },
     onError: (error: any) => {
-      setWebhookTestResult(null)
+      setWebhookTestResult(null);
       systemToast.error(
         error?.response?.data?.message ?? error?.message ?? 'Không thể test webhook',
-      )
+      );
     },
-  })
-  const isSubmitting = createMutation.isPending || updateMutation.isPending
+  });
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
   const selectedBank = useMemo(
     () => findVietQrBank(formData.qrBankBin || formData.bankName),
     [formData.bankName, formData.qrBankBin],
-  )
+  );
   const branchCodeLookup = useMemo(
     () =>
       branches.reduce<Record<string, SettingsBranch>>((result, branch) => {
-        result[branch.id] = branch
-        return result
+        result[branch.id] = branch;
+        return result;
       }, {}),
     [branches],
-  )
+  );
   const previewBranchCode = useMemo(() => {
-    const selectedBranchId = formData.branchIds[0] ?? activeBranchId ?? ''
-    return branchCodeLookup[selectedBranchId]?.code ?? 'CN'
-  }, [activeBranchId, branchCodeLookup, formData.branchIds])
+    const selectedBranchId = formData.branchIds[0] ?? activeBranchId ?? '';
+    return branchCodeLookup[selectedBranchId]?.code ?? 'CN';
+  }, [activeBranchId, branchCodeLookup, formData.branchIds]);
   const previewTransferContent = useMemo(
     () =>
       buildTransferContentPreview({
@@ -648,10 +648,10 @@ export function TabPayments() {
       previewBranchCode,
       selectedBank,
     ],
-  )
+  );
   const buildWebhookUrl = (provider: string) =>
-    `${API_URL}/api/payment-webhooks/bank-transfer/${encodeURIComponent(provider)}`
-  const activeWebhookProvider = webhookSecretForm.provider.trim() || WEBHOOK_PROVIDER_EXAMPLE
+    `${API_URL}/api/payment-webhooks/bank-transfer/${encodeURIComponent(provider)}`;
+  const activeWebhookProvider = webhookSecretForm.provider.trim() || WEBHOOK_PROVIDER_EXAMPLE;
   const webhookSamplePayload = useMemo(
     () =>
       JSON.stringify(
@@ -670,130 +670,130 @@ export function TabPayments() {
         2,
       ),
     [formData.accountNumber, formData.qrBankBin, previewTransferContent],
-  )
+  );
 
   useEffect(() => {
-    setWebhookTestPayload((current) => (current.trim() ? current : webhookSamplePayload))
-  }, [webhookSamplePayload])
+    setWebhookTestPayload((current) => (current.trim() ? current : webhookSamplePayload));
+  }, [webhookSamplePayload]);
 
   const copyToClipboard = async (value: string, successMessage: string) => {
     try {
-      await navigator.clipboard.writeText(value)
-      systemToast.success(successMessage)
+      await navigator.clipboard.writeText(value);
+      systemToast.success(successMessage);
     } catch {
-      systemToast.error('Không copy được. Kiểm tra quyền clipboard.')
+      systemToast.error('Không copy được. Kiểm tra quyền clipboard.');
     }
-  }
+  };
 
   const openBankTransactionsInbox = () => {
-    if (typeof window === 'undefined') return
-    window.open(BANK_TRANSACTIONS_TAB_URL, '_blank', 'noopener,noreferrer')
-  }
+    if (typeof window === 'undefined') return;
+    window.open(BANK_TRANSACTIONS_TAB_URL, '_blank', 'noopener,noreferrer');
+  };
 
   const handleCreateWebhookSecret = () => {
-    if (!canManage) return
+    if (!canManage) return;
     if (!/^[a-z0-9][a-z0-9_-]{1,39}$/i.test(webhookSecretForm.provider.trim())) {
-      systemToast.error('Provider phải từ 2-40 ký tự a-z, 0-9, gạch ngang hoặc gạch dưới')
-      return
+      systemToast.error('Provider phải từ 2-40 ký tự a-z, 0-9, gạch ngang hoặc gạch dưới');
+      return;
     }
-    createWebhookSecretMutation.mutate()
-  }
+    createWebhookSecretMutation.mutate();
+  };
 
   const handleDeleteWebhookSecret = async (secret: PaymentWebhookSecret) => {
-    if (!canManage || deleteWebhookSecretMutation.isPending) return
+    if (!canManage || deleteWebhookSecretMutation.isPending) return;
     const confirmed = await confirmDialog(
       `Thu hồi key "${secret.name}" cho provider "${secret.provider}"?`,
-    )
-    if (!confirmed) return
-    deleteWebhookSecretMutation.mutate(secret.id)
-  }
+    );
+    if (!confirmed) return;
+    deleteWebhookSecretMutation.mutate(secret.id);
+  };
 
   const toggleWebhookPanel = () => {
     setIsWebhookPanelOpen((current) => {
       if (current) {
-        setCreatedWebhookSecret(null)
-        setWebhookTestResult(null)
+        setCreatedWebhookSecret(null);
+        setWebhookTestResult(null);
       }
-      return !current
-    })
-  }
+      return !current;
+    });
+  };
 
   const resetWebhookTestPayload = () => {
-    setWebhookTestPayload(webhookSamplePayload)
-    setWebhookTestResult(null)
-  }
+    setWebhookTestPayload(webhookSamplePayload);
+    setWebhookTestResult(null);
+  };
 
   const handleTestWebhook = () => {
-    if (!canManage || testWebhookMutation.isPending) return
+    if (!canManage || testWebhookMutation.isPending) return;
 
-    let payload: Record<string, unknown>
+    let payload: Record<string, unknown>;
     try {
-      const parsed = JSON.parse(webhookTestPayload)
+      const parsed = JSON.parse(webhookTestPayload);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        systemToast.error('JSON test phải là object hợp lệ')
-        return
+        systemToast.error('JSON test phải là object hợp lệ');
+        return;
       }
-      payload = parsed as Record<string, unknown>
+      payload = parsed as Record<string, unknown>;
     } catch {
-      systemToast.error('JSON test không hợp lệ')
-      return
+      systemToast.error('JSON test không hợp lệ');
+      return;
     }
 
     testWebhookMutation.mutate({
       provider: activeWebhookProvider,
       payload,
-    })
-  }
+    });
+  };
 
   const handleSave = () => {
     if (!canManage) {
-      toast.error('Bạn không có quyền quản lý thanh toán')
-      return
+      toast.error('Bạn không có quyền quản lý thanh toán');
+      return;
     }
 
     if (!formData.name.trim()) {
-      toast.error('Vui lòng nhập tên hiển thị')
-      return
+      toast.error('Vui lòng nhập tên hiển thị');
+      return;
     }
 
     if (formData.type === 'BANK') {
       if (!selectedBank) {
-        toast.error('Vui lòng chọn ngân hàng trong danh sách')
-        return
+        toast.error('Vui lòng chọn ngân hàng trong danh sách');
+        return;
       }
       if (formData.accountNumber.trim().length < 6) {
-        toast.error('Số tài khoản chưa hợp lệ')
-        return
+        toast.error('Số tài khoản chưa hợp lệ');
+        return;
       }
       if (!formData.accountHolder.trim()) {
-        toast.error('Vui lòng nhập tên thụ hưởng')
-        return
+        toast.error('Vui lòng nhập tên thụ hưởng');
+        return;
       }
       if (formData.qrEnabled) {
         if (formData.accountNumber.trim().length > 19) {
-          toast.error('Số tài khoản bật QR không được vượt quá 19 chữ số')
-          return
+          toast.error('Số tài khoản bật QR không được vượt quá 19 chữ số');
+          return;
         }
         if (!selectedBank || !/^\d{6}$/.test(formData.qrBankBin.trim())) {
-          toast.error('Không tìm thấy BIN hợp lệ cho ngân hàng đã chọn')
-          return
+          toast.error('Không tìm thấy BIN hợp lệ cho ngân hàng đã chọn');
+          return;
         }
         if (!/^[A-Z0-9_-]{2,24}$/.test(formData.transferNotePrefix.trim().toUpperCase())) {
           toast.error(
             'Tiền tố nội dung chuyển khoản phải từ 2-24 ký tự A-Z, 0-9, gạch ngang hoặc gạch dưới',
-          )
-          return
+          );
+          return;
         }
       }
     }
 
     if (editingId) {
-      updateMutation.mutate()
-      return
+      updateMutation.mutate();
+      return;
     }
 
-    createMutation.mutate()
-  }
+    createMutation.mutate();
+  };
 
   const toggleWeekday = (day: number) => {
     setFormData((current) => ({
@@ -801,8 +801,8 @@ export function TabPayments() {
       weekdays: current.weekdays.includes(day)
         ? current.weekdays.filter((value) => value !== day)
         : [...current.weekdays, day].sort((left, right) => left - right),
-    }))
-  }
+    }));
+  };
 
   const toggleBranch = (branchId: string) => {
     setFormData((current) => ({
@@ -810,11 +810,11 @@ export function TabPayments() {
       branchIds: current.branchIds.includes(branchId)
         ? current.branchIds.filter((value) => value !== branchId)
         : [...current.branchIds, branchId],
-    }))
-  }
+    }));
+  };
 
   const toggleConditions = (checked: boolean) => {
-    setConditionsEnabled(checked)
+    setConditionsEnabled(checked);
     if (!checked) {
       setFormData((current) => ({
         ...current,
@@ -824,9 +824,9 @@ export function TabPayments() {
         timeTo: '',
         weekdays: [],
         branchIds: [],
-      }))
+      }));
     }
-  }
+  };
 
   return (
     <div className="border-border bg-background-secondary flex w-full flex-col overflow-hidden rounded-xl border shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -1306,8 +1306,8 @@ export function TabPayments() {
               <label className="text-foreground-base text-xs font-bold">Màu hiển thị</label>
               <div className="flex flex-wrap gap-3">
                 {PAYMENT_METHOD_COLOR_OPTIONS.map((option) => {
-                  const selected = formData.colorKey === option.value
-                  const classes = getPaymentMethodColorClasses(formData.type, option.value)
+                  const selected = formData.colorKey === option.value;
+                  const classes = getPaymentMethodColorClasses(formData.type, option.value);
                   return (
                     <button
                       key={option.value}
@@ -1325,7 +1325,7 @@ export function TabPayments() {
                     >
                       <span className={`mx-auto block h-6 w-6 rounded-full ${classes.accent}`} />
                     </button>
-                  )
+                  );
                 })}
               </div>
             </div>
@@ -1550,7 +1550,7 @@ export function TabPayments() {
                     <label className="text-foreground-base text-xs font-bold">Ngày áp dụng</label>
                     <div className="flex flex-wrap gap-2">
                       {WEEKDAY_OPTIONS.map((item) => {
-                        const active = formData.weekdays.includes(item.value)
+                        const active = formData.weekdays.includes(item.value);
                         return (
                           <button
                             key={item.value}
@@ -1565,7 +1565,7 @@ export function TabPayments() {
                           >
                             {item.label}
                           </button>
-                        )
+                        );
                       })}
                     </div>
                   </div>
@@ -1586,7 +1586,7 @@ export function TabPayments() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {allowedBranches.map((branch) => {
-                        const active = formData.branchIds.includes(branch.id)
+                        const active = formData.branchIds.includes(branch.id);
                         return (
                           <button
                             key={branch.id}
@@ -1601,7 +1601,7 @@ export function TabPayments() {
                           >
                             {branch.name}
                           </button>
-                        )
+                        );
                       })}
                     </div>
                   </div>
@@ -1646,9 +1646,9 @@ export function TabPayments() {
         ) : (
           <div className="grid gap-4 xl:grid-cols-2">
             {methods.map((method) => {
-              const TypeIcon = getTypeIcon(method.type)
-              const conditions = summarizePaymentMethodConditions(method, allowedBranches)
-              const colorClasses = getPaymentMethodColorClasses(method.type, method.colorKey)
+              const TypeIcon = getTypeIcon(method.type);
+              const conditions = summarizePaymentMethodConditions(method, allowedBranches);
+              const colorClasses = getPaymentMethodColorClasses(method.type, method.colorKey);
 
               return (
                 <div
@@ -1722,7 +1722,7 @@ export function TabPayments() {
                             type="button"
                             onClick={async () => {
                               if (await confirmDialog(`Xóa phương thức "${method.name}"?`)) {
-                                deleteMutation.mutate(method.id)
+                                deleteMutation.mutate(method.id);
                               }
                             }}
                             disabled={deleteMutation.isPending}
@@ -1763,11 +1763,11 @@ export function TabPayments() {
                     Cập nhật lần cuối: {formatDate(method.updatedAt)}
                   </div>
                 </div>
-              )
+              );
             })}
           </div>
         )}
       </div>
     </div>
-  )
+  );
 }

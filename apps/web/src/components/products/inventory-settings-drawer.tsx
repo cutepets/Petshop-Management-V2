@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-import { createPortal } from 'react-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 
-import { useMemo, useState, useEffect } from 'react'
-import Link from 'next/link'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo, useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowLeft,
@@ -25,35 +25,35 @@ import {
   Tags,
   Trash2,
   X,
-} from 'lucide-react'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { api } from '@/lib/api'
+} from 'lucide-react';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { api } from '@/lib/api';
 import {
   PRICE_BOOK_QUERY_KEY,
   invalidatePriceBookQueries,
   extractPriceBooks,
-} from '@/lib/price-books'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from '@/lib/price-books';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
 type DictionaryItem = {
-  id: string
-  name: string
-  parentId?: string | null
-  description?: string | null
-  channel?: string | null
-  targetSpecies?: string | null
-  isDefault?: boolean | null
-  isActive?: boolean | null
-  sortOrder?: number | null
-}
+  id: string;
+  name: string;
+  parentId?: string | null;
+  description?: string | null;
+  channel?: string | null;
+  targetSpecies?: string | null;
+  isDefault?: boolean | null;
+  isActive?: boolean | null;
+  sortOrder?: number | null;
+};
 
 type CardHeaderProps = {
-  title: string
-  subtitle: string
-  count: number
-  icon: React.ComponentType<{ size?: number; className?: string }>
-}
+  title: string;
+  subtitle: string;
+  count: number;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+};
 
 function CardHeader({ title, subtitle, count, icon: Icon }: CardHeaderProps) {
   return (
@@ -71,25 +71,25 @@ function CardHeader({ title, subtitle, count, icon: Icon }: CardHeaderProps) {
         {count}
       </div>
     </div>
-  )
+  );
 }
 
 function normalizeText(value: string) {
-  return value.trim().toLowerCase()
+  return value.trim().toLowerCase();
 }
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 5;
 
 function PaginationControls({
   page,
   totalPages,
   onPageChange,
 }: {
-  page: number
-  totalPages: number
-  onPageChange: (page: number) => void
+  page: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
 }) {
-  if (totalPages <= 1) return null
+  if (totalPages <= 1) return null;
 
   return (
     <div className="border-border/50 flex items-center justify-between gap-3 border-t pt-3">
@@ -115,7 +115,7 @@ function PaginationControls({
         </button>
       </div>
     </div>
-  )
+  );
 }
 
 function TagDictionaryCard({
@@ -130,95 +130,95 @@ function TagDictionaryCard({
   canUpdate,
   canDelete,
 }: {
-  endpoint: string
-  queryKey: string[]
-  syncQueryKeys?: string[][]
-  title: string
-  subtitle: string
-  addLabel: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  canCreate: boolean
-  canUpdate: boolean
-  canDelete: boolean
+  endpoint: string;
+  queryKey: string[];
+  syncQueryKeys?: string[][];
+  title: string;
+  subtitle: string;
+  addLabel: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
 }) {
-  const queryClient = useQueryClient()
-  const [search, setSearch] = useState('')
-  const [editingItemId, setEditingItemId] = useState<string | null>(null)
-  const [editingName, setEditingName] = useState('')
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
 
   const { data: items = [], isLoading } = useQuery({
     queryKey,
     queryFn: async () => {
-      const res = await api.get(endpoint)
-      return (res.data.data ?? []) as DictionaryItem[]
+      const res = await api.get(endpoint);
+      return (res.data.data ?? []) as DictionaryItem[];
     },
-  })
+  });
 
   const filteredItems = useMemo(() => {
-    const keyword = normalizeText(search)
-    if (!keyword) return items
-    return items.filter((item) => normalizeText(item.name).includes(keyword))
-  }, [items, search])
+    const keyword = normalizeText(search);
+    if (!keyword) return items;
+    return items.filter((item) => normalizeText(item.name).includes(keyword));
+  }, [items, search]);
 
-  const hasExactMatch = items.some((item) => normalizeText(item.name) === normalizeText(search))
+  const hasExactMatch = items.some((item) => normalizeText(item.name) === normalizeText(search));
 
   const invalidateDictionaryQueries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey }),
       ...syncQueryKeys.map((key) => queryClient.invalidateQueries({ queryKey: key })),
-    ])
-  }
+    ]);
+  };
 
   const createMutation = useMutation({
     mutationFn: async (name: string) => {
-      const res = await api.post(endpoint, { name })
-      return res.data
+      const res = await api.post(endpoint, { name });
+      return res.data;
     },
     onSuccess: async () => {
-      toast.success(`Đã thêm ${title.toLowerCase()}`)
-      await invalidateDictionaryQueries()
-      setSearch('')
+      toast.success(`Đã thêm ${title.toLowerCase()}`);
+      await invalidateDictionaryQueries();
+      setSearch('');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || `Không thể thêm ${title.toLowerCase()}`)
+      toast.error(error?.response?.data?.message || `Không thể thêm ${title.toLowerCase()}`);
     },
-  })
+  });
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
-      const res = await api.put(`${endpoint}/${id}`, { name })
-      return res.data
+      const res = await api.put(`${endpoint}/${id}`, { name });
+      return res.data;
     },
     onSuccess: async () => {
-      toast.success('Đã cập nhật')
-      await invalidateDictionaryQueries()
-      setEditingItemId(null)
-      setEditingName('')
+      toast.success('Đã cập nhật');
+      await invalidateDictionaryQueries();
+      setEditingItemId(null);
+      setEditingName('');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật');
     },
-  })
+  });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await api.delete(`${endpoint}/${id}`)
-      return res.data
+      const res = await api.delete(`${endpoint}/${id}`);
+      return res.data;
     },
     onSuccess: async () => {
-      toast.success(`Đã xóa ${title.toLowerCase()}`)
-      await invalidateDictionaryQueries()
+      toast.success(`Đã xóa ${title.toLowerCase()}`);
+      await invalidateDictionaryQueries();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || `Không thể xóa ${title.toLowerCase()}`)
+      toast.error(error?.response?.data?.message || `Không thể xóa ${title.toLowerCase()}`);
     },
-  })
+  });
 
   const submitCreate = () => {
-    const value = search.trim()
-    if (!value) return
-    createMutation.mutate(value)
-  }
+    const value = search.trim();
+    if (!value) return;
+    createMutation.mutate(value);
+  };
 
   return (
     <div
@@ -280,11 +280,11 @@ function TagDictionaryCard({
                       onChange={(event) => setEditingName(event.target.value)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' && editingName.trim()) {
-                          updateMutation.mutate({ id: item.id, name: editingName.trim() })
+                          updateMutation.mutate({ id: item.id, name: editingName.trim() });
                         }
                         if (event.key === 'Escape') {
-                          setEditingItemId(null)
-                          setEditingName('')
+                          setEditingItemId(null);
+                          setEditingName('');
                         }
                       }}
                       className="bg-background-secondary focus:ring-primary-500 h-7 w-28 rounded-lg px-2 text-sm outline-none focus:ring-1"
@@ -294,7 +294,7 @@ function TagDictionaryCard({
                       type="button"
                       onClick={async () => {
                         if (editingName.trim())
-                          updateMutation.mutate({ id: item.id, name: editingName.trim() })
+                          updateMutation.mutate({ id: item.id, name: editingName.trim() });
                       }}
                       className="text-primary-500 hover:bg-primary-500/10 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors"
                     >
@@ -303,8 +303,8 @@ function TagDictionaryCard({
                     <button
                       type="button"
                       onClick={async () => {
-                        setEditingItemId(null)
-                        setEditingName('')
+                        setEditingItemId(null);
+                        setEditingName('');
                       }}
                       className="text-foreground-muted hover:bg-background-secondary hover:text-foreground inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors"
                     >
@@ -318,8 +318,8 @@ function TagDictionaryCard({
                       <button
                         type="button"
                         onClick={async () => {
-                          setEditingItemId(item.id)
-                          setEditingName(item.name)
+                          setEditingItemId(item.id);
+                          setEditingName(item.name);
                         }}
                         className="text-foreground-muted hover:bg-background-secondary hover:text-primary-500 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors"
                       >
@@ -331,7 +331,7 @@ function TagDictionaryCard({
                         type="button"
                         onClick={async () => {
                           if (await confirmDialog(`Xóa "${item.name}"?`))
-                            deleteMutation.mutate(item.id)
+                            deleteMutation.mutate(item.id);
                         }}
                         className="text-foreground-muted inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-red-500/10 hover:text-red-400"
                       >
@@ -346,7 +346,7 @@ function TagDictionaryCard({
         )}
       </div>
     </div>
-  )
+  );
 }
 
 function CategoryCard({
@@ -354,25 +354,25 @@ function CategoryCard({
   canUpdate,
   canDelete,
 }: {
-  canCreate: boolean
-  canUpdate: boolean
-  canDelete: boolean
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
 }) {
-  const queryClient = useQueryClient()
-  const [draftName, setDraftName] = useState('')
-  const [draftSpecies, setDraftSpecies] = useState<'DOG' | 'CAT' | 'BOTH' | 'OTHER'>('DOG')
-  const [editingItemId, setEditingItemId] = useState<string | null>(null)
-  const [editingName, setEditingName] = useState('')
-  const endpoint = '/inventory/categories'
-  const queryKey = ['settings', 'inventory', 'categories']
+  const queryClient = useQueryClient();
+  const [draftName, setDraftName] = useState('');
+  const [draftSpecies, setDraftSpecies] = useState<'DOG' | 'CAT' | 'BOTH' | 'OTHER'>('DOG');
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const endpoint = '/inventory/categories';
+  const queryKey = ['settings', 'inventory', 'categories'];
 
   const { data: items = [], isLoading } = useQuery({
     queryKey,
     queryFn: async () => {
-      const res = await api.get(endpoint)
-      return (res.data.data ?? []) as DictionaryItem[]
+      const res = await api.get(endpoint);
+      return (res.data.data ?? []) as DictionaryItem[];
     },
-  })
+  });
 
   // We group them by target species.
   const SPECIES_LIST = [
@@ -380,52 +380,52 @@ function CategoryCard({
     { value: 'CAT', label: 'Mèo' },
     { value: 'BOTH', label: 'Chó & Mèo' },
     { value: 'OTHER', label: 'Khác' },
-  ]
+  ];
 
   const createMutation = useMutation({
     mutationFn: async ({ name, targetSpecies }: { name: string; targetSpecies: string }) => {
-      const res = await api.post(endpoint, { name, targetSpecies, parentId: null })
-      return res.data
+      const res = await api.post(endpoint, { name, targetSpecies, parentId: null });
+      return res.data;
     },
     onSuccess: () => {
-      toast.success('Đã thêm danh mục')
-      queryClient.invalidateQueries({ queryKey })
-      setDraftName('')
+      toast.success('Đã thêm danh mục');
+      queryClient.invalidateQueries({ queryKey });
+      setDraftName('');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể thêm danh mục')
+      toast.error(error?.response?.data?.message || 'Không thể thêm danh mục');
     },
-  })
+  });
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
-      const res = await api.put(`${endpoint}/${id}`, { name })
-      return res.data
+      const res = await api.put(`${endpoint}/${id}`, { name });
+      return res.data;
     },
     onSuccess: () => {
-      toast.success('Đã cập nhật danh mục')
-      queryClient.invalidateQueries({ queryKey })
-      setEditingItemId(null)
-      setEditingName('')
+      toast.success('Đã cập nhật danh mục');
+      queryClient.invalidateQueries({ queryKey });
+      setEditingItemId(null);
+      setEditingName('');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật danh mục')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật danh mục');
     },
-  })
+  });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await api.delete(`${endpoint}/${id}`)
-      return res.data
+      const res = await api.delete(`${endpoint}/${id}`);
+      return res.data;
     },
     onSuccess: () => {
-      toast.success('Đã xóa danh mục')
-      queryClient.invalidateQueries({ queryKey })
+      toast.success('Đã xóa danh mục');
+      queryClient.invalidateQueries({ queryKey });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể xóa danh mục')
+      toast.error(error?.response?.data?.message || 'Không thể xóa danh mục');
     },
-  })
+  });
 
   return (
     <div
@@ -459,7 +459,7 @@ function CategoryCard({
                 onChange={(e) => setDraftName(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && draftName.trim()) {
-                    createMutation.mutate({ name: draftName.trim(), targetSpecies: draftSpecies })
+                    createMutation.mutate({ name: draftName.trim(), targetSpecies: draftSpecies });
                   }
                 }}
                 placeholder="Thêm danh mục mới..."
@@ -470,7 +470,7 @@ function CategoryCard({
                 disabled={createMutation.isPending}
                 onClick={async () => {
                   if (draftName.trim()) {
-                    createMutation.mutate({ name: draftName.trim(), targetSpecies: draftSpecies })
+                    createMutation.mutate({ name: draftName.trim(), targetSpecies: draftSpecies });
                   }
                 }}
                 className="bg-primary-500 hover:bg-primary-600 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white transition-colors"
@@ -498,8 +498,8 @@ function CategoryCard({
             SPECIES_LIST.map((sp) => {
               const list = items.filter(
                 (b) => b.targetSpecies === sp.value || (!b.targetSpecies && sp.value === 'OTHER'),
-              )
-              if (list.length === 0) return null
+              );
+              if (list.length === 0) return null;
               return (
                 <div key={sp.value} className="space-y-2">
                   <h4 className="text-foreground-muted text-[11px] font-bold uppercase tracking-[0.16em]">
@@ -519,9 +519,9 @@ function CategoryCard({
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
                                   if (editingName.trim())
-                                    updateMutation.mutate({ id: b.id, name: editingName.trim() })
+                                    updateMutation.mutate({ id: b.id, name: editingName.trim() });
                                 }
-                                if (e.key === 'Escape') setEditingItemId(null)
+                                if (e.key === 'Escape') setEditingItemId(null);
                               }}
                               className="bg-background-secondary focus:ring-primary-500 h-7 w-32 rounded px-2 text-sm outline-none focus:ring-1"
                               autoFocus
@@ -529,7 +529,7 @@ function CategoryCard({
                             <button
                               onClick={async () => {
                                 if (editingName.trim())
-                                  updateMutation.mutate({ id: b.id, name: editingName.trim() })
+                                  updateMutation.mutate({ id: b.id, name: editingName.trim() });
                               }}
                               className="text-primary-500 hover:text-primary-400"
                             >
@@ -549,8 +549,8 @@ function CategoryCard({
                               {canUpdate && (
                                 <button
                                   onClick={async () => {
-                                    setEditingItemId(b.id)
-                                    setEditingName(b.name)
+                                    setEditingItemId(b.id);
+                                    setEditingName(b.name);
                                   }}
                                   className="text-foreground-muted hover:bg-background-secondary hover:text-primary-500 flex h-5 w-5 items-center justify-center rounded-full"
                                 >
@@ -561,7 +561,7 @@ function CategoryCard({
                                 <button
                                   onClick={async () => {
                                     if (await confirmDialog(`Xóa danh mục "${b.name}"?`))
-                                      deleteMutation.mutate(b.id)
+                                      deleteMutation.mutate(b.id);
                                   }}
                                   className="text-foreground-muted flex h-5 w-5 items-center justify-center rounded-full hover:bg-red-500/10 hover:text-red-500"
                                 >
@@ -575,40 +575,40 @@ function CategoryCard({
                     ))}
                   </div>
                 </div>
-              )
+              );
             })
           )}
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: boolean }) {
-  const queryClient = useQueryClient()
-  const endpoint = '/inventory/price-books'
-  const queryKey = PRICE_BOOK_QUERY_KEY
-  const [draftName, setDraftName] = useState('')
-  const [editingItemId, setEditingItemId] = useState<string | null>(null)
-  const [editingName, setEditingName] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
+  const queryClient = useQueryClient();
+  const endpoint = '/inventory/price-books';
+  const queryKey = PRICE_BOOK_QUERY_KEY;
+  const [draftName, setDraftName] = useState('');
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const { data: rawItems, isLoading } = useQuery({
     queryKey,
     queryFn: async () => {
-      const res = await api.get(endpoint)
-      return extractPriceBooks(res)
+      const res = await api.get(endpoint);
+      return extractPriceBooks(res);
     },
-  })
+  });
   const orderedItems = useMemo(() => {
-    const items: DictionaryItem[] = Array.isArray(rawItems) ? rawItems : []
+    const items: DictionaryItem[] = Array.isArray(rawItems) ? rawItems : [];
     return [...items].sort((left, right) => {
-      const leftOrder = left.sortOrder ?? Number.MAX_SAFE_INTEGER
-      const rightOrder = right.sortOrder ?? Number.MAX_SAFE_INTEGER
-      if (leftOrder !== rightOrder) return leftOrder - rightOrder
-      return left.name.localeCompare(right.name, 'vi')
-    })
-  }, [rawItems])
+      const leftOrder = left.sortOrder ?? Number.MAX_SAFE_INTEGER;
+      const rightOrder = right.sortOrder ?? Number.MAX_SAFE_INTEGER;
+      if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+      return left.name.localeCompare(right.name, 'vi');
+    });
+  }, [rawItems]);
 
   const createMutation = useMutation({
     mutationFn: async (name: string) => {
@@ -618,47 +618,47 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
         sortOrder: orderedItems.length,
         isDefault: orderedItems.length === 0,
         isActive: true,
-      })
-      return res.data
+      });
+      return res.data;
     },
     onSuccess: () => {
-      toast.success('Đã thêm bảng giá')
-      invalidatePriceBookQueries(queryClient)
-      setDraftName('')
+      toast.success('Đã thêm bảng giá');
+      invalidatePriceBookQueries(queryClient);
+      setDraftName('');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể thêm bảng giá')
+      toast.error(error?.response?.data?.message || 'Không thể thêm bảng giá');
     },
-  })
+  });
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
       const res = await api.put(`${endpoint}/${id}`, {
         name,
         isActive: true,
-      })
-      return res.data
+      });
+      return res.data;
     },
     onSuccess: () => {
-      toast.success('Đã cập nhật bảng giá')
-      invalidatePriceBookQueries(queryClient)
-      setEditingItemId(null)
-      setEditingName('')
+      toast.success('Đã cập nhật bảng giá');
+      invalidatePriceBookQueries(queryClient);
+      setEditingItemId(null);
+      setEditingName('');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật bảng giá')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật bảng giá');
     },
-  })
+  });
 
   const deleteMutation = useMutation({
     mutationFn: async ({
       id,
       remainingItems,
     }: {
-      id: string
-      remainingItems: DictionaryItem[]
+      id: string;
+      remainingItems: DictionaryItem[];
     }) => {
-      await api.delete(`${endpoint}/${id}`)
+      await api.delete(`${endpoint}/${id}`);
 
       if (remainingItems.length > 0) {
         await Promise.all(
@@ -671,17 +671,17 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
               isActive: item.isActive ?? true,
             }),
           ),
-        )
+        );
       }
     },
     onSuccess: () => {
-      toast.success('Đã xóa bảng giá')
-      invalidatePriceBookQueries(queryClient)
+      toast.success('Đã xóa bảng giá');
+      invalidatePriceBookQueries(queryClient);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể xóa bảng giá')
+      toast.error(error?.response?.data?.message || 'Không thể xóa bảng giá');
     },
-  })
+  });
 
   const reorderMutation = useMutation({
     mutationFn: async (nextItems: DictionaryItem[]) => {
@@ -695,29 +695,29 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
             isActive: item.isActive ?? true,
           }),
         ),
-      )
+      );
     },
     onSuccess: () => {
-      toast.success('Đã cập nhật thứ tự bảng giá')
-      invalidatePriceBookQueries(queryClient)
+      toast.success('Đã cập nhật thứ tự bảng giá');
+      invalidatePriceBookQueries(queryClient);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật thứ tự bảng giá')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật thứ tự bảng giá');
     },
-  })
+  });
 
   const moveItem = (index: number, direction: -1 | 1) => {
-    const targetIndex = index + direction
-    if (targetIndex < 0 || targetIndex >= orderedItems.length) return
-    const next = [...orderedItems]
-    const [current] = next.splice(index, 1)
-    next.splice(targetIndex, 0, current)
-    reorderMutation.mutate(next)
-  }
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= orderedItems.length) return;
+    const next = [...orderedItems];
+    const [current] = next.splice(index, 1);
+    next.splice(targetIndex, 0, current);
+    reorderMutation.mutate(next);
+  };
 
-  const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE))
-  const page = Math.min(currentPage, totalPages)
-  const pagedItems = orderedItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
+  const page = Math.min(currentPage, totalPages);
+  const pagedItems = orderedItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div
@@ -744,9 +744,9 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
               <button
                 type="button"
                 onClick={async () => {
-                  const value = draftName.trim()
-                  if (!value) return toast.error('Vui lòng nhập tên bảng giá')
-                  createMutation.mutate(value)
+                  const value = draftName.trim();
+                  if (!value) return toast.error('Vui lòng nhập tên bảng giá');
+                  createMutation.mutate(value);
                 }}
                 data-hotkey-enter
                 className="bg-primary-500 inline-flex h-11 w-11 items-center justify-center rounded-xl text-white"
@@ -779,7 +779,7 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
               {pagedItems.map((item) => {
                 const absoluteIndex = orderedItems.findIndex(
                   (candidate) => candidate.id === item.id,
-                )
+                );
 
                 return (
                   <div key={item.id} className="border-border/40 border-b last:border-b-0">
@@ -792,10 +792,10 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
                           autoFocus
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
-                              updateMutation.mutate({ id: item.id, name: editingName.trim() })
+                              updateMutation.mutate({ id: item.id, name: editingName.trim() });
                             } else if (e.key === 'Escape') {
-                              setEditingItemId(null)
-                              setEditingName('')
+                              setEditingItemId(null);
+                              setEditingName('');
                             }
                           }}
                         />
@@ -811,8 +811,8 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
                         <button
                           type="button"
                           onClick={async () => {
-                            setEditingItemId(null)
-                            setEditingName('')
+                            setEditingItemId(null);
+                            setEditingName('');
                           }}
                           className="border-border text-foreground-muted hover:bg-background inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors"
                         >
@@ -863,8 +863,8 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
                             <button
                               type="button"
                               onClick={async () => {
-                                setEditingItemId(item.id)
-                                setEditingName(item.name)
+                                setEditingItemId(item.id);
+                                setEditingName(item.name);
                               }}
                               className="text-foreground-muted hover:bg-background-secondary hover:text-foreground inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
                             >
@@ -879,7 +879,7 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
                                     remainingItems: orderedItems.filter(
                                       (candidate) => candidate.id !== item.id,
                                     ),
-                                  })
+                                  });
                                 }
                               }}
                               className="text-foreground-muted inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-red-500/10 hover:text-red-400"
@@ -891,7 +891,7 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
                       </div>
                     )}
                   </div>
-                )
+                );
               })}
             </div>
 
@@ -900,35 +900,35 @@ function PriceBookCard({ canRead, canManage }: { canRead: boolean; canManage: bo
         )}
       </div>
     </div>
-  )
+  );
 }
 
 interface InventorySettingsDrawerProps {
-  isOpen: boolean
-  onClose: () => void
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 export function InventorySettingsDrawer({ isOpen, onClose }: InventorySettingsDrawerProps) {
-  const [mounted, setMounted] = useState(false)
-  const { hasPermission } = useAuthorization()
-  const canReadProducts = hasPermission('product.read')
-  const canCreateProducts = hasPermission('product.create')
-  const canUpdateProducts = hasPermission('product.update')
-  const canDeleteProducts = hasPermission('product.delete')
-  const canManagePricing = hasPermission('settings.pricing_policy.manage')
-  const canOpenDrawer = canReadProducts || canManagePricing
+  const [mounted, setMounted] = useState(false);
+  const { hasPermission } = useAuthorization();
+  const canReadProducts = hasPermission('product.read');
+  const canCreateProducts = hasPermission('product.create');
+  const canUpdateProducts = hasPermission('product.update');
+  const canDeleteProducts = hasPermission('product.delete');
+  const canManagePricing = hasPermission('settings.pricing_policy.manage');
+  const canOpenDrawer = canReadProducts || canManagePricing;
 
   useEffect(() => {
-    setMounted(true)
-  }, [])
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (isOpen && !canOpenDrawer) {
-      onClose()
+      onClose();
     }
-  }, [canOpenDrawer, isOpen, onClose])
+  }, [canOpenDrawer, isOpen, onClose]);
 
-  if (!mounted || !canOpenDrawer) return null
+  if (!mounted || !canOpenDrawer) return null;
 
   return createPortal(
     <AnimatePresence>
@@ -1018,5 +1018,5 @@ export function InventorySettingsDrawer({ isOpen, onClose }: InventorySettingsDr
       )}
     </AnimatePresence>,
     document.body,
-  )
+  );
 }

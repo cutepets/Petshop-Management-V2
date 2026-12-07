@@ -1,16 +1,16 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import Image from 'next/image'
-import Link from 'next/link'
-import { useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Medal, Pencil, Plus, Search, X } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api'
-import { useCustomerSearch } from '@/components/search/use-commerce-search'
-import { CustomerSearchResults } from '@/components/search/customer-search-results'
-import { OrderStatusBadge, PaymentStatusBadge } from './order-badges'
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Medal, Pencil, Plus, Search, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { useCustomerSearch } from '@/components/search/use-commerce-search';
+import { CustomerSearchResults } from '@/components/search/customer-search-results';
+import { OrderStatusBadge, PaymentStatusBadge } from './order-badges';
 
 const PosAddCustomerModal = dynamic(
   () =>
@@ -18,28 +18,28 @@ const PosAddCustomerModal = dynamic(
       (mod) => mod.AddCustomerModal,
     ),
   { ssr: false },
-)
+);
 
 const PetFormModal = dynamic(
   () => import('@/app/(dashboard)/pets/_components/pet-form-modal').then((mod) => mod.PetFormModal),
   { ssr: false },
-)
+);
 
 const UnifiedPetProfile = dynamic(
   () => import('@/components/pet/UnifiedPetProfile').then((mod) => mod.UnifiedPetProfile),
   { ssr: false },
-)
+);
 
 type Props = {
-  customerId?: string
-  customerName?: string
-  cartItems?: any[]
-  isEditing: boolean
-  onSelectCustomer: (id: string, name: string) => void
-  onRemoveCustomer: () => void
-  onSelectSuggestedService?: (service: any, petId: string, petName?: string) => void
-  col1HeaderNode?: React.ReactNode
-}
+  customerId?: string;
+  customerName?: string;
+  cartItems?: any[];
+  isEditing: boolean;
+  onSelectCustomer: (id: string, name: string) => void;
+  onRemoveCustomer: () => void;
+  onSelectSuggestedService?: (service: any, petId: string, petName?: string) => void;
+  col1HeaderNode?: React.ReactNode;
+};
 
 const CLOSED_ORDER_STATUSES = new Set([
   'COMPLETED',
@@ -47,11 +47,11 @@ const CLOSED_ORDER_STATUSES = new Set([
   'REFUNDED',
   'FULLY_REFUNDED',
   'PARTIALLY_REFUNDED',
-])
-const SETTLED_PAYMENT_STATUSES = new Set(['PAID', 'COMPLETED', 'REFUNDED'])
+]);
+const SETTLED_PAYMENT_STATUSES = new Set(['PAID', 'COMPLETED', 'REFUNDED']);
 
 function formatMoney(value?: number | null) {
-  return `${Number(value ?? 0).toLocaleString('vi-VN')}đ`
+  return `${Number(value ?? 0).toLocaleString('vi-VN')}đ`;
 }
 
 export function OrderCustomerSection({
@@ -63,58 +63,58 @@ export function OrderCustomerSection({
   onSelectSuggestedService,
   col1HeaderNode,
 }: Props) {
-  const [query, setQuery] = useState('')
-  const [showSearch, setShowSearch] = useState(false)
-  const [showAddModal, setShowAddModal] = useState(false)
-  const [addModalData, setAddModalData] = useState<any>(null)
-  const [showPetModal, setShowPetModal] = useState(false)
-  const [selectedPetId, setSelectedPetId] = useState<string | null>(null)
+  const [query, setQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addModalData, setAddModalData] = useState<any>(null);
+  const [showPetModal, setShowPetModal] = useState(false);
+  const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
 
-  const hasCustomer = !!customerId
-  const { data: customers = [] } = useCustomerSearch(query)
+  const hasCustomer = !!customerId;
+  const { data: customers = [] } = useCustomerSearch(query);
 
   const { data: customerDetail, refetch } = useQuery({
     queryKey: ['customer-detail', customerId],
     queryFn: async () => {
-      if (!customerId) return null
-      const res = await api.get(`/customers/${customerId}`)
-      return res.data?.data || res.data
+      if (!customerId) return null;
+      const res = await api.get(`/customers/${customerId}`);
+      return res.data?.data || res.data;
     },
     enabled: !!customerId,
-  })
+  });
 
   const handleSelectCustomer = (customer: any) => {
-    onSelectCustomer(customer.id, customer.fullName || customer.name || 'Khách lẻ')
-    setShowSearch(false)
-    setQuery('')
-  }
+    onSelectCustomer(customer.id, customer.fullName || customer.name || 'Khách lẻ');
+    setShowSearch(false);
+    setQuery('');
+  };
 
   const handleQuickAdd = () => {
-    const isPhone = /^[0-9\-+\s]+$/.test(query)
+    const isPhone = /^[0-9\-+\s]+$/.test(query);
     setAddModalData({
       fullName: isPhone ? '' : query,
       phone: isPhone ? query.replace(/[^0-9]/g, '') : '',
       address: '',
-    })
-    setShowSearch(false)
-    setShowAddModal(true)
-  }
+    });
+    setShowSearch(false);
+    setShowAddModal(true);
+  };
 
   const handleCustomerSaved = (saved: any) => {
-    onSelectCustomer(saved.id, saved.fullName)
-    refetch()
-    setShowAddModal(false)
-    setQuery('')
-  }
+    onSelectCustomer(saved.id, saved.fullName);
+    refetch();
+    setShowAddModal(false);
+    setQuery('');
+  };
 
   const handlePetSaved = () => {
-    refetch()
-    setShowPetModal(false)
-  }
+    refetch();
+    setShowPetModal(false);
+  };
 
   const handleSelectService = (service: any, petId: string, petName?: string) => {
-    onSelectSuggestedService?.(service, petId, petName)
-  }
+    onSelectSuggestedService?.(service, petId, petName);
+  };
 
   if (!hasCustomer) {
     return (
@@ -129,8 +129,8 @@ export function OrderCustomerSection({
                 placeholder="Tìm khách hàng (F4)"
                 value={query}
                 onChange={(event) => {
-                  setQuery(event.target.value)
-                  setShowSearch(true)
+                  setQuery(event.target.value);
+                  setShowSearch(true);
                 }}
                 onFocus={() => setShowSearch(true)}
               />
@@ -145,8 +145,8 @@ export function OrderCustomerSection({
                   showGuest={false}
                   guestLabel="Khách lẻ"
                   onSelectGuest={() => {
-                    onSelectCustomer('', 'Khách lẻ')
-                    setShowSearch(false)
+                    onSelectCustomer('', 'Khách lẻ');
+                    setShowSearch(false);
                   }}
                   onSelectCustomer={handleSelectCustomer}
                   onQuickAdd={handleQuickAdd}
@@ -167,16 +167,16 @@ export function OrderCustomerSection({
           />
         ) : null}
       </>
-    )
+    );
   }
 
-  const pets: any[] = customerDetail?.pets ?? []
+  const pets: any[] = customerDetail?.pets ?? [];
   const openOrders: any[] = (customerDetail?.orders ?? []).filter((order: any) => {
-    const isClosed = CLOSED_ORDER_STATUSES.has(String(order?.status ?? ''))
-    const isSettled = SETTLED_PAYMENT_STATUSES.has(String(order?.paymentStatus ?? ''))
-    return !isClosed || !isSettled
-  })
-  const imgBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+    const isClosed = CLOSED_ORDER_STATUSES.has(String(order?.status ?? ''));
+    const isSettled = SETTLED_PAYMENT_STATUSES.has(String(order?.paymentStatus ?? ''));
+    return !isClosed || !isSettled;
+  });
+  const imgBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
   return (
     <>
@@ -206,8 +206,8 @@ export function OrderCustomerSection({
                 <button
                   type="button"
                   onClick={() => {
-                    setAddModalData(customerDetail)
-                    setShowAddModal(true)
+                    setAddModalData(customerDetail);
+                    setShowAddModal(true);
                   }}
                   className="text-foreground-muted hover:text-primary-600 shrink-0 transition-colors"
                   title="Chỉnh sửa"
@@ -364,5 +364,5 @@ export function OrderCustomerSection({
           )
         : null}
     </>
-  )
+  );
 }

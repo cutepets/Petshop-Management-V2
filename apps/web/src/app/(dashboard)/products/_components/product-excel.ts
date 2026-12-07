@@ -1,24 +1,24 @@
-'use client'
+'use client';
 
-import { importExcelToAoa } from '@/lib/excel'
-import type { ProductExcelRow } from '@/lib/api/inventory.api'
+import { importExcelToAoa } from '@/lib/excel';
+import type { ProductExcelRow } from '@/lib/api/inventory.api';
 
 type BaseProductExcelColumnKey = Exclude<
   keyof ProductExcelRow,
   'price' | 'priceBookValues' | 'rowType'
->
+>;
 
 type ProductExcelColumn = {
-  key: BaseProductExcelColumnKey
-  header: string
-  width: number
-}
+  key: BaseProductExcelColumnKey;
+  header: string;
+  width: number;
+};
 
 export type ParsedProductExcelFile = {
-  rows: ProductExcelRow[]
-  includedColumns: string[]
-  priceBookHeaders: string[]
-}
+  rows: ProductExcelRow[];
+  includedColumns: string[];
+  priceBookHeaders: string[];
+};
 
 export const BASE_PRODUCT_EXCEL_COLUMNS: ProductExcelColumn[] = [
   { key: 'groupCode', header: 'Mã chính*', width: 18 },
@@ -46,16 +46,16 @@ export const BASE_PRODUCT_EXCEL_COLUMNS: ProductExcelColumn[] = [
   { key: 'minStock', header: 'Tồn tối thiểu', width: 14 },
   { key: 'tags', header: 'Tags', width: 20 },
   { key: 'lastCountShift', header: 'Ca kiểm gần nhất', width: 18 },
-]
+];
 
-const REQUIRED_COLUMN_KEYS = new Set<BaseProductExcelColumnKey>(['groupCode', 'sku'])
+const REQUIRED_COLUMN_KEYS = new Set<BaseProductExcelColumnKey>(['groupCode', 'sku']);
 
 const HEADER_ALIASES: Partial<Record<BaseProductExcelColumnKey, string[]>> = {
   groupCode: ['Mã nhóm SP'],
   rowUnit: ['Đơn vị dòng'],
-}
+};
 
-const LEGACY_IGNORED_HEADERS = new Set(['tinh chat sp', 'loai dong'])
+const LEGACY_IGNORED_HEADERS = new Set(['tinh chat sp', 'loai dong']);
 
 function normalizeHeader(value: unknown) {
   return `${value ?? ''}`
@@ -64,30 +64,31 @@ function normalizeHeader(value: unknown) {
     .replace(/[đĐ]/g, (char) => (char === 'đ' ? 'd' : 'D'))
     .replace(/\*/g, '')
     .trim()
-    .toLowerCase()
+    .toLowerCase();
 }
 
 function parseNumber(value: unknown) {
-  if (value === null || value === undefined || value === '') return undefined
-  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
-  const parsed = Number(`${value}`.replace(/,/g, '').trim())
-  return Number.isFinite(parsed) ? parsed : undefined
+  if (value === null || value === undefined || value === '') return undefined;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  const parsed = Number(`${value}`.replace(/,/g, '').trim());
+  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 function parseBoolean(value: unknown) {
-  if (value === null || value === undefined || value === '') return undefined
-  if (typeof value === 'boolean') return value
-  if (typeof value === 'number') return value !== 0
+  if (value === null || value === undefined || value === '') return undefined;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value !== 0;
 
-  const normalized = `${value}`.trim().toLowerCase()
-  if (['true', '1', 'yes', 'y', 'x', 'dang ban', 'active', 'co'].includes(normalized)) return true
-  if (['false', '0', 'no', 'n', 'ngung ban', 'inactive', 'không'].includes(normalized)) return false
-  return undefined
+  const normalized = `${value}`.trim().toLowerCase();
+  if (['true', '1', 'yes', 'y', 'x', 'dang ban', 'active', 'co'].includes(normalized)) return true;
+  if (['false', '0', 'no', 'n', 'ngung ban', 'inactive', 'không'].includes(normalized))
+    return false;
+  return undefined;
 }
 
 function parseText(value: unknown) {
-  const text = `${value ?? ''}`.trim()
-  return text.length > 0 ? text : undefined
+  const text = `${value ?? ''}`.trim();
+  return text.length > 0 ? text : undefined;
 }
 
 function normalizeRow(row: ProductExcelRow): ProductExcelRow {
@@ -124,73 +125,73 @@ function normalizeRow(row: ProductExcelRow): ProductExcelRow {
         parseNumber(value),
       ]),
     ),
-  }
+  };
 }
 
 function getExportPriceHeaders(rows: ProductExcelRow[], explicitHeaders?: string[]) {
   const fromRows = Array.from(
     new Set(rows.flatMap((row) => Object.keys(row.priceBookValues ?? {})).filter(Boolean)),
-  )
-  return explicitHeaders && explicitHeaders.length > 0 ? explicitHeaders : fromRows
+  );
+  return explicitHeaders && explicitHeaders.length > 0 ? explicitHeaders : fromRows;
 }
 
 export async function exportProductWorkbook(params: {
-  rows: ProductExcelRow[]
-  guideRows?: Array<Array<string | number | null>>
-  priceBookHeaders?: string[]
-  columns?: string[]
-  fileName?: string
+  rows: ProductExcelRow[];
+  guideRows?: Array<Array<string | number | null>>;
+  priceBookHeaders?: string[];
+  columns?: string[];
+  fileName?: string;
 }) {
-  const { default: ExcelJS } = await import('exceljs')
-  const workbook = new ExcelJS.Workbook()
-  const productSheet = workbook.addWorksheet('Products')
-  const guideSheet = workbook.addWorksheet('HuongDan')
-  const priceBookHeaders = getExportPriceHeaders(params.rows, params.priceBookHeaders)
+  const { default: ExcelJS } = await import('exceljs');
+  const workbook = new ExcelJS.Workbook();
+  const productSheet = workbook.addWorksheet('Products');
+  const guideSheet = workbook.addWorksheet('HuongDan');
+  const priceBookHeaders = getExportPriceHeaders(params.rows, params.priceBookHeaders);
   const selectedColumnSet =
-    Array.isArray(params.columns) && params.columns.length > 0 ? new Set(params.columns) : null
+    Array.isArray(params.columns) && params.columns.length > 0 ? new Set(params.columns) : null;
   const staticColumns = selectedColumnSet
     ? BASE_PRODUCT_EXCEL_COLUMNS.filter((column) => selectedColumnSet.has(column.key))
-    : BASE_PRODUCT_EXCEL_COLUMNS
+    : BASE_PRODUCT_EXCEL_COLUMNS;
 
-  const headers = [...staticColumns.map((column) => column.header), ...priceBookHeaders]
-  productSheet.addRow(headers)
-  productSheet.getRow(1).font = { bold: true }
-  productSheet.views = [{ state: 'frozen', ySplit: 1 }]
+  const headers = [...staticColumns.map((column) => column.header), ...priceBookHeaders];
+  productSheet.addRow(headers);
+  productSheet.getRow(1).font = { bold: true };
+  productSheet.views = [{ state: 'frozen', ySplit: 1 }];
   productSheet.columns = [
     ...staticColumns.map((column) => ({ width: column.width })),
     ...priceBookHeaders.map(() => ({ width: 14 })),
-  ]
+  ];
 
   for (const row of params.rows) {
     productSheet.addRow([
       ...staticColumns.map((column) => row[column.key] ?? ''),
       ...priceBookHeaders.map((header) => row.priceBookValues?.[header] ?? ''),
-    ])
+    ]);
   }
 
-  const guideRows = params.guideRows ?? []
+  const guideRows = params.guideRows ?? [];
   if (guideRows.length > 0) {
-    for (const row of guideRows) guideSheet.addRow(row)
-    guideSheet.getRow(1).font = { bold: true }
+    for (const row of guideRows) guideSheet.addRow(row);
+    guideSheet.getRow(1).font = { bold: true };
   } else {
-    guideSheet.addRow(['HuongDan'])
-    guideSheet.getRow(1).font = { bold: true }
+    guideSheet.addRow(['HuongDan']);
+    guideSheet.getRow(1).font = { bold: true };
   }
-  guideSheet.columns = Array.from({ length: Math.max(headers.length, 12) }, () => ({ width: 18 }))
+  guideSheet.columns = Array.from({ length: Math.max(headers.length, 12) }, () => ({ width: 18 }));
 
-  const buffer = await workbook.xlsx.writeBuffer()
+  const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer as BlobPart], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = params.fileName ?? 'san-pham.xlsx'
-  anchor.style.display = 'none'
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = params.fileName ?? 'san-pham.xlsx';
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function downloadProductTemplate() {
@@ -208,86 +209,86 @@ export async function downloadProductTemplate() {
       ['Đơn vị đo lường', 'Đơn vị của dòng sản phẩm, ví dụ g, kg, ml, L, hộp.'],
     ],
     fileName: 'mau-san-pham.xlsx',
-  })
+  });
 }
 
 export async function parseProductExcel(file: File): Promise<ParsedProductExcelFile> {
-  const aoa = await importExcelToAoa(file)
+  const aoa = await importExcelToAoa(file);
   if (aoa.length === 0) {
-    return { rows: [], includedColumns: [], priceBookHeaders: [] }
+    return { rows: [], includedColumns: [], priceBookHeaders: [] };
   }
 
-  const staticHeaderLookup = new Map<string, ProductExcelColumn>()
+  const staticHeaderLookup = new Map<string, ProductExcelColumn>();
   for (const column of BASE_PRODUCT_EXCEL_COLUMNS) {
-    staticHeaderLookup.set(normalizeHeader(column.header), column)
+    staticHeaderLookup.set(normalizeHeader(column.header), column);
     for (const alias of HEADER_ALIASES[column.key] ?? []) {
-      staticHeaderLookup.set(normalizeHeader(alias), column)
+      staticHeaderLookup.set(normalizeHeader(alias), column);
     }
   }
-  let headerRowIndex = -1
-  let staticHeaderIndexes = new Map<BaseProductExcelColumnKey, number>()
-  let priceBookHeaders: Array<{ header: string; index: number }> = []
+  let headerRowIndex = -1;
+  let staticHeaderIndexes = new Map<BaseProductExcelColumnKey, number>();
+  let priceBookHeaders: Array<{ header: string; index: number }> = [];
 
   for (let rowIndex = 0; rowIndex < Math.min(aoa.length, 10); rowIndex += 1) {
-    const sourceRow = aoa[rowIndex] ?? []
-    const normalizedRow = sourceRow.map((cell: unknown) => normalizeHeader(cell))
-    const nextStaticIndexes = new Map<BaseProductExcelColumnKey, number>()
-    const nextPriceBookHeaders: Array<{ header: string; index: number }> = []
+    const sourceRow = aoa[rowIndex] ?? [];
+    const normalizedRow = sourceRow.map((cell: unknown) => normalizeHeader(cell));
+    const nextStaticIndexes = new Map<BaseProductExcelColumnKey, number>();
+    const nextPriceBookHeaders: Array<{ header: string; index: number }> = [];
 
     normalizedRow.forEach((header, index) => {
-      if (!header) return
-      const staticColumn = staticHeaderLookup.get(header)
+      if (!header) return;
+      const staticColumn = staticHeaderLookup.get(header);
       if (staticColumn) {
-        nextStaticIndexes.set(staticColumn.key, index)
-        return
+        nextStaticIndexes.set(staticColumn.key, index);
+        return;
       }
 
-      if (LEGACY_IGNORED_HEADERS.has(header)) return
+      if (LEGACY_IGNORED_HEADERS.has(header)) return;
 
-      const rawHeader = parseText(sourceRow[index])
-      if (rawHeader) nextPriceBookHeaders.push({ header: rawHeader, index })
-    })
+      const rawHeader = parseText(sourceRow[index]);
+      if (rawHeader) nextPriceBookHeaders.push({ header: rawHeader, index });
+    });
 
     const hasRequiredHeaders = Array.from(REQUIRED_COLUMN_KEYS).every((key) =>
       nextStaticIndexes.has(key),
-    )
+    );
     if (hasRequiredHeaders) {
-      headerRowIndex = rowIndex
-      staticHeaderIndexes = nextStaticIndexes
-      priceBookHeaders = nextPriceBookHeaders
-      break
+      headerRowIndex = rowIndex;
+      staticHeaderIndexes = nextStaticIndexes;
+      priceBookHeaders = nextPriceBookHeaders;
+      break;
     }
   }
 
   if (headerRowIndex === -1) {
     throw new Error(
       'Không tìm thấy dòng tiêu đề hợp lệ. Hãy dùng file export/template của hệ thống.',
-    )
+    );
   }
 
-  const rows: ProductExcelRow[] = []
+  const rows: ProductExcelRow[] = [];
   for (let rowIndex = headerRowIndex + 1; rowIndex < aoa.length; rowIndex += 1) {
-    const sourceRow = aoa[rowIndex] ?? []
+    const sourceRow = aoa[rowIndex] ?? [];
     const mappedStatic = BASE_PRODUCT_EXCEL_COLUMNS.reduce(
       (acc, column) => {
-        const cellIndex = staticHeaderIndexes.get(column.key)
-        acc[column.key] = cellIndex === undefined ? undefined : sourceRow[cellIndex]
-        return acc
+        const cellIndex = staticHeaderIndexes.get(column.key);
+        acc[column.key] = cellIndex === undefined ? undefined : sourceRow[cellIndex];
+        return acc;
       },
       {} as Record<BaseProductExcelColumnKey, unknown>,
-    )
+    );
     const mappedDynamic = Object.fromEntries(
       priceBookHeaders.map(({ header, index }) => [header, sourceRow[index]]),
-    )
+    );
 
     const normalized = normalizeRow({
       ...(mappedStatic as ProductExcelRow),
       priceBookValues: mappedDynamic,
-    })
+    });
 
     const hasDynamicValues = Object.values(normalized.priceBookValues ?? {}).some(
       (value) => value !== undefined,
-    )
+    );
     if (
       !normalized.groupCode &&
       !normalized.sku &&
@@ -295,8 +296,8 @@ export async function parseProductExcel(file: File): Promise<ParsedProductExcelF
       !normalized.imageUrl &&
       !hasDynamicValues
     )
-      continue
-    rows.push(normalized)
+      continue;
+    rows.push(normalized);
   }
 
   return {
@@ -305,5 +306,5 @@ export async function parseProductExcel(file: File): Promise<ParsedProductExcelF
       staticHeaderIndexes.has(column.key),
     ).map((column) => column.key),
     priceBookHeaders: priceBookHeaders.map((item) => item.header),
-  }
+  };
 }

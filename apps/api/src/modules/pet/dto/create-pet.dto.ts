@@ -1,68 +1,76 @@
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsDateString, IsIn, IsBoolean } from 'class-validator'
-import { PetGender } from '@petshop/shared'
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsNumber,
+  IsDateString,
+  IsIn,
+  IsBoolean,
+} from 'class-validator';
+import { PetGender } from '@petshop/shared';
 
 export class CreatePetDto {
   @IsString()
   @IsNotEmpty()
-  name!: string
+  name!: string;
 
   @IsString()
   @IsOptional()
-  identification?: string
+  identification?: string;
 
   @IsString()
   @IsNotEmpty()
-  species!: string
+  species!: string;
 
   @IsString()
   @IsOptional()
-  breed?: string
+  breed?: string;
 
   @IsIn(['MALE', 'FEMALE', 'UNKNOWN'])
   @IsOptional()
-  gender?: PetGender
+  gender?: PetGender;
 
   @IsDateString()
   @IsOptional()
-  dateOfBirth?: string
+  dateOfBirth?: string;
 
   @IsNumber()
   @IsOptional()
-  weight?: number
+  weight?: number;
 
   @IsString()
   @IsOptional()
-  color?: string
+  color?: string;
 
   @IsString()
   @IsOptional()
-  microchipId?: string
+  microchipId?: string;
 
   @IsString()
   @IsOptional()
-  notes?: string
+  notes?: string;
 
   @IsString()
   @IsNotEmpty()
-  customerId!: string
+  customerId!: string;
 
   @IsString()
   @IsOptional()
-  branchId?: string
+  branchId?: string;
 
   @IsString()
   @IsOptional()
-  allergies?: string
+  allergies?: string;
 
   @IsString()
   @IsOptional()
-  temperament?: string
+  temperament?: string;
 
   @IsBoolean()
   @IsOptional()
-  isActive?: boolean
+  isActive?: boolean;
 
   @IsString()
   @IsOptional()
-  avatar?: string
+  avatar?: string;
 }

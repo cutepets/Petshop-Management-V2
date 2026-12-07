@@ -1,107 +1,107 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import { useQuery } from '@tanstack/react-query'
-import { AnimatePresence, motion } from 'framer-motion'
-import { createPortal } from 'react-dom'
-import { useEffect, useState } from 'react'
-import { useTheme } from 'next-themes'
-import { Edit2, Link2, LogOut, Monitor, Moon, Settings, Shield, Sun, X } from 'lucide-react'
-import { ChangePasswordDialog } from '@/components/account/ChangePasswordDialog'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { API_URL } from '@/lib/api'
-import { useAuthStore } from '@/stores/auth.store'
+import Image from 'next/image';
+import { useQuery } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
+import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
+import { Edit2, Link2, LogOut, Monitor, Moon, Settings, Shield, Sun, X } from 'lucide-react';
+import { ChangePasswordDialog } from '@/components/account/ChangePasswordDialog';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { API_URL } from '@/lib/api';
+import { useAuthStore } from '@/stores/auth.store';
 
 interface UserSettingsDrawerProps {
-  isOpen: boolean
-  onClose: () => void
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 type GoogleAuthStatus = {
-  enabled: boolean
-  configured: boolean
-  allowedDomain: string | null
-}
+  enabled: boolean;
+  configured: boolean;
+  allowedDomain: string | null;
+};
 
 export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps) {
-  const { user, logout, allowedBranches, activeBranchId, fetchMe } = useAuthStore()
-  const { theme, setTheme } = useTheme()
-  const currentBranch = allowedBranches.find((branch) => branch.id === activeBranchId)
-  const [mounted, setMounted] = useState(false)
-  const [isConnectingGoogle, setIsConnectingGoogle] = useState(false)
-  const [showPasswordDialog, setShowPasswordDialog] = useState(false)
+  const { user, logout, allowedBranches, activeBranchId, fetchMe } = useAuthStore();
+  const { theme, setTheme } = useTheme();
+  const currentBranch = allowedBranches.find((branch) => branch.id === activeBranchId);
+  const [mounted, setMounted] = useState(false);
+  const [isConnectingGoogle, setIsConnectingGoogle] = useState(false);
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
 
   const googleStatusQuery = useQuery({
     queryKey: ['auth', 'google-status', 'drawer'],
     queryFn: async () => {
       const response = await fetch(`${API_URL}/api/auth/google/status`, {
         credentials: 'include',
-      })
-      const payload = await response.json()
+      });
+      const payload = await response.json();
       return (payload?.data ?? {
         enabled: false,
         configured: false,
         allowedDomain: null,
-      }) as GoogleAuthStatus
+      }) as GoogleAuthStatus;
     },
     staleTime: 5 * 60 * 1000,
     retry: 1,
     enabled: mounted,
-  })
+  });
 
   useEffect(() => {
-    setMounted(true)
-  }, [])
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
-    if (!isOpen) return
-    void fetchMe()
-  }, [fetchMe, isOpen])
+    if (!isOpen) return;
+    void fetchMe();
+  }, [fetchMe, isOpen]);
 
   useEffect(() => {
-    if (isOpen) return
-    setShowPasswordDialog(false)
-  }, [isOpen])
+    if (isOpen) return;
+    setShowPasswordDialog(false);
+  }, [isOpen]);
 
   useEffect(() => {
-    if (!mounted) return
+    if (!mounted) return;
 
-    const currentUrl = new URL(window.location.href)
-    const googleLinkStatus = currentUrl.searchParams.get('google_link')
-    if (!googleLinkStatus) return
+    const currentUrl = new URL(window.location.href);
+    const googleLinkStatus = currentUrl.searchParams.get('google_link');
+    if (!googleLinkStatus) return;
 
-    const message = currentUrl.searchParams.get('message')
+    const message = currentUrl.searchParams.get('message');
 
     if (googleLinkStatus === 'success') {
-      void fetchMe()
-      toast.success('Liên kết Google thành công')
+      void fetchMe();
+      toast.success('Liên kết Google thành công');
     } else {
-      toast.error(message || 'Liên kết Google thất bại')
+      toast.error(message || 'Liên kết Google thất bại');
     }
 
-    currentUrl.searchParams.delete('google_link')
-    currentUrl.searchParams.delete('message')
+    currentUrl.searchParams.delete('google_link');
+    currentUrl.searchParams.delete('message');
     window.history.replaceState(
       {},
       '',
       `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`,
-    )
-  }, [fetchMe, mounted])
+    );
+  }, [fetchMe, mounted]);
 
-  if (!user || !mounted) return null
+  if (!user || !mounted) return null;
 
-  const googleStatus = googleStatusQuery.data
-  const canUseGoogleLink = Boolean(googleStatus?.enabled && googleStatus?.configured)
+  const googleStatus = googleStatusQuery.data;
+  const canUseGoogleLink = Boolean(googleStatus?.enabled && googleStatus?.configured);
 
   const handleGoogleLink = () => {
-    const current = new URL(window.location.href)
-    current.searchParams.delete('google_link')
-    current.searchParams.delete('message')
-    const redirect = `${current.pathname}${current.search}` || '/dashboard'
+    const current = new URL(window.location.href);
+    current.searchParams.delete('google_link');
+    current.searchParams.delete('message');
+    const redirect = `${current.pathname}${current.search}` || '/dashboard';
 
-    setIsConnectingGoogle(true)
-    window.location.href = `${API_URL}/api/auth/google/link?redirect=${encodeURIComponent(redirect)}`
-  }
+    setIsConnectingGoogle(true);
+    window.location.href = `${API_URL}/api/auth/google/link?redirect=${encodeURIComponent(redirect)}`;
+  };
 
   return createPortal(
     <AnimatePresence>
@@ -162,8 +162,8 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
                 </div>
                 <button
                   onClick={() => {
-                    onClose()
-                    window.location.href = `/staff/${user.username}`
+                    onClose();
+                    window.location.href = `/staff/${user.username}`;
                   }}
                   title="Chỉnh sửa tài khoản"
                   className="text-foreground-muted absolute right-4 top-4 rounded-lg p-1.5 opacity-0 transition-all hover:bg-white/10 hover:text-white group-hover:opacity-100"
@@ -283,9 +283,9 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
             <div className="border-border bg-background-base mt-auto border-t p-5">
               <button
                 onClick={async () => {
-                  onClose()
-                  await logout()
-                  window.location.href = '/login'
+                  onClose();
+                  await logout();
+                  window.location.href = '/login';
                 }}
                 className="border-error/30 text-error hover:border-error/50 hover:bg-error/10 flex w-full items-center justify-center gap-2 rounded-xl border py-3 font-medium transition-all"
               >
@@ -300,13 +300,13 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
             selfUpdate
             onOpenChange={setShowPasswordDialog}
             onSuccess={() => {
-              setShowPasswordDialog(false)
-              void fetchMe()
+              setShowPasswordDialog(false);
+              void fetchMe();
             }}
           />
         </>
       ) : null}
     </AnimatePresence>,
     document.body,
-  )
+  );
 }

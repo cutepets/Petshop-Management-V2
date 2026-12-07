@@ -1,13 +1,13 @@
-import React, { ReactNode } from 'react'
-import { cn } from '@/lib/utils'
-import { LucideIcon } from 'lucide-react'
+import React, { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+import { LucideIcon } from 'lucide-react';
 
 // Page Container - The root wrapper for a page, keeping consistent max-width and padding
 interface PageContainerProps {
-  children: ReactNode
-  className?: string
-  maxWidth?: 'lg' | 'xl' | '2xl' | 'full'
-  variant?: 'default' | 'data-list'
+  children: ReactNode;
+  className?: string;
+  maxWidth?: 'lg' | 'xl' | '2xl' | 'full';
+  variant?: 'default' | 'data-list';
 }
 
 const maxWidthMap = {
@@ -15,7 +15,7 @@ const maxWidthMap = {
   xl: 'w-full max-w-[1280px]',
   '2xl': 'w-full max-w-[1400px]',
   full: 'w-full',
-}
+};
 
 export function PageContainer({
   children,
@@ -35,16 +35,16 @@ export function PageContainer({
     >
       {children}
     </div>
-  )
+  );
 }
 
 // Page Header
 interface PageHeaderProps {
-  title: string
-  description?: string
-  icon?: LucideIcon
-  actions?: ReactNode
-  className?: string
+  title: string;
+  description?: string;
+  icon?: LucideIcon;
+  actions?: ReactNode;
+  className?: string;
 }
 
 export function PageHeader({
@@ -74,13 +74,13 @@ export function PageHeader({
       </div>
       {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
     </div>
-  )
+  );
 }
 
 // Page Content Block - Usually what wraps cards or forms (like the transparent subtle backgrounds)
 interface PageContentProps {
-  children: ReactNode
-  className?: string
+  children: ReactNode;
+  className?: string;
 }
 
 export function PageContent({ children, className }: PageContentProps) {
@@ -93,5 +93,5 @@ export function PageContent({ children, className }: PageContentProps) {
     >
       {children}
     </div>
-  )
+  );
 }

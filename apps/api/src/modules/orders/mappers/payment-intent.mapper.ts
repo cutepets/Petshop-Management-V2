@@ -1,39 +1,39 @@
 export type OrderPaymentIntentView = {
-  id: string
-  code: string
-  orderId?: string | null
-  branchId?: string | null
-  paymentMethodId: string
-  amount: number
-  currency: string
-  status: 'PENDING' | 'PAID' | 'EXPIRED'
-  provider?: 'VIETQR' | null
-  transferContent: string
-  qrUrl?: string | null
-  qrPayload?: string | null
-  expiresAt?: Date | null
-  paidAt?: Date | null
-  createdAt: Date
-  updatedAt: Date
+  id: string;
+  code: string;
+  orderId?: string | null;
+  branchId?: string | null;
+  paymentMethodId: string;
+  amount: number;
+  currency: string;
+  status: 'PENDING' | 'PAID' | 'EXPIRED';
+  provider?: 'VIETQR' | null;
+  transferContent: string;
+  qrUrl?: string | null;
+  qrPayload?: string | null;
+  expiresAt?: Date | null;
+  paidAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
   paymentMethod: {
-    id: string
-    name: string
-    type: string
-    colorKey?: string | null
-    bankName?: string | null
-    accountNumber?: string | null
-    accountHolder?: string | null
-    qrTemplate?: string | null
-  }
+    id: string;
+    name: string;
+    type: string;
+    colorKey?: string | null;
+    bankName?: string | null;
+    accountNumber?: string | null;
+    accountHolder?: string | null;
+    qrTemplate?: string | null;
+  };
   order?: {
-    id: string
-    orderNumber: string
-    total: number
-    paidAmount: number
-    remainingAmount: number
-    customerName?: string | null
-  } | null
-}
+    id: string;
+    orderNumber: string;
+    total: number;
+    paidAmount: number;
+    remainingAmount: number;
+    customerName?: string | null;
+  } | null;
+};
 
 export function mapOrderPaymentIntentView(paymentIntent: any): OrderPaymentIntentView {
   return {
@@ -73,5 +73,5 @@ export function mapOrderPaymentIntentView(paymentIntent: any): OrderPaymentInten
           customerName: paymentIntent.order.customerName ?? null,
         }
       : null,
-  }
+  };
 }

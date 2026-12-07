@@ -1,30 +1,30 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   DataListShell,
   DataListTable,
   DataListToolbar,
   toolbarSelectClass,
-} from '@petshop/ui/data-list'
-import { settingsApi, type BankTransactionInboxItem } from '@/lib/api/settings.api'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from '@petshop/ui/data-list';
+import { settingsApi, type BankTransactionInboxItem } from '@/lib/api/settings.api';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
 function formatDateTime(value: string | null) {
-  if (!value) return 'Chưa có'
-  return new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+  if (!value) return 'Chưa có';
+  return new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 function formatCurrency(value: number) {
-  return value.toLocaleString('vi-VN')
+  return value.toLocaleString('vi-VN');
 }
 
 function getDirectionLabel(direction: string) {
-  return direction === 'OUT' ? 'Chi' : 'Thu'
+  return direction === 'OUT' ? 'Chi' : 'Thu';
 }
 
 function getBankTransactionStatusMeta(transaction: BankTransactionInboxItem) {
@@ -35,27 +35,27 @@ function getBankTransactionStatusMeta(transaction: BankTransactionInboxItem) {
       return {
         label: 'Đã khớp',
         className: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-      }
+      };
     case 'REVIEW':
       return {
         label: 'Không thấy khớp',
         className: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-      }
+      };
     case 'DUPLICATE':
       return {
         label: 'Trùng webhook',
         className: 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400',
-      }
+      };
     case 'REJECTED':
       return {
         label: 'Lỗi xử lý',
         className: 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400',
-      }
+      };
     default:
       return {
         label: 'Đã nhận',
         className: 'border-border bg-background-tertiary text-foreground-secondary',
-      }
+      };
   }
 }
 
@@ -68,38 +68,38 @@ const COLUMNS = [
   { id: 'status', label: 'Trạng thái', minWidth: 'min-w-[140px]' },
   { id: 'time', label: 'Thời gian', minWidth: 'min-w-[150px]' },
   { id: 'actions', label: '', width: 'w-14', align: 'right' as const },
-]
+];
 
 type Props = {
-  canManagePayment: boolean
-}
+  canManagePayment: boolean;
+};
 
 export function BankTransactionsTab({ canManagePayment }: Props) {
-  const queryClient = useQueryClient()
-  const [scope, setScope] = useState<'all' | 'real' | 'test'>('all')
-  const [status, setStatus] = useState('ALL')
-  const [search, setSearch] = useState('')
+  const queryClient = useQueryClient();
+  const [scope, setScope] = useState<'all' | 'real' | 'test'>('all');
+  const [status, setStatus] = useState('ALL');
+  const [search, setSearch] = useState('');
 
   const bankTransactionsQuery = useQuery({
     queryKey: ['settings', 'bank-transactions', scope, status, search],
     queryFn: () =>
       settingsApi.getBankTransactions({ scope, status, search: search.trim() || undefined }),
-  })
+  });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => settingsApi.deleteBankTransaction(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transactions'] })
-      toast.success('Đã xoá dữ liệu test webhook')
+      queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transactions'] });
+      toast.success('Đã xoá dữ liệu test webhook');
     },
     onError: (error: any) => {
       toast.error(
         error?.response?.data?.message ?? error?.message ?? 'Không thể xoá dữ liệu test webhook',
-      )
+      );
     },
-  })
+  });
 
-  const records = useMemo(() => bankTransactionsQuery.data ?? [], [bankTransactionsQuery.data])
+  const records = useMemo(() => bankTransactionsQuery.data ?? [], [bankTransactionsQuery.data]);
   const summary = useMemo(
     () => ({
       total: records.length,
@@ -107,14 +107,14 @@ export function BankTransactionsTab({ canManagePayment }: Props) {
       test: records.filter((item) => item.isTest).length,
     }),
     [records],
-  )
+  );
 
   const handleDelete = async (transaction: BankTransactionInboxItem) => {
-    if (!transaction.isTest || !canManagePayment || deleteMutation.isPending) return
-    const confirmed = await confirmDialog(`Xoá dữ liệu test ${transaction.id}?`)
-    if (!confirmed) return
-    deleteMutation.mutate(transaction.id)
-  }
+    if (!transaction.isTest || !canManagePayment || deleteMutation.isPending) return;
+    const confirmed = await confirmDialog(`Xoá dữ liệu test ${transaction.id}?`);
+    if (!confirmed) return;
+    deleteMutation.mutate(transaction.id);
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3">
@@ -194,7 +194,7 @@ export function BankTransactionsTab({ canManagePayment }: Props) {
           emptyText="Chưa có giao dịch nào phù hợp bộ lọc hiện tại."
         >
           {records.map((transaction, index) => {
-            const statusMeta = getBankTransactionStatusMeta(transaction)
+            const statusMeta = getBankTransactionStatusMeta(transaction);
             return (
               <tr
                 key={transaction.id}
@@ -302,10 +302,10 @@ export function BankTransactionsTab({ canManagePayment }: Props) {
                   ) : null}
                 </td>
               </tr>
-            )
+            );
           })}
         </DataListTable>
       </DataListShell>
     </div>
-  )
+  );
 }

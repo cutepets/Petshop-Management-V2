@@ -1,4 +1,4 @@
-import { runFinanceTransactionQuery } from './finance-transaction-query.application'
+import { runFinanceTransactionQuery } from './finance-transaction-query.application';
 
 describe('finance-transaction-query.application', () => {
   it('builds the transaction read model with balances and meta options', async () => {
@@ -39,7 +39,7 @@ describe('finance-transaction-query.application', () => {
       user: {
         findMany: jest.fn().mockResolvedValue([{ id: 'staff-1', fullName: 'Alice' }]),
       },
-    }
+    };
 
     const result = await runFinanceTransactionQuery(
       db as any,
@@ -51,7 +51,10 @@ describe('finance-transaction-query.application', () => {
       {
         branchIdFilter: { in: ['branch-1'] },
         where: { branchId: { in: ['branch-1'] } },
-        openingWhere: { branchId: { in: ['branch-1'] }, date: { lt: new Date('2026-04-20T00:00:00.000Z') } },
+        openingWhere: {
+          branchId: { in: ['branch-1'] },
+          date: { lt: new Date('2026-04-20T00:00:00.000Z') },
+        },
         includeMeta: true,
         transactionSources: ['MANUAL', 'ORDER_PAYMENT'],
         normalizeTransaction: (tx: any) => ({
@@ -59,7 +62,7 @@ describe('finance-transaction-query.application', () => {
           voucherNumber: tx.voucherNumber,
         }),
       },
-    )
+    );
 
     expect(result).toEqual({
       success: true,
@@ -80,6 +83,6 @@ describe('finance-transaction-query.application', () => {
           sources: ['MANUAL', 'ORDER_PAYMENT'],
         },
       },
-    })
-  })
-})
+    });
+  });
+});

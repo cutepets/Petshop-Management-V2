@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import { AppDialog } from '@/components/ui/app-dialog'
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -10,9 +10,9 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { format } from 'date-fns'
+} from '@/components/ui/form-layout';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
 import {
   AlertTriangle,
   ClipboardList,
@@ -27,116 +27,116 @@ import {
   Trash2,
   type LucideIcon,
   X,
-} from 'lucide-react'
-import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
-import { useAuthorization } from '@/hooks/useAuthorization'
+} from 'lucide-react';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   hotelApi,
   type HotelStay,
   type HotelStayHealthLog,
   type HotelStayOrderItem,
   type UpdateHotelStayDto,
-} from '@/lib/api/hotel.api'
-import { settingsApi } from '@/lib/api/settings.api'
-import { printHotelStay } from '@/lib/hotel-print'
-import { formatCurrency } from '@/lib/utils'
-import { createActivityQueryMeta } from '@/lib/query/activity-refresh'
-import { buildHotelStayCancelNotes, canCancelHotelStayInDialog } from './stay-details-dialog.utils'
+} from '@/lib/api/hotel.api';
+import { settingsApi } from '@/lib/api/settings.api';
+import { printHotelStay } from '@/lib/hotel-print';
+import { formatCurrency } from '@/lib/utils';
+import { createActivityQueryMeta } from '@/lib/query/activity-refresh';
+import { buildHotelStayCancelNotes, canCancelHotelStayInDialog } from './stay-details-dialog.utils';
 
 interface ChargeLine {
-  id?: string
-  label?: string
-  quantityDays?: number
-  unitPrice?: number
-  subtotal?: number
+  id?: string;
+  label?: string;
+  quantityDays?: number;
+  unitPrice?: number;
+  subtotal?: number;
 }
 
 type HotelPricePreviewLike = {
-  chargeLines?: ChargeLine[]
-  totalDays?: number
-}
+  chargeLines?: ChargeLine[];
+  totalDays?: number;
+};
 
 interface DisplayPriceLine {
-  id?: string
-  label: string
-  quantityDays: number
-  unitPrice: number
-  discount: number
-  subtotal: number
+  id?: string;
+  label: string;
+  quantityDays: number;
+  unitPrice: number;
+  discount: number;
+  subtotal: number;
 }
 
-const HALF_DAY_HOURS = 12
-const SHORT_STAY_FULL_DAY_THRESHOLD_HOURS = 3
-const DAY_IN_MS = 24 * 60 * 60 * 1000
+const HALF_DAY_HOURS = 12;
+const SHORT_STAY_FULL_DAY_THRESHOLD_HOURS = 3;
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 interface BreakdownSnapshot {
-  chargeLines?: ChargeLine[]
-  extraServices?: ChargeLine[]
-  totalDays?: number
+  chargeLines?: ChargeLine[];
+  extraServices?: ChargeLine[];
+  totalDays?: number;
 }
 
 interface StayDetailsDialogProps {
-  stay?: HotelStay | null
-  actionSlotIndex?: number | null
-  isOpen: boolean
-  onClose: () => void
+  stay?: HotelStay | null;
+  actionSlotIndex?: number | null;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 type ActivityEntry = {
-  id: string
-  action?: string | null
-  createdAt?: string | null
-  note?: string | null
-  fromStatus?: string | null
-  toStatus?: string | null
-  details?: Record<string, unknown> | null
-  user?: { fullName?: string | null; username?: string | null } | null
-  performedByUser?: { fullName?: string | null; username?: string | null } | null
-}
+  id: string;
+  action?: string | null;
+  createdAt?: string | null;
+  note?: string | null;
+  fromStatus?: string | null;
+  toStatus?: string | null;
+  details?: Record<string, unknown> | null;
+  user?: { fullName?: string | null; username?: string | null } | null;
+  performedByUser?: { fullName?: string | null; username?: string | null } | null;
+};
 
 type NoteDraft = {
-  notes: string
-  petNotes: string
-  accessories: string
-}
+  notes: string;
+  petNotes: string;
+  accessories: string;
+};
 
 type HealthDraft = {
-  content: string
-}
+  content: string;
+};
 
 type CareLogEntry = {
-  id: string
-  content: string
-  createdAt?: string | null
-  actor: string
-  source: 'timeline-note' | 'health-log' | 'stay-note'
-}
+  id: string;
+  content: string;
+  createdAt?: string | null;
+  actor: string;
+  source: 'timeline-note' | 'health-log' | 'stay-note';
+};
 
 type StayDateDraft = {
-  scheduledCheckIn: string
-  estimatedCheckOut: string
-  checkedInAt: string
-  checkOutActual: string
-}
+  scheduledCheckIn: string;
+  estimatedCheckOut: string;
+  checkedInAt: string;
+  checkOutActual: string;
+};
 
 const EMPTY_NOTE_DRAFT: NoteDraft = {
   notes: '',
   petNotes: '',
   accessories: '',
-}
+};
 
 const EMPTY_HEALTH_DRAFT: HealthDraft = {
   content: '',
-}
+};
 
 const EMPTY_STAY_DATE_DRAFT: StayDateDraft = {
   scheduledCheckIn: '',
   estimatedCheckOut: '',
   checkedInAt: '',
   checkOutActual: '',
-}
+};
 
 const HOTEL_STATUS_META: Record<
   string,
@@ -162,7 +162,7 @@ const HOTEL_STATUS_META: Record<
     className: 'border-error/20 bg-error/10 text-error',
     dotClassName: 'bg-error',
   },
-}
+};
 
 const PAYMENT_STATUS_META: Record<string, { label: string; className: string }> = {
   UNPAID: {
@@ -181,7 +181,7 @@ const PAYMENT_STATUS_META: Record<string, { label: string; className: string }> 
     label: 'Hoàn tất',
     className: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600',
   },
-}
+};
 
 const ACTIVITY_LABELS: Record<string, string> = {
   HOTEL_STAY_CREATED: 'Tạo lưu trú',
@@ -191,40 +191,40 @@ const ACTIVITY_LABELS: Record<string, string> = {
   HOTEL_STAY_CANCELLED: 'Hủy lưu trú',
   HOTEL_STAY_HEALTH_LOG_CREATED: 'Ghi nhận sức khỏe',
   HOTEL_STAY_NOTE_CREATED: 'Cập nhật ghi chú & sức khỏe',
-}
+};
 
 function getBreakdownChargeLines(stay: {
-  chargeLines?: ChargeLine[]
-  breakdownSnapshot?: BreakdownSnapshot | null
+  chargeLines?: ChargeLine[];
+  breakdownSnapshot?: BreakdownSnapshot | null;
 }): ChargeLine[] {
   if (Array.isArray(stay?.chargeLines) && stay.chargeLines.length > 0) {
-    return stay.chargeLines
+    return stay.chargeLines;
   }
 
-  const snapshot = stay?.breakdownSnapshot
-  return Array.isArray(snapshot?.chargeLines) ? snapshot.chargeLines : []
+  const snapshot = stay?.breakdownSnapshot;
+  return Array.isArray(snapshot?.chargeLines) ? snapshot.chargeLines : [];
 }
 
 function getBreakdownExtraServiceLines(
   stay: { breakdownSnapshot?: BreakdownSnapshot | null } | null,
 ): ChargeLine[] {
-  const snapshot = stay?.breakdownSnapshot
-  return Array.isArray(snapshot?.extraServices) ? snapshot.extraServices : []
+  const snapshot = stay?.breakdownSnapshot;
+  return Array.isArray(snapshot?.extraServices) ? snapshot.extraServices : [];
 }
 
 function getStayOrderItems(stay: HotelStay | null): HotelStayOrderItem[] {
-  return Array.isArray(stay?.orderItems) ? stay.orderItems : []
+  return Array.isArray(stay?.orderItems) ? stay.orderItems : [];
 }
 
 function getDisplayPriceLines(
   stay: HotelStay | null,
   currentPreview?: HotelPricePreviewLike | null,
 ): DisplayPriceLine[] {
-  if (!stay) return []
+  if (!stay) return [];
 
   const currentChargeLines = Array.isArray(currentPreview?.chargeLines)
     ? currentPreview.chargeLines
-    : []
+    : [];
   if (currentChargeLines.length > 0) {
     return currentChargeLines.map((line, index) => ({
       id: line.id ?? `${line.label ?? 'hotel-current'}-${index}`,
@@ -233,12 +233,12 @@ function getDisplayPriceLines(
       unitPrice: Number(line.unitPrice ?? 0),
       discount: 0,
       subtotal: Number(line.subtotal ?? 0),
-    }))
+    }));
   }
 
   // Prefer chargeLines — they have accurate quantityDays and per-day unitPrice.
   // orderItems from POS store quantity=1 and unitPrice=line total, which is wrong for display.
-  const chargeLines = getBreakdownChargeLines(stay)
+  const chargeLines = getBreakdownChargeLines(stay);
   if (chargeLines.length > 0) {
     return chargeLines.map((line, index) => ({
       id: line.id ?? `${line.label ?? 'hotel'}-${index}`,
@@ -247,11 +247,11 @@ function getDisplayPriceLines(
       unitPrice: Number(line.unitPrice ?? 0),
       discount: 0,
       subtotal: Number(line.subtotal ?? 0),
-    }))
+    }));
   }
 
   // Fallback to orderItems only when no chargeLines exist
-  const orderItems = getStayOrderItems(stay)
+  const orderItems = getStayOrderItems(stay);
   if (orderItems.length > 0) {
     return orderItems.map((item) => ({
       id: item.id,
@@ -260,16 +260,16 @@ function getDisplayPriceLines(
       unitPrice: Number(item.unitPrice ?? 0),
       discount: Number(item.discountItem ?? 0),
       subtotal: Number(item.subtotal ?? 0),
-    }))
+    }));
   }
 
-  return []
+  return [];
 }
 
 function getDisplayExtraServiceLines(stay: HotelStay | null): DisplayPriceLine[] {
   const extraOrderItems = getStayOrderItems(stay).filter(
     (item) => (item.pricingSnapshot as any)?.serviceRole === 'EXTRA',
-  )
+  );
   if (extraOrderItems.length > 0) {
     return extraOrderItems.map((item) => ({
       id: item.id,
@@ -281,7 +281,7 @@ function getDisplayExtraServiceLines(stay: HotelStay | null): DisplayPriceLine[]
         item.subtotal ??
           Number(item.unitPrice ?? 0) * Number(item.quantity ?? 1) - Number(item.discountItem ?? 0),
       ),
-    }))
+    }));
   }
 
   return getBreakdownExtraServiceLines(stay).map((line, index) => ({
@@ -291,26 +291,26 @@ function getDisplayExtraServiceLines(stay: HotelStay | null): DisplayPriceLine[]
     unitPrice: Number(line.unitPrice ?? 0),
     discount: 0,
     subtotal: Number(line.subtotal ?? 0),
-  }))
+  }));
 }
 
 function getSnapshotNumber(
   source: BreakdownSnapshot | null | undefined,
   key: keyof BreakdownSnapshot,
 ): number | null {
-  if (!source) return null
+  if (!source) return null;
 
-  const value = source[key]
-  return typeof value === 'number' ? value : null
+  const value = source[key];
+  return typeof value === 'number' ? value : null;
 }
 
 function toMoney(value: number | null | undefined) {
-  return formatCurrency(Number(value ?? 0))
+  return formatCurrency(Number(value ?? 0));
 }
 
 function toPositiveNumber(value: unknown) {
-  const parsed = Number(value)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
 function getSnapshotWeight(stay: HotelStay | null) {
@@ -318,17 +318,17 @@ function getSnapshotWeight(stay: HotelStay | null) {
     stay?.pricingSnapshot,
     stay?.breakdownSnapshot,
     ...getBreakdownChargeLines(stay as any).map((line) => (line as any).pricingSnapshot),
-  ].filter(Boolean)
+  ].filter(Boolean);
 
   for (const source of sources) {
-    const directWeight = toPositiveNumber((source as any)?.weight)
-    if (directWeight != null) return directWeight
+    const directWeight = toPositiveNumber((source as any)?.weight);
+    if (directWeight != null) return directWeight;
 
-    const nestedWeight = toPositiveNumber((source as any)?.weightAtPricing)
-    if (nestedWeight != null) return nestedWeight
+    const nestedWeight = toPositiveNumber((source as any)?.weightAtPricing);
+    if (nestedWeight != null) return nestedWeight;
   }
 
-  return null
+  return null;
 }
 
 function getStayDisplayWeight(stay: HotelStay | null) {
@@ -336,66 +336,66 @@ function getStayDisplayWeight(stay: HotelStay | null) {
     toPositiveNumber(stay?.pet?.weight) ??
     toPositiveNumber(stay?.weightAtBooking) ??
     getSnapshotWeight(stay)
-  )
+  );
 }
 
 function formatWeightLabel(weight: number | null) {
-  if (weight == null) return null
-  return `${String(weight).replace('.', ',')}kg`
+  if (weight == null) return null;
+  return `${String(weight).replace('.', ',')}kg`;
 }
 
 function normalizeZaloPhone(value?: string | null) {
-  const digits = String(value ?? '').replace(/\D/g, '')
-  if (!digits) return null
-  if (digits.startsWith('84')) return digits
-  if (digits.startsWith('0')) return `84${digits.slice(1)}`
-  return digits
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return null;
+  if (digits.startsWith('84')) return digits;
+  if (digits.startsWith('0')) return `84${digits.slice(1)}`;
+  return digits;
 }
 
 function formatStayDate(value?: string | null) {
-  if (!value) return '---'
+  if (!value) return '---';
 
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '---'
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '---';
 
-  return format(date, 'dd/MM/yyyy HH:mm')
+  return format(date, 'dd/MM/yyyy HH:mm');
 }
 
 function toDateTimeLocalValue(value?: string | null) {
-  if (!value) return ''
+  if (!value) return '';
 
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
 
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-  return localDate.toISOString().slice(0, 16)
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
 }
 
 function fromDateTimeLocalValue(value: string) {
-  const trimmed = value.trim()
-  if (!trimmed) return undefined
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
 
-  const date = new Date(trimmed)
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+  const date = new Date(trimmed);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 function getStatusLabel(status?: string | null) {
-  if (!status) return '---'
-  return HOTEL_STATUS_META[status]?.label ?? status
+  if (!status) return '---';
+  return HOTEL_STATUS_META[status]?.label ?? status;
 }
 
 function getPaymentStatusLabel(status?: string | null) {
-  if (!status) return '---'
-  return PAYMENT_STATUS_META[status]?.label ?? status
+  if (!status) return '---';
+  return PAYMENT_STATUS_META[status]?.label ?? status;
 }
 
 function getCareModeLabel(stay: HotelStay | null) {
-  return stay ? 'Lưu trú' : '---'
+  return stay ? 'Lưu trú' : '---';
 }
 
 function getActionLabel(action?: string | null) {
-  if (!action) return 'Thao tác'
-  return ACTIVITY_LABELS[action] ?? action
+  if (!action) return 'Thao tác';
+  return ACTIVITY_LABELS[action] ?? action;
 }
 
 function buildHistorySummary(entry: ActivityEntry) {
@@ -404,7 +404,7 @@ function buildHistorySummary(entry: ActivityEntry) {
     entry.user?.username ??
     entry.performedByUser?.fullName ??
     entry.performedByUser?.username ??
-    'Chưa xác định'
+    'Chưa xác định';
   const statusLabel =
     entry.fromStatus || entry.toStatus
       ? [
@@ -413,8 +413,8 @@ function buildHistorySummary(entry: ActivityEntry) {
         ]
           .filter(Boolean)
           .join(' ')
-      : null
-  const details = entry.details ?? null
+      : null;
+  const details = entry.details ?? null;
   const detailSummary = details
     ? [
         typeof details.previousStatus === 'string' ? getStatusLabel(details.previousStatus) : null,
@@ -424,19 +424,19 @@ function buildHistorySummary(entry: ActivityEntry) {
       ]
         .filter(Boolean)
         .join(' • ')
-    : null
+    : null;
 
-  return [actorName, statusLabel, entry.note, detailSummary].filter(Boolean).join(' • ')
+  return [actorName, statusLabel, entry.note, detailSummary].filter(Boolean).join(' • ');
 }
 
 function getFallbackTimeline(stay: HotelStay | null): ActivityEntry[] {
-  const timeline = (stay as (HotelStay & { timeline?: ActivityEntry[] }) | null)?.timeline
-  return Array.isArray(timeline) ? timeline : []
+  const timeline = (stay as (HotelStay & { timeline?: ActivityEntry[] }) | null)?.timeline;
+  return Array.isArray(timeline) ? timeline : [];
 }
 
 function autoResizeTextArea(element: HTMLTextAreaElement) {
-  element.style.height = 'auto'
-  element.style.height = `${Math.max(40, element.scrollHeight)}px`
+  element.style.height = 'auto';
+  element.style.height = `${Math.max(40, element.scrollHeight)}px`;
 }
 
 function getActivityActor(entry: ActivityEntry) {
@@ -446,7 +446,7 @@ function getActivityActor(entry: ActivityEntry) {
     entry.performedByUser?.fullName ??
     entry.performedByUser?.username ??
     'Nhân viên'
-  )
+  );
 }
 
 function getStayCareEntries(
@@ -454,16 +454,16 @@ function getStayCareEntries(
   healthLogs: HotelStayHealthLog[],
   fallbackNote: string,
 ): CareLogEntry[] {
-  if (!stay) return []
+  if (!stay) return [];
 
-  const timeline = getFallbackTimeline(stay)
+  const timeline = getFallbackTimeline(stay);
   const noteEntries: CareLogEntry[] = timeline
     .filter((entry) => {
-      const action = String(entry.action ?? '').toLowerCase()
+      const action = String(entry.action ?? '').toLowerCase();
       return (
         Boolean(entry.note?.trim()) &&
         (action.includes('ghi chú') || action.includes('ghi chú') || action.includes('note'))
-      )
+      );
     })
     .map((entry) => ({
       id: entry.id,
@@ -471,7 +471,7 @@ function getStayCareEntries(
       createdAt: entry.createdAt,
       actor: getActivityActor(entry),
       source: 'timeline-note',
-    }))
+    }));
 
   const healthEntries: CareLogEntry[] = healthLogs.map((log) => ({
     id: log.id,
@@ -479,16 +479,16 @@ function getStayCareEntries(
     source: 'health-log',
     createdAt: log.createdAt,
     actor: log.performedByUser?.fullName ?? log.performedByUser?.username ?? 'Nhân viên',
-  }))
+  }));
 
   const entries = [...noteEntries, ...healthEntries].sort((a, b) => {
-    const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0
-    const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0
-    return bTime - aTime
-  })
+    const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return bTime - aTime;
+  });
 
-  if (entries.length > 0) return entries
-  if (!fallbackNote.trim()) return []
+  if (entries.length > 0) return entries;
+  if (!fallbackNote.trim()) return [];
 
   return [
     {
@@ -498,120 +498,120 @@ function getStayCareEntries(
       createdAt: stay.updatedAt ?? stay.createdAt,
       actor: stay.createdBy?.fullName ?? stay.createdBy?.username ?? 'Nhân viên',
     },
-  ]
+  ];
 }
 
 function getActualCheckIn(stay: HotelStay | null) {
-  if (!stay || stay.status === 'BOOKED') return null
-  return stay.checkedInAt ?? stay.checkIn ?? null
+  if (!stay || stay.status === 'BOOKED') return null;
+  return stay.checkedInAt ?? stay.checkIn ?? null;
 }
 
 function getActualCheckOut(stay: HotelStay | null) {
-  if (!stay || stay.status !== 'CHECKED_OUT') return null
-  return stay.checkOutActual ?? stay.checkOut ?? null
+  if (!stay || stay.status !== 'CHECKED_OUT') return null;
+  return stay.checkOutActual ?? stay.checkOut ?? null;
 }
 
 function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 function addDays(date: Date, days: number) {
-  return new Date(date.getTime() + days * DAY_IN_MS)
+  return new Date(date.getTime() + days * DAY_IN_MS);
 }
 
 function getChargeUnitsForSegment(start: Date, end: Date) {
-  const diffMs = end.getTime() - start.getTime()
-  if (diffMs <= 0) return 0
+  const diffMs = end.getTime() - start.getTime();
+  if (diffMs <= 0) return 0;
 
-  const hours = diffMs / (1000 * 60 * 60)
-  return hours <= HALF_DAY_HOURS ? 0.5 : 1
+  const hours = diffMs / (1000 * 60 * 60);
+  return hours <= HALF_DAY_HOURS ? 0.5 : 1;
 }
 
 function getChargeUnitsForShortStay(start: Date, end: Date) {
-  const diffMs = end.getTime() - start.getTime()
-  if (diffMs <= 0) return 0
+  const diffMs = end.getTime() - start.getTime();
+  if (diffMs <= 0) return 0;
 
-  const hours = diffMs / (1000 * 60 * 60)
-  return hours < SHORT_STAY_FULL_DAY_THRESHOLD_HOURS ? 0.5 : 1
+  const hours = diffMs / (1000 * 60 * 60);
+  return hours < SHORT_STAY_FULL_DAY_THRESHOLD_HOURS ? 0.5 : 1;
 }
 
 function calculateHotelChargeUnits(checkInValue?: string | null, checkOutValue?: string | null) {
-  if (!checkInValue) return null
+  if (!checkInValue) return null;
 
-  const start = new Date(checkInValue)
-  const end = checkOutValue ? new Date(checkOutValue) : new Date()
+  const start = new Date(checkInValue);
+  const end = checkOutValue ? new Date(checkOutValue) : new Date();
   if (
     Number.isNaN(start.getTime()) ||
     Number.isNaN(end.getTime()) ||
     end.getTime() < start.getTime()
   ) {
-    return null
+    return null;
   }
 
-  const totalDurationMs = end.getTime() - start.getTime()
+  const totalDurationMs = end.getTime() - start.getTime();
   if (totalDurationMs < DAY_IN_MS) {
-    return getChargeUnitsForShortStay(start, end)
+    return getChargeUnitsForShortStay(start, end);
   }
 
-  let total = 0
-  let cursor = startOfDay(start)
+  let total = 0;
+  let cursor = startOfDay(start);
   while (cursor < end) {
-    const nextDay = addDays(cursor, 1)
-    const segmentStart = start > cursor ? start : cursor
-    const segmentEnd = end < nextDay ? end : nextDay
-    total += getChargeUnitsForSegment(segmentStart, segmentEnd)
-    cursor = nextDay
+    const nextDay = addDays(cursor, 1);
+    const segmentStart = start > cursor ? start : cursor;
+    const segmentEnd = end < nextDay ? end : nextDay;
+    total += getChargeUnitsForSegment(segmentStart, segmentEnd);
+    cursor = nextDay;
   }
 
-  return Math.round(total * 10) / 10
+  return Math.round(total * 10) / 10;
 }
 
 function calculateStayDurationDays(stay: HotelStay | null) {
-  if (!stay) return null
-  const startValue = getActualCheckIn(stay) ?? stay.checkIn
-  const endValue = getActualCheckOut(stay)
-  return calculateHotelChargeUnits(startValue, endValue)
+  if (!stay) return null;
+  const startValue = getActualCheckIn(stay) ?? stay.checkIn;
+  const endValue = getActualCheckOut(stay);
+  return calculateHotelChargeUnits(startValue, endValue);
 }
 
 function getStayDateDraft(stay: HotelStay | null): StayDateDraft {
-  if (!stay) return EMPTY_STAY_DATE_DRAFT
+  if (!stay) return EMPTY_STAY_DATE_DRAFT;
 
   return {
     scheduledCheckIn: toDateTimeLocalValue(stay.checkIn),
     estimatedCheckOut: toDateTimeLocalValue(stay.estimatedCheckOut),
     checkedInAt: toDateTimeLocalValue(getActualCheckIn(stay)),
     checkOutActual: toDateTimeLocalValue(getActualCheckOut(stay)),
-  }
+  };
 }
 
 function getStayDateSource(stay: HotelStay | null, draft = getStayDateDraft(stay)) {
-  if (!stay) return ''
-  return `${stay.id}:${stay.updatedAt}:${draft.scheduledCheckIn}:${draft.estimatedCheckOut}:${draft.checkedInAt}:${draft.checkOutActual}`
+  if (!stay) return '';
+  return `${stay.id}:${stay.updatedAt}:${draft.scheduledCheckIn}:${draft.estimatedCheckOut}:${draft.checkedInAt}:${draft.checkOutActual}`;
 }
 
 function buildStayDatePayload(stay: HotelStay, draft: StayDateDraft): UpdateHotelStayDto {
-  const payload: UpdateHotelStayDto = {}
-  const scheduledCheckIn = fromDateTimeLocalValue(draft.scheduledCheckIn)
-  const estimatedCheckOut = fromDateTimeLocalValue(draft.estimatedCheckOut)
-  const checkedInAt = fromDateTimeLocalValue(draft.checkedInAt)
-  const checkOutActual = fromDateTimeLocalValue(draft.checkOutActual)
+  const payload: UpdateHotelStayDto = {};
+  const scheduledCheckIn = fromDateTimeLocalValue(draft.scheduledCheckIn);
+  const estimatedCheckOut = fromDateTimeLocalValue(draft.estimatedCheckOut);
+  const checkedInAt = fromDateTimeLocalValue(draft.checkedInAt);
+  const checkOutActual = fromDateTimeLocalValue(draft.checkOutActual);
 
-  if (scheduledCheckIn) payload.checkIn = scheduledCheckIn
-  if (estimatedCheckOut) payload.estimatedCheckOut = estimatedCheckOut
+  if (scheduledCheckIn) payload.checkIn = scheduledCheckIn;
+  if (estimatedCheckOut) payload.estimatedCheckOut = estimatedCheckOut;
 
   if (stay.status !== 'BOOKED' && checkedInAt) {
-    payload.checkedInAt = checkedInAt
+    payload.checkedInAt = checkedInAt;
   }
 
   if (stay.status === 'CHECKED_OUT' && checkOutActual) {
-    payload.checkOutActual = checkOutActual
+    payload.checkOutActual = checkOutActual;
   }
 
-  return payload
+  return payload;
 }
 
 function HotelStatusBadge({ status }: { status?: string | null }) {
-  const meta = status ? HOTEL_STATUS_META[status] : null
+  const meta = status ? HOTEL_STATUS_META[status] : null;
 
   return (
     <span
@@ -620,11 +620,11 @@ function HotelStatusBadge({ status }: { status?: string | null }) {
       <span className={`h-1.5 w-1.5 rounded-full ${meta?.dotClassName ?? 'bg-foreground-muted'}`} />
       {getStatusLabel(status)}
     </span>
-  )
+  );
 }
 
 function PaymentStatusBadge({ status }: { status?: string | null }) {
-  const meta = status ? PAYMENT_STATUS_META[status] : null
+  const meta = status ? PAYMENT_STATUS_META[status] : null;
 
   return (
     <span
@@ -632,7 +632,7 @@ function PaymentStatusBadge({ status }: { status?: string | null }) {
     >
       {getPaymentStatusLabel(status)}
     </span>
-  )
+  );
 }
 
 function CareModeBadge({ stay }: { stay: HotelStay | null }) {
@@ -640,7 +640,7 @@ function CareModeBadge({ stay }: { stay: HotelStay | null }) {
     <span className="border-border bg-background-secondary text-foreground-muted inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold">
       {getCareModeLabel(stay)}
     </span>
-  )
+  );
 }
 
 function SectionTitle({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
@@ -649,7 +649,7 @@ function SectionTitle({ icon: Icon, title }: { icon: LucideIcon; title: string }
       <Icon size={14} />
       {title}
     </div>
-  )
+  );
 }
 
 function InfoPanel({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -657,7 +657,7 @@ function InfoPanel({ children, className = '' }: { children: ReactNode; classNam
     <section className={`border-border bg-card/80 rounded-2xl border p-4 ${className}`}>
       {children}
     </section>
-  )
+  );
 }
 
 function InfoItem({
@@ -665,9 +665,9 @@ function InfoItem({
   value,
   mono = false,
 }: {
-  label: string
-  value: ReactNode
-  mono?: boolean
+  label: string;
+  value: ReactNode;
+  mono?: boolean;
 }) {
   return (
     <div className="border-border/60 bg-background-secondary/60 rounded-xl border px-3 py-2.5">
@@ -678,7 +678,7 @@ function InfoItem({
         {value || '---'}
       </div>
     </div>
-  )
+  );
 }
 
 function InlineInfoLine({
@@ -686,9 +686,9 @@ function InlineInfoLine({
   value,
   action,
 }: {
-  label: string
-  value: ReactNode
-  action?: ReactNode
+  label: string;
+  value: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
@@ -698,11 +698,11 @@ function InlineInfoLine({
       </p>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
-  )
+  );
 }
 
 function PhoneLine({ label, phone }: { label: string; phone?: string | null }) {
-  const zaloPhone = normalizeZaloPhone(phone)
+  const zaloPhone = normalizeZaloPhone(phone);
 
   return (
     <p className="text-foreground-muted mt-1 flex items-center gap-2 text-sm">
@@ -720,7 +720,7 @@ function PhoneLine({ label, phone }: { label: string; phone?: string | null }) {
         </a>
       ) : null}
     </p>
-  )
+  );
 }
 
 function CareLogList({
@@ -730,18 +730,18 @@ function CareLogList({
   onEditStayNote,
   onDeleteStayNote,
 }: {
-  entries: CareLogEntry[]
-  isLoading?: boolean
-  canUpdate?: boolean
-  onEditStayNote?: (entry: CareLogEntry) => void
-  onDeleteStayNote?: (entry: CareLogEntry) => void
+  entries: CareLogEntry[];
+  isLoading?: boolean;
+  canUpdate?: boolean;
+  onEditStayNote?: (entry: CareLogEntry) => void;
+  onDeleteStayNote?: (entry: CareLogEntry) => void;
 }) {
   if (isLoading) {
     return (
       <div className="border-border/60 text-foreground-muted rounded-xl border px-4 py-5 text-center text-sm">
         Đang tải ghi chú & sức khỏe...
       </div>
-    )
+    );
   }
 
   if (!entries.length) {
@@ -749,7 +749,7 @@ function CareLogList({
       <div className="border-border text-foreground-muted rounded-xl border border-dashed px-4 py-5 text-center text-sm">
         Chưa có ghi chú hoặc cập nhật sức khỏe.
       </div>
-    )
+    );
   }
 
   return (
@@ -801,15 +801,15 @@ function CareLogList({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function HistorySection({
   activities,
   isLoading,
 }: {
-  activities: ActivityEntry[]
-  isLoading?: boolean
+  activities: ActivityEntry[];
+  isLoading?: boolean;
 }) {
   return (
     <div className="custom-scrollbar space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
@@ -852,7 +852,7 @@ function HistorySection({
         )}
       </InfoPanel>
     </div>
-  )
+  );
 }
 
 function CancelStayNotesModal({
@@ -862,23 +862,23 @@ function CancelStayNotesModal({
   onClose,
   onConfirm,
 }: {
-  isOpen: boolean
-  stay: HotelStay | null
-  isPending?: boolean
-  onClose: () => void
-  onConfirm: (notes: string) => void
+  isOpen: boolean;
+  stay: HotelStay | null;
+  isPending?: boolean;
+  onClose: () => void;
+  onConfirm: (notes: string) => void;
 }) {
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState('');
 
   useEffect(() => {
-    if (isOpen) setNote('')
-  }, [isOpen])
+    if (isOpen) setNote('');
+  }, [isOpen]);
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !isPending) onClose()
+        if (!open && !isPending) onClose();
       }}
       title="Hủy phiếu lưu trú"
       description={
@@ -933,7 +933,7 @@ function CancelStayNotesModal({
         </p>
       </div>
     </AppDialog>
-  )
+  );
 }
 
 export default function StayDetailsDialog({
@@ -942,35 +942,35 @@ export default function StayDetailsDialog({
   isOpen,
   onClose,
 }: StayDetailsDialogProps) {
-  const queryClient = useQueryClient()
-  const { hasPermission, hasAnyPermission, hasRole } = useAuthorization()
-  const canCheckout = hasPermission('hotel.checkout')
-  const canCheckIn = hasAnyPermission(['hotel.create', 'hotel.checkin'])
-  const canUpdateHotel = hasPermission('hotel.update')
-  const canReadOrders = hasAnyPermission(['order.read.all', 'order.read.assigned'])
-  const stayId = currentStay?.id
-  const [activeTab, setActiveTab] = useState<'info' | 'history'>('info')
-  const [noteDraft, setNoteDraft] = useState<NoteDraft>(EMPTY_NOTE_DRAFT)
+  const queryClient = useQueryClient();
+  const { hasPermission, hasAnyPermission, hasRole } = useAuthorization();
+  const canCheckout = hasPermission('hotel.checkout');
+  const canCheckIn = hasAnyPermission(['hotel.create', 'hotel.checkin']);
+  const canUpdateHotel = hasPermission('hotel.update');
+  const canReadOrders = hasAnyPermission(['order.read.all', 'order.read.assigned']);
+  const stayId = currentStay?.id;
+  const [activeTab, setActiveTab] = useState<'info' | 'history'>('info');
+  const [noteDraft, setNoteDraft] = useState<NoteDraft>(EMPTY_NOTE_DRAFT);
 
   useEffect(() => {
     if (isOpen) {
-      setActiveTab('info')
+      setActiveTab('info');
     }
-  }, [isOpen, stayId])
-  const [noteDraftSource, setNoteDraftSource] = useState('')
-  const [careDraft, setCareDraft] = useState<HealthDraft>(EMPTY_HEALTH_DRAFT)
-  const [dateDraft, setDateDraft] = useState<StayDateDraft>(EMPTY_STAY_DATE_DRAFT)
-  const [dateDraftSource, setDateDraftSource] = useState('')
-  const [isEditingStayDates, setIsEditingStayDates] = useState(false)
-  const [isEditingAccessories, setIsEditingAccessories] = useState(false)
-  const [isAddingCareLog, setIsAddingCareLog] = useState(false)
-  const [showCancelModal, setShowCancelModal] = useState(false)
-  const [editingStayNoteEntryId, setEditingStayNoteEntryId] = useState<string | null>(null)
+  }, [isOpen, stayId]);
+  const [noteDraftSource, setNoteDraftSource] = useState('');
+  const [careDraft, setCareDraft] = useState<HealthDraft>(EMPTY_HEALTH_DRAFT);
+  const [dateDraft, setDateDraft] = useState<StayDateDraft>(EMPTY_STAY_DATE_DRAFT);
+  const [dateDraftSource, setDateDraftSource] = useState('');
+  const [isEditingStayDates, setIsEditingStayDates] = useState(false);
+  const [isEditingAccessories, setIsEditingAccessories] = useState(false);
+  const [isAddingCareLog, setIsAddingCareLog] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [editingStayNoteEntryId, setEditingStayNoteEntryId] = useState<string | null>(null);
   const [editingCareEntrySource, setEditingCareEntrySource] = useState<
     CareLogEntry['source'] | null
-  >(null)
-  const [careLogDeleteTarget, setCareLogDeleteTarget] = useState<CareLogEntry | null>(null)
-  const syncedCurrentPriceKeyRef = useRef<string | null>(null)
+  >(null);
+  const [careLogDeleteTarget, setCareLogDeleteTarget] = useState<CareLogEntry | null>(null);
+  const syncedCurrentPriceKeyRef = useRef<string | null>(null);
 
   const detailQuery = useQuery({
     queryKey: ['hotel-stay', stayId],
@@ -978,28 +978,28 @@ export default function StayDetailsDialog({
     enabled: isOpen && Boolean(stayId),
     retry: false,
     placeholderData: currentStay ?? undefined,
-  })
+  });
 
   const timelineQuery = useQuery({
     queryKey: ['hotel-stay-timeline', stayId],
     queryFn: () => hotelApi.getStayTimeline(stayId as string),
     enabled: isOpen && Boolean(stayId),
     retry: false,
-  })
+  });
 
   const healthLogsQuery = useQuery({
     queryKey: ['hotel-stay-health-logs', stayId],
     queryFn: () => hotelApi.getStayHealthLogs(stayId as string),
     enabled: isOpen && Boolean(stayId),
     retry: false,
-  })
+  });
 
   const printTemplateQuery = useQuery({
     queryKey: ['settings.print-templates', 'hotel_receipt_k80'],
     queryFn: () => settingsApi.getPrintTemplateByType('hotel_receipt_k80'),
     enabled: isOpen && Boolean(stayId),
     retry: false,
-  })
+  });
 
   const printConfigQuery = useQuery({
     queryKey: ['settings', 'configs', 'print-shop'],
@@ -1007,19 +1007,19 @@ export default function StayDetailsDialog({
     enabled: isOpen && Boolean(stayId),
     retry: false,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
-  const stay = detailQuery.data ?? currentStay ?? null
-  const displayWeight = getStayDisplayWeight(stay)
-  const weightLabel = formatWeightLabel(displayWeight)
-  const actualCheckIn = getActualCheckIn(stay)
-  const actualCheckOut = getActualCheckOut(stay)
-  const currentPricingSpecies = stay?.pet?.species
-  const currentPricingWeight = displayWeight
+  const stay = detailQuery.data ?? currentStay ?? null;
+  const displayWeight = getStayDisplayWeight(stay);
+  const weightLabel = formatWeightLabel(displayWeight);
+  const actualCheckIn = getActualCheckIn(stay);
+  const actualCheckOut = getActualCheckOut(stay);
+  const currentPricingSpecies = stay?.pet?.species;
+  const currentPricingWeight = displayWeight;
   const canFetchCurrentPreview =
     isOpen &&
     stay?.status === 'CHECKED_IN' &&
-    Boolean(actualCheckIn && currentPricingSpecies && Number(currentPricingWeight) > 0)
+    Boolean(actualCheckIn && currentPricingSpecies && Number(currentPricingWeight) > 0);
   const currentPriceQuery = useQuery({
     queryKey: [
       'hotel-current-price',
@@ -1042,51 +1042,51 @@ export default function StayDetailsDialog({
     enabled: canFetchCurrentPreview,
     retry: false,
     meta: createActivityQueryMeta(60_000),
-  })
-  const currentPreview = stay?.status === 'CHECKED_IN' ? currentPriceQuery.data : null
-  const priceLines = getDisplayPriceLines(stay, currentPreview)
-  const extraServiceLines = getDisplayExtraServiceLines(stay)
+  });
+  const currentPreview = stay?.status === 'CHECKED_IN' ? currentPriceQuery.data : null;
+  const priceLines = getDisplayPriceLines(stay, currentPreview);
+  const extraServiceLines = getDisplayExtraServiceLines(stay);
   const snapshotTotalDays = stay
     ? getSnapshotNumber(stay.breakdownSnapshot as BreakdownSnapshot | null, 'totalDays')
-    : null
+    : null;
   const totalDays =
     snapshotTotalDays ??
     priceLines.reduce(
       (sum: number, line: DisplayPriceLine) => sum + Number(line.quantityDays ?? 0),
       0,
-    )
-  const customer = stay?.customer ?? stay?.pet?.customer ?? stay?.receiver ?? null
-  const primaryPhone = customer?.phone ?? null
+    );
+  const customer = stay?.customer ?? stay?.pet?.customer ?? stay?.receiver ?? null;
+  const primaryPhone = customer?.phone ?? null;
   // Prioritize stay-level secondaryPhone (stored directly on hotel stay)
-  const staySecondaryPhone = stay?.secondaryPhone ?? null
+  const staySecondaryPhone = stay?.secondaryPhone ?? null;
   const rawCustomerSecondaryPhone =
-    customer && 'representativePhone' in customer ? customer.representativePhone : null
+    customer && 'representativePhone' in customer ? customer.representativePhone : null;
   const customerSecondaryPhone =
-    typeof rawCustomerSecondaryPhone === 'string' ? rawCustomerSecondaryPhone : null
+    typeof rawCustomerSecondaryPhone === 'string' ? rawCustomerSecondaryPhone : null;
   const secondaryPhone = staySecondaryPhone
     ? staySecondaryPhone
     : customerSecondaryPhone && customerSecondaryPhone !== primaryPhone
       ? customerSecondaryPhone
       : stay?.receiver?.phone && stay.receiver.phone !== primaryPhone
         ? stay.receiver.phone
-        : null
+        : null;
 
   // Inline edit state for secondary phone
-  const [isEditingSecondaryPhone, setIsEditingSecondaryPhone] = useState(false)
-  const [secondaryPhoneDraft, setSecondaryPhoneDraft] = useState(secondaryPhone ?? '')
-  const secondaryPhoneInputRef = useRef<HTMLInputElement>(null)
+  const [isEditingSecondaryPhone, setIsEditingSecondaryPhone] = useState(false);
+  const [secondaryPhoneDraft, setSecondaryPhoneDraft] = useState(secondaryPhone ?? '');
+  const secondaryPhoneInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isEditingSecondaryPhone) {
-      setSecondaryPhoneDraft(secondaryPhone ?? '')
+      setSecondaryPhoneDraft(secondaryPhone ?? '');
     }
-  }, [secondaryPhone, isEditingSecondaryPhone])
+  }, [secondaryPhone, isEditingSecondaryPhone]);
 
   useEffect(() => {
     if (isEditingSecondaryPhone && secondaryPhoneInputRef.current) {
-      secondaryPhoneInputRef.current.focus()
+      secondaryPhoneInputRef.current.focus();
     }
-  }, [isEditingSecondaryPhone])
+  }, [isEditingSecondaryPhone]);
 
   const saveSecondaryPhoneMutation = useMutation({
     mutationFn: (phone: string) =>
@@ -1094,49 +1094,49 @@ export default function StayDetailsDialog({
         secondaryPhone: phone.trim() || '',
       }),
     onSuccess: (updatedStay) => {
-      setIsEditingSecondaryPhone(false)
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] })
-      toast.success('Đã lưu SĐT phụ')
+      setIsEditingSecondaryPhone(false);
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] });
+      toast.success('Đã lưu SĐT phụ');
     },
     onError: () => {
-      toast.error('Không lưu được SĐT phụ')
+      toast.error('Không lưu được SĐT phụ');
     },
-  })
+  });
 
   const handleSaveSecondaryPhone = useCallback(() => {
-    if (!stay?.id) return
-    saveSecondaryPhoneMutation.mutate(secondaryPhoneDraft)
-  }, [stay?.id, secondaryPhoneDraft, saveSecondaryPhoneMutation])
-  const petName = stay?.petName || stay?.pet?.name || 'Chi tiết lưu trú'
-  const petCode = stay?.pet?.petCode || stay?.pet?.id || stay?.petId || '---'
-  const petDescription = [stay?.pet?.breed, stay?.pet?.species].filter(Boolean).join(' • ')
-  const paymentStatus = stay?.order?.paymentStatus ?? stay?.paymentStatus
-  const activities = timelineQuery.data?.activities ?? getFallbackTimeline(stay)
-  const customerId = customer?.id ?? stay?.customerId ?? stay?.pet?.customer?.id
-  const petId = stay?.pet?.id ?? stay?.petId
-  const currentDateDraft = getStayDateDraft(stay)
-  const dateSource = getStayDateSource(stay, currentDateDraft)
+    if (!stay?.id) return;
+    saveSecondaryPhoneMutation.mutate(secondaryPhoneDraft);
+  }, [stay?.id, secondaryPhoneDraft, saveSecondaryPhoneMutation]);
+  const petName = stay?.petName || stay?.pet?.name || 'Chi tiết lưu trú';
+  const petCode = stay?.pet?.petCode || stay?.pet?.id || stay?.petId || '---';
+  const petDescription = [stay?.pet?.breed, stay?.pet?.species].filter(Boolean).join(' • ');
+  const paymentStatus = stay?.order?.paymentStatus ?? stay?.paymentStatus;
+  const activities = timelineQuery.data?.activities ?? getFallbackTimeline(stay);
+  const customerId = customer?.id ?? stay?.customerId ?? stay?.pet?.customer?.id;
+  const petId = stay?.pet?.id ?? stay?.petId;
+  const currentDateDraft = getStayDateDraft(stay);
+  const dateSource = getStayDateSource(stay, currentDateDraft);
   const stayDatesChanged =
     Boolean(stay) &&
     (dateDraft.scheduledCheckIn !== currentDateDraft.scheduledCheckIn ||
       dateDraft.estimatedCheckOut !== currentDateDraft.estimatedCheckOut ||
       dateDraft.checkedInAt !== currentDateDraft.checkedInAt ||
-      dateDraft.checkOutActual !== currentDateDraft.checkOutActual)
+      dateDraft.checkOutActual !== currentDateDraft.checkOutActual);
   const canEditStayDates =
     Boolean(stay) &&
     canUpdateHotel &&
     hasRole(['SUPER_ADMIN', 'ADMIN']) &&
-    stay?.status !== 'CANCELLED'
-  const canShowCheckIn = stay?.status === 'BOOKED' && actionSlotIndex != null
+    stay?.status !== 'CANCELLED';
+  const canShowCheckIn = stay?.status === 'BOOKED' && actionSlotIndex != null;
   const canShowCancel = canCancelHotelStayInDialog({
     status: stay?.status,
     canUpdate: canUpdateHotel,
-  })
+  });
   const displayTotalDays =
     Number(currentPreview?.totalDays ?? 0) > 0
       ? Number(currentPreview?.totalDays)
-      : (calculateStayDurationDays(stay) ?? totalDays)
+      : (calculateStayDurationDays(stay) ?? totalDays);
   const displayedPriceLines =
     !currentPreview &&
     stay?.status === 'CHECKED_IN' &&
@@ -1147,7 +1147,7 @@ export default function StayDetailsDialog({
           quantityDays: displayTotalDays,
           subtotal: Math.max(0, displayTotalDays * line.unitPrice - line.discount),
         }))
-      : priceLines
+      : priceLines;
   const syncCurrentPriceMutation = useMutation({
     mutationFn: (payload: { stayId: string; totalPrice: number; dailyRate: number }) =>
       hotelApi.updateStay(payload.stayId, {
@@ -1155,62 +1155,62 @@ export default function StayDetailsDialog({
         dailyRate: payload.dailyRate,
       }),
     onSuccess: (updatedStay) => {
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] })
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] });
       if (updatedStay.orderId) {
-        queryClient.invalidateQueries({ queryKey: ['orders'] })
-        queryClient.invalidateQueries({ queryKey: ['order', updatedStay.orderId] })
+        queryClient.invalidateQueries({ queryKey: ['orders'] });
+        queryClient.invalidateQueries({ queryKey: ['order', updatedStay.orderId] });
       }
     },
-  })
-  const accessoryText = stay?.accessories ?? ''
-  const careEntries = getStayCareEntries(stay, healthLogsQuery.data ?? [], stay?.notes ?? '')
-  const noteSource = stay ? `${stay.id}:${stay.updatedAt}:${accessoryText}` : ''
-  const notesChanged = Boolean(stay) && noteDraft.accessories !== accessoryText
+  });
+  const accessoryText = stay?.accessories ?? '';
+  const careEntries = getStayCareEntries(stay, healthLogsQuery.data ?? [], stay?.notes ?? '');
+  const noteSource = stay ? `${stay.id}:${stay.updatedAt}:${accessoryText}` : '';
+  const notesChanged = Boolean(stay) && noteDraft.accessories !== accessoryText;
 
   useEffect(() => {
-    if (!stay || noteDraftSource === noteSource || (noteDraftSource && notesChanged)) return
+    if (!stay || noteDraftSource === noteSource || (noteDraftSource && notesChanged)) return;
 
     setNoteDraft({
       notes: '',
       petNotes: '',
       accessories: accessoryText,
-    })
-    setNoteDraftSource(noteSource)
-  }, [accessoryText, noteDraftSource, noteSource, notesChanged, stay])
+    });
+    setNoteDraftSource(noteSource);
+  }, [accessoryText, noteDraftSource, noteSource, notesChanged, stay]);
 
   useEffect(() => {
-    if (!stay || dateDraftSource === dateSource || (dateDraftSource && stayDatesChanged)) return
+    if (!stay || dateDraftSource === dateSource || (dateDraftSource && stayDatesChanged)) return;
 
-    setDateDraft(currentDateDraft)
-    setDateDraftSource(dateSource)
-  }, [currentDateDraft, dateDraftSource, dateSource, stay, stayDatesChanged])
+    setDateDraft(currentDateDraft);
+    setDateDraftSource(dateSource);
+  }, [currentDateDraft, dateDraftSource, dateSource, stay, stayDatesChanged]);
 
   useEffect(() => {
-    if (!isOpen || !stay?.id || stay.status !== 'CHECKED_IN' || !currentPreview) return
-    if (syncCurrentPriceMutation.isPending) return
+    if (!isOpen || !stay?.id || stay.status !== 'CHECKED_IN' || !currentPreview) return;
+    if (syncCurrentPriceMutation.isPending) return;
 
-    const nextTotalPrice = Number(currentPreview.totalPrice ?? 0)
-    const nextTotalDays = Number(currentPreview.totalDays ?? 0)
-    const currentStoredPrice = Number(stay.totalPrice ?? 0)
-    const currentStoredDays = Number(snapshotTotalDays ?? 0)
-    if (nextTotalPrice <= 0 || nextTotalDays <= 0) return
+    const nextTotalPrice = Number(currentPreview.totalPrice ?? 0);
+    const nextTotalDays = Number(currentPreview.totalDays ?? 0);
+    const currentStoredPrice = Number(stay.totalPrice ?? 0);
+    const currentStoredDays = Number(snapshotTotalDays ?? 0);
+    if (nextTotalPrice <= 0 || nextTotalDays <= 0) return;
     if (
       Math.abs(nextTotalPrice - currentStoredPrice) < 1 &&
       Math.abs(nextTotalDays - currentStoredDays) < 0.01
     )
-      return
+      return;
 
-    const syncKey = `${stay.id}:${nextTotalPrice}:${nextTotalDays}`
-    if (syncedCurrentPriceKeyRef.current === syncKey) return
+    const syncKey = `${stay.id}:${nextTotalPrice}:${nextTotalDays}`;
+    if (syncedCurrentPriceKeyRef.current === syncKey) return;
 
-    syncedCurrentPriceKeyRef.current = syncKey
+    syncedCurrentPriceKeyRef.current = syncKey;
     syncCurrentPriceMutation.mutate({
       stayId: stay.id,
       totalPrice: nextTotalPrice,
       dailyRate: Number(currentPreview.averageDailyRate ?? 0),
-    })
-  }, [currentPreview, isOpen, snapshotTotalDays, stay, syncCurrentPriceMutation])
+    });
+  }, [currentPreview, isOpen, snapshotTotalDays, stay, syncCurrentPriceMutation]);
 
   const saveAccessoriesMutation = useMutation({
     mutationFn: () =>
@@ -1222,41 +1222,41 @@ export default function StayDetailsDialog({
         notes: '',
         petNotes: '',
         accessories: updatedStay.accessories ?? '',
-      })
+      });
       setNoteDraftSource(
         `${updatedStay.id}:${updatedStay.updatedAt}:${updatedStay.accessories ?? ''}`,
-      )
-      setIsEditingAccessories(false)
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', updatedStay.id] })
-      toast.success('Đã lưu đồ đi kèm')
+      );
+      setIsEditingAccessories(false);
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', updatedStay.id] });
+      toast.success('Đã lưu đồ đi kèm');
     },
     onError: () => {
-      toast.error('Không lưu được đồ đi kèm')
+      toast.error('Không lưu được đồ đi kèm');
     },
-  })
+  });
 
   const saveStayDatesMutation = useMutation({
     mutationFn: () => {
-      if (!stay) throw new Error('Không tìm thấy lưu trú')
-      return hotelApi.updateStay(stay.id, buildStayDatePayload(stay, dateDraft))
+      if (!stay) throw new Error('Không tìm thấy lưu trú');
+      return hotelApi.updateStay(stay.id, buildStayDatePayload(stay, dateDraft));
     },
     onSuccess: (updatedStay) => {
-      const nextDateDraft = getStayDateDraft(updatedStay)
-      setDateDraft(nextDateDraft)
-      setDateDraftSource(getStayDateSource(updatedStay, nextDateDraft))
-      setIsEditingStayDates(false)
-      queryClient.invalidateQueries({ queryKey: ['cages'] })
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', updatedStay.id] })
-      toast.success('Đã lưu mốc thời gian lưu trú')
+      const nextDateDraft = getStayDateDraft(updatedStay);
+      setDateDraft(nextDateDraft);
+      setDateDraftSource(getStayDateSource(updatedStay, nextDateDraft));
+      setIsEditingStayDates(false);
+      queryClient.invalidateQueries({ queryKey: ['cages'] });
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', updatedStay.id] });
+      toast.success('Đã lưu mốc thời gian lưu trú');
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : 'Không thể lưu mốc thời gian')
+      toast.error(error instanceof Error ? error.message : 'Không thể lưu mốc thời gian');
     },
-  })
+  });
 
   const saveCareLogMutation = useMutation<unknown, unknown, void>({
     mutationFn: () =>
@@ -1271,7 +1271,7 @@ export default function StayDetailsDialog({
       if (stay?.id && editingCareEntrySource === 'stay-note') {
         queryClient.setQueryData<HotelStay>(['hotel-stay', stay.id], (current) =>
           current ? { ...current, notes: careDraft.content.trim() } : current,
-        )
+        );
       }
       if (stay?.id && editingCareEntrySource === 'health-log' && editingStayNoteEntryId) {
         queryClient.setQueryData<HotelStayHealthLog[]>(
@@ -1282,22 +1282,22 @@ export default function StayDetailsDialog({
                 ? { ...entry, content: careDraft.content.trim() }
                 : entry,
             ) ?? current,
-        )
+        );
       }
-      setCareDraft(EMPTY_HEALTH_DRAFT)
-      setEditingStayNoteEntryId(null)
-      setEditingCareEntrySource(null)
-      setIsAddingCareLog(false)
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay', stay?.id] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-health-logs', stay?.id] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', stay?.id] })
-      toast.success('Đã lưu ghi chú & sức khỏe')
+      setCareDraft(EMPTY_HEALTH_DRAFT);
+      setEditingStayNoteEntryId(null);
+      setEditingCareEntrySource(null);
+      setIsAddingCareLog(false);
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay', stay?.id] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-health-logs', stay?.id] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', stay?.id] });
+      toast.success('Đã lưu ghi chú & sức khỏe');
     },
     onError: () => {
-      toast.error('Không lưu được ghi chú & sức khỏe')
+      toast.error('Không lưu được ghi chú & sức khỏe');
     },
-  })
+  });
 
   const createCareLogMutation = useMutation({
     mutationFn: () =>
@@ -1305,20 +1305,20 @@ export default function StayDetailsDialog({
         content: careDraft.content.trim(),
       }),
     onSuccess: (_, __) => {
-      setCareDraft(EMPTY_HEALTH_DRAFT)
-      setEditingStayNoteEntryId(null)
-      setEditingCareEntrySource(null)
-      setIsAddingCareLog(false)
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay', stay?.id] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-health-logs', stay?.id] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', stay?.id] })
-      toast.success('Đã lưu ghi chú & sức khỏe')
+      setCareDraft(EMPTY_HEALTH_DRAFT);
+      setEditingStayNoteEntryId(null);
+      setEditingCareEntrySource(null);
+      setIsAddingCareLog(false);
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay', stay?.id] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-health-logs', stay?.id] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', stay?.id] });
+      toast.success('Đã lưu ghi chú & sức khỏe');
     },
     onError: () => {
-      toast.error('Không lưu được ghi chú & sức khỏe')
+      toast.error('Không lưu được ghi chú & sức khỏe');
     },
-  })
+  });
 
   const deleteCareLogMutation = useMutation<unknown, unknown, CareLogEntry>({
     mutationFn: (entry: CareLogEntry) =>
@@ -1328,31 +1328,31 @@ export default function StayDetailsDialog({
             notes: '',
           }),
     onSuccess: (_, entry) => {
-      setCareDraft(EMPTY_HEALTH_DRAFT)
-      setEditingStayNoteEntryId(null)
-      setEditingCareEntrySource(null)
-      setIsAddingCareLog(false)
+      setCareDraft(EMPTY_HEALTH_DRAFT);
+      setEditingStayNoteEntryId(null);
+      setEditingCareEntrySource(null);
+      setIsAddingCareLog(false);
       if (stay?.id && entry.source === 'stay-note') {
         queryClient.setQueryData<HotelStay>(['hotel-stay', stay.id], (current) =>
           current ? { ...current, notes: '' } : current,
-        )
+        );
       }
       if (stay?.id && entry.source === 'health-log') {
         queryClient.setQueryData<HotelStayHealthLog[]>(
           ['hotel-stay-health-logs', stay.id],
           (current) => current?.filter((item) => item.id !== entry.id) ?? current,
-        )
+        );
       }
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay', stay?.id] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-health-logs', stay?.id] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', stay?.id] })
-      toast.success('Đã xóa ghi chú & sức khỏe')
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay', stay?.id] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-health-logs', stay?.id] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', stay?.id] });
+      toast.success('Đã xóa ghi chú & sức khỏe');
     },
     onError: () => {
-      toast.error('Không xóa được ghi chú & sức khỏe')
+      toast.error('Không xóa được ghi chú & sức khỏe');
     },
-  })
+  });
 
   const checkoutMutation = useMutation({
     mutationFn: (nextStayId: string) =>
@@ -1360,36 +1360,36 @@ export default function StayDetailsDialog({
         checkOutActual: new Date().toISOString(),
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cages'] })
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline'] })
-      onClose()
+      queryClient.invalidateQueries({ queryKey: ['cages'] });
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline'] });
+      onClose();
     },
-  })
+  });
 
   const cancelStayMutation = useMutation({
     mutationFn: (notes: string) => {
-      if (!stay?.id) return Promise.resolve(null)
+      if (!stay?.id) return Promise.resolve(null);
       return hotelApi.updateStay(stay.id, {
         status: 'CANCELLED',
         notes: buildHotelStayCancelNotes(notes, stay.notes),
-      })
+      });
     },
     onSuccess: (updatedStay) => {
-      queryClient.invalidateQueries({ queryKey: ['cages'] })
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
+      queryClient.invalidateQueries({ queryKey: ['cages'] });
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
       if (updatedStay?.id) {
-        queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] })
-        queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', updatedStay.id] })
+        queryClient.invalidateQueries({ queryKey: ['hotel-stay', updatedStay.id] });
+        queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline', updatedStay.id] });
       }
-      setShowCancelModal(false)
-      toast.success('Đã hủy phiếu lưu trú')
+      setShowCancelModal(false);
+      toast.success('Đã hủy phiếu lưu trú');
     },
     onError: () => {
-      toast.error('Không thể hủy phiếu lưu trú')
+      toast.error('Không thể hủy phiếu lưu trú');
     },
-  })
+  });
 
   const checkinMutation = useMutation({
     mutationFn: (nextStayId: string) =>
@@ -1398,20 +1398,20 @@ export default function StayDetailsDialog({
         slotIndex: actionSlotIndex ?? stay?.slotIndex ?? currentStay?.slotIndex ?? undefined,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cages'] })
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay'] })
-      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline'] })
-      onClose()
+      queryClient.invalidateQueries({ queryKey: ['cages'] });
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay'] });
+      queryClient.invalidateQueries({ queryKey: ['hotel-stay-timeline'] });
+      onClose();
     },
-  })
+  });
 
   return (
     <>
       <AppDialog
         open={isOpen}
         onOpenChange={(open) => {
-          if (!open) onClose()
+          if (!open) onClose();
         }}
         maxWidth="3xl"
         contentClassName="max-w-4xl"
@@ -1540,8 +1540,8 @@ export default function StayDetailsDialog({
                     <button
                       type="button"
                       onClick={async () => {
-                        setDateDraft(currentDateDraft)
-                        setIsEditingStayDates(false)
+                        setDateDraft(currentDateDraft);
+                        setIsEditingStayDates(false);
                       }}
                       className={`${uiButtonSecondaryClass} h-8 px-2.5 text-xs`}
                     >
@@ -1561,8 +1561,8 @@ export default function StayDetailsDialog({
                   <button
                     type="button"
                     onClick={async () => {
-                      setDateDraft(currentDateDraft)
-                      setIsEditingStayDates(true)
+                      setDateDraft(currentDateDraft);
+                      setIsEditingStayDates(true);
                     }}
                     className={`${uiButtonSecondaryClass} border-primary-500/30 bg-primary-500/8 text-primary-700 hover:bg-primary-500/15 dark:text-primary-300 h-8 px-2.5 text-xs`}
                   >
@@ -1617,8 +1617,8 @@ export default function StayDetailsDialog({
                         value={secondaryPhoneDraft}
                         onChange={(e) => setSecondaryPhoneDraft(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleSaveSecondaryPhone()
-                          if (e.key === 'Escape') setIsEditingSecondaryPhone(false)
+                          if (e.key === 'Enter') handleSaveSecondaryPhone();
+                          if (e.key === 'Escape') setIsEditingSecondaryPhone(false);
                         }}
                         placeholder="Nhập SĐT phụ..."
                         maxLength={11}
@@ -1647,8 +1647,8 @@ export default function StayDetailsDialog({
                       <button
                         type="button"
                         onClick={async () => {
-                          setSecondaryPhoneDraft(secondaryPhone ?? '')
-                          setIsEditingSecondaryPhone(true)
+                          setSecondaryPhoneDraft(secondaryPhone ?? '');
+                          setIsEditingSecondaryPhone(true);
                         }}
                         title="Sửa SĐT phụ"
                         className="border-border text-foreground-muted hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-600 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition-colors"
@@ -1812,8 +1812,8 @@ export default function StayDetailsDialog({
                         type="button"
                         title="Sửa dự kiến trả"
                         onClick={async () => {
-                          setDateDraft(currentDateDraft)
-                          setIsEditingStayDates(true)
+                          setDateDraft(currentDateDraft);
+                          setIsEditingStayDates(true);
                         }}
                         className="text-foreground-muted hover:bg-primary-500/10 hover:text-primary-600 inline-flex h-5 w-5 items-center justify-center rounded transition-colors"
                       >
@@ -1921,8 +1921,8 @@ export default function StayDetailsDialog({
                         <button
                           type="button"
                           onClick={async () => {
-                            setNoteDraft((draft) => ({ ...draft, accessories: accessoryText }))
-                            setIsEditingAccessories(false)
+                            setNoteDraft((draft) => ({ ...draft, accessories: accessoryText }));
+                            setIsEditingAccessories(false);
                           }}
                           className={`${uiButtonSecondaryClass} h-8 px-2.5 text-xs`}
                         >
@@ -1945,8 +1945,8 @@ export default function StayDetailsDialog({
                       <button
                         type="button"
                         onClick={async () => {
-                          setNoteDraft((draft) => ({ ...draft, accessories: accessoryText }))
-                          setIsEditingAccessories(true)
+                          setNoteDraft((draft) => ({ ...draft, accessories: accessoryText }));
+                          setIsEditingAccessories(true);
                         }}
                         className={`${uiButtonSecondaryClass} border-primary-500/30 bg-primary-500/8 text-primary-700 hover:bg-primary-500/15 dark:text-primary-300 h-8 px-2.5 text-xs`}
                       >
@@ -1960,8 +1960,8 @@ export default function StayDetailsDialog({
                   <textarea
                     value={noteDraft.accessories}
                     onChange={(event) => {
-                      setNoteDraft((draft) => ({ ...draft, accessories: event.target.value }))
-                      autoResizeTextArea(event.currentTarget)
+                      setNoteDraft((draft) => ({ ...draft, accessories: event.target.value }));
+                      autoResizeTextArea(event.currentTarget);
                     }}
                     rows={2}
                     disabled={!canUpdateHotel}
@@ -1985,10 +1985,10 @@ export default function StayDetailsDialog({
                         <button
                           type="button"
                           onClick={async () => {
-                            setCareDraft(EMPTY_HEALTH_DRAFT)
-                            setEditingStayNoteEntryId(null)
-                            setEditingCareEntrySource(null)
-                            setIsAddingCareLog(false)
+                            setCareDraft(EMPTY_HEALTH_DRAFT);
+                            setEditingStayNoteEntryId(null);
+                            setEditingCareEntrySource(null);
+                            setIsAddingCareLog(false);
                           }}
                           className={`${uiButtonSecondaryClass} h-8 px-2.5 text-xs`}
                         >
@@ -1998,9 +1998,9 @@ export default function StayDetailsDialog({
                           type="button"
                           onClick={() => {
                             if (editingStayNoteEntryId) {
-                              saveCareLogMutation.mutate()
+                              saveCareLogMutation.mutate();
                             } else {
-                              createCareLogMutation.mutate()
+                              createCareLogMutation.mutate();
                             }
                           }}
                           disabled={
@@ -2020,10 +2020,10 @@ export default function StayDetailsDialog({
                       <button
                         type="button"
                         onClick={async () => {
-                          setCareDraft(EMPTY_HEALTH_DRAFT)
-                          setEditingStayNoteEntryId(null)
-                          setEditingCareEntrySource(null)
-                          setIsAddingCareLog(true)
+                          setCareDraft(EMPTY_HEALTH_DRAFT);
+                          setEditingStayNoteEntryId(null);
+                          setEditingCareEntrySource(null);
+                          setIsAddingCareLog(true);
                         }}
                         className={`${uiButtonSecondaryClass} border-primary-500/30 bg-primary-500/8 text-primary-700 hover:bg-primary-500/15 dark:text-primary-300 h-8 px-2.5 text-xs`}
                       >
@@ -2038,8 +2038,8 @@ export default function StayDetailsDialog({
                     <textarea
                       value={careDraft.content}
                       onChange={(event) => {
-                        setCareDraft({ content: event.target.value })
-                        autoResizeTextArea(event.currentTarget)
+                        setCareDraft({ content: event.target.value });
+                        autoResizeTextArea(event.currentTarget);
                       }}
                       disabled={!canUpdateHotel}
                       rows={2}
@@ -2054,10 +2054,10 @@ export default function StayDetailsDialog({
                   isLoading={healthLogsQuery.isFetching}
                   canUpdate={canUpdateHotel}
                   onEditStayNote={(entry) => {
-                    setCareDraft({ content: entry.content })
-                    setEditingStayNoteEntryId(entry.id)
-                    setEditingCareEntrySource(entry.source)
-                    setIsAddingCareLog(true)
+                    setCareDraft({ content: entry.content });
+                    setEditingStayNoteEntryId(entry.id);
+                    setEditingCareEntrySource(entry.source);
+                    setIsAddingCareLog(true);
                   }}
                   onDeleteStayNote={setCareLogDeleteTarget}
                 />
@@ -2079,7 +2079,7 @@ export default function StayDetailsDialog({
         open={Boolean(careLogDeleteTarget)}
         onOpenChange={(open) => {
           if (!open && !deleteCareLogMutation.isPending) {
-            setCareLogDeleteTarget(null)
+            setCareLogDeleteTarget(null);
           }
         }}
         title="Bạn có chắc muốn xóa ghi chú này?"
@@ -2104,9 +2104,9 @@ export default function StayDetailsDialog({
               type="button"
               onClick={() => {
                 if (careLogDeleteTarget) {
-                  deleteCareLogMutation.mutate(careLogDeleteTarget)
+                  deleteCareLogMutation.mutate(careLogDeleteTarget);
                 }
-                setCareLogDeleteTarget(null)
+                setCareLogDeleteTarget(null);
               }}
               disabled={deleteCareLogMutation.isPending}
               className={uiButtonDangerClass}
@@ -2123,5 +2123,5 @@ export default function StayDetailsDialog({
         ) : null}
       </AppDialog>
     </>
-  )
+  );
 }

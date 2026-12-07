@@ -1,22 +1,17 @@
-'use client'
+'use client';
 
-import React, { useCallback, useEffect, useState } from 'react'
-import { Loader2, AlertCircle } from 'lucide-react'
-import {
-  EmployeeDocument,
-  DocumentType,
-  staffApi,
-  UploadDocumentDto,
-} from '@/lib/api/staff.api'
-import { QuickUploadGrid } from './DocumentUploadZone'
-import { DocumentList } from './DocumentList'
-import { DocumentPreviewModal } from './DocumentPreviewModal'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
+import React, { useCallback, useEffect, useState } from 'react';
+import { Loader2, AlertCircle } from 'lucide-react';
+import { EmployeeDocument, DocumentType, staffApi, UploadDocumentDto } from '@/lib/api/staff.api';
+import { QuickUploadGrid } from './DocumentUploadZone';
+import { DocumentList } from './DocumentList';
+import { DocumentPreviewModal } from './DocumentPreviewModal';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
 
 interface StaffDocumentsTabProps {
-  userId: string
-  isSelfProfile?: boolean
-  canManageDocuments?: boolean
+  userId: string;
+  isSelfProfile?: boolean;
+  canManageDocuments?: boolean;
 }
 
 export function StaffDocumentsTab({
@@ -24,75 +19,77 @@ export function StaffDocumentsTab({
   isSelfProfile = false,
   canManageDocuments = false,
 }: StaffDocumentsTabProps) {
-  const [documents, setDocuments] = useState<EmployeeDocument[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [uploadingTypes, setUploadingTypes] = useState<Set<DocumentType>>(new Set())
-  const [previewDoc, setPreviewDoc] = useState<EmployeeDocument | null>(null)
+  const [documents, setDocuments] = useState<EmployeeDocument[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [uploadingTypes, setUploadingTypes] = useState<Set<DocumentType>>(new Set());
+  const [previewDoc, setPreviewDoc] = useState<EmployeeDocument | null>(null);
 
   const loadDocuments = useCallback(async () => {
     try {
-      setLoading(true)
-      const data = isSelfProfile ? await staffApi.getSelfDocuments() : await staffApi.getDocuments(userId)
-      setDocuments(data)
-      setError(null)
+      setLoading(true);
+      const data = isSelfProfile
+        ? await staffApi.getSelfDocuments()
+        : await staffApi.getDocuments(userId);
+      setDocuments(data);
+      setError(null);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Không thể tải danh sách tài liệu')
+      setError(err?.response?.data?.message || 'Không thể tải danh sách tài liệu');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [isSelfProfile, userId])
+  }, [isSelfProfile, userId]);
 
   useEffect(() => {
-    void loadDocuments()
-  }, [loadDocuments])
+    void loadDocuments();
+  }, [loadDocuments]);
 
   const handleUpload = async (file: File, type: DocumentType) => {
-    if (!canManageDocuments) return
+    if (!canManageDocuments) return;
 
     // Validate file size (10MB)
-    const MAX_SIZE = 10 * 1024 * 1024
+    const MAX_SIZE = 10 * 1024 * 1024;
     if (file.size > MAX_SIZE) {
-      toast.error('File quá lớn. Tối đa 10MB.')
-      return
+      toast.error('File quá lớn. Tối đa 10MB.');
+      return;
     }
 
     // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
     if (!allowedTypes.includes(file.type)) {
-      toast.error('Loại file không được hỗ trợ. Chỉ chấp nhận ảnh (JPEG, PNG, WebP) và PDF.')
-      return
+      toast.error('Loại file không được hỗ trợ. Chỉ chấp nhận ảnh (JPEG, PNG, WebP) và PDF.');
+      return;
     }
 
-    setUploadingTypes((prev) => new Set(prev).add(type))
+    setUploadingTypes((prev) => new Set(prev).add(type));
 
     try {
-      const uploadData: UploadDocumentDto = { type }
-      await staffApi.uploadDocument(userId, file, uploadData)
-      await loadDocuments()
-      toast.success('Đã tải tài liệu lên')
+      const uploadData: UploadDocumentDto = { type };
+      await staffApi.uploadDocument(userId, file, uploadData);
+      await loadDocuments();
+      toast.success('Đã tải tài liệu lên');
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Tải lên thất bại')
+      toast.error(err?.response?.data?.message || 'Tải lên thất bại');
     } finally {
       setUploadingTypes((prev) => {
-        const next = new Set(prev)
-        next.delete(type)
-        return next
-      })
+        const next = new Set(prev);
+        next.delete(type);
+        return next;
+      });
     }
-  }
+  };
 
   const handleDelete = async (docId: string) => {
-    if (!canManageDocuments) return
+    if (!canManageDocuments) return;
 
     try {
-      await staffApi.deleteDocument(userId, docId)
-      await loadDocuments()
-      toast.success('Đã xóa tài liệu')
+      await staffApi.deleteDocument(userId, docId);
+      await loadDocuments();
+      toast.success('Đã xóa tài liệu');
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Xóa thất bại')
+      toast.error(err?.response?.data?.message || 'Xóa thất bại');
     }
-  }
+  };
 
   if (loading) {
     return (
@@ -102,7 +99,7 @@ export function StaffDocumentsTab({
           Đang tải tài liệu...
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -117,13 +114,15 @@ export function StaffDocumentsTab({
           Thử lại
         </button>
       </div>
-    )
+    );
   }
 
   return (
     <div className="space-y-6">
       {/* Quick Upload Section */}
-      {canManageDocuments && <QuickUploadGrid onUpload={handleUpload} uploadingTypes={uploadingTypes} />}
+      {canManageDocuments && (
+        <QuickUploadGrid onUpload={handleUpload} uploadingTypes={uploadingTypes} />
+      )}
 
       {/* Document List */}
       <DocumentList
@@ -134,7 +133,9 @@ export function StaffDocumentsTab({
       />
 
       {/* Preview Modal */}
-      {previewDoc && <DocumentPreviewModal document={previewDoc} onClose={() => setPreviewDoc(null)} />}
+      {previewDoc && (
+        <DocumentPreviewModal document={previewDoc} onClose={() => setPreviewDoc(null)} />
+      )}
     </div>
-  )
+  );
 }

@@ -1,23 +1,23 @@
-'use client'
+'use client';
 
-import { UserPlus } from 'lucide-react'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { UserPlus } from 'lucide-react';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import type { SupplierQuickForm } from './receipt.types'
+} from '@/components/ui/form-layout';
+import type { SupplierQuickForm } from './receipt.types';
 
 interface QuickSupplierModalProps {
-  isOpen: boolean
-  form: SupplierQuickForm
-  isSaving: boolean
-  onClose: () => void
-  onChange: (field: keyof SupplierQuickForm, value: string) => void
-  onSave: () => void
+  isOpen: boolean;
+  form: SupplierQuickForm;
+  isSaving: boolean;
+  onClose: () => void;
+  onChange: (field: keyof SupplierQuickForm, value: string) => void;
+  onSave: () => void;
 }
 
 export function QuickSupplierModal({
@@ -32,7 +32,7 @@ export function QuickSupplierModal({
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Thêm nhà cung cấp nhanh"
       icon={
@@ -116,5 +116,5 @@ export function QuickSupplierModal({
         </FormField>
       </div>
     </AppDialog>
-  )
+  );
 }

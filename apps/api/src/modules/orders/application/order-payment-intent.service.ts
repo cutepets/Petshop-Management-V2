@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import type { JwtPayload } from '@petshop/shared';
 import { DatabaseService } from '../../../database/database.service.js';
@@ -18,7 +23,10 @@ import {
 import { OrderPaymentService } from './order-payment.service.js';
 import { branchScope } from '../../../common/security/tenant-scope.util.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'
+>;
 
 const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
 const PAYMENT_INTENT_TTL_MS = 15 * 60 * 1000;
@@ -30,7 +38,7 @@ export class OrderPaymentIntentService {
     private readonly accessService: OrderAccessService,
     private readonly paymentHelperService: OrderPaymentHelperService,
     private readonly paymentService: OrderPaymentService,
-  ) { }
+  ) {}
 
   private assertOrderScope(order: { branchId?: string | null }, user?: AccessUser) {
     this.accessService.assertOrderScope(order, user);
@@ -78,11 +86,19 @@ export class OrderPaymentIntentService {
       }
     }
 
-    if (method.minAmount !== null && method.minAmount !== undefined && params.amount < method.minAmount) {
+    if (
+      method.minAmount !== null &&
+      method.minAmount !== undefined &&
+      params.amount < method.minAmount
+    ) {
       return false;
     }
 
-    if (method.maxAmount !== null && method.maxAmount !== undefined && params.amount > method.maxAmount) {
+    if (
+      method.maxAmount !== null &&
+      method.maxAmount !== undefined &&
+      params.amount > method.maxAmount
+    ) {
       return false;
     }
 
@@ -283,15 +299,23 @@ export class OrderPaymentIntentService {
         where: { orderId: order.id, idempotencyKey: normalizedIdempotencyKey },
       });
       if (existing) {
-        if (existing.paymentMethodId !== dto.paymentMethodId || Number(existing.amount) !== requestedAmount) {
-          throw new ConflictException('Idempotency key is already bound to a different payment intent');
+        if (
+          existing.paymentMethodId !== dto.paymentMethodId ||
+          Number(existing.amount) !== requestedAmount
+        ) {
+          throw new ConflictException(
+            'Idempotency key is already bound to a different payment intent',
+          );
         }
         return this.hydratePaymentIntent(existing.id);
       }
     }
 
     const paymentMethod = await this.prisma.paymentMethod.findFirst({
-      where: { id: dto.paymentMethodId, ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}) },
+      where: {
+        id: dto.paymentMethodId,
+        ...(user?.workspaceId ? { workspaceId: user.workspaceId } : {}),
+      },
       select: {
         id: true,
         name: true,
@@ -334,7 +358,9 @@ export class OrderPaymentIntentService {
         amount: requestedAmount,
       })
     ) {
-      throw new BadRequestException('Phương thức thanh toán hien không du dieu kien ap dung cho đơn hàng nay');
+      throw new BadRequestException(
+        'Phương thức thanh toán hien không du dieu kien ap dung cho đơn hàng nay',
+      );
     }
 
     const branch = await resolveBranchIdentity(this.prisma as any, order.branchId ?? null);
@@ -457,7 +483,9 @@ export class OrderPaymentIntentService {
       }
 
       if (!paymentIntent.paymentMethod.isActive || paymentIntent.paymentMethod.type !== 'BANK') {
-        throw new BadRequestException('Phương thức thanh toán cua QR da ngung hoat dong hoac không hợp lệ');
+        throw new BadRequestException(
+          'Phương thức thanh toán cua QR da ngung hoat dong hoac không hợp lệ',
+        );
       }
 
       if (paymentIntent.order.status === 'CANCELLED') {
@@ -473,7 +501,7 @@ export class OrderPaymentIntentService {
           status: 'PAID',
           paidAt,
           metadata: {
-            ...(((paymentIntent.metadata as Record<string, unknown> | null) ?? {})),
+            ...((paymentIntent.metadata as Record<string, unknown> | null) ?? {}),
             webhookProvider: params.provider,
             externalTxnId: params.externalTxnId ?? null,
             webhookConfirmedAt: paidAt.toISOString(),
@@ -490,8 +518,8 @@ export class OrderPaymentIntentService {
           method: paymentIntent.paymentMethod.type,
           amount: Number(paymentIntent.amount) || 0,
           note:
-            params.note?.trim()
-            || `Webhook ${params.provider}${params.externalTxnId ? ` #${params.externalTxnId}` : ''}`,
+            params.note?.trim() ||
+            `Webhook ${params.provider}${params.externalTxnId ? ` #${params.externalTxnId}` : ''}`,
           paymentAccountId: paymentIntent.paymentMethod.id,
           paymentAccountLabel: paymentIntent.paymentMethod.name,
         },

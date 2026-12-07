@@ -1,7 +1,7 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common'
-import * as bcrypt from 'bcryptjs'
-import { ALL_PERMISSION_CODES } from '@petshop/auth'
-import { DatabaseService } from '../../database/database.service.js'
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
+import { ALL_PERMISSION_CODES } from '@petshop/auth';
+import { DatabaseService } from '../../database/database.service.js';
 
 const SUPER_ADMIN_PERMISSIONS = [
   ...ALL_PERMISSION_CODES,
@@ -29,7 +29,7 @@ const SUPER_ADMIN_PERMISSIONS = [
   'equipment.scan',
   'equipment.config',
   'settings.audit_log.read',
-]
+];
 
 const DEFAULT_MODULES = [
   {
@@ -60,7 +60,7 @@ const DEFAULT_MODULES = [
     icon: '🖥️',
     sortOrder: 4,
   },
-]
+];
 
 /**
  * Tự động đảm bảo dữ liệu nền tảng tồn tại khi API khởi động:
@@ -71,30 +71,30 @@ const DEFAULT_MODULES = [
  */
 @Injectable()
 export class BootstrapService implements OnModuleInit {
-  private readonly logger = new Logger(BootstrapService.name)
+  private readonly logger = new Logger(BootstrapService.name);
 
   constructor(private readonly db: DatabaseService) {}
 
   async onModuleInit() {
-    await this.ensureDefaultSuperAdmin()
-    await this.ensureDefaultModules()
-    await this.ensureSystemPaymentMethods()
-    await this.ensureDefaultPricing()
+    await this.ensureDefaultSuperAdmin();
+    await this.ensureDefaultModules();
+    await this.ensureSystemPaymentMethods();
+    await this.ensureDefaultPricing();
   }
 
   async ensureDefaultSuperAdmin() {
     const existingRoot = await this.db.user.findFirst({
       where: { username: 'superadmin' },
       select: { id: true, roleId: true, branchId: true },
-    })
+    });
     if (existingRoot) {
-      const workspaceModel = (this.db as any).workspace
-      const membershipModel = (this.db as any).workspaceMembership
+      const workspaceModel = (this.db as any).workspace;
+      const membershipModel = (this.db as any).workspaceMembership;
       if (workspaceModel && membershipModel) {
         const workspace = await workspaceModel.findUnique({
           where: { slug: 'default' },
           select: { id: true },
-        })
+        });
         if (workspace) {
           await membershipModel.upsert({
             where: { workspaceId_userId: { workspaceId: workspace.id, userId: existingRoot.id } },
@@ -106,18 +106,18 @@ export class BootstrapService implements OnModuleInit {
               status: 'ACTIVE',
               isOwner: true,
             },
-          })
+          });
         }
       }
-      return
+      return;
     }
 
-    this.logger.warn('Không tim thay tài khoản superadmin goc - kich hoat bootstrap SuperAdmin...')
-    const configuredPassword = process.env['BOOTSTRAP_ADMIN_PASSWORD']?.trim()
+    this.logger.warn('Không tim thay tài khoản superadmin goc - kich hoat bootstrap SuperAdmin...');
+    const configuredPassword = process.env['BOOTSTRAP_ADMIN_PASSWORD']?.trim();
     if (process.env['NODE_ENV'] === 'production' && !configuredPassword) {
-      throw new Error('Missing required environment variable: BOOTSTRAP_ADMIN_PASSWORD')
+      throw new Error('Missing required environment variable: BOOTSTRAP_ADMIN_PASSWORD');
     }
-    const defaultPassword = configuredPassword || 'Admin@123'
+    const defaultPassword = configuredPassword || 'Admin@123';
 
     await this.db.$transaction(async (tx) => {
       const workspace = tx.workspace
@@ -134,12 +134,12 @@ export class BootstrapService implements OnModuleInit {
             },
             select: { id: true },
           })
-        : null
+        : null;
 
       // 1. Đảm bảo có ít nhất 1 branch
       let branch = await tx.branch.findFirst({
         where: { isActive: true, ...(workspace ? { workspaceId: workspace.id } : {}) },
-      })
+      });
       if (!branch) {
         branch = await tx.branch.create({
           data: {
@@ -151,12 +151,12 @@ export class BootstrapService implements OnModuleInit {
             isMain: true,
             isActive: true,
           } as any,
-        })
-        this.logger.log('✅ Đã tạo chi nhánh mặc định: Chi nhánh chính')
+        });
+        this.logger.log('✅ Đã tạo chi nhánh mặc định: Chi nhánh chính');
       }
 
       // 2. Đảm bảo có role SUPER_ADMIN
-      let role = await tx.role.findFirst({ where: { code: 'SUPER_ADMIN' } })
+      let role = await tx.role.findFirst({ where: { code: 'SUPER_ADMIN' } });
       if (!role) {
         role = await tx.role.create({
           data: {
@@ -166,12 +166,12 @@ export class BootstrapService implements OnModuleInit {
             permissions: SUPER_ADMIN_PERMISSIONS,
             description: 'Quyền quản trị toàn hệ thống',
           } as any,
-        })
-        this.logger.log('✅ Đã tạo role: SUPER_ADMIN')
+        });
+        this.logger.log('✅ Đã tạo role: SUPER_ADMIN');
       }
 
       // 3. Tạo user superadmin
-      const passwordHash = await bcrypt.hash(defaultPassword, 12)
+      const passwordHash = await bcrypt.hash(defaultPassword, 12);
       const createdRoot = await tx.user.create({
         data: {
           username: 'superadmin',
@@ -184,7 +184,7 @@ export class BootstrapService implements OnModuleInit {
           branchId: branch.id,
           joinDate: new Date(),
         } as any,
-      })
+      });
 
       if (workspace && tx.workspaceMembership) {
         await tx.workspaceMembership.create({
@@ -195,22 +195,22 @@ export class BootstrapService implements OnModuleInit {
             status: 'ACTIVE',
             isOwner: true,
           },
-        })
+        });
       }
 
-      this.logger.log('✅ Đã tạo tài khoản SuperAdmin bootstrap')
-      this.logger.warn('🔴 VUI LÒNG ĐỔI MẬT KHẨU SAU KHI ĐĂNG NHẬP!')
-    })
+      this.logger.log('✅ Đã tạo tài khoản SuperAdmin bootstrap');
+      this.logger.warn('🔴 VUI LÒNG ĐỔI MẬT KHẨU SAU KHI ĐĂNG NHẬP!');
+    });
   }
 
   private async ensureDefaultModules() {
-    const db = this.db as any
+    const db = this.db as any;
     const existingCount = await db.moduleConfig.count({
       where: { workspaceId: 'workspace_default' },
-    })
-    if (existingCount > 0) return
+    });
+    if (existingCount > 0) return;
 
-    this.logger.log('📦 Đang khởi tạo danh sách Module mặc định...')
+    this.logger.log('📦 Đang khởi tạo danh sách Module mặc định...');
 
     for (const mod of DEFAULT_MODULES) {
       await db.moduleConfig.upsert({
@@ -227,19 +227,19 @@ export class BootstrapService implements OnModuleInit {
           isCore: false,
           version: '1.0.0',
         },
-      })
+      });
     }
 
-    this.logger.log(`✅ Đã tạo ${DEFAULT_MODULES.length} module mặc định`)
+    this.logger.log(`✅ Đã tạo ${DEFAULT_MODULES.length} module mặc định`);
   }
 
   private async ensureSystemPaymentMethods() {
-    const db = this.db as any
+    const db = this.db as any;
 
     // Tiền mặt — mặc định, không thể xóa
     const cash = await db.paymentMethod.findFirst({
       where: { isSystem: true, type: 'CASH', workspaceId: 'workspace_default' },
-    })
+    });
     if (!cash) {
       await db.paymentMethod.create({
         data: {
@@ -253,14 +253,14 @@ export class BootstrapService implements OnModuleInit {
           sortOrder: 0,
           colorKey: 'emerald',
         },
-      })
-      this.logger.log('✅ Đã khôi phục phương thức thanh toán: Tiền Mặt')
+      });
+      this.logger.log('✅ Đã khôi phục phương thức thanh toán: Tiền Mặt');
     }
 
     // Điểm tích lũy
     const points = await db.paymentMethod.findFirst({
       where: { isSystem: true, type: 'POINTS', workspaceId: 'workspace_default' },
-    })
+    });
     if (!points) {
       await db.paymentMethod.create({
         data: {
@@ -274,16 +274,16 @@ export class BootstrapService implements OnModuleInit {
           sortOrder: 99,
           colorKey: 'violet',
         },
-      })
-      this.logger.log('✅ Đã khôi phục phương thức thanh toán: Điểm tích lũy')
+      });
+      this.logger.log('✅ Đã khôi phục phương thức thanh toán: Điểm tích lũy');
     }
   }
 
   private async ensureDefaultPricing() {
-    const bandCount = await this.db.serviceWeightBand.count()
-    if (bandCount > 0) return
+    const bandCount = await this.db.serviceWeightBand.count();
+    if (bandCount > 0) return;
 
-    this.logger.log('💰 Đang khởi tạo bảng giá mặc định...')
+    this.logger.log('💰 Đang khởi tạo bảng giá mặc định...');
 
     const HOTEL_BANDS = [
       { label: '1-5kg', minWeight: 1, maxWeight: 5, sortOrder: 1 },
@@ -291,7 +291,7 @@ export class BootstrapService implements OnModuleInit {
       { label: '10-20kg', minWeight: 10, maxWeight: 20, sortOrder: 3 },
       { label: '20-30kg', minWeight: 20, maxWeight: 30, sortOrder: 4 },
       { label: '>30kg', minWeight: 30, maxWeight: null, sortOrder: 5 },
-    ]
+    ];
 
     // Hotel prices per band { REGULAR, HOLIDAY }
     const HOTEL_PRICES: Record<string, [number, number]> = {
@@ -300,13 +300,13 @@ export class BootstrapService implements OnModuleInit {
       '10-20kg': [220000, 300000],
       '20-30kg': [280000, 380000],
       '>30kg': [350000, 480000],
-    }
+    };
 
-    const currentYear = new Date().getFullYear()
+    const currentYear = new Date().getFullYear();
 
     await this.db.$transaction(async (tx) => {
       // Create hotel weight bands
-      const hotelBandIds: Record<string, string> = {}
+      const hotelBandIds: Record<string, string> = {};
       for (const band of HOTEL_BANDS) {
         const created = await tx.serviceWeightBand.create({
           data: {
@@ -317,14 +317,14 @@ export class BootstrapService implements OnModuleInit {
             sortOrder: band.sortOrder,
             isActive: true,
           },
-        })
-        hotelBandIds[band.label] = created.id
+        });
+        hotelBandIds[band.label] = created.id;
       }
 
       // Create hotel rules
       for (const [bandLabel, [regular, holiday]] of Object.entries(HOTEL_PRICES)) {
-        const bandId = hotelBandIds[bandLabel]
-        if (!bandId) continue
+        const bandId = hotelBandIds[bandLabel];
+        if (!bandId) continue;
         for (const [dayType, price] of [
           ['REGULAR', regular],
           ['HOLIDAY', holiday],
@@ -338,13 +338,13 @@ export class BootstrapService implements OnModuleInit {
               halfDayPrice: Math.round(price * 0.6),
               isActive: true,
             },
-          })
+          });
         }
       }
 
       this.logger.log(
         `✅ Đã tạo bảng giá Hotel mặc định: ${Object.keys(HOTEL_PRICES).length * 2} Hotel rules`,
-      )
-    })
+      );
+    });
   }
 }

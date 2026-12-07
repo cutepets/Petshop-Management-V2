@@ -32,7 +32,10 @@ import { OrderPaymentService } from './order-payment.service.js';
 import { isDiscountedOrPromotedItem } from './order-loyalty.application.js';
 import { exportCompletedOrderItems } from './order-lifecycle.application.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'workspaceId' | 'branchId' | 'authorizedBranchIds'
+>;
 
 @Injectable()
 export class OrderReturnService {
@@ -99,19 +102,21 @@ export class OrderReturnService {
         branchId: params.order.branchId ?? null,
         customerId: params.order.customerId ?? null,
         customerName:
-          params.order.customer?.fullName
-          ?? params.order.customer?.name
-          ?? params.order.customerName
-          ?? null,
+          params.order.customer?.fullName ??
+          params.order.customer?.name ??
+          params.order.customerName ??
+          null,
       },
       type: 'EXPENSE',
       amount,
       paymentMethod: refundPaymentAccount.paymentMethod ?? params.refundMethod ?? 'CASH',
       paymentAccountId: refundPaymentAccount.paymentAccountId,
       paymentAccountLabel:
-        params.refundPaymentAccountLabel?.trim()
-        || refundPaymentAccount.paymentAccountLabel
-        || this.paymentService.getPaymentLabel(refundPaymentAccount.paymentMethod ?? params.refundMethod ?? 'CASH'),
+        params.refundPaymentAccountLabel?.trim() ||
+        refundPaymentAccount.paymentAccountLabel ||
+        this.paymentService.getPaymentLabel(
+          refundPaymentAccount.paymentMethod ?? params.refundMethod ?? 'CASH',
+        ),
       description: `Hoan tien doi/tra hang ${params.order.orderNumber}`,
       note: params.note ?? null,
       source: 'ORDER_ADJUSTMENT',
@@ -145,7 +150,8 @@ export class OrderReturnService {
     });
     if (order) this.assertOrderScope(order, user);
     if (!order) throw new NotFoundException('Không tim thay đơn hàng');
-    if (order.status === 'COMPLETED') throw new BadRequestException('Không the sua don đã hoàn thành');
+    if (order.status === 'COMPLETED')
+      throw new BadRequestException('Không the sua don đã hoàn thành');
 
     const item = order.items.find((entry) => entry.id === itemId);
     if (!item) throw new NotFoundException('Không tim thay item trong don');
@@ -173,7 +179,8 @@ export class OrderReturnService {
       const newSubtotal = remaining.reduce((sum, entry) => sum + entry.subtotal, 0);
       const newTotal = newSubtotal + order.shippingFee - order.discount;
       const newRemaining = Math.max(0, newTotal - order.paidAmount);
-      const newPaymentStatus = order.paidAmount <= 0 ? 'UNPAID' : newRemaining <= 0 ? 'PAID' : 'PARTIAL';
+      const newPaymentStatus =
+        order.paidAmount <= 0 ? 'UNPAID' : newRemaining <= 0 ? 'PAID' : 'PARTIAL';
 
       return tx.order.update({
         where: { id: orderId },
@@ -241,11 +248,13 @@ export class OrderReturnService {
       select: { orderReturnWindowDays: true, loyaltyExcludeDiscountedItems: true },
     });
     const returnWindowDays = resolveOrderReturnWindowDays(returnConfig?.orderReturnWindowDays);
-    if (isOrderReturnWindowExpired({
-      completedAt: order.completedAt ?? order.createdAt,
-      windowDays: returnWindowDays,
-      now,
-    })) {
+    if (
+      isOrderReturnWindowExpired({
+        completedAt: order.completedAt ?? order.createdAt,
+        windowDays: returnWindowDays,
+        now,
+      })
+    ) {
       throw new BadRequestException(`Đơn hàng da qua thoi han doi/tra ${returnWindowDays} ngay`);
     }
 
@@ -269,7 +278,9 @@ export class OrderReturnService {
       const orderItem = orderItemMap.get(reqItem.orderItemId) as any;
       const returnableQuantity = getReturnableQuantity(orderItem, returnedQuantityByItemId);
       if (reqItem.quantity > returnableQuantity) {
-        throw new BadRequestException(`Số lượng tra không the vuot qua so luong da mua (${orderItem.quantity})`);
+        throw new BadRequestException(
+          `Số lượng tra không the vuot qua so luong da mua (${orderItem.quantity})`,
+        );
       }
     }
 
@@ -278,7 +289,8 @@ export class OrderReturnService {
       if (item.action !== 'RETURN') return sum;
       const orderItem = orderItemMap.get(item.orderItemId) as any;
       if (!orderItem) return sum;
-      if (returnConfig?.loyaltyExcludeDiscountedItems && isDiscountedOrPromotedItem(orderItem)) return sum;
+      if (returnConfig?.loyaltyExcludeDiscountedItems && isDiscountedOrPromotedItem(orderItem))
+        return sum;
       return sum + Math.max(0, getReturnedUnitCredit(orderItem) * Number(item.quantity ?? 0));
     }, 0);
     const hasExchange = dto.items.some((item) => item.action === 'EXCHANGE');
@@ -333,9 +345,13 @@ export class OrderReturnService {
         if (orderItem?.comboId || orderItem?.type === 'combo') {
           const components = Array.isArray(orderItem.comboComponents)
             ? orderItem.comboComponents
-            : await (tx as any).orderItemComponent.findMany({ where: { orderItemId: orderItem.id } });
+            : await (tx as any).orderItemComponent.findMany({
+                where: { orderItemId: orderItem.id },
+              });
           if (components.length === 0) {
-            throw new BadRequestException(`Combo ${orderItem.description ?? orderItem.comboId} chua co snapshot thanh phan`);
+            throw new BadRequestException(
+              `Combo ${orderItem.description ?? orderItem.comboId} chua co snapshot thanh phan`,
+            );
           }
           for (const component of components) {
             await this.inventoryService.restoreProductBranchStock(tx as any, {
@@ -348,7 +364,9 @@ export class OrderReturnService {
               reason: `Hoan kho Combo don #${order.orderNumber}`,
             });
           }
-          stockRestoredItems.push(`+${reqItem.quantity} x ${orderItem.description ?? orderItem.comboId}`);
+          stockRestoredItems.push(
+            `+${reqItem.quantity} x ${orderItem.description ?? orderItem.comboId}`,
+          );
           continue;
         }
         if (!orderItem?.productId) continue;
@@ -361,11 +379,17 @@ export class OrderReturnService {
           staffId,
           reason: `Tra hang don #${order.orderNumber}`,
         });
-        stockRestoredItems.push(`+${reqItem.quantity} x ${orderItem.description ?? orderItem.sku ?? orderItem.productVariantId}`);
+        stockRestoredItems.push(
+          `+${reqItem.quantity} x ${orderItem.description ?? orderItem.sku ?? orderItem.productVariantId}`,
+        );
       }
 
       const currentReturnQuantityByItemId = buildCurrentReturnQuantityMap(dto.items);
-      const newStatus = hasRemainingReturnableProductQuantity(order.items as any, returnedQuantityByItemId, currentReturnQuantityByItemId)
+      const newStatus = hasRemainingReturnableProductQuantity(
+        order.items as any,
+        returnedQuantityByItemId,
+        currentReturnQuantityByItemId,
+      )
         ? 'PARTIALLY_REFUNDED'
         : 'FULLY_REFUNDED';
       await (tx as any).order.update({
@@ -405,9 +429,14 @@ export class OrderReturnService {
       if (hasExchange) {
         const exchangeOrderNumber = await this.generateOrderNumber();
         const creditForExchange = creditBreakdown.exchangeCredit;
-        const normalizedExchangeItems = exchangeItems.length > 0
-          ? await this.orderItemService.validateAndNormalizeCreateItems(tx as any, exchangeItems as any, user?.workspaceId)
-          : [];
+        const normalizedExchangeItems =
+          exchangeItems.length > 0
+            ? await this.orderItemService.validateAndNormalizeCreateItems(
+                tx as any,
+                exchangeItems as any,
+                user?.workspaceId,
+              )
+            : [];
         const exchangeSubtotal = calculateExchangeOrderSubtotal(normalizedExchangeItems as any);
         const creditAppliedToExchange = Math.min(creditForExchange, exchangeSubtotal);
         const exchangeSurplus = Math.max(0, creditForExchange - exchangeSubtotal);
@@ -425,11 +454,21 @@ export class OrderReturnService {
           data: {
             ...exchangeOrderData,
             ...(normalizedExchangeItems.length > 0
-              ? { items: { create: normalizedExchangeItems.map((item: any) => this.orderItemService.buildOrderItemData(item)) } }
+              ? {
+                  items: {
+                    create: normalizedExchangeItems.map((item: any) =>
+                      this.orderItemService.buildOrderItemData(item),
+                    ),
+                  },
+                }
               : {}),
             orderNumber: exchangeOrderNumber,
             customerId: order.customerId,
-            customerName: (order.customer as any)?.fullName ?? (order.customer as any)?.name ?? (order as any).customerName ?? 'Khách lẻ',
+            customerName:
+              (order.customer as any)?.fullName ??
+              (order.customer as any)?.name ??
+              (order as any).customerName ??
+              'Khách lẻ',
             staffId,
             branchId: order.branchId ?? null,
             status: 'PENDING',
@@ -457,31 +496,38 @@ export class OrderReturnService {
           );
         }
 
-        const autoExportExchangeItems = exchangeOrderData.paymentStatus === 'PAID'
-          ? (exchangeOrder.items ?? []).filter((item: any) => (
-              (
-                (item.type === 'product' && item.productId)
-                || (item.type === 'combo' && item.comboId)
-              ) &&
-              item.isTemp !== true &&
-              !item.stockExportedAt
-            ))
-          : [];
+        const autoExportExchangeItems =
+          exchangeOrderData.paymentStatus === 'PAID'
+            ? (exchangeOrder.items ?? []).filter(
+                (item: any) =>
+                  ((item.type === 'product' && item.productId) ||
+                    (item.type === 'combo' && item.comboId)) &&
+                  item.isTemp !== true &&
+                  !item.stockExportedAt,
+              )
+            : [];
 
         if (autoExportExchangeItems.length > 0) {
-          await exportCompletedOrderItems(tx as any, {
-            items: autoExportExchangeItems,
-            branchId: order.branchId ?? null,
-            orderId: exchangeOrder.id,
-            orderNumber: exchangeOrder.orderNumber ?? exchangeOrderNumber,
-            staffId,
-            exportedAt: now,
-          }, {
-            deductProductBranchStock: (transaction, payload) => this.inventoryService.deductProductBranchStock(transaction, {
-              ...payload,
-              reason: formatExchangeStockExportReason(exchangeOrder.orderNumber ?? exchangeOrderNumber),
-            }),
-          });
+          await exportCompletedOrderItems(
+            tx as any,
+            {
+              items: autoExportExchangeItems,
+              branchId: order.branchId ?? null,
+              orderId: exchangeOrder.id,
+              orderNumber: exchangeOrder.orderNumber ?? exchangeOrderNumber,
+              staffId,
+              exportedAt: now,
+            },
+            {
+              deductProductBranchStock: (transaction, payload) =>
+                this.inventoryService.deductProductBranchStock(transaction, {
+                  ...payload,
+                  reason: formatExchangeStockExportReason(
+                    exchangeOrder.orderNumber ?? exchangeOrderNumber,
+                  ),
+                }),
+            },
+          );
 
           await (tx as any).order.update({
             where: { id: exchangeOrder.id },
@@ -503,7 +549,10 @@ export class OrderReturnService {
               occurredAt: now,
               exportedItemCount: autoExportExchangeItems.length,
               pendingTempCount: 0,
-              metadata: { source: 'EXCHANGE_CREDIT_AUTO_EXPORT', returnRequestId: returnRequest.id },
+              metadata: {
+                source: 'EXCHANGE_CREDIT_AUTO_EXPORT',
+                returnRequestId: returnRequest.id,
+              },
             },
             tx as any,
           );

@@ -1,26 +1,26 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { AlertTriangle, XCircle } from 'lucide-react'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { useState, useEffect } from 'react';
+import { AlertTriangle, XCircle } from 'lucide-react';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   uiButtonDangerClass,
   uiButtonSecondaryClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 interface CancelNotesModalProps {
   // Legacy props (used by grooming-board.tsx kanban drag-drop cancel)
-  session?: any
-  onCancel?: () => void
+  session?: any;
+  onCancel?: () => void;
   // New unified props (used by grooming-session-dialog.tsx)
-  isOpen?: boolean
-  title?: string
-  placeholder?: string
-  onClose?: () => void
+  isOpen?: boolean;
+  title?: string;
+  placeholder?: string;
+  onClose?: () => void;
   // Shared
-  onConfirm: (notes: string) => void
+  onConfirm: (notes: string) => void;
 }
 
 export function CancelNotesModal({
@@ -32,25 +32,25 @@ export function CancelNotesModal({
   onClose,
   onConfirm,
 }: CancelNotesModalProps) {
-  const [note, setNote] = useState('')
-  const open = isOpen ?? true
+  const [note, setNote] = useState('');
+  const open = isOpen ?? true;
 
   // Reset note khi modal mở lại
   useEffect(() => {
-    if (open) setNote('')
-  }, [open])
+    if (open) setNote('');
+  }, [open]);
 
   const handleClose = () => {
-    setNote('')
-    onClose?.()
-    onCancel?.()
-  }
+    setNote('');
+    onClose?.();
+    onCancel?.();
+  };
 
   return (
     <AppDialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) handleClose()
+        if (!nextOpen) handleClose();
       }}
       title={title || 'Hủy phiên SPA'}
       description={
@@ -74,8 +74,8 @@ export function CancelNotesModal({
           <button
             type="button"
             onClick={() => {
-              onConfirm(note)
-              setNote('')
+              onConfirm(note);
+              setNote('');
             }}
             className={uiButtonDangerClass}
           >
@@ -103,5 +103,5 @@ export function CancelNotesModal({
         </p>
       </div>
     </AppDialog>
-  )
+  );
 }

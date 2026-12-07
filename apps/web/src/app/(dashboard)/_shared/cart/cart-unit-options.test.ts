@@ -1,7 +1,7 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 
-import { buildCartConversionUnitOptions, resolveCartBaseUnitLabel } from './cart-unit-options'
+import { buildCartConversionUnitOptions, resolveCartBaseUnitLabel } from './cart-unit-options';
 
 test('resolveCartBaseUnitLabel prefers base variant unit over overwritten conversion unit', () => {
   const label = resolveCartBaseUnitLabel({
@@ -19,10 +19,10 @@ test('resolveCartBaseUnitLabel prefers base variant unit over overwritten conver
     currentTrueVariant: { id: 'box', unit: 'Thung' },
     fallbackLabel: 'Thung',
     isCurrentConversion: true,
-  })
+  });
 
-  assert.equal(label, 'cai')
-})
+  assert.equal(label, 'cai');
+});
 
 test('buildCartConversionUnitOptions dedupes equivalent conversion units', () => {
   const options = buildCartConversionUnitOptions({
@@ -32,7 +32,7 @@ test('buildCartConversionUnitOptions dedupes equivalent conversion units', () =>
       { id: 'box-1', unit: 'Thung', unitLabel: 'Thung', conversions: JSON.stringify({ rate: 24 }) },
       { id: 'box-2', unit: 'Thung', unitLabel: 'Thung', conversions: JSON.stringify({ rate: 24 }) },
     ],
-  })
+  });
 
-  assert.deepEqual(options, [{ id: 'box-2', label: 'Thung', variantId: 'box-2' }])
-})
+  assert.deepEqual(options, [{ id: 'box-2', label: 'Thung', variantId: 'box-2' }]);
+});

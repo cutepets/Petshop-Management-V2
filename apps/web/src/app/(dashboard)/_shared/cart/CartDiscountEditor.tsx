@@ -1,9 +1,13 @@
-'use client'
+'use client';
 
-import { money, moneyRaw } from '@/app/(dashboard)/_shared/payment/payment.utils'
-import type { CartDiscountEditorProps } from './cart.types'
-import { DiscountEditorPopover } from './DiscountEditorPopover'
-import { calculateDiscountPercent, clampDiscountAmount, discountAmountFromPercent } from './discount.utils'
+import { money, moneyRaw } from '@/app/(dashboard)/_shared/payment/payment.utils';
+import type { CartDiscountEditorProps } from './cart.types';
+import { DiscountEditorPopover } from './DiscountEditorPopover';
+import {
+  calculateDiscountPercent,
+  clampDiscountAmount,
+  discountAmountFromPercent,
+} from './discount.utils';
 
 /**
  * CartDiscountEditor â€” Shared discount popover cho POS và Orders.
@@ -20,11 +24,11 @@ export function CartDiscountEditor({
   onUpdateDiscountItem,
   mobile = false,
 }: CartDiscountEditorProps) {
-  const itemBaseAmount = Math.max(0, Number(item.unitPrice || 0))
-  const resolvedDiscountPercent = calculateDiscountPercent(itemDiscountAmount, itemBaseAmount)
+  const itemBaseAmount = Math.max(0, Number(item.unitPrice || 0));
+  const resolvedDiscountPercent = calculateDiscountPercent(itemDiscountAmount, itemBaseAmount);
 
   const updateDiscount = (value: number) =>
-    onUpdateDiscountItem(item.id, clampDiscountAmount(value, itemBaseAmount))
+    onUpdateDiscountItem(item.id, clampDiscountAmount(value, itemBaseAmount));
 
   return (
     <>
@@ -38,7 +42,9 @@ export function CartDiscountEditor({
         isOpen={isOpen}
         onClose={onClose}
         onAmountChange={updateDiscount}
-        onPercentChange={(percent) => updateDiscount(discountAmountFromPercent(percent, itemBaseAmount))}
+        onPercentChange={(percent) =>
+          updateDiscount(discountAmountFromPercent(percent, itemBaseAmount))
+        }
       />
 
       {mobile ? (
@@ -57,7 +63,10 @@ export function CartDiscountEditor({
           ) : null}
         </>
       ) : (
-        <div className="group/price relative flex cursor-pointer flex-col items-end" onClick={onOpen}>
+        <div
+          className="group/price relative flex cursor-pointer flex-col items-end"
+          onClick={onOpen}
+        >
           <div className="border-b border-dashed border-gray-300 pb-0.5 text-[15px] font-medium text-gray-800 transition-colors hover:border-primary-500 group-hover/price:border-primary-500">
             {money(discountedUnitPrice)}
           </div>
@@ -70,5 +79,5 @@ export function CartDiscountEditor({
         </div>
       )}
     </>
-  )
+  );
 }

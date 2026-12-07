@@ -8,9 +8,18 @@ import { OrderCreateService } from './order-create.service.js';
 
 describe('OrderCreateService', () => {
   it('rejects empty item lists', async () => {
-    const service = new OrderCreateService({} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const service = new OrderCreateService(
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
 
-    await expect(service.createOrder({ items: [] } as any, 'staff-1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.createOrder({ items: [] } as any, 'staff-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('creates an order with normalized items and runs post actions', async () => {
@@ -79,7 +88,14 @@ describe('OrderCreateService', () => {
       syncGroupedHotelStay: jest.fn(),
     };
 
-    const service = new OrderCreateService(prisma as any, orderItemService as any, numberingService as any, paymentService as any, inventoryService as any, syncService as any);
+    const service = new OrderCreateService(
+      prisma as any,
+      orderItemService as any,
+      numberingService as any,
+      paymentService as any,
+      inventoryService as any,
+      syncService as any,
+    );
 
     const result = await service.createOrder(
       {
@@ -102,7 +118,10 @@ describe('OrderCreateService', () => {
     );
 
     expect(numberingService.generateOrderNumber).toHaveBeenCalledWith(tx);
-    expect(orderItemService.validateAndNormalizeCreateItems).toHaveBeenCalledWith(tx, expect.any(Array));
+    expect(orderItemService.validateAndNormalizeCreateItems).toHaveBeenCalledWith(
+      tx,
+      expect.any(Array),
+    );
     expect(tx.order.create).toHaveBeenCalled();
     expect(applyCreateOrderPostActions).toHaveBeenCalledTimes(1);
     expect(result.id).toBe('order-1');
@@ -180,7 +199,14 @@ describe('OrderCreateService', () => {
       syncGroupedHotelStay: jest.fn(),
     };
 
-    const service = new OrderCreateService(prisma as any, orderItemService as any, numberingService as any, paymentService as any, inventoryService as any, syncService as any);
+    const service = new OrderCreateService(
+      prisma as any,
+      orderItemService as any,
+      numberingService as any,
+      paymentService as any,
+      inventoryService as any,
+      syncService as any,
+    );
 
     await service.createOrder(
       {
@@ -269,7 +295,10 @@ describe('OrderCreateService', () => {
       }),
     };
     const numberingService = {
-      generateOrderNumber: jest.fn().mockResolvedValueOnce('DH260428001').mockResolvedValueOnce('DH260428002'),
+      generateOrderNumber: jest
+        .fn()
+        .mockResolvedValueOnce('DH260428001')
+        .mockResolvedValueOnce('DH260428002'),
     };
     const paymentService = {
       normalizePayments: jest.fn().mockResolvedValue([]),
@@ -289,7 +318,14 @@ describe('OrderCreateService', () => {
       syncGroupedHotelStay: jest.fn(),
     };
 
-    const service = new OrderCreateService(prisma as any, orderItemService as any, numberingService as any, paymentService as any, inventoryService as any, syncService as any);
+    const service = new OrderCreateService(
+      prisma as any,
+      orderItemService as any,
+      numberingService as any,
+      paymentService as any,
+      inventoryService as any,
+      syncService as any,
+    );
 
     const result = await service.createOrder(
       {

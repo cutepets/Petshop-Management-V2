@@ -1,23 +1,23 @@
-'use client'
+'use client';
 
-import React, { useState } from 'react'
-import { Check, Shield } from 'lucide-react'
-import { staffApi, Staff } from '@/lib/api/staff.api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { AppDialog } from '@/components/ui/app-dialog'
+import React, { useState } from 'react';
+import { Check, Shield } from 'lucide-react';
+import { staffApi, Staff } from '@/lib/api/staff.api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 interface UpdateStatusModalProps {
-  staff: Staff
-  onClose: () => void
-  onSuccess: () => void
+  staff: Staff;
+  onClose: () => void;
+  onSuccess: () => void;
 }
 
 const STATUS_OPTIONS = [
@@ -27,36 +27,36 @@ const STATUS_OPTIONS = [
   { value: 'LEAVING', label: 'Sắp nghỉ' },
   { value: 'RESIGNED', label: 'Đã nghỉ' },
   { value: 'QUIT', label: 'Bỏ việc' },
-]
+];
 
 export function UpdateStatusModal({ staff, onClose, onSuccess }: UpdateStatusModalProps) {
   const [status, setStatus] = useState<string>(
     staff.status === 'WORKING' ? 'OFFICIAL' : staff.status,
-  )
-  const [expectedLeaveDate, setExpectedLeaveDate] = useState('')
-  const [note, setNote] = useState('')
-  const [loading, setLoading] = useState(false)
+  );
+  const [expectedLeaveDate, setExpectedLeaveDate] = useState('');
+  const [note, setNote] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     try {
-      setLoading(true)
-      await staffApi.update(staff.id, { status })
-      toast.success('Cập nhật trạng thái thành công')
-      onSuccess()
+      setLoading(true);
+      await staffApi.update(staff.id, { status });
+      toast.success('Cập nhật trạng thái thành công');
+      onSuccess();
     } catch (error) {
-      console.error(error)
-      toast.error('Có lỗi xảy ra khi cập nhật trạng thái')
+      console.error(error);
+      toast.error('Có lỗi xảy ra khi cập nhật trạng thái');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <AppDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Cập nhật trạng thái"
       description={staff.fullName}
@@ -95,7 +95,7 @@ export function UpdateStatusModal({ staff, onClose, onSuccess }: UpdateStatusMod
       <form id="update-staff-status-form" onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-2.5">
           {STATUS_OPTIONS.map((opt) => {
-            const isSelected = status === opt.value
+            const isSelected = status === opt.value;
             return (
               <button
                 key={opt.value}
@@ -111,7 +111,7 @@ export function UpdateStatusModal({ staff, onClose, onSuccess }: UpdateStatusMod
                 <span>{opt.label}</span>
                 {isSelected ? <Check size={14} /> : null}
               </button>
-            )
+            );
           })}
         </div>
 
@@ -139,5 +139,5 @@ export function UpdateStatusModal({ staff, onClose, onSuccess }: UpdateStatusMod
         </FormField>
       </form>
     </AppDialog>
-  )
+  );
 }

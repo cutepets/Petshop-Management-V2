@@ -1,9 +1,9 @@
-'use client'
+'use client';
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   LayoutGrid,
@@ -15,9 +15,9 @@ import {
   Tag,
   Trash2,
   UserRound,
-} from 'lucide-react'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+} from 'lucide-react';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   DataListBulkBar,
   DataListFilterPanel,
@@ -32,21 +32,21 @@ import {
   toolbarSelectClass,
   useDataListSelection,
   useDataListCore,
-} from '@petshop/ui/data-list'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { useAuthStore } from '@/stores/auth.store'
-import { groomingApi, type GroomingSession, type GroomingStatus } from '@/lib/api/grooming.api'
-import { staffApi } from '@/lib/api/staff.api'
-import { cn } from '@/lib/utils'
-import { shouldShowGroomingKanbanColumn } from './grooming-board.utils'
+} from '@petshop/ui/data-list';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { useAuthStore } from '@/stores/auth.store';
+import { groomingApi, type GroomingSession, type GroomingStatus } from '@/lib/api/grooming.api';
+import { staffApi } from '@/lib/api/staff.api';
+import { cn } from '@/lib/utils';
+import { shouldShowGroomingKanbanColumn } from './grooming-board.utils';
 import {
   formatGroomingDateTime,
   formatGroomingMoney,
   GroomingStatusBadge,
   GROOMING_STATUS_META,
   GROOMING_STATUS_ORDER,
-} from './grooming-status'
+} from './grooming-status';
 
 const ServicePricingWorkspace = dynamic(
   () =>
@@ -59,25 +59,25 @@ const ServicePricingWorkspace = dynamic(
       <div className="text-foreground-muted p-4 text-sm">Đang tải bảng giá SPA...</div>
     ),
   },
-)
+);
 
 const GroomingSessionDialog = dynamic(
   () => import('./grooming-session-dialog').then((mod) => ({ default: mod.GroomingSessionDialog })),
   { ssr: false },
-)
+);
 
 const CancelNotesModal = dynamic(
   () => import('./cancel-notes-modal').then((mod) => ({ default: mod.CancelNotesModal })),
   { ssr: false },
-)
+);
 
-type ViewMode = 'kanban' | 'list' | 'pricing'
+type ViewMode = 'kanban' | 'list' | 'pricing';
 
 const GROOMING_WORKSPACE_TABS: PageTabItem[] = [
   { id: 'kanban', label: 'Sơ đồ', icon: LayoutGrid },
   { id: 'list', label: 'Danh sách', icon: List },
   { id: 'pricing', label: 'Bảng giá SPA', icon: Tag },
-]
+];
 
 const TABLE_COLUMNS = [
   { id: 'session', label: 'Mã SPA', width: 'w-24' },
@@ -89,15 +89,15 @@ const TABLE_COLUMNS = [
   { id: 'start', label: 'Bắt đầu', width: 'w-32' },
   { id: 'price', label: 'Giá', width: 'w-28', align: 'right' as const },
   { id: 'created', label: 'Tạo lúc', width: 'w-[140px]' },
-] as const
+] as const;
 
-type DisplayColumnId = (typeof TABLE_COLUMNS)[number]['id']
+type DisplayColumnId = (typeof TABLE_COLUMNS)[number]['id'];
 
 function getDateKey(value?: string | null) {
-  if (!value) return ''
-  const date = new Date(value)
-  const offsetMs = date.getTimezoneOffset() * 60_000
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 10)
+  if (!value) return '';
+  const date = new Date(value);
+  const offsetMs = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
 function getSearchText(session: GroomingSession) {
@@ -119,7 +119,7 @@ function getSearchText(session: GroomingSession) {
   ]
     .filter(Boolean)
     .join(' ')
-    .toLowerCase()
+    .toLowerCase();
 }
 
 function KanbanCard({
@@ -127,12 +127,12 @@ function KanbanCard({
   onOpen,
   canDrag,
 }: {
-  session: GroomingSession
-  onOpen: (session: GroomingSession) => void
-  canDrag?: boolean
+  session: GroomingSession;
+  onOpen: (session: GroomingSession) => void;
+  canDrag?: boolean;
 }) {
-  const { hasAnyPermission } = useAuthorization()
-  const isCancelled = session.status === 'CANCELLED'
+  const { hasAnyPermission } = useAuthorization();
+  const isCancelled = session.status === 'CANCELLED';
   const canInteract =
     (canDrag ??
       hasAnyPermission([
@@ -141,9 +141,9 @@ function KanbanCard({
         'grooming.complete',
         'grooming.cancel',
       ])) &&
-    !isCancelled
+    !isCancelled;
 
-  const petInitial = (session.petName || 'P').charAt(0).toUpperCase()
+  const petInitial = (session.petName || 'P').charAt(0).toUpperCase();
 
   const breedLine = [
     session.pet?.breed || session.pet?.species || null,
@@ -152,21 +152,21 @@ function KanbanCard({
       : session.weightBand?.label || null,
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(' · ');
 
   const allStaff = session.assignedStaff?.length
     ? session.assignedStaff.map((s) => s.fullName)
     : session.staff
       ? [session.staff.fullName]
-      : []
+      : [];
 
-  const snap = session.pricingSnapshot as Record<string, any> | null | undefined
+  const snap = session.pricingSnapshot as Record<string, any> | null | undefined;
   const mainServiceName =
-    snap?.mainService?.name || (session.packageCode ? `Gói ${session.packageCode}` : null)
+    snap?.mainService?.name || (session.packageCode ? `Gói ${session.packageCode}` : null);
   const extraNames =
     session.extraServices?.map((e) => e.name).join(', ') ||
     (snap?.extraServices as any[] | undefined)?.map((e: any) => e.name).join(', ') ||
-    ''
+    '';
 
   const timeLabel = session.startTime
     ? new Date(session.startTime).toLocaleTimeString('vi-VN', {
@@ -176,17 +176,17 @@ function KanbanCard({
     : new Date(session.createdAt).toLocaleTimeString('vi-VN', {
         hour: '2-digit',
         minute: '2-digit',
-      })
+      });
 
-  const isCalled = (session.contactStatus ?? 'UNCALLED') === 'CALLED'
-  const showContact = session.status === 'COMPLETED' || session.status === 'RETURNED'
+  const isCalled = (session.contactStatus ?? 'UNCALLED') === 'CALLED';
+  const showContact = session.status === 'COMPLETED' || session.status === 'RETURNED';
 
   return (
     <button
       type="button"
       draggable={canInteract}
       onDragStart={(event) => {
-        if (canInteract) event.dataTransfer.setData('sessionId', session.id)
+        if (canInteract) event.dataTransfer.setData('sessionId', session.id);
       }}
       onClick={() => onOpen(session)}
       className={cn(
@@ -277,15 +277,15 @@ function KanbanCard({
         </div>
       ) : null}
     </button>
-  )
+  );
 }
 
 function KanbanCardCancelled({
   session,
   onOpen,
 }: {
-  session: GroomingSession
-  onOpen: (session: GroomingSession) => void
+  session: GroomingSession;
+  onOpen: (session: GroomingSession) => void;
 }) {
   return (
     <button
@@ -305,50 +305,50 @@ function KanbanCardCancelled({
         </div>
       </div>
     </button>
-  )
+  );
 }
 
 export function GroomingBoard() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const queryClient = useQueryClient()
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const {
     hasPermission,
     hasAnyPermission,
     isLoading: isAuthLoading,
     isSuperAdmin,
     allowedBranches,
-  } = useAuthorization()
-  const activeBranchId = useAuthStore((s) => s.activeBranchId)
-  const [viewMode, setViewMode] = useState<ViewMode>('kanban')
-  const [search, setSearch] = useState('')
-  const deferredSearch = useDeferredValue(search)
-  const [statusFilter, setStatusFilter] = useState<GroomingStatus | ''>('')
-  const [staffFilter, setStaffFilter] = useState('')
-  const [branchFilter, setBranchFilter] = useState('')
-  const [contactFilter, setContactFilter] = useState<'CALLED' | 'UNCALLED' | ''>('')
-  const [packageFilter, setPackageFilter] = useState('')
-  const [dateFilter, setDateFilter] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(12)
-  const [dialogMode, setDialogMode] = useState<'create' | 'detail' | null>(null)
-  const [selectedSession, setSelectedSession] = useState<GroomingSession | null>(null)
+  } = useAuthorization();
+  const activeBranchId = useAuthStore((s) => s.activeBranchId);
+  const [viewMode, setViewMode] = useState<ViewMode>('kanban');
+  const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
+  const [statusFilter, setStatusFilter] = useState<GroomingStatus | ''>('');
+  const [staffFilter, setStaffFilter] = useState('');
+  const [branchFilter, setBranchFilter] = useState('');
+  const [contactFilter, setContactFilter] = useState<'CALLED' | 'UNCALLED' | ''>('');
+  const [packageFilter, setPackageFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
+  const [dialogMode, setDialogMode] = useState<'create' | 'detail' | null>(null);
+  const [selectedSession, setSelectedSession] = useState<GroomingSession | null>(null);
   const [cancelSessionData, setCancelSessionData] = useState<{
-    id: string
-    session: GroomingSession
-  } | null>(null)
-  const autoOpenedSessionIdRef = useRef<string | null>(null)
-  const canReadGrooming = hasPermission('grooming.read')
-  const canCreateGrooming = hasPermission('grooming.create')
+    id: string;
+    session: GroomingSession;
+  } | null>(null);
+  const autoOpenedSessionIdRef = useRef<string | null>(null);
+  const canReadGrooming = hasPermission('grooming.read');
+  const canCreateGrooming = hasPermission('grooming.create');
   const canManageSessions = hasAnyPermission([
     'grooming.update',
     'grooming.start',
     'grooming.complete',
     'grooming.cancel',
-  ])
-  const initialSearch = searchParams.get('search')?.trim() ?? ''
-  const initialView = searchParams.get('view')
-  const focusSessionId = searchParams.get('sessionId')
+  ]);
+  const initialSearch = searchParams.get('search')?.trim() ?? '';
+  const initialView = searchParams.get('view');
+  const focusSessionId = searchParams.get('sessionId');
 
   const dataListState = useDataListCore<DisplayColumnId, never>({
     initialColumnOrder: TABLE_COLUMNS.map((col) => col.id as DisplayColumnId),
@@ -364,95 +364,95 @@ export function GroomingBoard() {
       'created',
     ],
     initialTopFilterVisibility: {},
-  })
+  });
 
-  const { orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } = dataListState
+  const { orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } = dataListState;
 
   const renderActiveColumns = () => {
     return orderedVisibleColumns.map((id) => {
-      const col = TABLE_COLUMNS.find((c) => c.id === id)!
-      return { ...col, id: id as DisplayColumnId }
-    })
-  }
+      const col = TABLE_COLUMNS.find((c) => c.id === id)!;
+      return { ...col, id: id as DisplayColumnId };
+    });
+  };
 
-  const [itemsPerColumn, setItemsPerColumn] = useState(4)
+  const [itemsPerColumn, setItemsPerColumn] = useState(4);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined') return;
     const updateSize = () => {
-      const availableHeight = window.innerHeight - 360
-      const calc = Math.floor(availableHeight / 175)
-      setItemsPerColumn(Math.max(2, calc))
-    }
-    updateSize()
-    window.addEventListener('resize', updateSize)
-    return () => window.removeEventListener('resize', updateSize)
-  }, [])
+      const availableHeight = window.innerHeight - 360;
+      const calc = Math.floor(availableHeight / 175);
+      setItemsPerColumn(Math.max(2, calc));
+    };
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, []);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (!canReadGrooming) {
-      router.replace('/dashboard')
+      router.replace('/dashboard');
     }
-  }, [canReadGrooming, isAuthLoading, router])
+  }, [canReadGrooming, isAuthLoading, router]);
 
   useEffect(() => {
     const handleOpenSettings = () =>
-      setViewMode((prev) => (prev === 'pricing' ? 'kanban' : 'pricing'))
-    window.addEventListener('openGroomingSettings', handleOpenSettings)
-    return () => window.removeEventListener('openGroomingSettings', handleOpenSettings)
-  }, [])
+      setViewMode((prev) => (prev === 'pricing' ? 'kanban' : 'pricing'));
+    window.addEventListener('openGroomingSettings', handleOpenSettings);
+    return () => window.removeEventListener('openGroomingSettings', handleOpenSettings);
+  }, []);
 
   useEffect(() => {
     if (initialSearch) {
-      setSearch(initialSearch)
-      setPage(1)
+      setSearch(initialSearch);
+      setPage(1);
     }
     if (initialView === 'list' || focusSessionId) {
-      setViewMode('list')
+      setViewMode('list');
     }
-  }, [focusSessionId, initialSearch, initialView])
+  }, [focusSessionId, initialSearch, initialView]);
 
   const sessionsQuery = useQuery({
     queryKey: ['grooming-sessions', 'all-branches'],
     queryFn: () => groomingApi.getSessions({ omitBranchId: true }),
     enabled: !isAuthLoading && canReadGrooming,
-  })
+  });
 
   const staffQuery = useQuery({
     queryKey: ['staff', 'grooming-board'],
     queryFn: staffApi.getAll,
     enabled: !isAuthLoading && canReadGrooming,
-  })
+  });
 
-  const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data])
+  const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
   const staffOptions = (staffQuery.data ?? []).filter(
     (staff) => !['RESIGNED', 'QUIT'].includes(staff.status),
-  )
+  );
   const branchOptions = useMemo(() => {
-    const branchMap = new Map<string, { id: string; name: string; code?: string | null }>()
+    const branchMap = new Map<string, { id: string; name: string; code?: string | null }>();
 
     allowedBranches.forEach((branch) => {
-      branchMap.set(branch.id, { id: branch.id, name: branch.name })
-    })
+      branchMap.set(branch.id, { id: branch.id, name: branch.name });
+    });
     sessions.forEach((session) => {
-      if (!session.branchId) return
+      if (!session.branchId) return;
       branchMap.set(session.branchId, {
         id: session.branchId,
         name: session.branch?.name ?? session.branchId,
         code: session.branch?.code,
-      })
-    })
+      });
+    });
 
     return Array.from(branchMap.values()).sort((left, right) =>
       left.name.localeCompare(right.name, 'vi'),
-    )
-  }, [allowedBranches, sessions])
+    );
+  }, [allowedBranches, sessions]);
   const packageOptions = useMemo(() => {
     return Array.from(
       new Set(sessions.map((session) => session.packageCode).filter(Boolean) as string[]),
-    ).sort((left, right) => left.localeCompare(right, 'vi'))
-  }, [sessions])
+    ).sort((left, right) => left.localeCompare(right, 'vi'));
+  }, [sessions]);
 
   useEffect(() => {
     if (
@@ -460,33 +460,33 @@ export function GroomingBoard() {
       autoOpenedSessionIdRef.current === focusSessionId ||
       sessions.length === 0
     )
-      return
-    const matchedSession = sessions.find((session) => session.id === focusSessionId)
-    if (!matchedSession) return
-    autoOpenedSessionIdRef.current = focusSessionId
-    setSelectedSession(matchedSession)
-    setDialogMode('detail')
-    setViewMode('list')
-  }, [focusSessionId, sessions])
+      return;
+    const matchedSession = sessions.find((session) => session.id === focusSessionId);
+    if (!matchedSession) return;
+    autoOpenedSessionIdRef.current = focusSessionId;
+    setSelectedSession(matchedSession);
+    setDialogMode('detail');
+    setViewMode('list');
+  }, [focusSessionId, sessions]);
 
   const filteredSessions = useMemo(() => {
-    const normalizedSearch = deferredSearch.trim().toLowerCase()
+    const normalizedSearch = deferredSearch.trim().toLowerCase();
 
     return sessions.filter((session) => {
-      if (statusFilter && session.status !== statusFilter) return false
+      if (statusFilter && session.status !== statusFilter) return false;
       if (
         staffFilter &&
         session.staffId !== staffFilter &&
         !session.assignedStaff?.some((staff) => staff.id === staffFilter)
       )
-        return false
-      if (viewMode === 'list' && branchFilter && session.branchId !== branchFilter) return false
-      if (contactFilter && (session.contactStatus ?? 'UNCALLED') !== contactFilter) return false
-      if (packageFilter && session.packageCode !== packageFilter) return false
-      if (dateFilter && getDateKey(session.createdAt) !== dateFilter) return false
-      if (normalizedSearch && !getSearchText(session).includes(normalizedSearch)) return false
-      return true
-    })
+        return false;
+      if (viewMode === 'list' && branchFilter && session.branchId !== branchFilter) return false;
+      if (contactFilter && (session.contactStatus ?? 'UNCALLED') !== contactFilter) return false;
+      if (packageFilter && session.packageCode !== packageFilter) return false;
+      if (dateFilter && getDateKey(session.createdAt) !== dateFilter) return false;
+      if (normalizedSearch && !getSearchText(session).includes(normalizedSearch)) return false;
+      return true;
+    });
   }, [
     branchFilter,
     contactFilter,
@@ -497,7 +497,7 @@ export function GroomingBoard() {
     staffFilter,
     statusFilter,
     viewMode,
-  ])
+  ]);
 
   const sortedSessions = useMemo(
     () =>
@@ -505,24 +505,24 @@ export function GroomingBoard() {
         (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
       ),
     [filteredSessions],
-  )
+  );
 
-  const paginatedSessions = sortedSessions.slice((page - 1) * pageSize, page * pageSize)
+  const paginatedSessions = sortedSessions.slice((page - 1) * pageSize, page * pageSize);
   const visibleRowIds = useMemo(
     () => paginatedSessions.map((session) => `g:${session.id}`),
     [paginatedSessions],
-  )
+  );
   const {
     selectedRowIds,
     toggleRowSelection,
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
   const selectedSessionIds = useMemo(
     () => Array.from(selectedRowIds).map((rowId) => rowId.replace(/^g:/, '')),
     [selectedRowIds],
-  )
+  );
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status, notes }: { id: string; status: GroomingStatus; notes?: string }) =>
@@ -530,82 +530,82 @@ export function GroomingBoard() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] }),
     onError: (error: any) =>
       toast.error(error?.response?.data?.message || 'Không thể cập nhật trạng thái'),
-  })
+  });
 
   const bulkStatusMutation = useMutation({
     mutationFn: async ({ ids, status }: { ids: string[]; status: GroomingStatus }) => {
-      await Promise.all(ids.map((id) => groomingApi.updateSession({ id, status })))
+      await Promise.all(ids.map((id) => groomingApi.updateSession({ id, status })));
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
-      toast.success(`Đã cập nhật ${variables.ids.length} phiên`)
-      clearSelection()
+      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
+      toast.success(`Đã cập nhật ${variables.ids.length} phiên`);
+      clearSelection();
     },
     onError: (error: any) =>
       toast.error(error?.response?.data?.message || 'Không thể cập nhật hàng loạt'),
-  })
+  });
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => groomingApi.bulkDeleteSessions(ids),
     onSuccess: (result) => {
       if (result.deletedIds.length > 0)
-        toast.success(`Đã xóa ${result.deletedIds.length} phiên grooming`)
+        toast.success(`Đã xóa ${result.deletedIds.length} phiên grooming`);
       if (result.blocked.length > 0)
-        toast.error(`${result.blocked.length} phiên grooming không thể xóa`)
-      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
-      clearSelection()
+        toast.error(`${result.blocked.length} phiên grooming không thể xóa`);
+      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
+      clearSelection();
     },
     onError: (error: any) =>
       toast.error(error?.response?.data?.message || 'Không thể xóa hàng loạt grooming'),
-  })
+  });
 
   const clearFilters = () => {
-    setSearch('')
-    setStatusFilter('')
-    setStaffFilter('')
-    setBranchFilter('')
-    setContactFilter('')
-    setPackageFilter('')
-    setDateFilter('')
-    setPage(1)
-  }
+    setSearch('');
+    setStatusFilter('');
+    setStaffFilter('');
+    setBranchFilter('');
+    setContactFilter('');
+    setPackageFilter('');
+    setDateFilter('');
+    setPage(1);
+  };
 
   const handleDrop = (event: React.DragEvent, status: GroomingStatus) => {
-    event.preventDefault()
-    if (!canManageSessions) return
-    const id = event.dataTransfer.getData('sessionId')
-    if (!id) return
-    const session = sessions.find((item) => item.id === id)
-    if (!session || session.status === status) return
+    event.preventDefault();
+    if (!canManageSessions) return;
+    const id = event.dataTransfer.getData('sessionId');
+    if (!id) return;
+    const session = sessions.find((item) => item.id === id);
+    if (!session || session.status === status) return;
 
     if (status === 'CANCELLED') {
-      setCancelSessionData({ id, session })
-      return
+      setCancelSessionData({ id, session });
+      return;
     }
 
-    updateStatusMutation.mutate({ id, status })
-  }
+    updateStatusMutation.mutate({ id, status });
+  };
 
   const handleConfirmCancel = (note: string) => {
-    if (!cancelSessionData) return
-    const existingNotes = cancelSessionData.session.notes || ''
-    const cancelNote = note.trim()
+    if (!cancelSessionData) return;
+    const existingNotes = cancelSessionData.session.notes || '';
+    const cancelNote = note.trim();
     const combinedNotes = cancelNote
       ? cancelNote + (existingNotes ? '\n' + existingNotes : '')
-      : existingNotes
+      : existingNotes;
 
     updateStatusMutation.mutate({
       id: cancelSessionData.id,
       status: 'CANCELLED',
       notes: combinedNotes || undefined,
-    })
-    setCancelSessionData(null)
-  }
+    });
+    setCancelSessionData(null);
+  };
 
-  const totalPages = Math.max(1, Math.ceil(filteredSessions.length / pageSize))
-  const rangeStart = filteredSessions.length === 0 ? 0 : (page - 1) * pageSize + 1
+  const totalPages = Math.max(1, Math.ceil(filteredSessions.length / pageSize));
+  const rangeStart = filteredSessions.length === 0 ? 0 : (page - 1) * pageSize + 1;
   const rangeEnd =
-    filteredSessions.length === 0 ? 0 : Math.min(filteredSessions.length, page * pageSize)
+    filteredSessions.length === 0 ? 0 : Math.min(filteredSessions.length, page * pageSize);
   const activeFilterCount = [
     statusFilter,
     staffFilter,
@@ -613,14 +613,14 @@ export function GroomingBoard() {
     contactFilter,
     packageFilter,
     dateFilter,
-  ].filter(Boolean).length
+  ].filter(Boolean).length;
 
   if (isAuthLoading) {
     return (
       <div className="flex h-64 items-center justify-center text-gray-400">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canReadGrooming) {
@@ -628,7 +628,7 @@ export function GroomingBoard() {
       <div className="flex h-64 items-center justify-center text-gray-400">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   return (
@@ -650,8 +650,8 @@ export function GroomingBoard() {
             <DataListToolbar
               searchValue={search}
               onSearchChange={(value) => {
-                setSearch(value)
-                setPage(1)
+                setSearch(value);
+                setPage(1);
               }}
               searchPlaceholder="Tìm theo thú cưng, khách, SĐT, mã phiên..."
               showColumnToggle={viewMode === 'list'}
@@ -678,8 +678,8 @@ export function GroomingBoard() {
                   <select
                     value={statusFilter}
                     onChange={(event) => {
-                      setStatusFilter(event.target.value as GroomingStatus | '')
-                      setPage(1)
+                      setStatusFilter(event.target.value as GroomingStatus | '');
+                      setPage(1);
                     }}
                     className={toolbarSelectClass}
                   >
@@ -693,8 +693,8 @@ export function GroomingBoard() {
                   <select
                     value={staffFilter}
                     onChange={(event) => {
-                      setStaffFilter(event.target.value)
-                      setPage(1)
+                      setStaffFilter(event.target.value);
+                      setPage(1);
                     }}
                     className={toolbarSelectClass}
                   >
@@ -709,8 +709,8 @@ export function GroomingBoard() {
                     <select
                       value={branchFilter}
                       onChange={(event) => {
-                        setBranchFilter(event.target.value)
-                        setPage(1)
+                        setBranchFilter(event.target.value);
+                        setPage(1);
                       }}
                       className={toolbarSelectClass}
                     >
@@ -726,8 +726,8 @@ export function GroomingBoard() {
                     type="date"
                     value={dateFilter}
                     onChange={(event) => {
-                      setDateFilter(event.target.value)
-                      setPage(1)
+                      setDateFilter(event.target.value);
+                      setPage(1);
                     }}
                     className={toolbarSelectClass}
                   />
@@ -745,8 +745,8 @@ export function GroomingBoard() {
                   <select
                     value={branchFilter}
                     onChange={(event) => {
-                      setBranchFilter(event.target.value)
-                      setPage(1)
+                      setBranchFilter(event.target.value);
+                      setPage(1);
                     }}
                     className={filterSelectClass}
                   >
@@ -767,8 +767,8 @@ export function GroomingBoard() {
                 <select
                   value={contactFilter}
                   onChange={(event) => {
-                    setContactFilter(event.target.value as 'CALLED' | 'UNCALLED' | '')
-                    setPage(1)
+                    setContactFilter(event.target.value as 'CALLED' | 'UNCALLED' | '');
+                    setPage(1);
                   }}
                   className={filterSelectClass}
                 >
@@ -785,8 +785,8 @@ export function GroomingBoard() {
                 <select
                   value={packageFilter}
                   onChange={(event) => {
-                    setPackageFilter(event.target.value)
-                    setPage(1)
+                    setPackageFilter(event.target.value);
+                    setPage(1);
                   }}
                   className={filterSelectClass}
                 >
@@ -806,8 +806,8 @@ export function GroomingBoard() {
                 <select
                   value={statusFilter}
                   onChange={(event) => {
-                    setStatusFilter(event.target.value as GroomingStatus | '')
-                    setPage(1)
+                    setStatusFilter(event.target.value as GroomingStatus | '');
+                    setPage(1);
                   }}
                   className={filterSelectClass}
                 >
@@ -827,8 +827,8 @@ export function GroomingBoard() {
                 <select
                   value={staffFilter}
                   onChange={(event) => {
-                    setStaffFilter(event.target.value)
-                    setPage(1)
+                    setStaffFilter(event.target.value);
+                    setPage(1);
                   }}
                   className={filterSelectClass}
                 >
@@ -849,8 +849,8 @@ export function GroomingBoard() {
                   type="date"
                   value={dateFilter}
                   onChange={(event) => {
-                    setDateFilter(event.target.value)
-                    setPage(1)
+                    setDateFilter(event.target.value);
+                    setPage(1);
                   }}
                   className={filterInputClass}
                 />
@@ -860,28 +860,28 @@ export function GroomingBoard() {
             {viewMode === 'kanban' ? (
               <div className="custom-scrollbar flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2">
                 {GROOMING_STATUS_ORDER.map((status) => {
-                  const meta = GROOMING_STATUS_META[status]
-                  const Icon = meta.icon
-                  const isFlexibleColumn = status === 'PENDING' || status === 'IN_PROGRESS'
+                  const meta = GROOMING_STATUS_META[status];
+                  const Icon = meta.icon;
+                  const isFlexibleColumn = status === 'PENDING' || status === 'IN_PROGRESS';
 
                   const columnSessions = filteredSessions.filter((session) => {
-                    if (session.status !== status) return false
-                    if (session.branchId !== activeBranchId) return false
+                    if (session.status !== status) return false;
+                    if (session.branchId !== activeBranchId) return false;
 
                     if (!dateFilter && (status === 'RETURNED' || status === 'CANCELLED')) {
-                      const todayStr = getDateKey(new Date().toISOString())
+                      const todayStr = getDateKey(new Date().toISOString());
                       // Lọc theo ngày cập nhật trạng thái (updatedAt), không phải ngày tạo
-                      const sessionDateStr = getDateKey(session.updatedAt ?? session.createdAt)
-                      if (todayStr !== sessionDateStr) return false
+                      const sessionDateStr = getDateKey(session.updatedAt ?? session.createdAt);
+                      if (todayStr !== sessionDateStr) return false;
                     }
 
-                    return true
-                  })
+                    return true;
+                  });
 
-                  const chunks: GroomingSession[][] = []
+                  const chunks: GroomingSession[][] = [];
                   if (isFlexibleColumn && columnSessions.length > 0) {
                     for (let i = 0; i < columnSessions.length; i += itemsPerColumn) {
-                      chunks.push(columnSessions.slice(i, i + itemsPerColumn))
+                      chunks.push(columnSessions.slice(i, i + itemsPerColumn));
                     }
                   }
 
@@ -892,9 +892,9 @@ export function GroomingBoard() {
                       sessionsQuery.isLoading,
                     )
                   )
-                    return null
+                    return null;
 
-                  const isCancelledColumn = status === 'CANCELLED'
+                  const isCancelledColumn = status === 'CANCELLED';
 
                   return (
                     <section
@@ -949,8 +949,8 @@ export function GroomingBoard() {
                                   key={session.id}
                                   session={session}
                                   onOpen={(s) => {
-                                    setSelectedSession(s)
-                                    setDialogMode('detail')
+                                    setSelectedSession(s);
+                                    setDialogMode('detail');
                                   }}
                                 />
                               ))}
@@ -962,8 +962,8 @@ export function GroomingBoard() {
                               key={session.id}
                               session={session}
                               onOpen={(s) => {
-                                setSelectedSession(s)
-                                setDialogMode('detail')
+                                setSelectedSession(s);
+                                setDialogMode('detail');
                               }}
                             />
                           ))
@@ -973,15 +973,15 @@ export function GroomingBoard() {
                               key={session.id}
                               session={session}
                               onOpen={(s) => {
-                                setSelectedSession(s)
-                                setDialogMode('detail')
+                                setSelectedSession(s);
+                                setDialogMode('detail');
                               }}
                             />
                           ))
                         )}
                       </div>
                     </section>
-                  )
+                  );
                 })}
               </div>
             ) : (
@@ -993,8 +993,8 @@ export function GroomingBoard() {
                   emptyText="Không có phiên grooming phù hợp."
                   allSelected={allVisibleSelected}
                   onSelectAll={() => {
-                    if (!canManageSessions) return
-                    toggleSelectAllVisible()
+                    if (!canManageSessions) return;
+                    toggleSelectAllVisible();
                   }}
                   footer={
                     <DataListPagination
@@ -1052,7 +1052,7 @@ export function GroomingBoard() {
                                   `Xóa ${selectedSessionIds.length} phiên grooming đã chọn?`,
                                 )
                               ) {
-                                bulkDeleteMutation.mutate(selectedSessionIds)
+                                bulkDeleteMutation.mutate(selectedSessionIds);
                               }
                             }}
                             disabled={bulkDeleteMutation.isPending}
@@ -1068,14 +1068,14 @@ export function GroomingBoard() {
                   }
                 >
                   {paginatedSessions.map((session) => {
-                    const rowId = `g:${session.id}`
-                    const isSelected = selectedRowIds.has(rowId)
+                    const rowId = `g:${session.id}`;
+                    const isSelected = selectedRowIds.has(rowId);
                     return (
                       <tr
                         key={session.id}
                         onClick={async () => {
-                          setSelectedSession(session)
-                          setDialogMode('detail')
+                          setSelectedSession(session);
+                          setDialogMode('detail');
                         }}
                         className={cn(
                           'border-border/50 hover:bg-background-tertiary/50 h-9 cursor-pointer border-b text-[13px] transition-colors',
@@ -1086,8 +1086,8 @@ export function GroomingBoard() {
                           <TableCheckbox
                             checked={isSelected}
                             onCheckedChange={(_, shiftKey) => {
-                              if (!canManageSessions) return
-                              toggleRowSelection(rowId, shiftKey)
+                              if (!canManageSessions) return;
+                              toggleRowSelection(rowId, shiftKey);
                             }}
                           />
                         </td>
@@ -1100,7 +1100,7 @@ export function GroomingBoard() {
                                     {session.sessionCode || session.id.slice(-6).toUpperCase()}
                                   </span>
                                 </td>
-                              )
+                              );
                             case 'pet':
                               return (
                                 <td key={columnId} className="px-3 py-1.5">
@@ -1118,7 +1118,7 @@ export function GroomingBoard() {
                                     ) : null}
                                   </div>
                                 </td>
-                              )
+                              );
                             case 'customer':
                               return (
                                 <td key={columnId} className="px-3 py-1.5">
@@ -1133,7 +1133,7 @@ export function GroomingBoard() {
                                     ) : null}
                                   </div>
                                 </td>
-                              )
+                              );
                             case 'branch':
                               return (
                                 <td
@@ -1142,7 +1142,7 @@ export function GroomingBoard() {
                                 >
                                   {(session as any).branch?.name || session.branchId || '-'}
                                 </td>
-                              )
+                              );
                             case 'staff':
                               return (
                                 <td
@@ -1151,7 +1151,7 @@ export function GroomingBoard() {
                                 >
                                   {session.staff?.fullName || 'Chưa phân công'}
                                 </td>
-                              )
+                              );
                             case 'status':
                               return (
                                 <td key={columnId} className="whitespace-nowrap px-3 py-1.5">
@@ -1160,7 +1160,7 @@ export function GroomingBoard() {
                                     className="px-2 py-0.5 text-[11.5px]"
                                   />
                                 </td>
-                              )
+                              );
                             case 'start':
                               return (
                                 <td
@@ -1171,7 +1171,7 @@ export function GroomingBoard() {
                                     ? formatGroomingDateTime(session.startTime)
                                     : '-'}
                                 </td>
-                              )
+                              );
                             case 'price':
                               return (
                                 <td
@@ -1180,7 +1180,7 @@ export function GroomingBoard() {
                                 >
                                   {formatGroomingMoney(session.price)}
                                 </td>
-                              )
+                              );
                             case 'created':
                               return (
                                 <td
@@ -1189,13 +1189,13 @@ export function GroomingBoard() {
                                 >
                                   {formatGroomingDateTime(session.createdAt)}
                                 </td>
-                              )
+                              );
                             default:
-                              return null
+                              return null;
                           }
                         })}
                       </tr>
-                    )
+                    );
                   })}
                 </DataListTable>
               </>
@@ -1209,14 +1209,14 @@ export function GroomingBoard() {
             mode={dialogMode || 'create'}
             session={selectedSession}
             onClose={() => {
-              setDialogMode(null)
-              setSelectedSession(null)
+              setDialogMode(null);
+              setSelectedSession(null);
               // Nếu dialog được mở từ URL ?sessionId=... (link từ trang Orders)
               // reset về kanban tổng quan, xóa URL params
               if (focusSessionId) {
-                setViewMode('kanban')
-                setSearch('')
-                router.replace('/grooming')
+                setViewMode('kanban');
+                setSearch('');
+                router.replace('/grooming');
               }
             }}
           />
@@ -1230,5 +1230,5 @@ export function GroomingBoard() {
         )}
       </div>
     </DataListShell>
-  )
+  );
 }

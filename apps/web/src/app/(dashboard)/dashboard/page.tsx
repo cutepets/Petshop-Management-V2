@@ -1,9 +1,9 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CalendarDays,
@@ -17,12 +17,12 @@ import {
   TrendingUp,
   Users,
   Wallet,
-} from 'lucide-react'
-import { reportsApi, type ReportsOverview } from '@/lib/api/reports.api'
-import { cn } from '@/lib/utils'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { useAuthStore } from '@/stores/auth.store'
-import { FormSection, uiButtonSecondaryClass, uiSelectClass } from '@/components/ui/form-layout'
+} from 'lucide-react';
+import { reportsApi, type ReportsOverview } from '@/lib/api/reports.api';
+import { cn } from '@/lib/utils';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { useAuthStore } from '@/stores/auth.store';
+import { FormSection, uiButtonSecondaryClass, uiSelectClass } from '@/components/ui/form-layout';
 
 const DashboardRevenueChart = dynamic(
   () =>
@@ -35,14 +35,14 @@ const DashboardRevenueChart = dynamic(
       <div className="border-border bg-background-tertiary/60 h-full w-full animate-pulse rounded-xl border" />
     ),
   },
-)
+);
 
-type RangePreset = 'today' | 'week' | 'month' | 'year' | 'custom'
+type RangePreset = 'today' | 'week' | 'month' | 'year' | 'custom';
 
 type RangeOption = {
-  value: RangePreset
-  label: string
-}
+  value: RangePreset;
+  label: string;
+};
 
 const RANGE_OPTIONS: RangeOption[] = [
   { value: 'today', label: 'Hôm nay' },
@@ -50,40 +50,40 @@ const RANGE_OPTIONS: RangeOption[] = [
   { value: 'month', label: 'Tháng này' },
   { value: 'year', label: 'Năm nay' },
   { value: 'custom', label: 'Tùy chọn' },
-]
+];
 
-const pad = (value: number) => String(value).padStart(2, '0')
+const pad = (value: number) => String(value).padStart(2, '0');
 
 function toDateInput(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function getPresetRange(preset: RangePreset) {
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
   if (preset === 'today') {
-    return { dateFrom: toDateInput(today), dateTo: toDateInput(today) }
+    return { dateFrom: toDateInput(today), dateTo: toDateInput(today) };
   }
 
   if (preset === 'week') {
-    const day = today.getDay() || 7
-    const start = new Date(today)
-    start.setDate(today.getDate() - day + 1)
-    return { dateFrom: toDateInput(start), dateTo: toDateInput(today) }
+    const day = today.getDay() || 7;
+    const start = new Date(today);
+    start.setDate(today.getDate() - day + 1);
+    return { dateFrom: toDateInput(start), dateTo: toDateInput(today) };
   }
 
   if (preset === 'year') {
     return {
       dateFrom: toDateInput(new Date(today.getFullYear(), 0, 1)),
       dateTo: toDateInput(today),
-    }
+    };
   }
 
   return {
     dateFrom: toDateInput(new Date(today.getFullYear(), today.getMonth(), 1)),
     dateTo: toDateInput(today),
-  }
+  };
 }
 
 function formatCurrency(value: number) {
@@ -91,18 +91,18 @@ function formatCurrency(value: number) {
     style: 'currency',
     currency: 'VND',
     maximumFractionDigits: 0,
-  }).format(value)
+  }).format(value);
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat('vi-VN').format(value)
+  return new Intl.NumberFormat('vi-VN').format(value);
 }
 
 function formatShortDate(value: string) {
   return new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',
     month: '2-digit',
-  }).format(new Date(value))
+  }).format(new Date(value));
 }
 
 function KpiCard({
@@ -112,11 +112,11 @@ function KpiCard({
   icon: Icon,
   tone,
 }: {
-  label: string
-  value: string
-  hint: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  tone: 'primary' | 'blue' | 'emerald' | 'amber' | 'rose'
+  label: string;
+  value: string;
+  hint: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  tone: 'primary' | 'blue' | 'emerald' | 'amber' | 'rose';
 }) {
   const tones = {
     primary: 'bg-primary-500/12 text-primary-600 dark:text-primary-400',
@@ -124,7 +124,7 @@ function KpiCard({
     emerald: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
     amber: 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
     rose: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
-  }
+  };
 
   return (
     <div className="border-border bg-background-secondary min-w-0 rounded-xl border p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-4">
@@ -148,7 +148,7 @@ function KpiCard({
       </div>
       <p className="text-foreground-muted mt-2 truncate text-[11.5px] font-medium">{hint}</p>
     </div>
-  )
+  );
 }
 
 function MiniStat({ label, value }: { label: string; value: string }) {
@@ -161,7 +161,7 @@ function MiniStat({ label, value }: { label: string; value: string }) {
         {value}
       </p>
     </div>
-  )
+  );
 }
 
 function EmptyState({ message }: { message: string }) {
@@ -169,42 +169,42 @@ function EmptyState({ message }: { message: string }) {
     <div className="border-border bg-background-base/50 text-foreground-muted flex min-h-28 items-center justify-center rounded-lg border border-dashed px-3 text-center text-[13px]">
       {message}
     </div>
-  )
+  );
 }
 
 export default function DashboardPage() {
-  const { roleCode, hasPermission, isLoading: isAuthLoading } = useAuthorization()
-  const allowedBranches = useAuthStore((state) => state.allowedBranches)
-  const activeBranchId = useAuthStore((state) => state.activeBranchId)
+  const { roleCode, hasPermission, isLoading: isAuthLoading } = useAuthorization();
+  const allowedBranches = useAuthStore((state) => state.allowedBranches);
+  const activeBranchId = useAuthStore((state) => state.activeBranchId);
   const canUseAllBranches =
-    roleCode === 'SUPER_ADMIN' || roleCode === 'ADMIN' || hasPermission('branch.access.all')
-  const [rangePreset, setRangePreset] = useState<RangePreset>('month')
+    roleCode === 'SUPER_ADMIN' || roleCode === 'ADMIN' || hasPermission('branch.access.all');
+  const [rangePreset, setRangePreset] = useState<RangePreset>('month');
   const presetRange = useMemo(
     () => getPresetRange(rangePreset === 'custom' ? 'month' : rangePreset),
     [rangePreset],
-  )
-  const [customRange, setCustomRange] = useState(presetRange)
-  const [branchId, setBranchId] = useState(canUseAllBranches ? 'all' : (activeBranchId ?? ''))
-  const effectiveRange = rangePreset === 'custom' ? customRange : presetRange
+  );
+  const [customRange, setCustomRange] = useState(presetRange);
+  const [branchId, setBranchId] = useState(canUseAllBranches ? 'all' : (activeBranchId ?? ''));
+  const effectiveRange = rangePreset === 'custom' ? customRange : presetRange;
   const selectedBranchId =
-    canUseAllBranches && branchId === 'all' ? undefined : branchId || activeBranchId || undefined
+    canUseAllBranches && branchId === 'all' ? undefined : branchId || activeBranchId || undefined;
 
   useEffect(() => {
     if (rangePreset !== 'custom') {
-      setCustomRange(presetRange)
+      setCustomRange(presetRange);
     }
-  }, [presetRange, rangePreset])
+  }, [presetRange, rangePreset]);
 
   useEffect(() => {
     if (canUseAllBranches) {
-      setBranchId((current) => current || 'all')
-      return
+      setBranchId((current) => current || 'all');
+      return;
     }
 
     if (!branchId || !allowedBranches.some((branch) => branch.id === branchId)) {
-      setBranchId(activeBranchId ?? allowedBranches[0]?.id ?? '')
+      setBranchId(activeBranchId ?? allowedBranches[0]?.id ?? '');
     }
-  }, [activeBranchId, allowedBranches, branchId, canUseAllBranches])
+  }, [activeBranchId, allowedBranches, branchId, canUseAllBranches]);
 
   const overviewQuery = useQuery({
     queryKey: [
@@ -222,9 +222,9 @@ export default function DashboardPage() {
       }),
     enabled: !isAuthLoading,
     staleTime: 60_000,
-  })
+  });
 
-  const overview = overviewQuery.data
+  const overview = overviewQuery.data;
   const chartData = useMemo(
     () =>
       (overview?.revenueSeries ?? []).map((point) => ({
@@ -232,9 +232,9 @@ export default function DashboardPage() {
         revenue: point.revenue,
       })),
     [overview?.revenueSeries],
-  )
-  const isStaffView = overview?.scope.role === 'STAFF'
-  const kpis = buildKpis(overview, isStaffView)
+  );
+  const isStaffView = overview?.scope.role === 'STAFF';
+  const kpis = buildKpis(overview, isStaffView);
 
   return (
     <div className="animate-fade-in mx-auto flex w-full min-w-0 max-w-[2400px] flex-col gap-3 px-3 py-3 sm:px-5 sm:py-4">
@@ -504,7 +504,7 @@ export default function DashboardPage() {
         </>
       ) : null}
     </div>
-  )
+  );
 }
 
 function buildKpis(overview: ReportsOverview | undefined, isStaffView: boolean) {
@@ -548,23 +548,23 @@ function buildKpis(overview: ReportsOverview | undefined, isStaffView: boolean) 
       icon: AlertTriangle,
       tone: 'rose' as const,
     },
-  ]
+  ];
 }
 
 function TopProductsList({
   overview,
   expanded = false,
 }: {
-  overview: ReportsOverview
-  expanded?: boolean
+  overview: ReportsOverview;
+  expanded?: boolean;
 }) {
-  const products = overview.sales?.topProducts?.slice(0, expanded ? 5 : 3) ?? []
+  const products = overview.sales?.topProducts?.slice(0, expanded ? 5 : 3) ?? [];
   if (!products.length) {
     return (
       <div className="mt-2.5">
         <EmptyState message="Chưa có dữ liệu sản phẩm" />
       </div>
-    )
+    );
   }
 
   return (
@@ -588,23 +588,23 @@ function TopProductsList({
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 function TopCustomersList({
   overview,
   expanded = false,
 }: {
-  overview: ReportsOverview
-  expanded?: boolean
+  overview: ReportsOverview;
+  expanded?: boolean;
 }) {
-  const customers = overview.customers.topCustomers.slice(0, expanded ? 5 : 3)
+  const customers = overview.customers.topCustomers.slice(0, expanded ? 5 : 3);
   if (!customers.length) {
     return (
       <div className="mt-2.5">
         <EmptyState message="Chưa có dữ liệu khách hàng" />
       </div>
-    )
+    );
   }
 
   return (
@@ -628,12 +628,12 @@ function TopCustomersList({
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 function CompactTransactions({ overview }: { overview: ReportsOverview }) {
-  const transactions = overview.cashbook?.transactions?.slice(0, 5) ?? []
-  if (!transactions.length) return <EmptyState message="Chưa có giao dịch sổ quỹ" />
+  const transactions = overview.cashbook?.transactions?.slice(0, 5) ?? [];
+  if (!transactions.length) return <EmptyState message="Chưa có giao dịch sổ quỹ" />;
 
   return (
     <div className="space-y-2">
@@ -664,5 +664,5 @@ function CompactTransactions({ overview }: { overview: ReportsOverview }) {
         </div>
       ))}
     </div>
-  )
+  );
 }

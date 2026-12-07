@@ -1,11 +1,11 @@
-'use client'
-import Image from 'next/image'
-import dynamic from 'next/dynamic'
+'use client';
+import Image from 'next/image';
+import dynamic from 'next/dynamic';
 
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
-import Link from 'next/link'
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   ArrowLeft,
   Box,
@@ -16,11 +16,11 @@ import {
   Pencil,
   RefreshCw,
   Trash2,
-} from 'lucide-react'
-import dayjs from 'dayjs'
-import { toast } from 'sonner'
-import { inventoryApi } from '@/lib/api/inventory.api'
-import { PRICE_BOOK_QUERY_KEY, extractPriceBooks } from '@/lib/price-books'
+} from 'lucide-react';
+import dayjs from 'dayjs';
+import { toast } from 'sonner';
+import { inventoryApi } from '@/lib/api/inventory.api';
+import { PRICE_BOOK_QUERY_KEY, extractPriceBooks } from '@/lib/price-books';
 import {
   findParentTrueVariant,
   getDisplayBranchStocks,
@@ -28,78 +28,78 @@ import {
   groupVariantsWithConversions,
   formatQuantity,
   parseConversionRate,
-} from '@/lib/inventory-conversion-stock'
-import { buildInventoryHistoryRows } from '@/lib/inventory-history'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+} from '@/lib/inventory-conversion-stock';
+import { buildInventoryHistoryRows } from '@/lib/inventory-history';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
-import { settingsApi } from '@/lib/api'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from '@/components/ui/form-layout';
+import { settingsApi } from '@/lib/api';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
 const ProductFormModal = dynamic(
   () => import('../../_components/product-form-modal').then((mod) => mod.ProductFormModal),
   { ssr: false },
-)
+);
 
 const DETAIL_TABS: PageTabItem[] = [
   { id: 'inventory', label: 'Tồn kho', icon: Package },
   { id: 'history', label: 'Lịch sử', icon: History },
-]
+];
 
 type BranchStockRow = {
-  id?: string
-  branchId?: string | null
-  productVariantId?: string | null
-  stock?: number | null
-  reservedStock?: number | null
-  minStock?: number | null
-  incomingStock?: number | null
-  incoming?: number | null
-  onTheWay?: number | null
+  id?: string;
+  branchId?: string | null;
+  productVariantId?: string | null;
+  stock?: number | null;
+  reservedStock?: number | null;
+  minStock?: number | null;
+  incomingStock?: number | null;
+  incoming?: number | null;
+  onTheWay?: number | null;
   branch?: {
-    id?: string
-    name?: string
-  } | null
-}
+    id?: string;
+    name?: string;
+  } | null;
+};
 
 type BranchOption = {
-  id: string
-  name: string
-}
+  id: string;
+  name: string;
+};
 
-type DetailItemKind = 'product' | 'variant' | 'conversion'
+type DetailItemKind = 'product' | 'variant' | 'conversion';
 
 type DetailItem = {
-  key: string
-  id: string
-  kind: DetailItemKind
-  name: string
-  sku?: string | null
-  barcode?: string | null
-  unit?: string | null
-  weight?: number | null
-  minStock?: number | null
-  lastCountShift?: string | null
-  image?: string | null
-  price?: number | null
-  priceBookPrices?: Record<string, number> | null
-  displayUnit?: string | null
-  conversionRate?: number | null
-  formula?: string | null
-  sourceVariantId?: string | null
-  branchStocks: BranchStockRow[]
-}
+  key: string;
+  id: string;
+  kind: DetailItemKind;
+  name: string;
+  sku?: string | null;
+  barcode?: string | null;
+  unit?: string | null;
+  weight?: number | null;
+  minStock?: number | null;
+  lastCountShift?: string | null;
+  image?: string | null;
+  price?: number | null;
+  priceBookPrices?: Record<string, number> | null;
+  displayUnit?: string | null;
+  conversionRate?: number | null;
+  formula?: string | null;
+  sourceVariantId?: string | null;
+  branchStocks: BranchStockRow[];
+};
 
 function parsePriceBookPrices(raw?: string | null) {
-  if (!raw) return {}
+  if (!raw) return {};
   try {
-    return JSON.parse(raw)
+    return JSON.parse(raw);
   } catch {
-    return {}
+    return {};
   }
 }
 
@@ -108,7 +108,7 @@ const TARGET_SPECIES_MAP: Record<string, string> = {
   CAT: 'Mèo',
   BOTH: 'Chó & Mèo',
   OTHER: 'Khác',
-}
+};
 
 const DAY_MAP: Record<string, string> = {
   MON: 'Thứ 2',
@@ -118,38 +118,38 @@ const DAY_MAP: Record<string, string> = {
   FRI: 'Thứ 6',
   SAT: 'Thứ 7',
   SUN: 'Chủ nhật',
-}
+};
 
 function formatShift(shift?: string | null) {
-  if (!shift) return '—'
-  const [day, ca] = shift.split('_')
-  return `${DAY_MAP[day] || day} - Ca ${ca}`
+  if (!shift) return '—';
+  const [day, ca] = shift.split('_');
+  return `${DAY_MAP[day] || day} - Ca ${ca}`;
 }
 
 function getIncomingStock(row: BranchStockRow) {
-  const value = Number(row.incomingStock ?? row.incoming ?? row.onTheWay ?? 0)
-  return Number.isFinite(value) ? value : 0
+  const value = Number(row.incomingStock ?? row.incoming ?? row.onTheWay ?? 0);
+  return Number.isFinite(value) ? value : 0;
 }
 
 function formatInventoryQuantity(value: number) {
-  return formatQuantity(value)
+  return formatQuantity(value);
 }
 
 function normalizeBranchStocks(rows: BranchStockRow[] | undefined) {
-  return Array.isArray(rows) ? rows : []
+  return Array.isArray(rows) ? rows : [];
 }
 
 function mergeBranchRowsWithBranches(rows: BranchStockRow[], branches: BranchOption[]) {
   if (branches.length === 0) {
-    return rows
+    return rows;
   }
 
-  const rowMap = new Map<string, BranchStockRow>()
+  const rowMap = new Map<string, BranchStockRow>();
 
   rows.forEach((row) => {
-    const key = row.branch?.id ?? row.branchId
+    const key = row.branch?.id ?? row.branchId;
     if (!key) {
-      return
+      return;
     }
 
     rowMap.set(key, {
@@ -160,11 +160,11 @@ function mergeBranchRowsWithBranches(rows: BranchStockRow[], branches: BranchOpt
       reservedStock: row.reservedStock ?? 0,
       minStock: row.minStock ?? 0,
       incomingStock: getIncomingStock(row),
-    })
-  })
+    });
+  });
 
   return branches.map((branch) => {
-    const existing = rowMap.get(branch.id)
+    const existing = rowMap.get(branch.id);
     if (existing) {
       return {
         ...existing,
@@ -173,7 +173,7 @@ function mergeBranchRowsWithBranches(rows: BranchStockRow[], branches: BranchOpt
           id: branch.id,
           name: branch.name,
         },
-      }
+      };
     }
 
     return {
@@ -188,34 +188,34 @@ function mergeBranchRowsWithBranches(rows: BranchStockRow[], branches: BranchOpt
         id: branch.id,
         name: branch.name,
       },
-    } satisfies BranchStockRow
-  })
+    } satisfies BranchStockRow;
+  });
 }
 
 function buildDetailTree(product: any) {
-  const rawVariants = Array.isArray(product.variants) ? product.variants : []
+  const rawVariants = Array.isArray(product.variants) ? product.variants : [];
   const isSingleProductVariant =
-    rawVariants.length === 1 && !parseConversionRate(rawVariants[0]?.conversions)
+    rawVariants.length === 1 && !parseConversionRate(rawVariants[0]?.conversions);
   const rootBranchStocks = normalizeBranchStocks(
     getDisplayBranchStocks(product) as BranchStockRow[],
-  )
+  );
 
   const detailItems: DetailItem[] = rawVariants.map((variant: any) => {
-    const conversionRate = parseConversionRate(variant.conversions)
+    const conversionRate = parseConversionRate(variant.conversions);
     const parentVariant = conversionRate
       ? findParentTrueVariant(rawVariants, variant, product.name)
-      : null
+      : null;
     const branchStocks = normalizeBranchStocks(
       getDisplayBranchStocks(product, variant.id) as BranchStockRow[],
-    )
-    const { variantLabel, unitLabel } = getResolvedVariantLabels(product.name, variant)
-    const displayUnit = conversionRate ? variant.unit || unitLabel : variant.unit
+    );
+    const { variantLabel, unitLabel } = getResolvedVariantLabels(product.name, variant);
+    const displayUnit = conversionRate ? variant.unit || unitLabel : variant.unit;
     const formula = conversionRate
       ? `${conversionRate} ${parentVariant?.unit || 'đơn vị gốc'} = 1 ${displayUnit || 'đơn vị'}`
-      : null
+      : null;
     const sourceVariantId = conversionRate
       ? (findParentTrueVariant(rawVariants, variant, product.name)?.id ?? null)
-      : variant.id
+      : variant.id;
 
     return {
       key: `variant:${variant.id}`,
@@ -236,8 +236,8 @@ function buildDetailTree(product: any) {
       formula,
       sourceVariantId,
       branchStocks,
-    } satisfies DetailItem
-  })
+    } satisfies DetailItem;
+  });
 
   const rootItem = {
     key: `product:${product.id}`,
@@ -260,26 +260,26 @@ function buildDetailTree(product: any) {
     formula: null,
     sourceVariantId: null,
     branchStocks: rootBranchStocks,
-  } satisfies DetailItem
+  } satisfies DetailItem;
 
   const itemMap = new Map<string, DetailItem>([
     [rootItem.key, rootItem],
     ...detailItems.map((item: DetailItem) => [item.key, item] as const),
-  ])
-  const grouped = groupVariantsWithConversions(rawVariants, product.name)
+  ]);
+  const grouped = groupVariantsWithConversions(rawVariants, product.name);
   const groups = grouped.groups.map(({ item, children }) => ({
     item: itemMap.get(`variant:${item.id}`) ?? rootItem,
     children: children
       .map((child) => itemMap.get(`variant:${child.id}`))
       .filter((child): child is DetailItem => Boolean(child)),
-  }))
+  }));
   const looseConversions = grouped.looseConversions
     .map((item) => itemMap.get(`variant:${item.id}`))
-    .filter((item): item is DetailItem => Boolean(item))
+    .filter((item): item is DetailItem => Boolean(item));
   const defaultItemKey = isSingleProductVariant
     ? rootItem.key
-    : (groups[0]?.item.key ?? looseConversions[0]?.key ?? rootItem.key)
-  const showRootRow = rawVariants.length === 0 || isSingleProductVariant
+    : (groups[0]?.item.key ?? looseConversions[0]?.key ?? rootItem.key);
+  const showRootRow = rawVariants.length === 0 || isSingleProductVariant;
 
   return {
     rootItem,
@@ -290,66 +290,66 @@ function buildDetailTree(product: any) {
     defaultItemKey,
     showRootRow,
     isSingleProductVariant,
-  }
+  };
 }
 
 export function ProductDetailView({ productId }: { productId: string }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { hasPermission, isLoading: isAuthLoading } = useAuthorization()
-  const canReadProducts = hasPermission('product.read')
-  const canCreateProduct = hasPermission('product.create')
-  const canUpdateProduct = hasPermission('product.update')
-  const canDeleteProduct = hasPermission('product.delete')
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { hasPermission, isLoading: isAuthLoading } = useAuthorization();
+  const canReadProducts = hasPermission('product.read');
+  const canCreateProduct = hasPermission('product.create');
+  const canUpdateProduct = hasPermission('product.update');
+  const canDeleteProduct = hasPermission('product.delete');
   const { data, isLoading } = useQuery({
     queryKey: ['product-detail', productId],
     queryFn: () => inventoryApi.getProduct(productId),
-  })
+  });
   const { data: pbData } = useQuery({
     queryKey: PRICE_BOOK_QUERY_KEY,
     queryFn: inventoryApi.getPriceBooks,
     staleTime: 5 * 60 * 1000,
-  })
+  });
   const { data: branchesData = [] } = useQuery({
     queryKey: ['settings', 'branches'],
     queryFn: settingsApi.getBranches,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
-  const [activeTab, setActiveTab] = useState<'inventory' | 'history'>('inventory')
-  const [selectedItemKey, setSelectedItemKey] = useState<string>('')
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
-  const [isCopyModalOpen, setIsCopyModalOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<'inventory' | 'history'>('inventory');
+  const [selectedItemKey, setSelectedItemKey] = useState<string>('');
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (!canReadProducts) {
-      router.replace('/dashboard')
+      router.replace('/dashboard');
     }
-  }, [canReadProducts, isAuthLoading, router])
+  }, [canReadProducts, isAuthLoading, router]);
 
   const deleteMutation = useMutation({
     mutationFn: () => inventoryApi.deleteProduct(productId),
     onSuccess: () => {
-      toast.success('Đã xóa sản phẩm')
-      queryClient.invalidateQueries({ queryKey: ['products'] })
-      router.push('/products')
+      toast.success('Đã xóa sản phẩm');
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      router.push('/products');
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Không thể xóa sản phẩm')
+      toast.error(err?.response?.data?.message || 'Không thể xóa sản phẩm');
     },
-  })
+  });
 
-  const product = data?.data
-  const detailTree = useMemo(() => (product ? buildDetailTree(product) : null), [product])
-  const visualCount = detailTree?.count ?? 1
+  const product = data?.data;
+  const detailTree = useMemo(() => (product ? buildDetailTree(product) : null), [product]);
+  const visualCount = detailTree?.count ?? 1;
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-40 items-center justify-center p-6">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canReadProducts) {
@@ -357,7 +357,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
       <div className="text-foreground-muted flex h-40 items-center justify-center p-6">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   if (isLoading) {
@@ -365,33 +365,33 @@ export function ProductDetailView({ productId }: { productId: string }) {
       <div className="text-foreground-muted flex h-40 items-center justify-center p-6">
         Đang tải chi tiết...
       </div>
-    )
+    );
   }
 
   if (!product || !detailTree) {
-    return <div className="text-error p-6 text-center">Không tìm thấy sản phẩm</div>
+    return <div className="text-error p-6 text-center">Không tìm thấy sản phẩm</div>;
   }
 
   const handleDelete = async () => {
     if (await confirmDialog(`Xóa sản phẩm "${product.name}"?`)) {
-      deleteMutation.mutate()
+      deleteMutation.mutate();
     }
-  }
+  };
 
   const activeItem =
-    detailTree.itemMap.get(selectedItemKey || detailTree.defaultItemKey) ?? detailTree.rootItem
+    detailTree.itemMap.get(selectedItemKey || detailTree.defaultItemKey) ?? detailTree.rootItem;
   const branches = Array.isArray(branchesData)
     ? branchesData
         .filter((branch: any) => branch?.id && branch?.name)
         .map((branch: any) => ({ id: branch.id, name: branch.name }) satisfies BranchOption)
-    : []
-  const priceBooks = extractPriceBooks(pbData)
+    : [];
+  const priceBooks = extractPriceBooks(pbData);
 
-  const activeStockRows = mergeBranchRowsWithBranches(activeItem.branchStocks, branches)
-  const activeUnit = activeItem.displayUnit || '—'
-  const activeWeight = activeItem.weight
+  const activeStockRows = mergeBranchRowsWithBranches(activeItem.branchStocks, branches);
+  const activeUnit = activeItem.displayUnit || '—';
+  const activeWeight = activeItem.weight;
   const activeHistorySourceVariantId =
-    activeItem.kind === 'product' ? undefined : (activeItem.sourceVariantId ?? activeItem.id)
+    activeItem.kind === 'product' ? undefined : (activeItem.sourceVariantId ?? activeItem.id);
   const activeHistoryStockRows =
     activeItem.kind === 'conversion' && activeItem.sourceVariantId
       ? mergeBranchRowsWithBranches(
@@ -400,17 +400,17 @@ export function ProductDetailView({ productId }: { productId: string }) {
           ),
           branches,
         )
-      : activeStockRows
+      : activeStockRows;
   const activeHistoryUnit =
     activeItem.kind === 'conversion'
       ? detailTree.itemMap.get(`variant:${activeItem.sourceVariantId}`)?.displayUnit || ''
-      : activeItem.displayUnit || ''
+      : activeItem.displayUnit || '';
   const activeItemLabel =
     activeItem.kind === 'conversion'
       ? 'Quy đổi'
       : activeItem.kind === 'variant'
         ? 'Phiên bản'
-        : 'Sản phẩm'
+        : 'Sản phẩm';
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-[1520px] flex-col gap-4 px-3 py-3 pb-16 sm:px-5 sm:py-4">
@@ -436,13 +436,13 @@ export function ProductDetailView({ productId }: { productId: string }) {
                       inventoryApi
                         .restoreProduct(product.id)
                         .then(() => {
-                          toast.success('Đã khôi phục sản phẩm')
-                          queryClient.invalidateQueries({ queryKey: ['products'] })
+                          toast.success('Đã khôi phục sản phẩm');
+                          queryClient.invalidateQueries({ queryKey: ['products'] });
                           queryClient.invalidateQueries({
                             queryKey: ['product-detail', product.id],
-                          })
+                          });
                         })
-                        .catch(() => toast.error('Lỗi khi khôi phục'))
+                        .catch(() => toast.error('Lỗi khi khôi phục'));
                     }
                   }}
                   className={uiButtonPrimaryClass}
@@ -690,7 +690,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                           const price =
                             detailTree.rootItem.priceBookPrices?.[pb.id] ??
                             detailTree.rootItem.price ??
-                            0
+                            0;
                           return (
                             <span
                               key={pb.id}
@@ -698,7 +698,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                             >
                               {price.toLocaleString('vi-VN')}
                             </span>
-                          )
+                          );
                         })}
                       </div>
                     )}
@@ -733,7 +733,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                           {priceBooks.length > 0 && (
                             <div className="flex shrink-0 items-center gap-4">
                               {priceBooks.map((pb: any) => {
-                                const price = item.priceBookPrices?.[pb.id] ?? item.price ?? 0
+                                const price = item.priceBookPrices?.[pb.id] ?? item.price ?? 0;
                                 return (
                                   <span
                                     key={pb.id}
@@ -741,7 +741,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                                   >
                                     {price.toLocaleString('vi-VN')}
                                   </span>
-                                )
+                                );
                               })}
                             </div>
                           )}
@@ -779,7 +779,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                                     <div className="flex shrink-0 items-center gap-4">
                                       {priceBooks.map((pb: any) => {
                                         const price =
-                                          child.priceBookPrices?.[pb.id] ?? child.price ?? 0
+                                          child.priceBookPrices?.[pb.id] ?? child.price ?? 0;
                                         return (
                                           <span
                                             key={pb.id}
@@ -787,7 +787,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                                           >
                                             {price.toLocaleString('vi-VN')}
                                           </span>
-                                        )
+                                        );
                                       })}
                                     </div>
                                   )}
@@ -825,7 +825,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                           {priceBooks.length > 0 && (
                             <div className="flex shrink-0 items-center gap-4">
                               {priceBooks.map((pb: any) => {
-                                const price = item.priceBookPrices?.[pb.id] ?? item.price ?? 0
+                                const price = item.priceBookPrices?.[pb.id] ?? item.price ?? 0;
                                 return (
                                   <span
                                     key={pb.id}
@@ -833,7 +833,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                                   >
                                     {price.toLocaleString('vi-VN')}
                                   </span>
-                                )
+                                );
                               })}
                             </div>
                           )}
@@ -883,10 +883,10 @@ export function ProductDetailView({ productId }: { productId: string }) {
                   <tbody className="divide-border bg-background-secondary divide-y">
                     {activeStockRows.length > 0 ? (
                       activeStockRows.map((row, index) => {
-                        const stock = row.stock ?? 0
-                        const reservedStock = row.reservedStock ?? 0
-                        const sellable = Math.max(0, stock - reservedStock)
-                        const incoming = getIncomingStock(row)
+                        const stock = row.stock ?? 0;
+                        const reservedStock = row.reservedStock ?? 0;
+                        const sellable = Math.max(0, stock - reservedStock);
+                        const incoming = getIncomingStock(row);
 
                         return (
                           <tr
@@ -929,7 +929,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                               )}
                             </td>
                           </tr>
-                        )
+                        );
                       })
                     ) : (
                       <tr>
@@ -963,8 +963,8 @@ export function ProductDetailView({ productId }: { productId: string }) {
           onClose={() => setIsEditModalOpen(false)}
           initialData={product}
           onSuccess={() => {
-            queryClient.invalidateQueries({ queryKey: ['product-detail', productId] })
-            queryClient.invalidateQueries({ queryKey: ['products'] })
+            queryClient.invalidateQueries({ queryKey: ['product-detail', productId] });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
           }}
         />
       )}
@@ -981,31 +981,31 @@ export function ProductDetailView({ productId }: { productId: string }) {
             barcode: '',
           }}
           onSuccess={() => {
-            queryClient.invalidateQueries({ queryKey: ['products'] })
-            setIsCopyModalOpen(false)
+            queryClient.invalidateQueries({ queryKey: ['products'] });
+            setIsCopyModalOpen(false);
           }}
         />
       )}
     </div>
-  )
+  );
 }
 
 function resolveTransactionLink(tx: {
-  referenceId?: string | null
-  referenceType?: string | null
-  referenceLookupId?: string | null
+  referenceId?: string | null;
+  referenceType?: string | null;
+  referenceLookupId?: string | null;
 }) {
-  const lookupId = tx.referenceLookupId ?? tx.referenceId
-  if (!lookupId) return null
+  const lookupId = tx.referenceLookupId ?? tx.referenceId;
+  if (!lookupId) return null;
   switch (tx.referenceType) {
     case 'STOCK_RECEIPT':
-      return `/inventory/receipts/${lookupId}`
+      return `/inventory/receipts/${lookupId}`;
     case 'SUPPLIER_RETURN':
-      return `/inventory/receipts` // supplier return không có route riêng, dẫn về danh sách
+      return `/inventory/receipts`; // supplier return không có route riêng, dẫn về danh sách
     case 'ORDER':
-      return `/orders/${lookupId}`
+      return `/orders/${lookupId}`;
     default:
-      return null
+      return null;
   }
 }
 
@@ -1017,22 +1017,22 @@ function ProductHistoryTab({
   itemName,
   itemSku,
 }: {
-  productId: string
-  sourceVariantId?: string | null
-  displayUnit?: string | null
-  stockRows: BranchStockRow[]
-  itemName: string
-  itemSku?: string | null
+  productId: string;
+  sourceVariantId?: string | null;
+  displayUnit?: string | null;
+  stockRows: BranchStockRow[];
+  itemName: string;
+  itemSku?: string | null;
 }) {
-  const [selectedBranchId, setSelectedBranchId] = useState<string>('')
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('');
 
   const { data: branchesRes } = useQuery({
     queryKey: ['branches-list'],
     queryFn: () => settingsApi.getBranches(),
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
-  const branches = branchesRes ?? []
+  const branches = branchesRes ?? [];
 
   const { data, isLoading } = useQuery({
     queryKey: ['product-history', productId, sourceVariantId ?? 'all', selectedBranchId],
@@ -1041,47 +1041,47 @@ function ProductHistoryTab({
         variantId: sourceVariantId ?? undefined,
         branchId: selectedBranchId || undefined,
       }),
-  })
+  });
 
   const txs = useMemo(() => {
-    const allTransactions: any[] = data?.data ?? []
+    const allTransactions: any[] = data?.data ?? [];
 
     return allTransactions.filter((tx: any) => {
-      if (sourceVariantId === undefined) return true
-      if (sourceVariantId === null) return !tx.sourceProductVariantId && !tx.productVariantId
-      return (tx.sourceProductVariantId ?? tx.productVariantId ?? null) === sourceVariantId
-    })
-  }, [data?.data, sourceVariantId])
+      if (sourceVariantId === undefined) return true;
+      if (sourceVariantId === null) return !tx.sourceProductVariantId && !tx.productVariantId;
+      return (tx.sourceProductVariantId ?? tx.productVariantId ?? null) === sourceVariantId;
+    });
+  }, [data?.data, sourceVariantId]);
 
   const currentStock = useMemo(() => {
     const filteredRows = selectedBranchId
       ? stockRows.filter((row) => (row.branch?.id ?? row.branchId) === selectedBranchId)
-      : stockRows
+      : stockRows;
 
     return filteredRows.reduce((total, row) => {
-      const stock = Number(row.stock ?? 0)
-      return total + (Number.isFinite(stock) ? stock : 0)
-    }, 0)
-  }, [selectedBranchId, stockRows])
+      const stock = Number(row.stock ?? 0);
+      return total + (Number.isFinite(stock) ? stock : 0);
+    }, 0);
+  }, [selectedBranchId, stockRows]);
 
   const historyRows = useMemo(
     () => buildInventoryHistoryRows(txs, currentStock),
     [currentStock, txs],
-  )
+  );
 
   const typeLabel = (type: string) => {
     switch (type) {
       case 'IN':
-        return 'Nhập kho'
+        return 'Nhập kho';
       case 'OUT':
-        return 'Xuất kho'
+        return 'Xuất kho';
       default:
-        return 'Điều chỉnh'
+        return 'Điều chỉnh';
     }
-  }
+  };
 
-  const selectedBranchName = branches.find((branch: any) => branch.id === selectedBranchId)?.name
-  const itemLabel = itemSku ? `${itemName} (${itemSku})` : itemName
+  const selectedBranchName = branches.find((branch: any) => branch.id === selectedBranchId)?.name;
+  const itemLabel = itemSku ? `${itemName} (${itemSku})` : itemName;
 
   return (
     <div className="flex h-full min-w-0 flex-col">
@@ -1152,13 +1152,13 @@ function ProductHistoryTab({
             <tbody className="divide-border bg-background-secondary divide-y">
               {historyRows.map(
                 ({ transaction: tx, inboundQuantity, outboundQuantity, balanceAfter }) => {
-                  const txLink = resolveTransactionLink(tx)
-                  const referenceCode = tx.referenceCode ?? tx.referenceId
+                  const txLink = resolveTransactionLink(tx);
+                  const referenceCode = tx.referenceCode ?? tx.referenceId;
                   const inboundText =
-                    inboundQuantity > 0 ? formatInventoryQuantity(inboundQuantity) : '—'
+                    inboundQuantity > 0 ? formatInventoryQuantity(inboundQuantity) : '—';
                   const outboundText =
-                    outboundQuantity > 0 ? formatInventoryQuantity(outboundQuantity) : '—'
-                  const balanceText = formatInventoryQuantity(balanceAfter)
+                    outboundQuantity > 0 ? formatInventoryQuantity(outboundQuantity) : '—';
+                  const balanceText = formatInventoryQuantity(balanceAfter);
 
                   return (
                     <tr
@@ -1231,7 +1231,7 @@ function ProductHistoryTab({
                         )}
                       </td>
                     </tr>
-                  )
+                  );
                 },
               )}
             </tbody>
@@ -1239,5 +1239,5 @@ function ProductHistoryTab({
         )}
       </div>
     </div>
-  )
+  );
 }

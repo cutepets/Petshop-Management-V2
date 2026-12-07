@@ -1,19 +1,19 @@
-'use client'
+'use client';
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
-import { resolveProductVariantLabels } from '@petshop/shared'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { orderApi } from '@/lib/api/order.api'
-import { settingsApi } from '@/lib/api/settings.api'
-import { hotelApi } from '@/lib/api/hotel.api'
-import { useAuthorization } from '@/hooks/useAuthorization'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { resolveProductVariantLabels } from '@petshop/shared';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { orderApi } from '@/lib/api/order.api';
+import { settingsApi } from '@/lib/api/settings.api';
+import { hotelApi } from '@/lib/api/hotel.api';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   calculateOrderRemainingAmount,
   resolveOrderPaymentCollectionAmount,
   resolveVisibleOrderPaymentMethods,
-} from '@/app/(dashboard)/_shared/order/order-payment.utils'
+} from '@/app/(dashboard)/_shared/order/order-payment.utils';
 import {
   buildDirectServiceCartItem,
   buildDraftCopyFromOrder,
@@ -34,88 +34,111 @@ import {
   isOrderReadonly,
   canCancelCurrentOrder,
   parseDecimalInput,
-} from './order.utils'
-import { buildTempCartItem } from '@/app/(dashboard)/_shared/cart/cart.builders'
-import { appendSpeciesToServiceName } from '@/app/(dashboard)/_shared/cart/cart.utils'
-import { resolveCartBaseUnitLabel } from '@/app/(dashboard)/_shared/cart/cart-unit-options'
-import type { OrderDraft, OrderPrintPayload, OrderWorkspaceMode } from './order.types'
-import { useOrderWorkspaceMutations } from './use-order-workspace-mutations'
-import { useBranches } from '@/app/(dashboard)/_shared/branches/use-branches'
+} from './order.utils';
+import { buildTempCartItem } from '@/app/(dashboard)/_shared/cart/cart.builders';
+import { appendSpeciesToServiceName } from '@/app/(dashboard)/_shared/cart/cart.utils';
+import { resolveCartBaseUnitLabel } from '@/app/(dashboard)/_shared/cart/cart-unit-options';
+import type { OrderDraft, OrderPrintPayload, OrderWorkspaceMode } from './order.types';
+import { useOrderWorkspaceMutations } from './use-order-workspace-mutations';
+import { useBranches } from '@/app/(dashboard)/_shared/branches/use-branches';
 import {
   useCustomerDetail,
   useCustomerSearch,
   usePosProducts as useOrderProducts,
   usePosServices as useOrderServices,
-} from '@/components/search/use-commerce-search'
-import { buildDisplayTimeline } from './order-timeline.utils'
-import { buildVisibleProgressSteps } from './order-progress.utils'
-import type { HotelServiceConfirmPayload } from '@/app/(dashboard)/pos/components/HotelServiceConfirmModal'
+} from '@/components/search/use-commerce-search';
+import { buildDisplayTimeline } from './order-timeline.utils';
+import { buildVisibleProgressSteps } from './order-progress.utils';
+import type { HotelServiceConfirmPayload } from '@/app/(dashboard)/pos/components/HotelServiceConfirmModal';
 
 const isExtraService = (service: any) =>
   service?.suggestionGroup === 'OTHER' ||
   service?.serviceRole === 'EXTRA' ||
   service?.pricingSnapshot?.serviceRole === 'EXTRA' ||
-  service?.isSpaExtraService === true
+  service?.isSpaExtraService === true;
 
 const isHotelExtraCartItem = (item: any) =>
-  item?.type === 'hotel' && (
-    item?.hotelDetails?.serviceRole === 'EXTRA' ||
-    item?.hotelDetails?.pricingSnapshot?.serviceRole === 'EXTRA'
-  )
+  item?.type === 'hotel' &&
+  (item?.hotelDetails?.serviceRole === 'EXTRA' ||
+    item?.hotelDetails?.pricingSnapshot?.serviceRole === 'EXTRA');
 
 const findMainHotelItemForPet = (items: any[], petId?: string) =>
-  items.find((item) =>
-    item?.type === 'hotel' &&
-    item?.hotelDetails?.petId === petId &&
-    item?.hotelDetails?.bookingGroupKey &&
-    !isHotelExtraCartItem(item),
-  )
+  items.find(
+    (item) =>
+      item?.type === 'hotel' &&
+      item?.hotelDetails?.petId === petId &&
+      item?.hotelDetails?.bookingGroupKey &&
+      !isHotelExtraCartItem(item),
+  );
 
 const countHotelGroupItems = (items: any[], bookingGroupKey?: string) =>
-  items.filter((item) => item?.hotelDetails?.bookingGroupKey === bookingGroupKey).length
+  items.filter((item) => item?.hotelDetails?.bookingGroupKey === bookingGroupKey).length;
 
-export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: OrderWorkspaceMode; orderId?: string; copyFromOrderId?: string }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { user, activeBranchId, isLoading: isAuthLoading, hasAnyPermission, hasPermission } = useAuthorization()
+export function useOrderWorkspace({
+  mode,
+  orderId,
+  copyFromOrderId,
+}: {
+  mode: OrderWorkspaceMode;
+  orderId?: string;
+  copyFromOrderId?: string;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const {
+    user,
+    activeBranchId,
+    isLoading: isAuthLoading,
+    hasAnyPermission,
+    hasPermission,
+  } = useAuthorization();
 
   const canAccessOrders =
-    mode === 'create' ? hasPermission('order.create') : hasAnyPermission(['order.read.all', 'order.read.assigned'])
-  const canUpdateOrder = hasPermission('order.update')
-  const canPayOrder = hasPermission('order.pay')
-  const canExportStock = hasPermission('order.export_stock')
-  const canSettleOrder = hasPermission('order.settle')
-  const canCancelOrder = hasPermission('order.cancel') || true
-  const canRefundOrder = hasPermission('order.refund') || true // Default to true as refund might not be in permissions yet
+    mode === 'create'
+      ? hasPermission('order.create')
+      : hasAnyPermission(['order.read.all', 'order.read.assigned']);
+  const canUpdateOrder = hasPermission('order.update');
+  const canPayOrder = hasPermission('order.pay');
+  const canExportStock = hasPermission('order.export_stock');
+  const canSettleOrder = hasPermission('order.settle');
+  const canCancelOrder = hasPermission('order.cancel') || true;
+  const canRefundOrder = hasPermission('order.refund') || true; // Default to true as refund might not be in permissions yet
 
-  const [draft, setDraft] = useState<OrderDraft>(() => createEmptyDraft(activeBranchId ?? undefined))
-  const [isEditing, setIsEditing] = useState(mode === 'create')
-  const [itemSearch, setItemSearch] = useState('')
-  const [customerSearch, setCustomerSearch] = useState('')
-  const [showPayModal, setShowPayModal] = useState(false)
-  const [showExportStockModal, setShowExportStockModal] = useState(false)
-  const [showSettleModal, setShowSettleModal] = useState(false)
-  const [showRefundModal, setShowRefundModal] = useState(false)
-  const [showReturnModal, setShowReturnModal] = useState(false)
-  const [showHotelServiceConfirmModal, setShowHotelServiceConfirmModal] = useState(false)
-  const [hotelServiceDraft, setHotelServiceDraft] = useState<any | null>(null)
-  const [groomingServiceDraft, setGroomingServiceDraft] = useState<any | null>(null)
-  const [selectedRowIndex, setSelectedRowIndex] = useState(-1)
-  const [pendingProductEntry, setPendingProductEntry] = useState<any | null>(null)
-  const [vatPercent, setVatPercent] = useState(0)
-  const initializedOrderVersionRef = useRef<string | null>(null)
-  const initializedCopySourceRef = useRef<string | null>(null)
-  const copySourceOrderId = mode === 'create' ? copyFromOrderId?.trim() ?? '' : ''
+  const [draft, setDraft] = useState<OrderDraft>(() =>
+    createEmptyDraft(activeBranchId ?? undefined),
+  );
+  const [isEditing, setIsEditing] = useState(mode === 'create');
+  const [itemSearch, setItemSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [showPayModal, setShowPayModal] = useState(false);
+  const [showExportStockModal, setShowExportStockModal] = useState(false);
+  const [showSettleModal, setShowSettleModal] = useState(false);
+  const [showRefundModal, setShowRefundModal] = useState(false);
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [showHotelServiceConfirmModal, setShowHotelServiceConfirmModal] = useState(false);
+  const [hotelServiceDraft, setHotelServiceDraft] = useState<any | null>(null);
+  const [groomingServiceDraft, setGroomingServiceDraft] = useState<any | null>(null);
+  const [selectedRowIndex, setSelectedRowIndex] = useState(-1);
+  const [pendingProductEntry, setPendingProductEntry] = useState<any | null>(null);
+  const [vatPercent, setVatPercent] = useState(0);
+  const initializedOrderVersionRef = useRef<string | null>(null);
+  const initializedCopySourceRef = useRef<string | null>(null);
+  const copySourceOrderId = mode === 'create' ? (copyFromOrderId?.trim() ?? '') : '';
 
-  const deferredItemSearch = useDeferredValue(itemSearch)
-  const deferredCustomerSearch = useDeferredValue(customerSearch)
+  const deferredItemSearch = useDeferredValue(itemSearch);
+  const deferredCustomerSearch = useDeferredValue(customerSearch);
 
-  const { data: branches = [] } = useBranches()
-  const { data: order, isLoading: isOrderLoading, isError: isOrderError, dataUpdatedAt: orderDataUpdatedAt } = useQuery({
+  const { data: branches = [] } = useBranches();
+  const {
+    data: order,
+    isLoading: isOrderLoading,
+    isError: isOrderError,
+    dataUpdatedAt: orderDataUpdatedAt,
+  } = useQuery({
     queryKey: ['order', orderId],
     queryFn: () => orderApi.get(orderId!),
     enabled: mode === 'detail' && Boolean(orderId),
-  })
+  });
   const {
     data: copySourceOrder,
     isLoading: isCopySourceLoading,
@@ -125,105 +148,107 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     queryFn: () => orderApi.get(copySourceOrderId),
     enabled: mode === 'create' && Boolean(copySourceOrderId),
     retry: false,
-  })
+  });
   const { data: paymentMethods = [] } = useQuery({
     queryKey: ['settings', 'payment-methods'],
     queryFn: () => settingsApi.getPaymentMethods(),
     staleTime: 30_000,
-  })
+  });
   const { data: hotelStays = [] } = useQuery({
     queryKey: ['stays'],
     queryFn: hotelApi.getStays,
     staleTime: 10_000,
-  })
+  });
   const { data: timeline = [] } = useQuery({
     queryKey: ['order-timeline', orderId],
     queryFn: () => orderApi.getTimeline(orderId!),
     enabled: mode === 'detail' && Boolean(orderId),
-  })
+  });
   const { data: paymentIntents = [] } = useQuery({
     queryKey: ['order-payment-intents', orderId],
     queryFn: () => orderApi.listPaymentIntents(orderId!),
     enabled: mode === 'detail' && Boolean(orderId),
-  })
-  const { data: customerResults = [] } = useCustomerSearch(deferredCustomerSearch)
-  const { data: customerDetail } = useCustomerDetail(draft.customerId)
-  const { data: productResults = [] } = useOrderProducts(deferredItemSearch)
-  const { data: serviceResults = [] } = useOrderServices(deferredItemSearch)
+  });
+  const { data: customerResults = [] } = useCustomerSearch(deferredCustomerSearch);
+  const { data: customerDetail } = useCustomerDetail(draft.customerId);
+  const { data: productResults = [] } = useOrderProducts(deferredItemSearch);
+  const { data: serviceResults = [] } = useOrderServices(deferredItemSearch);
 
   useEffect(() => {
-    if (isAuthLoading || canAccessOrders) return
-    router.replace('/dashboard')
-  }, [canAccessOrders, isAuthLoading, router])
+    if (isAuthLoading || canAccessOrders) return;
+    router.replace('/dashboard');
+  }, [canAccessOrders, isAuthLoading, router]);
 
   useEffect(() => {
-    if (mode !== 'detail' || !order) return
-    const orderVersion = `${order.id}:${order.updatedAt ?? order.createdAt ?? ''}:${orderDataUpdatedAt}`
-    if (initializedOrderVersionRef.current === orderVersion && isEditing) return
-    if (initializedOrderVersionRef.current === orderVersion && draft.items.length > 0) return
-    setDraft(buildDraftFromOrder(order))
-    setIsEditing(false)
-    initializedOrderVersionRef.current = orderVersion
-  }, [draft.items.length, isEditing, mode, order, orderDataUpdatedAt])
+    if (mode !== 'detail' || !order) return;
+    const orderVersion = `${order.id}:${order.updatedAt ?? order.createdAt ?? ''}:${orderDataUpdatedAt}`;
+    if (initializedOrderVersionRef.current === orderVersion && isEditing) return;
+    if (initializedOrderVersionRef.current === orderVersion && draft.items.length > 0) return;
+    setDraft(buildDraftFromOrder(order));
+    setIsEditing(false);
+    initializedOrderVersionRef.current = orderVersion;
+  }, [draft.items.length, isEditing, mode, order, orderDataUpdatedAt]);
 
   useEffect(() => {
-    if (mode !== 'create' || !copySourceOrderId || !copySourceOrder) return
-    if (initializedCopySourceRef.current === copySourceOrderId) return
+    if (mode !== 'create' || !copySourceOrderId || !copySourceOrder) return;
+    if (initializedCopySourceRef.current === copySourceOrderId) return;
 
-    setDraft(buildDraftCopyFromOrder(copySourceOrder))
-    setIsEditing(true)
-    initializedCopySourceRef.current = copySourceOrderId
-    toast.success('Đã sao chép đơn hàng sang đơn mới')
-  }, [copySourceOrderId, copySourceOrder, mode])
+    setDraft(buildDraftCopyFromOrder(copySourceOrder));
+    setIsEditing(true);
+    initializedCopySourceRef.current = copySourceOrderId;
+    toast.success('Đã sao chép đơn hàng sang đơn mới');
+  }, [copySourceOrderId, copySourceOrder, mode]);
 
   useEffect(() => {
-    if (mode !== 'create' || !copySourceOrderId || !isCopySourceError) return
-    toast.error('Không thể sao chép đơn hàng nguồn')
-  }, [copySourceOrderId, isCopySourceError, mode])
+    if (mode !== 'create' || !copySourceOrderId || !isCopySourceError) return;
+    toast.error('Không thể sao chép đơn hàng nguồn');
+  }, [copySourceOrderId, isCopySourceError, mode]);
 
   const orderNeedsBranch = (items: any[]) =>
-    items.some((item) => item.productVariantId || (item.variants && item.variants.length > 0))
+    items.some((item) => item.productVariantId || (item.variants && item.variants.length > 0));
 
   useEffect(() => {
-    if (mode !== 'create' || draft.branchId || !activeBranchId) return
-    if (draft.items.length > 0 && !orderNeedsBranch(draft.items)) return
-    setDraft((current) => ({ ...current, branchId: activeBranchId }))
-  }, [activeBranchId, draft.branchId, draft.items, mode])
+    if (mode !== 'create' || draft.branchId || !activeBranchId) return;
+    if (draft.items.length > 0 && !orderNeedsBranch(draft.items)) return;
+    setDraft((current) => ({ ...current, branchId: activeBranchId }));
+  }, [activeBranchId, draft.branchId, draft.items, mode]);
 
   useEffect(() => {
     setSelectedRowIndex((current) => {
-      if (draft.items.length === 0) return -1
-      if (current < 0) return 0
-      return Math.min(current, draft.items.length - 1)
-    })
-  }, [draft.items.length])
+      if (draft.items.length === 0) return -1;
+      if (current < 0) return 0;
+      return Math.min(current, draft.items.length - 1);
+    });
+  }, [draft.items.length]);
 
   // ── Derived timeline & progress (delegated to utils) ──────────────────────
   const displayTimeline = useMemo(
     () => buildDisplayTimeline(mode, order, timeline),
     [mode, order, timeline],
-  )
+  );
 
   const branchName = useMemo(
     () =>
       branches.find((branch: any) => branch.id === (order?.branchId ?? draft.branchId))?.name ??
       'Chưa chọn chi nhánh',
     [branches, draft.branchId, order?.branchId],
-  )
+  );
 
   const showBranch = useMemo(() => {
-    if (mode === 'detail' && order?.branchId) return true
-    const items = mode === 'detail' ? (order?.items ?? []) : draft.items
-    return items.some((item: any) => item.productVariantId || (item.variants && item.variants.length > 0))
-  }, [mode, order?.branchId, order?.items, draft.items])
+    if (mode === 'detail' && order?.branchId) return true;
+    const items = mode === 'detail' ? (order?.items ?? []) : draft.items;
+    return items.some(
+      (item: any) => item.productVariantId || (item.variants && item.variants.length > 0),
+    );
+  }, [mode, order?.branchId, order?.items, draft.items]);
 
-  const operatorName = user?.fullName || user?.username || 'NHÂN VIÊN'
-  const operatorCode = user?.username || ''
+  const operatorName = user?.fullName || user?.username || 'NHÂN VIÊN';
+  const operatorCode = user?.username || '';
 
   const visibleProgressSteps = useMemo(
     () => buildVisibleProgressSteps(mode, order, displayTimeline),
     [mode, order, displayTimeline],
-  )
+  );
 
   const subtotal = useMemo(
     () =>
@@ -235,21 +260,26 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         0,
       ),
     [draft.items],
-  )
+  );
   const vatAmount = useMemo(
-    () => Math.round((subtotal + draft.shippingFee - draft.discount) * vatPercent / 100),
+    () => Math.round(((subtotal + draft.shippingFee - draft.discount) * vatPercent) / 100),
     [subtotal, draft.shippingFee, draft.discount, vatPercent],
-  )
-  const total = Math.max(0, subtotal + draft.shippingFee - draft.discount + vatAmount)
-  const amountPaid = Number(order?.paidAmount ?? order?.amountPaid ?? 0)
-  const remainingAmount = calculateOrderRemainingAmount(total, amountPaid)
-  const paymentCollectionAmount = resolveOrderPaymentCollectionAmount({ total, paidAmount: amountPaid })
-  const hasServiceItems = draft.items.some((item) => item.type === 'grooming' || item.type === 'hotel')
+  );
+  const total = Math.max(0, subtotal + draft.shippingFee - draft.discount + vatAmount);
+  const amountPaid = Number(order?.paidAmount ?? order?.amountPaid ?? 0);
+  const remainingAmount = calculateOrderRemainingAmount(total, amountPaid);
+  const paymentCollectionAmount = resolveOrderPaymentCollectionAmount({
+    total,
+    paidAmount: amountPaid,
+  });
+  const hasServiceItems = draft.items.some(
+    (item) => item.type === 'grooming' || item.type === 'hotel',
+  );
   const hotelItems = useMemo(
     () => draft.items.filter((item) => item.type === 'hotel' || Boolean(item.hotelDetails)),
     [draft.items],
-  )
-  const hasHotelItems = hotelItems.length > 0
+  );
+  const hasHotelItems = hotelItems.length > 0;
   const hotelCartTotal = useMemo(
     () =>
       hotelItems.reduce(
@@ -257,7 +287,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         0,
       ),
     [hotelItems],
-  )
+  );
   const hotelPetIds = useMemo(
     () =>
       Array.from(
@@ -268,7 +298,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         ),
       ),
     [hotelItems],
-  )
+  );
   const visiblePaymentMethods = useMemo(
     () =>
       resolveVisibleOrderPaymentMethods(paymentMethods, {
@@ -277,21 +307,25 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         total,
       }),
     [amountPaid, draft.branchId, order?.branchId, paymentMethods, total],
-  )
+  );
   const productMatches = useMemo(
     () => (deferredItemSearch.trim() ? (productResults as any[]).slice(0, 10) : []),
     [deferredItemSearch, productResults],
-  )
+  );
   const serviceMatches = useMemo(
     () => (deferredItemSearch.trim() ? (serviceResults as any[]).slice(0, 8) : []),
     [deferredItemSearch, serviceResults],
-  )
-  const selectedPets = (customerDetail?.pets as any[]) ?? []
-  const selectedCustomerName = customerDetail?.fullName || customerDetail?.name || draft.customerName
-  const selectedCustomerPhone = customerDetail?.phone || order?.customer?.phone || ''
-  const selectedCustomerAddress = customerDetail?.address || order?.customer?.address || ''
+  );
+  const selectedPets = (customerDetail?.pets as any[]) ?? [];
+  const selectedCustomerName =
+    customerDetail?.fullName || customerDetail?.name || draft.customerName;
+  const selectedCustomerPhone = customerDetail?.phone || order?.customer?.phone || '';
+  const selectedCustomerAddress = customerDetail?.address || order?.customer?.address || '';
   const canEditCurrentOrder =
-    mode === 'detail' && canUpdateOrder && !isOrderReadonly(order?.status) && !order?.stockExportedAt
+    mode === 'detail' &&
+    canUpdateOrder &&
+    !isOrderReadonly(order?.status) &&
+    !order?.stockExportedAt;
   const actionFlags = {
     canAccessOrders,
     canUpdateOrder,
@@ -307,7 +341,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     canRefundCurrentOrder: mode === 'detail' && canRefundCurrentOrder(order, canRefundOrder),
     canReturnCurrentOrder: mode === 'detail' && canReturnCurrentOrder(order, canRefundOrder),
     isOrderReadonly: isOrderReadonly(order?.status),
-  }
+  };
 
   const {
     pendingAction,
@@ -332,103 +366,105 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     setShowSettleModal,
     setShowRefundModal,
     setShowReturnModal,
-  })
+  });
 
   const mergeItemIntoDraft = (item: any) => {
     setDraft((current) => {
-      const mergeableTypes = new Set(['product', 'service'])
+      const mergeableTypes = new Set(['product', 'service']);
       const existingIndex = mergeableTypes.has(item.type)
         ? current.items.findIndex((entry) => entry.id === item.id && entry.type === item.type)
-        : -1
+        : -1;
 
       if (existingIndex >= 0) {
-        setSelectedRowIndex(existingIndex)
-        const nextItems = [...current.items]
+        setSelectedRowIndex(existingIndex);
+        const nextItems = [...current.items];
         nextItems[existingIndex] = {
           ...nextItems[existingIndex],
           quantity: Number(nextItems[existingIndex].quantity || 0) + Number(item.quantity || 1),
-        }
-        return { ...current, items: nextItems }
+        };
+        return { ...current, items: nextItems };
       }
 
-      setSelectedRowIndex(current.items.length)
-      return { ...current, items: [...current.items, item] }
-    })
-  }
+      setSelectedRowIndex(current.items.length);
+      return { ...current, items: [...current.items, item] };
+    });
+  };
 
   const addCatalogItem = (entry: any, _petId?: string, _petName?: string) => {
-    if (!isEditing) return
+    if (!isEditing) return;
 
     if (entry.entryType?.startsWith('product') || entry.productId) {
-      mergeItemIntoDraft(buildProductCartItem(entry))
-      setItemSearch('')
-      return
+      mergeItemIntoDraft(buildProductCartItem(entry));
+      setItemSearch('');
+      return;
     }
 
     if (isHotelService(entry)) {
       if (!draft.customerId) {
-        toast.error('Cần chọn khách hàng trước khi thêm dịch vụ hotel')
-        return
+        toast.error('Cần chọn khách hàng trước khi thêm dịch vụ hotel');
+        return;
       }
       if (_petId) {
-        const mainHotelItem = isExtraService(entry) ? findMainHotelItemForPet(draft.items, _petId) : null
+        const mainHotelItem = isExtraService(entry)
+          ? findMainHotelItemForPet(draft.items, _petId)
+          : null;
         if (isExtraService(entry) && !mainHotelItem) {
-          toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.')
-          return
+          toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
+          return;
         }
         const cartItem = mainHotelItem
           ? buildHotelExtraCartItem(
-            entry,
-            mainHotelItem,
-            countHotelGroupItems(draft.items, mainHotelItem.hotelDetails?.bookingGroupKey),
-            _petName,
-          )
-          : buildHotelMainDraftCartItem(entry, _petId, _petName)
-        if (_petName) cartItem.itemNotes = `Thú cưng: ${_petName}`
-        mergeItemIntoDraft(cartItem)
-        setItemSearch('')
-        toast.success('Đã thêm dịch vụ lưu chuồng vào giỏ')
-        return
+              entry,
+              mainHotelItem,
+              countHotelGroupItems(draft.items, mainHotelItem.hotelDetails?.bookingGroupKey),
+              _petName,
+            )
+          : buildHotelMainDraftCartItem(entry, _petId, _petName);
+        if (_petName) cartItem.itemNotes = `Thú cưng: ${_petName}`;
+        mergeItemIntoDraft(cartItem);
+        setItemSearch('');
+        toast.success('Đã thêm dịch vụ lưu chuồng vào giỏ');
+        return;
       }
       if (isExtraService(entry)) {
-        toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.')
-        return
+        toast.error('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
+        return;
       }
-      setHotelServiceDraft(entry)
-      return
+      setHotelServiceDraft(entry);
+      return;
     }
 
     if (isGroomingService(entry)) {
       if (!draft.customerId) {
-        toast.error('Cần chọn khách hàng trước khi thêm dịch vụ grooming')
-        return
+        toast.error('Cần chọn khách hàng trước khi thêm dịch vụ grooming');
+        return;
       }
       if (_petId) {
-        const cartItem = buildGroomingCartItem(entry, _petId, _petName)
-        if (_petName) cartItem.itemNotes = `Thú cưng: ${_petName}`
-        mergeItemIntoDraft(cartItem)
-        setItemSearch('')
-        toast.success('Đã thêm dịch vụ vào giỏ')
-        return
+        const cartItem = buildGroomingCartItem(entry, _petId, _petName);
+        if (_petName) cartItem.itemNotes = `Thú cưng: ${_petName}`;
+        mergeItemIntoDraft(cartItem);
+        setItemSearch('');
+        toast.success('Đã thêm dịch vụ vào giỏ');
+        return;
       }
-      setGroomingServiceDraft(entry)
-      return
+      setGroomingServiceDraft(entry);
+      return;
     }
 
-    mergeItemIntoDraft(buildDirectServiceCartItem(entry))
-    setItemSearch('')
-  }
+    mergeItemIntoDraft(buildDirectServiceCartItem(entry));
+    setItemSearch('');
+  };
 
   const handleSelectProductVariant = (variant: any) => {
     if (!pendingProductEntry || !isEditing) {
-      setPendingProductEntry(null)
-      return
+      setPendingProductEntry(null);
+      return;
     }
 
     const resolvedVariant = resolveProductVariantLabels(
       pendingProductEntry.productName ?? pendingProductEntry.name,
       variant,
-    )
+    );
 
     const variantEntry = {
       ...pendingProductEntry,
@@ -438,30 +474,31 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
       productVariantId: variant.id,
       variantLabel: resolvedVariant.variantLabel ?? undefined,
       unitLabel: resolvedVariant.unitLabel ?? undefined,
-      displayName: variant.displayName ?? resolvedVariant.displayName ?? pendingProductEntry.displayName,
+      displayName:
+        variant.displayName ?? resolvedVariant.displayName ?? pendingProductEntry.displayName,
       sku: variant.sku ?? pendingProductEntry.sku,
       barcode: variant.barcode ?? pendingProductEntry.barcode,
       image: variant.image ?? pendingProductEntry.image,
       price: variant.sellingPrice ?? variant.price ?? pendingProductEntry.sellingPrice,
       sellingPrice: variant.sellingPrice ?? variant.price ?? pendingProductEntry.sellingPrice,
-    }
+    };
 
-    mergeItemIntoDraft(buildProductCartItem(variantEntry))
-    setPendingProductEntry(null)
-    setItemSearch('')
-  }
+    mergeItemIntoDraft(buildProductCartItem(variantEntry));
+    setPendingProductEntry(null);
+    setItemSearch('');
+  };
 
   const handleCloseVariantSelector = () => {
-    setPendingProductEntry(null)
-  }
+    setPendingProductEntry(null);
+  };
 
   const handleHotelBookingConfirm = (payload: any) => {
-    const service = hotelServiceDraft
-    const details = payload?.details
-    const preview = details?.pricingPreview
-    const bookingGroupKey = `hotel-${service?.id ?? 'service'}-${details?.petId}-${Date.now()}`
-    const selectedPet = selectedPets.find((pet) => pet.id === details?.petId)
-    const chargeLines = Array.isArray(preview?.chargeLines) ? preview.chargeLines : []
+    const service = hotelServiceDraft;
+    const details = payload?.details;
+    const preview = details?.pricingPreview;
+    const bookingGroupKey = `hotel-${service?.id ?? 'service'}-${details?.petId}-${Date.now()}`;
+    const selectedPet = selectedPets.find((pet) => pet.id === details?.petId);
+    const chargeLines = Array.isArray(preview?.chargeLines) ? preview.chargeLines : [];
 
     if (service && chargeLines.length > 0) {
       chargeLines.forEach((line: any, index: number) => {
@@ -488,8 +525,8 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
             chargeWeightBandLabel: preview?.weightBand?.label ?? null,
             pricingPreview: preview,
           },
-        })
-      })
+        });
+      });
     } else if (service) {
       mergeItemIntoDraft({
         ...buildDirectServiceCartItem(service, details?.petId, selectedPet?.name),
@@ -503,69 +540,78 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
           weightBandLabel: details.weightBandLabel ?? null,
           pricingPreview: preview,
         },
-      })
+      });
     }
 
-    setHotelServiceDraft(null)
-    setItemSearch('')
-  }
+    setHotelServiceDraft(null);
+    setItemSearch('');
+  };
 
   const handleGroomingConfirm = ({ petId, petName }: { petId: string; petName?: string }) => {
-    if (!groomingServiceDraft) return
-    mergeItemIntoDraft(buildGroomingCartItem(groomingServiceDraft, petId, petName))
-    setGroomingServiceDraft(null)
-    setItemSearch('')
-  }
+    if (!groomingServiceDraft) return;
+    mergeItemIntoDraft(buildGroomingCartItem(groomingServiceDraft, petId, petName));
+    setGroomingServiceDraft(null);
+    setItemSearch('');
+  };
 
-  const handleAddTempItem = (item: { description: string; quantity: number; unitPrice: number }) => {
-    if (!isEditing) return
-    mergeItemIntoDraft(buildTempCartItem(item))
-  }
+  const handleAddTempItem = (item: {
+    description: string;
+    quantity: number;
+    unitPrice: number;
+  }) => {
+    if (!isEditing) return;
+    mergeItemIntoDraft(buildTempCartItem(item));
+  };
 
   const handleSave = () => {
     if (draft.items.length === 0) {
-      toast.error('Đơn hàng phải có ít nhất một sản phẩm hoặc dịch vụ')
-      return
+      toast.error('Đơn hàng phải có ít nhất một sản phẩm hoặc dịch vụ');
+      return;
     }
 
     if (mode === 'create' && hasHotelItems) {
       if (hotelPetIds.length === 0) {
-        toast.error('Cần gắn pet cho tất cả dịch vụ hotel trước khi lưu đơn.')
-        return
+        toast.error('Cần gắn pet cho tất cả dịch vụ hotel trước khi lưu đơn.');
+        return;
       }
 
-      setShowHotelServiceConfirmModal(true)
-      return
+      setShowHotelServiceConfirmModal(true);
+      return;
     }
 
     if (mode === 'create') {
-      createOrderMutation.mutate(undefined)
-      return
+      createOrderMutation.mutate(undefined);
+      return;
     }
 
-    updateOrderMutation.mutate(undefined)
-  }
+    updateOrderMutation.mutate(undefined);
+  };
 
   const handleCancelEdit = () => {
-    if (!order) return
-    setDraft(buildDraftFromOrder(order))
-    setIsEditing(false)
-  }
+    if (!order) return;
+    setDraft(buildDraftFromOrder(order));
+    setIsEditing(false);
+  };
 
-  const showLoading = isAuthLoading || (mode === 'detail' && isOrderLoading) || (mode === 'create' && Boolean(copySourceOrderId) && isCopySourceLoading)
-  const showForbidden = !showLoading && !canAccessOrders
-  const showNotFound = mode === 'detail' && !showLoading && (isOrderError || !order)
-  const canKeepCredit = Boolean(order?.customer?.id ?? draft.customerId)
+  const showLoading =
+    isAuthLoading ||
+    (mode === 'detail' && isOrderLoading) ||
+    (mode === 'create' && Boolean(copySourceOrderId) && isCopySourceLoading);
+  const showForbidden = !showLoading && !canAccessOrders;
+  const showNotFound = mode === 'detail' && !showLoading && (isOrderError || !order);
+  const canKeepCredit = Boolean(order?.customer?.id ?? draft.customerId);
 
   const handleHotelServiceConfirmation = (payload: HotelServiceConfirmPayload) => {
-    const assignmentMap = new Map(payload.petAssignments.map((assignment) => [assignment.petId, assignment] as const))
+    const assignmentMap = new Map(
+      payload.petAssignments.map((assignment) => [assignment.petId, assignment] as const),
+    );
     const nextDraft: OrderDraft = {
       ...draft,
       hotelCheckInConfirmation: payload,
       items: draft.items.map((item) => {
-        const petId = item.hotelDetails?.petId ?? item.petId
-        const assignment = petId ? assignmentMap.get(petId) : undefined
-        if (!assignment || !item.hotelDetails) return item
+        const petId = item.hotelDetails?.petId ?? item.petId;
+        const assignment = petId ? assignmentMap.get(petId) : undefined;
+        if (!assignment || !item.hotelDetails) return item;
 
         return {
           ...item,
@@ -579,23 +625,23 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
             accessories: assignment.accessories,
             notes: assignment.notes,
           },
-        }
+        };
       }) as typeof draft.items,
-    }
+    };
 
-    setDraft(nextDraft)
-    setShowHotelServiceConfirmModal(false)
+    setDraft(nextDraft);
+    setShowHotelServiceConfirmModal(false);
 
     if (mode === 'create') {
-      createOrderMutation.mutate(nextDraft)
-      return
+      createOrderMutation.mutate(nextDraft);
+      return;
     }
 
-    updateOrderMutation.mutate(nextDraft)
-  }
+    updateOrderMutation.mutate(nextDraft);
+  };
 
   const printPayload = useMemo<OrderPrintPayload | null>(() => {
-    if (mode !== 'detail' || !order) return null
+    if (mode !== 'detail' || !order) return null;
     return {
       order,
       branchName,
@@ -611,7 +657,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
       notes: draft.notes,
       paymentStatus: order?.paymentStatus,
       orderStatus: order?.status,
-    }
+    };
   }, [
     amountPaid,
     branchName,
@@ -626,7 +672,7 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     selectedCustomerPhone,
     subtotal,
     total,
-  ])
+  ]);
 
   return {
     mode,
@@ -710,28 +756,27 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     handleBack: () => router.push('/orders'),
     handleGoPos: () => router.push('/pos'),
     handleDuplicateOrder: () => {
-      const sourceId = order?.id ?? orderId
-      if (!sourceId) return
-      router.push(`/orders/new?copyFrom=${encodeURIComponent(sourceId)}`)
+      const sourceId = order?.id ?? orderId;
+      if (!sourceId) return;
+      router.push(`/orders/new?copyFrom=${encodeURIComponent(sourceId)}`);
     },
     handleStartEdit: () => {
-      if (!canEditCurrentOrder) return
-      setIsEditing(true)
+      if (!canEditCurrentOrder) return;
+      setIsEditing(true);
     },
     handleSelectCustomer: (customer: any) => {
       setDraft((current) => ({
         ...current,
         customerId: customer.id,
         customerName: customer.fullName || customer.name || 'Khách lẻ',
-      }))
-      setCustomerSearch('')
+      }));
+      setCustomerSearch('');
     },
     handleClearCustomer: () => {
-      setDraft((current) => ({ ...current, customerId: undefined, customerName: 'Khách lẻ' }))
-      setCustomerSearch('')
+      setDraft((current) => ({ ...current, customerId: undefined, customerName: 'Khách lẻ' }));
+      setCustomerSearch('');
     },
-    handleChangeBranch: (branchId?: string) =>
-      setDraft((current) => ({ ...current, branchId })),
+    handleChangeBranch: (branchId?: string) => setDraft((current) => ({ ...current, branchId })),
     handleChangeCustomerName: (customerName: string) =>
       setDraft((current) => ({ ...current, customerName })),
     handleChangeDiscount: (discount: number) =>
@@ -744,20 +789,19 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         ...current,
         shippingFee: Math.max(0, parseDecimalInput(value, current.shippingFee)),
       })),
-    handleChangeNotes: (notes: string) =>
-      setDraft((current) => ({ ...current, notes })),
+    handleChangeNotes: (notes: string) => setDraft((current) => ({ ...current, notes })),
     handleChangeItemQuantity: (index: number, value: string) =>
       setDraft((current) => ({
         ...current,
         items: current.items.map((entry, itemIndex) =>
           itemIndex === index
             ? {
-              ...entry,
-              quantity: Math.max(
-                entry.type === 'hotel' && !isHotelExtraCartItem(entry) ? 0.5 : 1,
-                parseDecimalInput(value, entry.quantity),
-              ),
-            }
+                ...entry,
+                quantity: Math.max(
+                  entry.type === 'hotel' && !isHotelExtraCartItem(entry) ? 0.5 : 1,
+                  parseDecimalInput(value, entry.quantity),
+                ),
+              }
             : entry,
         ),
       })),
@@ -767,9 +811,9 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         items: current.items.map((entry, itemIndex) =>
           itemIndex === index
             ? {
-              ...entry,
-              unitPrice: Math.max(0, parseDecimalInput(value, entry.unitPrice)),
-            }
+                ...entry,
+                unitPrice: Math.max(0, parseDecimalInput(value, entry.unitPrice)),
+              }
             : entry,
         ),
       })),
@@ -779,9 +823,9 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
         items: current.items.map((entry, itemIndex) =>
           itemIndex === index
             ? {
-              ...entry,
-              discountItem: Math.max(0, parseDecimalInput(value, entry.discountItem ?? 0)),
-            }
+                ...entry,
+                discountItem: Math.max(0, parseDecimalInput(value, entry.discountItem ?? 0)),
+              }
             : entry,
         ),
       })),
@@ -831,14 +875,16 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
             if (variant) {
               const productName = entry.description ?? '';
               const normalizedProductName = `${productName}`.trim().toLowerCase();
-              const { variantLabel: rVariantLabel, unitLabel: rUnitLabel } = resolveProductVariantLabels(productName, variant);
+              const { variantLabel: rVariantLabel, unitLabel: rUnitLabel } =
+                resolveProductVariantLabels(productName, variant);
               const variantLabel =
                 rVariantLabel && rVariantLabel.trim().toLowerCase() !== normalizedProductName
                   ? rVariantLabel
                   : undefined;
 
               const unitLabel = rUnitLabel ?? undefined;
-              const variantName = [variantLabel, unitLabel].filter(Boolean).join(' • ') || undefined;
+              const variantName =
+                [variantLabel, unitLabel].filter(Boolean).join(' • ') || undefined;
 
               const baseSku = entry.baseSku ?? entry.sku;
               const baseUnitPrice = entry.baseUnitPrice ?? entry.unitPrice;
@@ -870,20 +916,20 @@ export function useOrderWorkspace({ mode, orderId, copyFromOrderId }: { mode: Or
     handleRemoveItem: (index: number) =>
       setDraft((current) => {
         setSelectedRowIndex((selectedIndex) => {
-          const nextLength = current.items.length - 1
-          if (nextLength <= 0) return -1
-          if (selectedIndex > index) return selectedIndex - 1
-          if (selectedIndex === index) return Math.max(0, index - 1)
-          return Math.min(selectedIndex, nextLength - 1)
-        })
+          const nextLength = current.items.length - 1;
+          if (nextLength <= 0) return -1;
+          if (selectedIndex > index) return selectedIndex - 1;
+          if (selectedIndex === index) return Math.max(0, index - 1);
+          return Math.min(selectedIndex, nextLength - 1);
+        });
 
         return {
           ...current,
           items: current.items.filter((_, itemIndex) => itemIndex !== index),
-        }
+        };
       }),
     pendingProductEntry,
     handleSelectProductVariant,
     handleCloseVariantSelector,
-  }
+  };
 }

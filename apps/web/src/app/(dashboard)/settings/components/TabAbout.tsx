@@ -1,16 +1,16 @@
-'use client'
+'use client';
 
-import React from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Calendar, CheckCircle2, Code2, Info, Package, Sparkles } from 'lucide-react'
-import { settingsApi } from '@/lib/api/settings.api'
-import { FormGrid, FormSection } from '@/components/ui/form-layout'
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, Calendar, CheckCircle2, Code2, Info, Package, Sparkles } from 'lucide-react';
+import { settingsApi } from '@/lib/api/settings.api';
+import { FormGrid, FormSection } from '@/components/ui/form-layout';
 import {
   formatAboutDate,
   getCurrentAboutVersion,
   getRecentChangelog,
   type ChangeLogEntry,
-} from './tab-about.utils'
+} from './tab-about.utils';
 
 const TECH_STACK = [
   'Next.js 15 (App Router)',
@@ -19,7 +19,7 @@ const TECH_STACK = [
   'Redis + BullMQ',
   'TanStack Query',
   'Zustand',
-]
+];
 
 const MODULES = [
   { name: 'Khách hàng & CRM', color: 'text-sky-600 dark:text-sky-400' },
@@ -32,7 +32,7 @@ const MODULES = [
   { name: 'Nhân sự & Chấm công', color: 'text-violet-600 dark:text-violet-400' },
   { name: 'Báo cáo & Tài chính', color: 'text-cyan-600 dark:text-cyan-400' },
   { name: 'Cài đặt & tích hợp', color: 'text-slate-600 dark:text-slate-400' },
-]
+];
 
 const CHANGELOG: ChangeLogEntry[] = [
   {
@@ -69,20 +69,20 @@ const CHANGELOG: ChangeLogEntry[] = [
       'Bổ sung migration order return window và loại bỏ hotel daycare combo.',
     ],
   },
-]
+];
 
 export function TabAbout() {
   const { data: aboutData } = useQuery({
     queryKey: ['settings', 'about'],
     queryFn: () => settingsApi.getAbout(),
     staleTime: Infinity,
-  })
+  });
 
-  const displayVersion = getCurrentAboutVersion(CHANGELOG, aboutData?.version)
-  const buildDate = formatAboutDate(aboutData?.buildDate ?? CHANGELOG[0]?.date)
-  const buildLabel = aboutData?.buildNumber ? `Build #${aboutData.buildNumber}` : null
-  const gitLabel = aboutData?.gitSha ? `Git ${aboutData.gitSha}` : null
-  const recentChangelog = getRecentChangelog(CHANGELOG, aboutData?.version)
+  const displayVersion = getCurrentAboutVersion(CHANGELOG, aboutData?.version);
+  const buildDate = formatAboutDate(aboutData?.buildDate ?? CHANGELOG[0]?.date);
+  const buildLabel = aboutData?.buildNumber ? `Build #${aboutData.buildNumber}` : null;
+  const gitLabel = aboutData?.gitSha ? `Git ${aboutData.gitSha}` : null;
+  const recentChangelog = getRecentChangelog(CHANGELOG, aboutData?.version);
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -176,7 +176,7 @@ export function TabAbout() {
         </div>
       </FormSection>
     </div>
-  )
+  );
 }
 
 function InfoCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
@@ -190,5 +190,5 @@ function InfoCard({ icon, label, value }: { icon: React.ReactNode; label: string
         <div className="text-foreground-base truncate text-[13.5px] font-bold">{value}</div>
       </div>
     </div>
-  )
+  );
 }

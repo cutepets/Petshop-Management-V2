@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 
-const productOptionsModulePath = './product-options.ts'
-const { getUniqueOptionValues } = await import(productOptionsModulePath)
+const productOptionsModulePath = './product-options.ts';
+const { getUniqueOptionValues } = await import(productOptionsModulePath);
 
 test('deduplicates option values while preserving first-seen order', () => {
   const values = getUniqueOptionValues([
@@ -12,7 +12,7 @@ test('deduplicates option values while preserving first-seen order', () => {
     'Sữa tắm',
     'Hạt',
     { name: '' },
-  ])
+  ]);
 
-  assert.deepEqual(values, ['Sữa tắm', 'Pate', 'Hạt'])
-})
+  assert.deepEqual(values, ['Sữa tắm', 'Pate', 'Hạt']);
+});

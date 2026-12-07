@@ -1,47 +1,47 @@
-import { delay, http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw';
 
-const BASE = '/api'
+const BASE = '/api';
 
 type MockFinanceTransaction = {
-  id: string
-  voucherNumber: string
-  type: 'INCOME' | 'EXPENSE'
-  amount: number
-  description: string
-  category: string | null
-  paymentMethod: string | null
-  branchId: string | null
-  branchName: string | null
-  payerId: string | null
-  payerName: string | null
-  refType: string | null
-  refId: string | null
-  refNumber: string | null
-  notes: string | null
-  tags: string | null
-  source: string
-  isManual: boolean
-  editScope?: 'FULL' | 'NOTES_ONLY'
-  canDelete?: boolean
-  lockReason?: string | null
-  date: string
-  createdAt: string
-  updatedAt: string
-  createdBy: { id: string; name: string } | null
-}
+  id: string;
+  voucherNumber: string;
+  type: 'INCOME' | 'EXPENSE';
+  amount: number;
+  description: string;
+  category: string | null;
+  paymentMethod: string | null;
+  branchId: string | null;
+  branchName: string | null;
+  payerId: string | null;
+  payerName: string | null;
+  refType: string | null;
+  refId: string | null;
+  refNumber: string | null;
+  notes: string | null;
+  tags: string | null;
+  source: string;
+  isManual: boolean;
+  editScope?: 'FULL' | 'NOTES_ONLY';
+  canDelete?: boolean;
+  lockReason?: string | null;
+  date: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: { id: string; name: string } | null;
+};
 
-const MANUAL_FULL_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000
+const MANUAL_FULL_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 function getTransactionCapability(transaction: MockFinanceTransaction) {
-  const createdAtMs = new Date(transaction.createdAt).getTime()
-  const isManual = transaction.isManual || transaction.source === 'MANUAL'
+  const createdAtMs = new Date(transaction.createdAt).getTime();
+  const isManual = transaction.isManual || transaction.source === 'MANUAL';
 
   if (!isManual) {
     return {
       editScope: 'NOTES_ONLY' as const,
       canDelete: false,
       lockReason: 'Phiếu đồng bộ chỉ được cập nhật ghi chú.',
-    }
+    };
   }
 
   if (Date.now() - createdAtMs <= MANUAL_FULL_EDIT_WINDOW_MS) {
@@ -49,94 +49,99 @@ function getTransactionCapability(transaction: MockFinanceTransaction) {
       editScope: 'FULL' as const,
       canDelete: true,
       lockReason: null,
-    }
+    };
   }
 
   return {
     editScope: 'NOTES_ONLY' as const,
     canDelete: false,
-    lockReason: 'Phiếu tự tạo chỉ được sửa hoặc xóa toàn bộ trong 24 giờ đầu. Sau đó chỉ còn sửa ghi chú.',
-  }
+    lockReason:
+      'Phiếu tự tạo chỉ được sửa hoặc xóa toàn bộ trong 24 giờ đầu. Sau đó chỉ còn sửa ghi chú.',
+  };
 }
 
 function withCapability(transaction: MockFinanceTransaction): MockFinanceTransaction {
   return {
     ...transaction,
     ...getTransactionCapability(transaction),
-  }
+  };
 }
 
 function buildVoucherBase(type: MockFinanceTransaction['type'], isoDate: string) {
-  const date = new Date(isoDate)
-  const yy = String(date.getUTCFullYear()).slice(-2)
-  const mm = String(date.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(date.getUTCDate()).padStart(2, '0')
-  return `${type === 'EXPENSE' ? 'PC' : 'PT'}${yy}${mm}${dd}`
+  const date = new Date(isoDate);
+  const yy = String(date.getUTCFullYear()).slice(-2);
+  const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(date.getUTCDate()).padStart(2, '0');
+  return `${type === 'EXPENSE' ? 'PC' : 'PT'}${yy}${mm}${dd}`;
 }
 
 function buildMockVoucherNumber(type: MockFinanceTransaction['type'], isoDate: string) {
-  const voucherBase = buildVoucherBase(type, isoDate)
+  const voucherBase = buildVoucherBase(type, isoDate);
   const nextSequence =
-    mockFinanceTransactions.filter((transaction) => transaction.voucherNumber.startsWith(voucherBase)).length + 1
-  const width = type === 'EXPENSE' ? 4 : 3
-  return `${voucherBase}${String(nextSequence).padStart(width, '0')}`
+    mockFinanceTransactions.filter((transaction) =>
+      transaction.voucherNumber.startsWith(voucherBase),
+    ).length + 1;
+  const width = type === 'EXPENSE' ? 4 : 3;
+  return `${voucherBase}${String(nextSequence).padStart(width, '0')}`;
 }
 
 const mockBranches = [
   { id: 'br-1', name: 'Chi nhanh Quan 1' },
   { id: 'br-2', name: 'Chi nhanh Binh Thanh' },
-]
+];
 
 const mockOrders = [
   { id: 'ord-1', orderNumber: 'DH001' },
   { id: 'ord-2', orderNumber: 'DH260408001' },
-]
+];
 
 const mockStockReceipts = [
   { id: 'rcpt-2', receiptNumber: 'RCPT-002' },
   { id: 'rcpt-3', receiptNumber: 'PN2604003' },
-]
+];
 
 function resolveMockManualReference(body: Partial<MockFinanceTransaction>) {
-  const refType = body.refType ?? 'MANUAL'
-  const refId = body.refId ?? null
-  const refNumber = body.refNumber ?? null
+  const refType = body.refType ?? 'MANUAL';
+  const refId = body.refId ?? null;
+  const refNumber = body.refNumber ?? null;
 
   if (refType === 'MANUAL') {
     return {
       refType: 'MANUAL',
       refId: null,
       refNumber: null,
-    }
+    };
   }
 
   if (refType === 'ORDER') {
-    const order = mockOrders.find((item) => item.id === refId || item.orderNumber === refNumber)
+    const order = mockOrders.find((item) => item.id === refId || item.orderNumber === refNumber);
     if (!order) {
-      return null
+      return null;
     }
 
     return {
       refType: 'ORDER',
       refId: order.id,
       refNumber: order.orderNumber,
-    }
+    };
   }
 
   if (refType === 'STOCK_RECEIPT') {
-    const receipt = mockStockReceipts.find((item) => item.id === refId || item.receiptNumber === refNumber)
+    const receipt = mockStockReceipts.find(
+      (item) => item.id === refId || item.receiptNumber === refNumber,
+    );
     if (!receipt) {
-      return null
+      return null;
     }
 
     return {
       refType: 'STOCK_RECEIPT',
       refId: receipt.id,
       refNumber: receipt.receiptNumber,
-    }
+    };
   }
 
-  return null
+  return null;
 }
 
 const mockFinanceTransactions: MockFinanceTransaction[] = [
@@ -237,11 +242,13 @@ const mockFinanceTransactions: MockFinanceTransaction[] = [
     createdBy: { id: 'staff-3', name: 'Le ngan' },
   },
   ...Array.from({ length: 11 }, (_, index): MockFinanceTransaction => {
-    const sequence = index + 5
-    const isExpense = sequence % 3 === 0
-    const branch = mockBranches[sequence % mockBranches.length] ?? null
-    const date = new Date(Date.UTC(2026, 3, 5 - index, 8 + (index % 7), 15 + ((index * 9) % 40), 0))
-    const paymentMethod = ['CASH', 'BANK', 'MOMO', 'CARD'][index % 4]!
+    const sequence = index + 5;
+    const isExpense = sequence % 3 === 0;
+    const branch = mockBranches[sequence % mockBranches.length] ?? null;
+    const date = new Date(
+      Date.UTC(2026, 3, 5 - index, 8 + (index % 7), 15 + ((index * 9) % 40), 0),
+    );
+    const paymentMethod = ['CASH', 'BANK', 'MOMO', 'CARD'][index % 4]!;
 
     if (sequence % 5 === 0) {
       return {
@@ -267,7 +274,7 @@ const mockFinanceTransactions: MockFinanceTransaction[] = [
         createdAt: date.toISOString(),
         updatedAt: date.toISOString(),
         createdBy: { id: 'staff-2', name: 'POS Grooming' },
-      }
+      };
     }
 
     if (sequence % 4 === 0) {
@@ -294,7 +301,7 @@ const mockFinanceTransactions: MockFinanceTransaction[] = [
         createdAt: date.toISOString(),
         updatedAt: date.toISOString(),
         createdBy: { id: 'staff-2', name: 'POS Hotel' },
-      }
+      };
     }
 
     if (isExpense) {
@@ -321,7 +328,7 @@ const mockFinanceTransactions: MockFinanceTransaction[] = [
         createdAt: date.toISOString(),
         updatedAt: date.toISOString(),
         createdBy: { id: 'staff-4', name: 'Kho demo' },
-      }
+      };
     }
 
     return {
@@ -347,14 +354,18 @@ const mockFinanceTransactions: MockFinanceTransaction[] = [
       createdAt: date.toISOString(),
       updatedAt: date.toISOString(),
       createdBy: { id: 'staff-1', name: 'Admin' },
-    }
+    };
   }),
-]
+];
 
 function buildMeta() {
   return {
     branches: mockBranches,
-    paymentMethods: Array.from(new Set(mockFinanceTransactions.map((transaction) => transaction.paymentMethod).filter(Boolean))) as string[],
+    paymentMethods: Array.from(
+      new Set(
+        mockFinanceTransactions.map((transaction) => transaction.paymentMethod).filter(Boolean),
+      ),
+    ) as string[],
     creators: Array.from(
       new Map(
         mockFinanceTransactions
@@ -363,30 +374,34 @@ function buildMeta() {
       ).values(),
     ),
     sources: Array.from(new Set(mockFinanceTransactions.map((transaction) => transaction.source))),
-  }
+  };
 }
 
 export const financeHandlers = [
   http.get(`${BASE}/reports/transactions`, async ({ request }) => {
-    await delay(250)
+    await delay(250);
 
-    const url = new URL(request.url)
-    const page = Number(url.searchParams.get('page') ?? 1)
-    const limit = Number(url.searchParams.get('limit') ?? 20)
-    const type = url.searchParams.get('type')
-    const branchId = url.searchParams.get('branchId')
-    const paymentMethod = url.searchParams.get('paymentMethod')
-    const search = (url.searchParams.get('search') ?? '').trim().toLowerCase()
-    const dateFrom = url.searchParams.get('dateFrom')
-    const dateTo = url.searchParams.get('dateTo')
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') ?? 1);
+    const limit = Number(url.searchParams.get('limit') ?? 20);
+    const type = url.searchParams.get('type');
+    const branchId = url.searchParams.get('branchId');
+    const paymentMethod = url.searchParams.get('paymentMethod');
+    const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
+    const dateFrom = url.searchParams.get('dateFrom');
+    const dateTo = url.searchParams.get('dateTo');
 
-    const fromTime = dateFrom ? new Date(`${dateFrom}T00:00:00.000Z`).getTime() : Number.NEGATIVE_INFINITY
-    const toTime = dateTo ? new Date(`${dateTo}T23:59:59.999Z`).getTime() : Number.POSITIVE_INFINITY
+    const fromTime = dateFrom
+      ? new Date(`${dateFrom}T00:00:00.000Z`).getTime()
+      : Number.NEGATIVE_INFINITY;
+    const toTime = dateTo
+      ? new Date(`${dateTo}T23:59:59.999Z`).getTime()
+      : Number.POSITIVE_INFINITY;
 
     const baseFiltered = mockFinanceTransactions.filter((transaction) => {
-      if (type && type !== 'ALL' && transaction.type !== type) return false
-      if (branchId && transaction.branchId !== branchId) return false
-      if (paymentMethod && transaction.paymentMethod !== paymentMethod) return false
+      if (type && type !== 'ALL' && transaction.type !== type) return false;
+      if (branchId && transaction.branchId !== branchId) return false;
+      if (paymentMethod && transaction.paymentMethod !== paymentMethod) return false;
 
       if (search) {
         const haystack = [
@@ -398,38 +413,38 @@ export const financeHandlers = [
           transaction.notes ?? '',
         ]
           .join(' ')
-          .toLowerCase()
+          .toLowerCase();
 
-        if (!haystack.includes(search)) return false
+        if (!haystack.includes(search)) return false;
       }
 
-      return true
-    })
+      return true;
+    });
 
     const openingBalance = baseFiltered.reduce((sum, transaction) => {
-      const transactionTime = new Date(transaction.date).getTime()
-      if (transactionTime >= fromTime) return sum
-      return sum + (transaction.type === 'INCOME' ? transaction.amount : -transaction.amount)
-    }, 0)
+      const transactionTime = new Date(transaction.date).getTime();
+      if (transactionTime >= fromTime) return sum;
+      return sum + (transaction.type === 'INCOME' ? transaction.amount : -transaction.amount);
+    }, 0);
 
     const inRange = baseFiltered
       .filter((transaction) => {
-        const transactionTime = new Date(transaction.date).getTime()
-        return transactionTime >= fromTime && transactionTime <= toTime
+        const transactionTime = new Date(transaction.date).getTime();
+        return transactionTime >= fromTime && transactionTime <= toTime;
       })
-      .sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime())
+      .sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime());
 
     const totalIncome = inRange
       .filter((transaction) => transaction.type === 'INCOME')
-      .reduce((sum, transaction) => sum + transaction.amount, 0)
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
 
     const totalExpense = inRange
       .filter((transaction) => transaction.type === 'EXPENSE')
-      .reduce((sum, transaction) => sum + transaction.amount, 0)
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
 
-    const total = inRange.length
-    const offset = (page - 1) * limit
-    const transactions = inRange.slice(offset, offset + limit).map(withCapability)
+    const total = inRange.length;
+    const offset = (page - 1) * limit;
+    const transactions = inRange.slice(offset, offset + limit).map(withCapability);
 
     return HttpResponse.json({
       success: true,
@@ -445,21 +460,27 @@ export const financeHandlers = [
         closingBalance: openingBalance + totalIncome - totalExpense,
         meta: buildMeta(),
       },
-    })
+    });
   }),
 
   http.post(`${BASE}/reports/transactions`, async ({ request }) => {
-    await delay(300)
+    await delay(300);
 
-    const body = (await request.json()) as Partial<MockFinanceTransaction>
-    const resolvedReference = resolveMockManualReference(body)
+    const body = (await request.json()) as Partial<MockFinanceTransaction>;
+    const resolvedReference = resolveMockManualReference(body);
     if (!resolvedReference) {
-      return HttpResponse.json({ success: false, message: 'Linked reference not found' }, { status: 404 })
+      return HttpResponse.json(
+        { success: false, message: 'Linked reference not found' },
+        { status: 404 },
+      );
     }
-    const now = new Date().toISOString()
+    const now = new Date().toISOString();
     const transaction: MockFinanceTransaction = {
       id: `tx-${Date.now()}`,
-      voucherNumber: buildMockVoucherNumber(body.type === 'EXPENSE' ? 'EXPENSE' : 'INCOME', body.date ?? now),
+      voucherNumber: buildMockVoucherNumber(
+        body.type === 'EXPENSE' ? 'EXPENSE' : 'INCOME',
+        body.date ?? now,
+      ),
       type: body.type === 'EXPENSE' ? 'EXPENSE' : 'INCOME',
       amount: Number(body.amount ?? 0),
       description: body.description ?? '',
@@ -480,43 +501,52 @@ export const financeHandlers = [
       createdAt: now,
       updatedAt: now,
       createdBy: { id: 'staff-1', name: 'Admin' },
-    }
+    };
 
-    mockFinanceTransactions.unshift(transaction)
-    return HttpResponse.json({ success: true, data: withCapability(transaction) }, { status: 201 })
+    mockFinanceTransactions.unshift(transaction);
+    return HttpResponse.json({ success: true, data: withCapability(transaction) }, { status: 201 });
   }),
 
   http.get(`${BASE}/reports/transactions/by-voucher/:voucherNumber`, async ({ params }) => {
-    await delay(150)
+    await delay(150);
 
-    const transaction = mockFinanceTransactions.find((item) => item.voucherNumber === params.voucherNumber)
+    const transaction = mockFinanceTransactions.find(
+      (item) => item.voucherNumber === params.voucherNumber,
+    );
     if (!transaction) {
-      return HttpResponse.json({ success: false, message: 'Transaction not found' }, { status: 404 })
+      return HttpResponse.json(
+        { success: false, message: 'Transaction not found' },
+        { status: 404 },
+      );
     }
 
-    return HttpResponse.json({ success: true, data: withCapability(transaction) })
+    return HttpResponse.json({ success: true, data: withCapability(transaction) });
   }),
 
   http.patch(`${BASE}/reports/transactions/:id`, async ({ params, request }) => {
-    await delay(250)
+    await delay(250);
 
-    const index = mockFinanceTransactions.findIndex((item) => item.id === params.id)
+    const index = mockFinanceTransactions.findIndex((item) => item.id === params.id);
     if (index === -1) {
-      return HttpResponse.json({ success: false, message: 'Transaction not found' }, { status: 404 })
+      return HttpResponse.json(
+        { success: false, message: 'Transaction not found' },
+        { status: 404 },
+      );
     }
-    const current = mockFinanceTransactions[index]
-    const capability = getTransactionCapability(current)
+    const current = mockFinanceTransactions[index];
+    const capability = getTransactionCapability(current);
 
-    const body = (await request.json()) as Partial<MockFinanceTransaction>
-    const shouldUpdateReference = body.refType !== undefined || body.refId !== undefined || body.refNumber !== undefined
+    const body = (await request.json()) as Partial<MockFinanceTransaction>;
+    const shouldUpdateReference =
+      body.refType !== undefined || body.refId !== undefined || body.refNumber !== undefined;
     const changedKeys = Object.entries(body)
       .filter(([, value]) => value !== undefined)
-      .map(([key]) => key)
+      .map(([key]) => key);
     const hasRestrictedChange =
-      capability.editScope !== 'FULL' && changedKeys.some((key) => key !== 'notes')
+      capability.editScope !== 'FULL' && changedKeys.some((key) => key !== 'notes');
 
     if (hasRestrictedChange) {
-      return HttpResponse.json({ success: false, message: capability.lockReason }, { status: 403 })
+      return HttpResponse.json({ success: false, message: capability.lockReason }, { status: 403 });
     }
 
     const resolvedReference = shouldUpdateReference
@@ -525,10 +555,13 @@ export const financeHandlers = [
           refId: body.refId ?? current.refId,
           refNumber: body.refNumber,
         })
-      : null
+      : null;
 
     if (shouldUpdateReference && !resolvedReference) {
-      return HttpResponse.json({ success: false, message: 'Linked reference not found' }, { status: 404 })
+      return HttpResponse.json(
+        { success: false, message: 'Linked reference not found' },
+        { status: 404 },
+      );
     }
 
     mockFinanceTransactions[index] = {
@@ -537,26 +570,32 @@ export const financeHandlers = [
       ...(resolvedReference ?? {}),
       updatedAt: new Date().toISOString(),
       branchName: body.branchId
-        ? mockBranches.find((branch) => branch.id === body.branchId)?.name ?? current.branchName
+        ? (mockBranches.find((branch) => branch.id === body.branchId)?.name ?? current.branchName)
         : current.branchName,
-    }
+    };
 
-    return HttpResponse.json({ success: true, data: withCapability(mockFinanceTransactions[index]) })
+    return HttpResponse.json({
+      success: true,
+      data: withCapability(mockFinanceTransactions[index]),
+    });
   }),
 
   http.delete(`${BASE}/reports/transactions/:id`, async ({ params }) => {
-    await delay(250)
+    await delay(250);
 
-    const index = mockFinanceTransactions.findIndex((item) => item.id === params.id)
+    const index = mockFinanceTransactions.findIndex((item) => item.id === params.id);
     if (index === -1) {
-      return HttpResponse.json({ success: false, message: 'Transaction not found' }, { status: 404 })
+      return HttpResponse.json(
+        { success: false, message: 'Transaction not found' },
+        { status: 404 },
+      );
     }
-    const capability = getTransactionCapability(mockFinanceTransactions[index]!)
+    const capability = getTransactionCapability(mockFinanceTransactions[index]!);
     if (!capability.canDelete) {
-      return HttpResponse.json({ success: false, message: capability.lockReason }, { status: 403 })
+      return HttpResponse.json({ success: false, message: capability.lockReason }, { status: 403 });
     }
 
-    mockFinanceTransactions.splice(index, 1)
-    return HttpResponse.json({ success: true, message: 'Deleted' })
+    mockFinanceTransactions.splice(index, 1);
+    return HttpResponse.json({ success: true, message: 'Deleted' });
   }),
-]
+];

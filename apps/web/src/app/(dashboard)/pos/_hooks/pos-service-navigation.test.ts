@@ -17,21 +17,17 @@ const cartItem = (item: Partial<CartItem>): CartItem =>
   }) as CartItem;
 
 test('opens grooming when the cart has grooming service items', () => {
-  assert.deepEqual(
-    resolvePosServiceNavigationTarget([
-      cartItem({ type: 'grooming' }),
-    ]),
-    { href: '/grooming', target: 'petshop-grooming' },
-  );
+  assert.deepEqual(resolvePosServiceNavigationTarget([cartItem({ type: 'grooming' })]), {
+    href: '/grooming',
+    target: 'petshop-grooming',
+  });
 });
 
 test('opens hotel when the cart only has hotel service items', () => {
-  assert.deepEqual(
-    resolvePosServiceNavigationTarget([
-      cartItem({ type: 'hotel' }),
-    ]),
-    { href: '/hotel', target: 'petshop-hotel' },
-  );
+  assert.deepEqual(resolvePosServiceNavigationTarget([cartItem({ type: 'hotel' })]), {
+    href: '/hotel',
+    target: 'petshop-hotel',
+  });
 });
 
 test('prefers grooming when the cart has grooming and hotel services', () => {

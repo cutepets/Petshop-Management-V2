@@ -1,53 +1,64 @@
-'use client'
+'use client';
 
-import React, { useState } from 'react'
-import { FileText, Trash2, Download, Eye, Calendar, Filter } from 'lucide-react'
-import dayjs from 'dayjs'
-import { EmployeeDocument, DOCUMENT_TYPE_LABELS, DOCUMENT_TYPE_ICONS, DocumentType } from '@/lib/api/staff.api'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+import React, { useState } from 'react';
+import { FileText, Trash2, Download, Eye, Calendar, Filter } from 'lucide-react';
+import dayjs from 'dayjs';
+import {
+  EmployeeDocument,
+  DOCUMENT_TYPE_LABELS,
+  DOCUMENT_TYPE_ICONS,
+  DocumentType,
+} from '@/lib/api/staff.api';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
 interface DocumentListProps {
-  documents: EmployeeDocument[]
-  canDelete?: boolean
-  onDelete?: (docId: string) => Promise<void>
-  onView: (doc: EmployeeDocument) => void
+  documents: EmployeeDocument[];
+  canDelete?: boolean;
+  onDelete?: (docId: string) => Promise<void>;
+  onView: (doc: EmployeeDocument) => void;
 }
 
-export function DocumentList({ documents, canDelete = false, onDelete, onView }: DocumentListProps) {
-  const [filterType, setFilterType] = useState<DocumentType | 'ALL'>('ALL')
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+export function DocumentList({
+  documents,
+  canDelete = false,
+  onDelete,
+  onView,
+}: DocumentListProps) {
+  const [filterType, setFilterType] = useState<DocumentType | 'ALL'>('ALL');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const filteredDocs = filterType === 'ALL' ? documents : documents.filter((d) => d.type === filterType)
+  const filteredDocs =
+    filterType === 'ALL' ? documents : documents.filter((d) => d.type === filterType);
 
-  const uniqueTypes = Array.from(new Set(documents.map((d) => d.type)))
+  const uniqueTypes = Array.from(new Set(documents.map((d) => d.type)));
 
   const handleDelete = async (docId: string) => {
-    if (!canDelete || !onDelete) return
+    if (!canDelete || !onDelete) return;
     const confirmed = await confirmDialog({
       title: 'Xóa tài liệu?',
       description: 'Tài liệu này sẽ bị xóa khỏi hồ sơ nhân viên.',
       confirmText: 'Xóa',
       variant: 'danger',
-    })
-    if (!confirmed) return
+    });
+    if (!confirmed) return;
 
-    setDeletingId(docId)
+    setDeletingId(docId);
     try {
-      await onDelete(docId)
+      await onDelete(docId);
     } finally {
-      setDeletingId(null)
+      setDeletingId(null);
     }
-  }
+  };
 
   const formatFileSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  }
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
 
   const formatDate = (dateStr: string) => {
-    return dayjs(dateStr).format('DD/MM/YYYY HH:mm')
-  }
+    return dayjs(dateStr).format('DD/MM/YYYY HH:mm');
+  };
 
   if (documents.length === 0) {
     return (
@@ -64,7 +75,7 @@ export function DocumentList({ documents, canDelete = false, onDelete, onView }:
           <p className="text-foreground-muted">Chưa có tài liệu nào</p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -166,5 +177,5 @@ export function DocumentList({ documents, canDelete = false, onDelete, onView }:
         </div>
       )}
     </div>
-  )
+  );
 }

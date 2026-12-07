@@ -124,7 +124,10 @@ export function ServiceBookingModal({
             <Calendar size={18} className="text-primary-500" />
             Đặt lịch hotel: {service.name}
           </h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-foreground-muted hover:bg-background-tertiary">
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1 text-foreground-muted hover:bg-background-tertiary"
+          >
             <X size={20} />
           </button>
         </div>
@@ -144,7 +147,11 @@ export function ServiceBookingModal({
                   Khách hàng này chưa có thú cưng tren hệ thống.
                 </div>
               ) : (
-                <select className="form-input" value={selectedPet} onChange={(event) => setSelectedPet(event.target.value)}>
+                <select
+                  className="form-input"
+                  value={selectedPet}
+                  onChange={(event) => setSelectedPet(event.target.value)}
+                >
                   <option value="">-- Chon thu cung --</option>
                   {(pets as PetProfile[]).map((pet) => (
                     <option key={pet.id} value={pet.id}>
@@ -159,11 +166,21 @@ export function ServiceBookingModal({
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-semibold text-foreground-muted">Nhan phong</label>
-              <input type="date" className="form-input" value={checkIn} onChange={(event) => setCheckIn(event.target.value)} />
+              <input
+                type="date"
+                className="form-input"
+                value={checkIn}
+                onChange={(event) => setCheckIn(event.target.value)}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-semibold text-foreground-muted">Tra phong</label>
-              <input type="date" className="form-input" value={checkOut} onChange={(event) => setCheckOut(event.target.value)} />
+              <input
+                type="date"
+                className="form-input"
+                value={checkOut}
+                onChange={(event) => setCheckOut(event.target.value)}
+              />
             </div>
           </div>
 
@@ -192,7 +209,9 @@ export function ServiceBookingModal({
                   <p className="text-sm font-semibold text-foreground">Preview hotel</p>
                   <p className="mt-1 text-xs text-foreground-muted">
                     Hang can:{' '}
-                    <strong className="text-foreground">{hotelPreviewQuery.data.weightBand?.label ?? 'Chua xac dinh'}</strong>
+                    <strong className="text-foreground">
+                      {hotelPreviewQuery.data.weightBand?.label ?? 'Chua xac dinh'}
+                    </strong>
                     {' - '}
                     Tong ngay tinh tien:{' '}
                     <strong className="text-foreground">{hotelPreviewQuery.data.totalDays}</strong>
@@ -200,13 +219,18 @@ export function ServiceBookingModal({
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-foreground-muted">Tam tinh</p>
-                  <p className="text-lg font-bold text-primary-700">{formatCurrency(hotelPreviewQuery.data.totalPrice)}</p>
+                  <p className="text-lg font-bold text-primary-700">
+                    {formatCurrency(hotelPreviewQuery.data.totalPrice)}
+                  </p>
                 </div>
               </div>
 
               <div className="mt-3 space-y-2">
                 {hotelPreviewQuery.data.chargeLines.map((line, index) => (
-                  <div key={`${line.label}-${index}`} className="flex items-center justify-between rounded-lg bg-white/80 px-3 py-2 text-sm">
+                  <div
+                    key={`${line.label}-${index}`}
+                    className="flex items-center justify-between rounded-lg bg-white/80 px-3 py-2 text-sm"
+                  >
                     <div>
                       <p className="font-medium text-foreground">{line.label}</p>
                       <p className="text-xs text-foreground-muted">
@@ -222,7 +246,10 @@ export function ServiceBookingModal({
         </div>
 
         <div className="flex justify-end gap-3 border-t border-border bg-background-tertiary p-4">
-          <button onClick={onClose} className="rounded-lg px-4 py-2 font-medium text-foreground transition-colors hover:bg-background-base">
+          <button
+            onClick={onClose}
+            className="rounded-lg px-4 py-2 font-medium text-foreground transition-colors hover:bg-background-base"
+          >
             Huy
           </button>
           <button

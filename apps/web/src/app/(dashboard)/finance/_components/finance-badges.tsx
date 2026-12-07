@@ -2,7 +2,7 @@ export function TransactionBadge({ type }: { type: string }) {
   const className =
     type === 'INCOME'
       ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-      : 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400'
+      : 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400';
 
   return (
     <span
@@ -10,7 +10,7 @@ export function TransactionBadge({ type }: { type: string }) {
     >
       {type === 'INCOME' ? 'Thu' : 'Chi'}
     </span>
-  )
+  );
 }
 
 export function SourceBadge({ source }: { source: string }) {
@@ -18,7 +18,7 @@ export function SourceBadge({ source }: { source: string }) {
     MANUAL: 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400',
     ORDER_PAYMENT: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
     STOCK_RECEIPT: 'border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-400',
-  }
+  };
 
   return (
     <span
@@ -28,5 +28,5 @@ export function SourceBadge({ source }: { source: string }) {
     >
       {source}
     </span>
-  )
+  );
 }

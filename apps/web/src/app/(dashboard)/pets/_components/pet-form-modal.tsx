@@ -1,13 +1,13 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import { useEffect, useState } from 'react'
-import { AlertTriangle, Image as ImageIcon, PawPrint } from 'lucide-react'
-import { useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
-import { petApi } from '@/lib/api/pet.api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { AppDialog } from '@/components/ui/app-dialog'
+import Image from 'next/image';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, Image as ImageIcon, PawPrint } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { petApi } from '@/lib/api/pet.api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -15,8 +15,8 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 import {
   BreedEntry,
   TemperEntry,
@@ -25,43 +25,43 @@ import {
   loadTempsFromDB,
   saveBreeds,
   saveTempers,
-} from './pet-settings-modal'
+} from './pet-settings-modal';
 
 export interface PetFormModalProps {
-  isOpen: boolean
-  onClose: () => void
-  customerId: string
-  customerName: string
-  customerPhone?: string
-  initialData?: any
-  onSaved?: (pet: any) => void
+  isOpen: boolean;
+  onClose: () => void;
+  customerId: string;
+  customerName: string;
+  customerPhone?: string;
+  initialData?: any;
+  onSaved?: (pet: any) => void;
 }
 
 const getAgeLabel = (dateOfBirth?: string) => {
-  if (!dateOfBirth) return null
+  if (!dateOfBirth) return null;
 
-  const dob = new Date(dateOfBirth)
-  if (Number.isNaN(dob.getTime())) return null
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return null;
 
-  const now = new Date()
-  let years = now.getFullYear() - dob.getFullYear()
-  let months = now.getMonth() - dob.getMonth()
-  let days = now.getDate() - dob.getDate()
+  const now = new Date();
+  let years = now.getFullYear() - dob.getFullYear();
+  let months = now.getMonth() - dob.getMonth();
+  let days = now.getDate() - dob.getDate();
 
   if (days < 0) {
-    months -= 1
-    days += new Date(now.getFullYear(), now.getMonth(), 0).getDate()
+    months -= 1;
+    days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
   }
 
   if (months < 0) {
-    years -= 1
-    months += 12
+    years -= 1;
+    months += 12;
   }
 
-  if (years > 0) return `${years} tuổi ${months} tháng`
-  if (months > 0) return `${months} tháng`
-  return `${Math.max(days, 0)} ngày`
-}
+  if (years > 0) return `${years} tuổi ${months} tháng`;
+  if (months > 0) return `${months} tháng`;
+  return `${Math.max(days, 0)} ngày`;
+};
 
 export function PetFormModal({
   isOpen,
@@ -72,127 +72,127 @@ export function PetFormModal({
   initialData,
   onSaved,
 }: PetFormModalProps) {
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const queryClient = useQueryClient()
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
 
-  const [name, setName] = useState('')
-  const [identification, setIdentification] = useState('')
-  const [species, setSpecies] = useState('Chó')
-  const [gender, setGender] = useState('MALE')
-  const [dob, setDob] = useState('')
-  const [weight, setWeight] = useState('')
-  const [breed, setBreed] = useState('')
-  const [trait, setTrait] = useState('')
-  const [note, setNote] = useState('')
-  const [altPhone, setAltPhone] = useState('')
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
-  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [name, setName] = useState('');
+  const [identification, setIdentification] = useState('');
+  const [species, setSpecies] = useState('Chó');
+  const [gender, setGender] = useState('MALE');
+  const [dob, setDob] = useState('');
+  const [weight, setWeight] = useState('');
+  const [breed, setBreed] = useState('');
+  const [trait, setTrait] = useState('');
+  const [note, setNote] = useState('');
+  const [altPhone, setAltPhone] = useState('');
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
 
-  const [breedsList, setBreedsList] = useState<BreedEntry[]>([])
-  const [tempersList, setTempersList] = useState<TemperEntry[]>([])
-  const [showBreedDropdown, setShowBreedDropdown] = useState(false)
-  const [showTraitDropdown, setShowTraitDropdown] = useState(false)
-  const ageLabel = getAgeLabel(dob)
+  const [breedsList, setBreedsList] = useState<BreedEntry[]>([]);
+  const [tempersList, setTempersList] = useState<TemperEntry[]>([]);
+  const [showBreedDropdown, setShowBreedDropdown] = useState(false);
+  const [showTraitDropdown, setShowTraitDropdown] = useState(false);
+  const ageLabel = getAgeLabel(dob);
 
   useEffect(() => {
     if (isOpen) {
-      loadBreedsFromDB().then(setBreedsList)
-      loadTempsFromDB().then(setTempersList)
+      loadBreedsFromDB().then(setBreedsList);
+      loadTempsFromDB().then(setTempersList);
     }
-  }, [isOpen])
+  }, [isOpen]);
 
   const filteredBreeds = breedsList.filter(
     (item) => item.species === species && item.name.toLowerCase().includes(breed.toLowerCase()),
-  )
+  );
   const filteredTraits = tempersList.filter((item) =>
     item.name.toLowerCase().includes(trait.toLowerCase()),
-  )
+  );
   const showAddBreed =
     breed.trim() !== '' &&
-    !filteredBreeds.some((item) => item.name.toLowerCase() === breed.toLowerCase().trim())
+    !filteredBreeds.some((item) => item.name.toLowerCase() === breed.toLowerCase().trim());
   const showAddTrait =
     trait.trim() !== '' &&
-    !filteredTraits.some((item) => item.name.toLowerCase() === trait.toLowerCase().trim())
+    !filteredTraits.some((item) => item.name.toLowerCase() === trait.toLowerCase().trim());
 
   const handleQuickAddBreed = () => {
-    const newName = breed.trim()
-    if (!newName) return
+    const newName = breed.trim();
+    if (!newName) return;
 
-    const newEntry: BreedEntry = { id: Date.now().toString(), name: newName, species }
-    const next = [...breedsList, newEntry]
-    setBreedsList(next)
-    saveBreeds(next)
-    setBreed(newName)
-    setShowBreedDropdown(false)
-    toast.success(`Đã thêm giống '${newName}' vào cài đặt`)
-  }
+    const newEntry: BreedEntry = { id: Date.now().toString(), name: newName, species };
+    const next = [...breedsList, newEntry];
+    setBreedsList(next);
+    saveBreeds(next);
+    setBreed(newName);
+    setShowBreedDropdown(false);
+    toast.success(`Đã thêm giống '${newName}' vào cài đặt`);
+  };
 
   const handleQuickAddTrait = () => {
-    const newName = trait.trim()
-    if (!newName) return
+    const newName = trait.trim();
+    if (!newName) return;
 
-    const newEntry: TemperEntry = { name: newName, color: 'gray' }
-    const next = [...tempersList, newEntry]
-    setTempersList(next)
-    saveTempers(next)
-    setTrait(newName)
-    setShowTraitDropdown(false)
-    toast.success(`Đã thêm tính cách '${newName}' vào cài đặt`)
-  }
+    const newEntry: TemperEntry = { name: newName, color: 'gray' };
+    const next = [...tempersList, newEntry];
+    setTempersList(next);
+    saveTempers(next);
+    setTrait(newName);
+    setShowTraitDropdown(false);
+    toast.success(`Đã thêm tính cách '${newName}' vào cài đặt`);
+  };
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     if (initialData) {
-      setName(initialData.name || '')
-      setIdentification(initialData.identification || '')
-      setSpecies(initialData.species || 'Chó')
-      setGender(initialData.gender || 'MALE')
-      setDob(initialData.dateOfBirth ? initialData.dateOfBirth.split('T')[0] : '')
-      setWeight(initialData.weight ? String(initialData.weight) : '')
-      setBreed(initialData.breed || '')
-      setTrait(initialData.traits?.[0] || initialData.temperament || '')
-      setNote(initialData.notes || initialData.note || '')
-      setAltPhone(initialData.altPhone || '')
-      setError('')
+      setName(initialData.name || '');
+      setIdentification(initialData.identification || '');
+      setSpecies(initialData.species || 'Chó');
+      setGender(initialData.gender || 'MALE');
+      setDob(initialData.dateOfBirth ? initialData.dateOfBirth.split('T')[0] : '');
+      setWeight(initialData.weight ? String(initialData.weight) : '');
+      setBreed(initialData.breed || '');
+      setTrait(initialData.traits?.[0] || initialData.temperament || '');
+      setNote(initialData.notes || initialData.note || '');
+      setAltPhone(initialData.altPhone || '');
+      setError('');
 
       if (initialData.avatar) {
         const avatarUrl =
           String(initialData.avatar).startsWith('http') ||
           String(initialData.avatar).startsWith('data:')
             ? initialData.avatar
-            : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${initialData.avatar}`
-        setImagePreview(avatarUrl)
+            : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${initialData.avatar}`;
+        setImagePreview(avatarUrl);
       } else {
-        setImagePreview(null)
+        setImagePreview(null);
       }
 
-      setImageFile(null)
-      return
+      setImageFile(null);
+      return;
     }
 
-    setName('')
-    setIdentification('')
-    setSpecies('Chó')
-    setGender('MALE')
-    setDob('')
-    setWeight('')
-    setBreed('')
-    setTrait('')
-    setNote('')
-    setError('')
-    setAltPhone('')
-    setImagePreview(null)
-    setImageFile(null)
-  }, [isOpen, initialData])
+    setName('');
+    setIdentification('');
+    setSpecies('Chó');
+    setGender('MALE');
+    setDob('');
+    setWeight('');
+    setBreed('');
+    setTrait('');
+    setNote('');
+    setError('');
+    setAltPhone('');
+    setImagePreview(null);
+    setImageFile(null);
+  }, [isOpen, initialData]);
 
   const handleSave = async () => {
-    if (!name.trim()) return setError('Vui lòng nhập tên thú cưng')
+    if (!name.trim()) return setError('Vui lòng nhập tên thú cưng');
 
     try {
-      setLoading(true)
-      setError('')
+      setLoading(true);
+      setError('');
 
       const payload = {
         name: name.trim(),
@@ -205,54 +205,54 @@ export function PetFormModal({
         temperament: trait,
         notes: note,
         customerId,
-      }
+      };
 
-      let res
+      let res;
       if (initialData?.id) {
-        res = await api.put(`/pets/${initialData.id}`, payload)
+        res = await api.put(`/pets/${initialData.id}`, payload);
       } else {
-        res = await api.post('/pets', payload)
+        res = await api.post('/pets', payload);
       }
 
-      const petId = initialData?.id || res?.data?.id || res?.data?.data?.id
+      const petId = initialData?.id || res?.data?.id || res?.data?.data?.id;
       if (imageFile && petId) {
         try {
-          await petApi.uploadAvatar(petId, imageFile)
-          toast.success('Đã lưu ảnh thú cưng')
+          await petApi.uploadAvatar(petId, imageFile);
+          toast.success('Đã lưu ảnh thú cưng');
         } catch (uploadError) {
-          console.error('Upload ảnh thất bại:', uploadError)
+          console.error('Upload ảnh thất bại:', uploadError);
         }
       }
 
-      toast.success(initialData?.id ? 'Lưu thú cưng thành công' : 'Thêm thú cưng thành công')
-      queryClient.invalidateQueries({ queryKey: ['pets'] })
-      queryClient.invalidateQueries({ queryKey: ['customer', customerId] })
+      toast.success(initialData?.id ? 'Lưu thú cưng thành công' : 'Thêm thú cưng thành công');
+      queryClient.invalidateQueries({ queryKey: ['pets'] });
+      queryClient.invalidateQueries({ queryKey: ['customer', customerId] });
 
       if (onSaved) {
-        onSaved(res.data?.data || res.data)
+        onSaved(res.data?.data || res.data);
       } else {
-        onClose()
+        onClose();
       }
     } catch (e: any) {
-      setError(e.response?.data?.message || 'Có lỗi xảy ra')
+      setError(e.response?.data?.message || 'Có lỗi xảy ra');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0]
-      setImageFile(file)
-      setImagePreview(URL.createObjectURL(file))
+      const file = e.target.files[0];
+      setImageFile(file);
+      setImagePreview(URL.createObjectURL(file));
     }
-  }
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={initialData ? 'Sửa thông tin thú cưng' : 'Thêm thú cưng mới'}
       description={`Chủ sở hữu: ${customerName}${customerPhone ? ` (${customerPhone})` : ''}`}
@@ -307,8 +307,8 @@ export function PetFormModal({
               <button
                 type="button"
                 onClick={() => {
-                  setImagePreview(null)
-                  setImageFile(null)
+                  setImagePreview(null);
+                  setImageFile(null);
                 }}
                 className="text-[11.5px] font-medium text-rose-600 transition-colors hover:text-rose-700 dark:text-rose-400"
               >
@@ -419,8 +419,8 @@ export function PetFormModal({
               className={uiInputClass}
               value={breed}
               onChange={(e) => {
-                setBreed(e.target.value)
-                setShowBreedDropdown(true)
+                setBreed(e.target.value);
+                setShowBreedDropdown(true);
               }}
               onFocus={() => setShowBreedDropdown(true)}
               onBlur={() => setTimeout(() => setShowBreedDropdown(false), 180)}
@@ -434,8 +434,8 @@ export function PetFormModal({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
-                      setBreed(item.name)
-                      setShowBreedDropdown(false)
+                      setBreed(item.name);
+                      setShowBreedDropdown(false);
                     }}
                     className="text-foreground-base hover:bg-background-tertiary w-full rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors"
                   >
@@ -464,8 +464,8 @@ export function PetFormModal({
               className={uiInputClass}
               value={trait}
               onChange={(e) => {
-                setTrait(e.target.value)
-                setShowTraitDropdown(true)
+                setTrait(e.target.value);
+                setShowTraitDropdown(true);
               }}
               onFocus={() => setShowTraitDropdown(true)}
               onBlur={() => setTimeout(() => setShowTraitDropdown(false), 180)}
@@ -474,15 +474,15 @@ export function PetFormModal({
             {showTraitDropdown && (filteredTraits.length > 0 || showAddTrait) ? (
               <div className="custom-scrollbar border-border bg-background-secondary absolute left-0 right-0 top-full z-40 mt-1 max-h-[190px] overflow-y-auto rounded-lg border p-1 shadow-xl">
                 {filteredTraits.map((item) => {
-                  const style = getTemperStyle(item.color)
+                  const style = getTemperStyle(item.color);
                   return (
                     <button
                       key={item.name}
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
-                        setTrait(item.name)
-                        setShowTraitDropdown(false)
+                        setTrait(item.name);
+                        setShowTraitDropdown(false);
                       }}
                       className="text-foreground-base hover:bg-background-tertiary flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors"
                     >
@@ -492,7 +492,7 @@ export function PetFormModal({
                       />
                       {item.name}
                     </button>
-                  )
+                  );
                 })}
                 {showAddTrait ? (
                   <button
@@ -547,5 +547,5 @@ export function PetFormModal({
         </FormField>
       </div>
     </AppDialog>
-  )
+  );
 }

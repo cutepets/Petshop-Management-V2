@@ -1,28 +1,28 @@
-import { IsEmail, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator'
+import { IsEmail, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
 
 export class CreateWorkspaceInviteDto {
   @IsEmail()
-  email!: string
+  email!: string;
 
   @IsOptional()
   @IsString()
-  roleId?: string
+  roleId?: string;
 
   @IsOptional()
   @IsInt()
   @Min(1)
   @Max(30)
-  expiresInDays?: number
+  expiresInDays?: number;
 }
 
 export class AcceptWorkspaceInviteDto {
   @IsString()
   @MinLength(32)
-  token!: string
+  token!: string;
 }
 
 export type WorkspaceInviteActor = {
-  userId: string
-  workspaceId: string
-  workspaceRole: string
-}
+  userId: string;
+  workspaceId: string;
+  workspaceRole: string;
+};

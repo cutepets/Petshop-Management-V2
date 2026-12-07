@@ -1,10 +1,7 @@
-import assert from 'node:assert/strict'
-import { formatQuantity, getDisplayBranchStocks } from './inventory-conversion-stock'
+import assert from 'node:assert/strict';
+import { formatQuantity, getDisplayBranchStocks } from './inventory-conversion-stock';
 
-assert.deepEqual(
-  [7, 7.3, 7.333333, 0.416666].map(formatQuantity),
-  ['7', '7,3', '7,33', '0,42'],
-)
+assert.deepEqual([7, 7.3, 7.333333, 0.416666].map(formatQuantity), ['7', '7,3', '7,33', '0,42']);
 
 const rows = getDisplayBranchStocks(
   {
@@ -31,10 +28,10 @@ const rows = getDisplayBranchStocks(
     ],
   },
   'box',
-)
+);
 
-assert.equal(rows[0]?.stock, 88 / 12)
-assert.equal(rows[0]?.reservedStock, 12 / 12)
-assert.equal(rows[0]?.minStock, 0.5)
+assert.equal(rows[0]?.stock, 88 / 12);
+assert.equal(rows[0]?.reservedStock, 12 / 12);
+assert.equal(rows[0]?.minStock, 0.5);
 
-console.log('inventory conversion display assertions passed')
+console.log('inventory conversion display assertions passed');

@@ -1,1 +1,1 @@
-export * from './permission-catalog'
+export * from './permission-catalog';

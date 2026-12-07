@@ -1,7 +1,9 @@
 import { OrderInventoryService } from './order-inventory.service.js';
 
 describe('OrderInventoryService', () => {
-  const buildStockTx = (branchStock: { id: string; stock: number } | null = { id: 'stock-1', stock: 10 }) => ({
+  const buildStockTx = (
+    branchStock: { id: string; stock: number } | null = { id: 'stock-1', stock: 10 },
+  ) => ({
     product: {
       findUnique: jest.fn().mockResolvedValue({
         id: 'product-1',

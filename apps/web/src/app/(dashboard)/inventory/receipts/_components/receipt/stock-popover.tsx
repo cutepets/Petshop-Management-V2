@@ -1,22 +1,22 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import { Info } from 'lucide-react'
-import type { BranchStock, SelectedItem } from './receipt.types'
-import { getVariantSnapshot } from './receipt.utils'
+import Link from 'next/link';
+import { Info } from 'lucide-react';
+import type { BranchStock, SelectedItem } from './receipt.types';
+import { getVariantSnapshot } from './receipt.utils';
 
 interface StockPopoverProps {
-  item: SelectedItem
-  branches: any[]
+  item: SelectedItem;
+  branches: any[];
 }
 
 export function StockPopover({ item, branches }: StockPopoverProps) {
-  const snapshot = getVariantSnapshot(item)
+  const snapshot = getVariantSnapshot(item);
   const branchStocks: BranchStock[] = Array.isArray(snapshot.branchStocks)
     ? snapshot.branchStocks
-    : []
-  const productHref = item.productId ? `/products/${item.productId}` : null
-  const fallback = '—'
+    : [];
+  const productHref = item.productId ? `/products/${item.productId}` : null;
+  const fallback = '—';
 
   return (
     <div className="group/stock z-60 relative flex shrink-0">
@@ -77,16 +77,16 @@ export function StockPopover({ item, branches }: StockPopoverProps) {
                   .map((b: any) => {
                     const bs = branchStocks.find(
                       (s) => s.branchId === b.id || s.branch?.id === b.id,
-                    )
-                    const stock = bs ? (bs.stock ?? 0) : 0
-                    const reserved = bs ? (bs.reservedStock ?? (bs as any).reserved ?? 0) : 0
+                    );
+                    const stock = bs ? (bs.stock ?? 0) : 0;
+                    const reserved = bs ? (bs.reservedStock ?? (bs as any).reserved ?? 0) : 0;
                     const available =
                       bs !== undefined &&
                       bs !== null &&
                       bs.availableStock !== undefined &&
                       bs.availableStock !== null
                         ? bs.availableStock
-                        : stock - reserved
+                        : stock - reserved;
 
                     return (
                       <tr key={b.id} className="hover:bg-background-tertiary/40 h-8">
@@ -103,7 +103,7 @@ export function StockPopover({ item, branches }: StockPopoverProps) {
                         </td>
                         <td className="text-foreground-muted px-2 py-1.5">{fallback}</td>
                       </tr>
-                    )
+                    );
                   })}
               </tbody>
             </table>
@@ -111,5 +111,5 @@ export function StockPopover({ item, branches }: StockPopoverProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }

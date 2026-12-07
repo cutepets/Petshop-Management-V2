@@ -6,7 +6,11 @@ import { OrderNumberingService } from '../domain/order-numbering.service.js';
 import { CreateOrderDto } from '../dto/create-order.dto.js';
 import { UpdateOrderItemDto } from '../dto/update-order.dto.js';
 import { buildGroomingSessionRefreshData } from './order-grooming-sync.application.js';
-import { buildGroupedHotelStayPlan, parseHotelDateOrThrow, parseOptionalHotelDate } from './order-hotel-sync.application.js';
+import {
+  buildGroupedHotelStayPlan,
+  parseHotelDateOrThrow,
+  parseOptionalHotelDate,
+} from './order-hotel-sync.application.js';
 
 type SyncOrderItemInput = CreateOrderDto['items'][number] | UpdateOrderItemDto;
 
@@ -22,7 +26,11 @@ export class OrderServiceSyncService {
     createdAt: Date,
     branchCode: string,
   ): Promise<string> {
-    return this.numberingService.generateHotelStayCode(db as DatabaseService, createdAt, branchCode);
+    return this.numberingService.generateHotelStayCode(
+      db as DatabaseService,
+      createdAt,
+      branchCode,
+    );
   }
 
   private async generateGroomingSessionCode(
@@ -30,7 +38,11 @@ export class OrderServiceSyncService {
     createdAt: Date,
     branchCode: string,
   ): Promise<string> {
-    return this.numberingService.generateGroomingSessionCode(db as DatabaseService, createdAt, branchCode);
+    return this.numberingService.generateGroomingSessionCode(
+      db as DatabaseService,
+      createdAt,
+      branchCode,
+    );
   }
 
   async refreshGroomingSessionFromOrderItems(tx: DatabaseService, sessionId: string) {
@@ -64,9 +76,13 @@ export class OrderServiceSyncService {
     const details = params.item.groomingDetails;
     if (!details) {
       if (params.existingSessionId) {
-        const session = await tx.groomingSession.findUnique({ where: { id: params.existingSessionId } });
+        const session = await tx.groomingSession.findUnique({
+          where: { id: params.existingSessionId },
+        });
         if (session && !['PENDING', 'IN_PROGRESS', 'CANCELLED'].includes(session.status)) {
-          throw new BadRequestException(`Phiên spa ${session.sessionCode ?? session.id} đã hoàn thành, không the bo khoi don dang giao dich.`);
+          throw new BadRequestException(
+            `Phiên spa ${session.sessionCode ?? session.id} đã hoàn thành, không the bo khoi don dang giao dich.`,
+          );
         }
         const siblingCount = await tx.orderItem.count({
           where: { groomingSessionId: params.existingSessionId, id: { not: params.orderItemId } },
@@ -121,7 +137,8 @@ export class OrderServiceSyncService {
       packageCode: details.packageCode ?? null,
       weightAtBooking: details.weightAtBooking ?? null,
       weightBandId: details.weightBandId ?? null,
-      pricingSnapshot: (this.orderItemService.buildGroomingOrderItemPricingSnapshot(params.item) ?? details.pricingSnapshot) as any,
+      pricingSnapshot: (this.orderItemService.buildGroomingOrderItemPricingSnapshot(params.item) ??
+        details.pricingSnapshot) as any,
     };
     const isExtraItem =
       this.orderItemService.getGroomingOrderItemRole({
@@ -143,7 +160,9 @@ export class OrderServiceSyncService {
     if (targetSessionId) {
       const current = await tx.groomingSession.findUnique({ where: { id: targetSessionId } });
       if (current && current.status === 'CANCELLED') {
-        throw new BadRequestException(`Phiên spa ${current.sessionCode ?? current.id} đã bị hủy, không the cập nhật lai tu POS.`);
+        throw new BadRequestException(
+          `Phiên spa ${current.sessionCode ?? current.id} đã bị hủy, không the cập nhật lai tu POS.`,
+        );
       }
 
       if (!isExtraItem) {
@@ -213,7 +232,9 @@ export class OrderServiceSyncService {
       if (params.existingStayId) {
         const stay = await tx.hotelStay.findUnique({ where: { id: params.existingStayId } });
         if (stay && !['BOOKED', 'CANCELLED'].includes(stay.status)) {
-          throw new BadRequestException(`Lượt lưu trú ${stay.stayCode ?? stay.id} da bat dau, không the bo khoi don dang giao dich.`);
+          throw new BadRequestException(
+            `Lượt lưu trú ${stay.stayCode ?? stay.id} da bat dau, không the bo khoi don dang giao dich.`,
+          );
         }
         await tx.hotelStay.update({
           where: { id: params.existingStayId },
@@ -230,12 +251,16 @@ export class OrderServiceSyncService {
     const pet = await tx.pet.findUnique({ where: { id: details.petId } });
     const checkInDate = parseHotelDateOrThrow(details.checkInDate, 'hotel.checkInDate');
     const checkOutDate =
-      parseOptionalHotelDate(details.estimatedCheckOut)
-      ?? parseHotelDateOrThrow(details.checkOutDate, 'hotel.checkOutDate');
-    const branch = await resolveBranchIdentity(tx as any, details.branchId ?? params.branchId ?? null);
-    const totalPrice = params.item.unitPrice * params.item.quantity - (params.item.discountItem ?? 0);
+      parseOptionalHotelDate(details.estimatedCheckOut) ??
+      parseHotelDateOrThrow(details.checkOutDate, 'hotel.checkOutDate');
+    const branch = await resolveBranchIdentity(
+      tx as any,
+      details.branchId ?? params.branchId ?? null,
+    );
+    const totalPrice =
+      params.item.unitPrice * params.item.quantity - (params.item.discountItem ?? 0);
     const resolvedCheckedInAt = details.checkInNow
-      ? parseOptionalHotelDate(details.checkedInAt ?? null) ?? new Date()
+      ? (parseOptionalHotelDate(details.checkedInAt ?? null) ?? new Date())
       : undefined;
     const payload = {
       petId: details.petId,
@@ -263,7 +288,9 @@ export class OrderServiceSyncService {
     if (params.existingStayId) {
       const current = await tx.hotelStay.findUnique({ where: { id: params.existingStayId } });
       if (current && !['BOOKED', 'CHECKED_IN'].includes(current.status)) {
-        throw new BadRequestException(`Lượt lưu trú ${current.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`);
+        throw new BadRequestException(
+          `Lượt lưu trú ${current.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`,
+        );
       }
 
       await tx.hotelStay.update({
@@ -320,14 +347,24 @@ export class OrderServiceSyncService {
       pricingSnapshot,
       breakdownSnapshot,
     } = groupedPlan;
-    const branch = await resolveBranchIdentity(tx as any, firstDetails.branchId ?? params.branchId ?? null);
-    const stayCode = await this.generateHotelStayCode(tx as any, params.order.createdAt, branch.code);
+    const branch = await resolveBranchIdentity(
+      tx as any,
+      firstDetails.branchId ?? params.branchId ?? null,
+    );
+    const stayCode = await this.generateHotelStayCode(
+      tx as any,
+      params.order.createdAt,
+      branch.code,
+    );
     const pet = await tx.pet.findUnique({ where: { id: firstDetails.petId } });
-    const checkInNow = sortedGroupItems.some((entry) => entry.item.hotelDetails?.checkInNow === true);
+    const checkInNow = sortedGroupItems.some(
+      (entry) => entry.item.hotelDetails?.checkInNow === true,
+    );
     const resolvedCheckedInAt = checkInNow
-      ? parseOptionalHotelDate(
-          sortedGroupItems.find((entry) => entry.item.hotelDetails?.checkedInAt)?.item.hotelDetails?.checkedInAt,
-        ) ?? new Date()
+      ? (parseOptionalHotelDate(
+          sortedGroupItems.find((entry) => entry.item.hotelDetails?.checkedInAt)?.item.hotelDetails
+            ?.checkedInAt,
+        ) ?? new Date())
       : null;
 
     const overlap = await tx.hotelStay.findFirst({
@@ -346,7 +383,9 @@ export class OrderServiceSyncService {
     });
 
     if (overlap && overlap.id !== first.orderItem.hotelStayId) {
-      throw new BadRequestException(`Thu cung da co luot lưu trú dang hieu luc (${overlap.stayCode ?? overlap.id}).`);
+      throw new BadRequestException(
+        `Thu cung da co luot lưu trú dang hieu luc (${overlap.stayCode ?? overlap.id}).`,
+      );
     }
 
     const stay = await tx.hotelStay.create({
@@ -384,7 +423,9 @@ export class OrderServiceSyncService {
         where: { id: entry.orderItem.id },
         data: {
           hotelStayId: stay.id,
-          pricingSnapshot: this.orderItemService.buildHotelOrderItemPricingSnapshot(entry.item) as any,
+          pricingSnapshot: this.orderItemService.buildHotelOrderItemPricingSnapshot(
+            entry.item,
+          ) as any,
         },
       });
     }

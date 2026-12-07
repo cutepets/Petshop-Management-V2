@@ -1,8 +1,8 @@
-import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common'
-import { Reflector } from '@nestjs/core'
-import { PERMISSIONS_KEY } from '../decorators/permissions.decorator.js'
-import type { JwtPayload } from '@petshop/shared'
-import { hasAnyActorPermission } from '../security/permission-policy.util.js'
+import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { PERMISSIONS_KEY } from '../decorators/permissions.decorator.js';
+import type { JwtPayload } from '@petshop/shared';
+import { hasAnyActorPermission } from '../security/permission-policy.util.js';
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -12,16 +12,16 @@ export class PermissionsGuard implements CanActivate {
     const requiredPermissions = this.reflector.getAllAndOverride<string[]>(PERMISSIONS_KEY, [
       context.getHandler(),
       context.getClass(),
-    ])
+    ]);
     if (!requiredPermissions || requiredPermissions.length === 0) {
-      return true
+      return true;
     }
-    const { user } = context.switchToHttp().getRequest<{ user: JwtPayload }>()
-    
+    const { user } = context.switchToHttp().getRequest<{ user: JwtPayload }>();
+
     if (!user) {
-      return false
+      return false;
     }
 
-    return hasAnyActorPermission(user, requiredPermissions)
+    return hasAnyActorPermission(user, requiredPermissions);
   }
 }

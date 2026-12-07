@@ -1,16 +1,19 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Loader2, TriangleAlert, RefreshCw, XCircle } from 'lucide-react'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonSecondaryClass, uiTextareaClass } from '@/components/ui/form-layout'
+import { useState, useEffect } from 'react';
+import { Loader2, TriangleAlert, RefreshCw, XCircle } from 'lucide-react';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonSecondaryClass, uiTextareaClass } from '@/components/ui/form-layout';
 
 interface OrderRefundModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onConfirm: (payload: { status: 'PARTIALLY_REFUNDED' | 'FULLY_REFUNDED'; reason?: string }) => void
-  orderNumber: string
-  isPending?: boolean
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (payload: {
+    status: 'PARTIALLY_REFUNDED' | 'FULLY_REFUNDED';
+    reason?: string;
+  }) => void;
+  orderNumber: string;
+  isPending?: boolean;
 }
 
 export function OrderRefundModal({
@@ -20,25 +23,25 @@ export function OrderRefundModal({
   orderNumber,
   isPending,
 }: OrderRefundModalProps) {
-  const [reason, setReason] = useState('')
-  const [status, setStatus] = useState<'PARTIALLY_REFUNDED' | 'FULLY_REFUNDED'>('FULLY_REFUNDED')
+  const [reason, setReason] = useState('');
+  const [status, setStatus] = useState<'PARTIALLY_REFUNDED' | 'FULLY_REFUNDED'>('FULLY_REFUNDED');
 
   useEffect(() => {
     if (isOpen) {
-      setReason('')
-      setStatus('FULLY_REFUNDED')
+      setReason('');
+      setStatus('FULLY_REFUNDED');
     }
-  }, [isOpen])
+  }, [isOpen]);
 
   const handleConfirm = () => {
-    onConfirm({ status, reason: reason.trim() || undefined })
-  }
+    onConfirm({ status, reason: reason.trim() || undefined });
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !isPending) onClose()
+        if (!open && !isPending) onClose();
       }}
       title="Xác nhận hoàn tiền"
       icon={
@@ -121,5 +124,5 @@ export function OrderRefundModal({
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

@@ -7,7 +7,10 @@ import { OrderItemService } from '../domain/order-item.service.js';
 import { OrderNumberingService } from '../domain/order-numbering.service.js';
 import { OrderPaymentHelperService } from '../domain/order-payment-helper.service.js';
 import { UpdateOrderDto } from '../dto/update-order.dto.js';
-import { buildGroupedHotelStayPlan, parseOptionalHotelDate } from './order-hotel-sync.application.js';
+import {
+  buildGroupedHotelStayPlan,
+  parseOptionalHotelDate,
+} from './order-hotel-sync.application.js';
 import {
   applyHotelCheckInConfirmationToItems,
   getPrimaryHotelPetId,
@@ -18,7 +21,10 @@ import { OrderServiceSyncService } from './order-service-sync.service.js';
 import { PromotionApplicationService } from '../../promotions/promotion-application.service.js';
 import { ServicePrepaymentsService } from '../../service-prepayments/service-prepayments.service.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'workspaceId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'workspaceId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'
+>;
 
 @Injectable()
 export class OrderUpdateService {
@@ -45,7 +51,11 @@ export class OrderUpdateService {
   private isHotelExtraOrderItem(item: any) {
     const details = item?.hotelDetails ?? {};
     const snapshot = details?.pricingSnapshot ?? item?.pricingSnapshot ?? {};
-    return details?.serviceRole === 'EXTRA' || snapshot?.serviceRole === 'EXTRA' || snapshot?.chargeLine?.serviceRole === 'EXTRA';
+    return (
+      details?.serviceRole === 'EXTRA' ||
+      snapshot?.serviceRole === 'EXTRA' ||
+      snapshot?.chargeLine?.serviceRole === 'EXTRA'
+    );
   }
 
   private buildSyncedHotelChargeLineSnapshot(line: any, index: number) {
@@ -80,7 +90,10 @@ export class OrderUpdateService {
 
     for (const [index, line] of chargeLines.entries()) {
       const target = mainEntries[index]?.orderItem;
-      const discountItem = index === 0 ? Math.max(0, Number(target?.discountItem ?? firstEntry.item.discountItem ?? 0)) : 0;
+      const discountItem =
+        index === 0
+          ? Math.max(0, Number(target?.discountItem ?? firstEntry.item.discountItem ?? 0))
+          : 0;
       const quantity = Number(line.quantityDays ?? 0);
       const unitPrice = Number(line.unitPrice ?? 0);
       const subtotal = Math.max(0, Number(line.subtotal ?? quantity * unitPrice) - discountItem);
@@ -129,7 +142,9 @@ export class OrderUpdateService {
       await tx.orderItem.delete({ where: { id: surplus.orderItem.id } });
     }
 
-    for (const extraEntry of sortedGroupItems.filter((entry) => this.isHotelExtraOrderItem(entry.item))) {
+    for (const extraEntry of sortedGroupItems.filter((entry) =>
+      this.isHotelExtraOrderItem(entry.item),
+    )) {
       await tx.orderItem.update({
         where: { id: extraEntry.orderItem.id },
         data: { hotelStayId: stay.id },
@@ -137,13 +152,15 @@ export class OrderUpdateService {
     }
   }
 
-  async updateOrder(id: string, data: UpdateOrderDto, staffId: string, user?: AccessUser): Promise<any> {
+  async updateOrder(
+    id: string,
+    data: UpdateOrderDto,
+    staffId: string,
+    user?: AccessUser,
+  ): Promise<any> {
     const order = await this.prisma.order.findFirst({
       where: {
-        OR: [
-          { id },
-          { orderNumber: id },
-        ],
+        OR: [{ id }, { orderNumber: id }],
       },
       include: {
         items: true,
@@ -164,33 +181,42 @@ export class OrderUpdateService {
 
     for (const item of data.items) {
       if (item.groomingDetails && item.hotelDetails) {
-        throw new BadRequestException(`Item "${item.description}" không the vua la spa vua la hotel`);
+        throw new BadRequestException(
+          `Item "${item.description}" không the vua la spa vua la hotel`,
+        );
       }
     }
 
-    const hotelConfirmedItems = applyHotelCheckInConfirmationToItems(data.items as any[], data.hotelCheckInConfirmation as any);
+    const hotelConfirmedItems = applyHotelCheckInConfirmationToItems(
+      data.items as any[],
+      data.hotelCheckInConfirmation as any,
+    );
     const promotionDraft = this.promotionApplication
       ? await this.promotionApplication.applyToOrderDraft({
-      branchId: data.branchId ?? null,
-      customerId: data.customerId ?? null,
-      items: hotelConfirmedItems as any,
-      manualDiscount: data.manualDiscount ?? data.discount ?? 0,
-      voucherCode: data.voucherCode ?? null,
-      actor: user,
-    })
+          branchId: data.branchId ?? null,
+          customerId: data.customerId ?? null,
+          items: hotelConfirmedItems as any,
+          manualDiscount: data.manualDiscount ?? data.discount ?? 0,
+          voucherCode: data.voucherCode ?? null,
+          actor: user,
+        })
       : {
-        result: { enabled: false, previewToken: '', promotionDiscount: 0 } as any,
-        discount: data.discount ?? 0,
-        promotionDiscount: 0,
-        manualDiscount: data.discount ?? 0,
-        items: hotelConfirmedItems,
-      };
+          result: { enabled: false, previewToken: '', promotionDiscount: 0 } as any,
+          discount: data.discount ?? 0,
+          promotionDiscount: 0,
+          manualDiscount: data.discount ?? 0,
+          items: hotelConfirmedItems,
+        };
     const orderItems = promotionDraft.items as UpdateOrderDto['items'];
     const discount = promotionDraft.discount;
     const shippingFee = data.shippingFee ?? 0;
 
     await this.prisma.$transaction(async (tx) => {
-      const normalizedItems = await this.orderItemService.validateAndNormalizeCreateItems(tx as any, orderItems, user?.workspaceId);
+      const normalizedItems = await this.orderItemService.validateAndNormalizeCreateItems(
+        tx as any,
+        orderItems,
+        user?.workspaceId,
+      );
       const existingItems = await tx.orderItem.findMany({
         where: { orderId: id },
       });
@@ -201,13 +227,18 @@ export class OrderUpdateService {
         });
       }
       const persistedItems: Array<{ id: string }> = [];
-      const incomingIds = new Set(normalizedItems.map((item) => item.id).filter(Boolean) as string[]);
+      const incomingIds = new Set(
+        normalizedItems.map((item) => item.id).filter(Boolean) as string[],
+      );
       const incomingHotelStayIds = new Set(
         normalizedItems
           .map((item) => (item.id ? existingById.get(item.id)?.hotelStayId : null))
           .filter((value): value is string => Boolean(value)),
       );
-      const hotelStayGroups = new Map<string, Array<{ item: any; orderItem: any; existingStayId?: string | null }>>();
+      const hotelStayGroups = new Map<
+        string,
+        Array<{ item: any; orderItem: any; existingStayId?: string | null }>
+      >();
 
       for (const currentItem of existingItems) {
         if (incomingIds.has(currentItem.id)) continue;
@@ -239,7 +270,9 @@ export class OrderUpdateService {
             discountItem: currentItem.discountItem,
             type: currentItem.type,
           } as any,
-          existingStayId: incomingHotelStayIds.has(currentItem.hotelStayId ?? '') ? null : currentItem.hotelStayId,
+          existingStayId: incomingHotelStayIds.has(currentItem.hotelStayId ?? '')
+            ? null
+            : currentItem.hotelStayId,
         });
         await tx.orderItem.delete({ where: { id: currentItem.id } });
       }
@@ -327,7 +360,8 @@ export class OrderUpdateService {
       }
 
       for (const groupItems of hotelStayGroups.values()) {
-        const existingCheckedInStayId = groupItems.find((entry) => entry.existingStayId)?.existingStayId ?? null;
+        const existingCheckedInStayId =
+          groupItems.find((entry) => entry.existingStayId)?.existingStayId ?? null;
         if (existingCheckedInStayId && !data.hotelCheckInConfirmation) {
           const currentStay = await tx.hotelStay.findUnique({
             where: { id: existingCheckedInStayId },
@@ -338,7 +372,9 @@ export class OrderUpdateService {
             },
           });
           if (currentStay && !['BOOKED', 'CHECKED_IN'].includes(currentStay.status)) {
-            throw new BadRequestException(`Lượt lưu trú ${currentStay.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`);
+            throw new BadRequestException(
+              `Lượt lưu trú ${currentStay.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`,
+            );
           }
           if (currentStay?.status === 'CHECKED_IN') {
             await this.syncCheckedInStayOrderItems(tx as any, id, currentStay, groupItems);
@@ -361,10 +397,16 @@ export class OrderUpdateService {
           pricingSnapshot,
           breakdownSnapshot,
         } = groupedPlan;
-        const existingStayId = sortedGroupItems.find((entry) => entry.existingStayId)?.existingStayId ?? null;
-        const branch = await resolveBranchIdentity(tx as any, firstDetails.branchId ?? data.branchId ?? null);
+        const existingStayId =
+          sortedGroupItems.find((entry) => entry.existingStayId)?.existingStayId ?? null;
+        const branch = await resolveBranchIdentity(
+          tx as any,
+          firstDetails.branchId ?? data.branchId ?? null,
+        );
         const pet = await tx.pet.findUnique({ where: { id: firstDetails.petId } });
-        const checkInNow = sortedGroupItems.some((entry) => entry.item.hotelDetails?.checkInNow === true);
+        const checkInNow = sortedGroupItems.some(
+          (entry) => entry.item.hotelDetails?.checkInNow === true,
+        );
         const stayPayload = {
           petId: firstDetails.petId,
           petName: pet?.name ?? '',
@@ -406,7 +448,9 @@ export class OrderUpdateService {
             },
           });
           if (currentStay && !['BOOKED', 'CHECKED_IN'].includes(currentStay.status)) {
-            throw new BadRequestException(`Lượt lưu trú ${currentStay.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`);
+            throw new BadRequestException(
+              `Lượt lưu trú ${currentStay.id} đã checkout hoặc hủy, không the cập nhật lai tu POS.`,
+            );
           }
           await tx.hotelStay.update({
             where: { id: stayId },
@@ -428,10 +472,16 @@ export class OrderUpdateService {
             select: { id: true, stayCode: true },
           });
           if (overlap) {
-            throw new BadRequestException(`Thu cung da co luot lưu trú dang hieu luc (${overlap.stayCode ?? overlap.id}).`);
+            throw new BadRequestException(
+              `Thu cung da co luot lưu trú dang hieu luc (${overlap.stayCode ?? overlap.id}).`,
+            );
           }
 
-          const stayCode = await this.numberingService.generateHotelStayCode(tx as any, order.createdAt, branch.code);
+          const stayCode = await this.numberingService.generateHotelStayCode(
+            tx as any,
+            order.createdAt,
+            branch.code,
+          );
           const createdStay = await tx.hotelStay.create({
             data: {
               stayCode,
@@ -448,7 +498,9 @@ export class OrderUpdateService {
             where: { id: entry.orderItem.id },
             data: {
               hotelStayId: stayId,
-              pricingSnapshot: this.orderItemService.buildHotelOrderItemPricingSnapshot(entry.item) as any,
+              pricingSnapshot: this.orderItemService.buildHotelOrderItemPricingSnapshot(
+                entry.item,
+              ) as any,
             },
           });
         }
@@ -458,7 +510,10 @@ export class OrderUpdateService {
         where: { orderId: id },
         select: { subtotal: true },
       });
-      const syncedSubtotal = syncedItemsForTotals.reduce((sum, item) => sum + Number(item.subtotal ?? 0), 0);
+      const syncedSubtotal = syncedItemsForTotals.reduce(
+        (sum, item) => sum + Number(item.subtotal ?? 0),
+        0,
+      );
       const syncedTotal = syncedSubtotal + shippingFee - discount;
       const syncedPaymentStatus = this.calculatePaymentStatus(syncedTotal, order.paidAmount);
 
@@ -482,8 +537,15 @@ export class OrderUpdateService {
         } as any,
       });
 
-      if (this.prepaymentService && data.hotelCheckInConfirmation && Number(data.hotelCheckInConfirmation.depositAmount) > 0) {
-        const hotelPetId = getPrimaryHotelPetId(normalizedItems as any[], data.hotelCheckInConfirmation as any);
+      if (
+        this.prepaymentService &&
+        data.hotelCheckInConfirmation &&
+        Number(data.hotelCheckInConfirmation.depositAmount) > 0
+      ) {
+        const hotelPetId = getPrimaryHotelPetId(
+          normalizedItems as any[],
+          data.hotelCheckInConfirmation as any,
+        );
         const paymentMethod = data.hotelCheckInConfirmation.paymentMethod?.trim();
 
         if (data.customerId && data.branchId && hotelPetId) {
@@ -526,7 +588,9 @@ export class OrderUpdateService {
               where: {
                 orderId: id,
                 petId: {
-                  in: (data.hotelCheckInConfirmation.petAssignments ?? []).map((assignment) => assignment.petId),
+                  in: (data.hotelCheckInConfirmation.petAssignments ?? []).map(
+                    (assignment) => assignment.petId,
+                  ),
                 },
               },
               select: { id: true },
@@ -549,7 +613,11 @@ export class OrderUpdateService {
             );
           }
         }
-      } else if (this.prepaymentService && Array.isArray(data.prepaymentApplications) && data.prepaymentApplications.length > 0) {
+      } else if (
+        this.prepaymentService &&
+        Array.isArray(data.prepaymentApplications) &&
+        data.prepaymentApplications.length > 0
+      ) {
         const hotelPetId = getPrimaryHotelPetId(normalizedItems as any[]);
 
         for (const application of data.prepaymentApplications) {

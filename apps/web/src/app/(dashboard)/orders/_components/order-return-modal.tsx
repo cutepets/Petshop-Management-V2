@@ -1,45 +1,45 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { Loader2, ArrowLeftRight, CornerUpLeft, Info, Trash2 } from 'lucide-react'
+import { useState, useEffect } from 'react';
+import { Loader2, ArrowLeftRight, CornerUpLeft, Info, Trash2 } from 'lucide-react';
 import type {
   CreateReturnRequestPayload,
   ExchangeOrderItemPayload,
   ReturnItemPayload,
-} from '@/lib/api/order.api'
-import type { PaymentMethod } from '@/lib/api/settings.api'
-import { PosProductSearch } from '@/app/(dashboard)/pos/components/PosProductSearch'
-import { buildProductCartItem } from '@/app/(dashboard)/_shared/cart/cart.builders'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from '@/lib/api/order.api';
+import type { PaymentMethod } from '@/lib/api/settings.api';
+import { PosProductSearch } from '@/app/(dashboard)/pos/components/PosProductSearch';
+import { buildProductCartItem } from '@/app/(dashboard)/_shared/cart/cart.builders';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 interface OrderReturnModalProps {
-  open: boolean
-  onClose: () => void
-  order: any
-  onConfirm: (payload: CreateReturnRequestPayload) => void
-  isLoading?: boolean
-  paymentMethods?: PaymentMethod[]
+  open: boolean;
+  onClose: () => void;
+  order: any;
+  onConfirm: (payload: CreateReturnRequestPayload) => void;
+  isLoading?: boolean;
+  paymentMethods?: PaymentMethod[];
 }
 
 interface ItemState {
-  selected: boolean
-  qty: number
-  action: 'EXCHANGE' | 'RETURN'
+  selected: boolean;
+  qty: number;
+  action: 'EXCHANGE' | 'RETURN';
 }
 
 const PAYMENT_METHODS = [
   { value: 'CASH', label: 'Tiền mặt' },
   { value: 'BANK', label: 'Chuyển khoản' },
-]
+];
 
 function getReturnableQuantity(item: any) {
-  return Math.max(0, Number(item?.returnAvailability?.returnableQuantity ?? item?.quantity ?? 0))
+  return Math.max(0, Number(item?.returnAvailability?.returnableQuantity ?? item?.quantity ?? 0));
 }
 
 function getVariantLabel(item: any) {
@@ -47,21 +47,21 @@ function getVariantLabel(item: any) {
     item?.variantName ??
     item?.variantLabel ??
     item?.productVariant?.variantLabel ??
-    item?.productVariant?.name
-  const label = typeof raw === 'string' ? raw.trim() : ''
-  const description = typeof item?.description === 'string' ? item.description.trim() : ''
-  return label && label !== description ? label : ''
+    item?.productVariant?.name;
+  const label = typeof raw === 'string' ? raw.trim() : '';
+  const description = typeof item?.description === 'string' ? item.description.trim() : '';
+  return label && label !== description ? label : '';
 }
 
 function getUnitLabel(item: any) {
-  const raw = item?.unitLabel ?? item?.unit ?? item?.productVariant?.unitLabel
-  return typeof raw === 'string' ? raw.trim() : ''
+  const raw = item?.unitLabel ?? item?.unit ?? item?.productVariant?.unitLabel;
+  return typeof raw === 'string' ? raw.trim() : '';
 }
 
 function getItemMetaParts(item: any) {
   return [item?.sku, getVariantLabel(item), getUnitLabel(item)].filter(
     (part): part is string => typeof part === 'string' && part.trim().length > 0,
-  )
+  );
 }
 
 export function OrderReturnModal({
@@ -72,12 +72,12 @@ export function OrderReturnModal({
   isLoading,
   paymentMethods = [],
 }: OrderReturnModalProps) {
-  const allItems: any[] = order?.items ?? []
+  const allItems: any[] = order?.items ?? [];
   const items: any[] = allItems.filter(
     (item: any) =>
       (item.type === 'product' || item.type === 'combo' || item.comboId) &&
       getReturnableQuantity(item) > 0,
-  )
+  );
 
   const initStates = () =>
     Object.fromEntries(
@@ -85,134 +85,134 @@ export function OrderReturnModal({
         item.id,
         { selected: false, qty: getReturnableQuantity(item), action: 'RETURN' as const },
       ]),
-    )
+    );
 
-  const [itemStates, setItemStates] = useState<Record<string, ItemState>>(initStates)
-  const [globalReason, setGlobalReason] = useState('')
-  const [refundAmount, setRefundAmount] = useState('')
-  const [refundMethod, setRefundMethod] = useState('CASH')
-  const [refundPaymentAccountId, setRefundPaymentAccountId] = useState('')
+  const [itemStates, setItemStates] = useState<Record<string, ItemState>>(initStates);
+  const [globalReason, setGlobalReason] = useState('');
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundMethod, setRefundMethod] = useState('CASH');
+  const [refundPaymentAccountId, setRefundPaymentAccountId] = useState('');
   const [refundSettlementAction, setRefundSettlementAction] = useState<'EXPENSE' | 'KEEP_CREDIT'>(
     'EXPENSE',
-  )
-  const [exchangeItems, setExchangeItems] = useState<any[]>([])
+  );
+  const [exchangeItems, setExchangeItems] = useState<any[]>([]);
 
   useEffect(() => {
     if (open) {
-      setItemStates(initStates())
-      setGlobalReason('')
-      setRefundAmount('')
-      setRefundMethod('CASH')
-      setRefundPaymentAccountId('')
-      setRefundSettlementAction('EXPENSE')
-      setExchangeItems([])
+      setItemStates(initStates());
+      setGlobalReason('');
+      setRefundAmount('');
+      setRefundMethod('CASH');
+      setRefundPaymentAccountId('');
+      setRefundSettlementAction('EXPENSE');
+      setExchangeItems([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open]);
 
-  const selectedItems = items.filter((item) => itemStates[item.id]?.selected)
-  const hasExchange = selectedItems.some((item) => itemStates[item.id]?.action === 'EXCHANGE')
-  const hasReturn = selectedItems.some((item) => itemStates[item.id]?.action === 'RETURN')
+  const selectedItems = items.filter((item) => itemStates[item.id]?.selected);
+  const hasExchange = selectedItems.some((item) => itemStates[item.id]?.action === 'EXCHANGE');
+  const hasReturn = selectedItems.some((item) => itemStates[item.id]?.action === 'RETURN');
 
   const exchangeCredit = selectedItems
     .filter((item) => itemStates[item.id]?.action === 'EXCHANGE')
     .reduce((sum, item) => {
-      const state = itemStates[item.id]!
-      const effectiveUnitPrice = item.unitPrice - (item.discountItem ?? 0) / item.quantity
-      return sum + Math.max(0, effectiveUnitPrice * (state.qty || 1))
-    }, 0)
+      const state = itemStates[item.id]!;
+      const effectiveUnitPrice = item.unitPrice - (item.discountItem ?? 0) / item.quantity;
+      return sum + Math.max(0, effectiveUnitPrice * (state.qty || 1));
+    }, 0);
 
   const returnRefund = selectedItems
     .filter((item) => itemStates[item.id]?.action === 'RETURN')
     .reduce((sum, item) => {
-      const state = itemStates[item.id]!
-      const effectiveUnitPrice = item.unitPrice - (item.discountItem ?? 0) / item.quantity
-      return sum + Math.max(0, effectiveUnitPrice * (state.qty || 1))
-    }, 0)
+      const state = itemStates[item.id]!;
+      const effectiveUnitPrice = item.unitPrice - (item.discountItem ?? 0) / item.quantity;
+      return sum + Math.max(0, effectiveUnitPrice * (state.qty || 1));
+    }, 0);
 
-  const calculatedCredit = exchangeCredit + returnRefund
+  const calculatedCredit = exchangeCredit + returnRefund;
   const exchangeOrderSubtotal = exchangeItems.reduce(
     (sum, item) =>
       sum +
       Number(item.unitPrice || 0) * Number(item.quantity || 0) -
       Number(item.discountItem || 0),
     0,
-  )
-  const exchangeRemaining = Math.max(0, exchangeOrderSubtotal - exchangeCredit)
-  const exchangeSurplus = Math.max(0, exchangeCredit - exchangeOrderSubtotal)
-  const requestedReturnRefund = hasReturn ? Number(refundAmount) || returnRefund : 0
-  const totalRefundDue = requestedReturnRefund + exchangeSurplus
-  const hasRefundDue = totalRefundDue > 0
+  );
+  const exchangeRemaining = Math.max(0, exchangeOrderSubtotal - exchangeCredit);
+  const exchangeSurplus = Math.max(0, exchangeCredit - exchangeOrderSubtotal);
+  const requestedReturnRefund = hasReturn ? Number(refundAmount) || returnRefund : 0;
+  const totalRefundDue = requestedReturnRefund + exchangeSurplus;
+  const hasRefundDue = totalRefundDue > 0;
   const refundPaymentOptions = paymentMethods.filter(
     (method) =>
       method.isActive !== false && ['CASH', 'BANK', 'CARD', 'EWALLET'].includes(method.type),
-  )
+  );
   const selectedRefundPaymentMethod =
-    refundPaymentOptions.find((method) => method.id === refundPaymentAccountId) ?? null
-  const effectiveRefundMethod = selectedRefundPaymentMethod?.type ?? refundMethod
+    refundPaymentOptions.find((method) => method.id === refundPaymentAccountId) ?? null;
+  const effectiveRefundMethod = selectedRefundPaymentMethod?.type ?? refundMethod;
 
-  const fmt = (n: number) => n.toLocaleString('vi-VN')
+  const fmt = (n: number) => n.toLocaleString('vi-VN');
 
   function toggleItem(id: string) {
     setItemStates((prev) => ({
       ...prev,
       [id]: { ...prev[id]!, selected: !prev[id]!.selected },
-    }))
+    }));
   }
 
   function updateItem(id: string, patch: Partial<ItemState>) {
     setItemStates((prev) => ({
       ...prev,
       [id]: { ...prev[id]!, ...patch },
-    }))
+    }));
   }
 
   function mergeExchangeItem(item: any) {
-    const cartItem = buildProductCartItem(item)
+    const cartItem = buildProductCartItem(item);
     setExchangeItems((current) => {
-      const existingIndex = current.findIndex((entry) => entry.id === cartItem.id)
+      const existingIndex = current.findIndex((entry) => entry.id === cartItem.id);
       if (existingIndex >= 0) {
-        const nextItems = [...current]
+        const nextItems = [...current];
         nextItems[existingIndex] = {
           ...nextItems[existingIndex],
           quantity: Number(nextItems[existingIndex].quantity || 0) + 1,
-        }
-        return nextItems
+        };
+        return nextItems;
       }
-      return [...current, cartItem]
-    })
+      return [...current, cartItem];
+    });
   }
 
   function updateExchangeItem(index: number, patch: Record<string, number>) {
     setExchangeItems((current) =>
       current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
-    )
+    );
   }
 
   function removeExchangeItem(index: number) {
-    setExchangeItems((current) => current.filter((_, itemIndex) => itemIndex !== index))
+    setExchangeItems((current) => current.filter((_, itemIndex) => itemIndex !== index));
   }
 
   function handleConfirm() {
-    if (selectedItems.length === 0) return
+    if (selectedItems.length === 0) return;
 
     const returnItems: ReturnItemPayload[] = selectedItems.map((item) => {
-      const state = itemStates[item.id]!
-      const returnableQuantity = getReturnableQuantity(item)
+      const state = itemStates[item.id]!;
+      const returnableQuantity = getReturnableQuantity(item);
       return {
         orderItemId: item.id,
         quantity: Math.min(state.qty, returnableQuantity),
         action: state.action,
-      }
-    })
+      };
+    });
 
     const allSameAction = selectedItems.every(
       (item) => itemStates[item.id]?.action === itemStates[selectedItems[0]!.id]?.action,
-    )
+    );
     const isFullReturn =
       allSameAction &&
       selectedItems.length === items.length &&
-      selectedItems.every((item) => itemStates[item.id]?.qty >= getReturnableQuantity(item))
+      selectedItems.every((item) => itemStates[item.id]?.qty >= getReturnableQuantity(item));
 
     const payload: CreateReturnRequestPayload = {
       type: isFullReturn ? 'FULL' : 'PARTIAL',
@@ -245,16 +245,16 @@ export function OrderReturnModal({
               }),
             )
           : undefined,
-    }
+    };
 
-    onConfirm(payload)
+    onConfirm(payload);
   }
 
   return (
     <AppDialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && !isLoading) onClose()
+        if (!nextOpen && !isLoading) onClose();
       }}
       title={`Đổi/Trả hàng — #${order?.orderNumber ?? ''}`}
       icon={
@@ -303,9 +303,9 @@ export function OrderReturnModal({
                 selected: false,
                 qty: getReturnableQuantity(item),
                 action: 'RETURN' as const,
-              }
-              const variantLabel = getVariantLabel(item)
-              const unitLabel = getUnitLabel(item)
+              };
+              const variantLabel = getVariantLabel(item);
+              const unitLabel = getUnitLabel(item);
               return (
                 <div
                   key={item.id}
@@ -399,7 +399,7 @@ export function OrderReturnModal({
                     </div>
                   </div>
                 </div>
-              )
+              );
             })}
           </div>
         </div>
@@ -686,5 +686,5 @@ export function OrderReturnModal({
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

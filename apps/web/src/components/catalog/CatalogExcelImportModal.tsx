@@ -1,50 +1,50 @@
-'use client'
+'use client';
 
-import { useMemo, useRef, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
-import { AlertCircle, FileSpreadsheet, Loader2, UploadCloud, X } from 'lucide-react'
-import { toast } from 'sonner'
+import { useMemo, useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { AlertCircle, FileSpreadsheet, Loader2, UploadCloud, X } from 'lucide-react';
+import { toast } from 'sonner';
 
-export type CatalogExcelImportMode = 'update' | 'create'
+export type CatalogExcelImportMode = 'update' | 'create';
 
 export type CatalogExcelPreview = {
-  mode: CatalogExcelImportMode
-  canCommit: boolean
+  mode: CatalogExcelImportMode;
+  canCommit: boolean;
   summary: {
-    totalRows: number
-    validRows: number
-    skippedRows: number
-    errorCount: number
-    warningCount: number
-    groupCount: number
-    createCount: number
-    updateCount: number
-    skipCount: number
-    componentCount?: number
-  }
+    totalRows: number;
+    validRows: number;
+    skippedRows: number;
+    errorCount: number;
+    warningCount: number;
+    groupCount: number;
+    createCount: number;
+    updateCount: number;
+    skipCount: number;
+    componentCount?: number;
+  };
   items: Array<{
-    rowNumber: number
-    groupCode: string
-    code?: string
-    rowType?: string
-    version?: number
-    action: 'create' | 'update' | 'skip'
-    messages: string[]
-  }>
-  groups: Array<{ groupCode: string; valid: boolean; messages: string[] }>
-}
+    rowNumber: number;
+    groupCode: string;
+    code?: string;
+    rowType?: string;
+    version?: number;
+    action: 'create' | 'update' | 'skip';
+    messages: string[];
+  }>;
+  groups: Array<{ groupCode: string; valid: boolean; messages: string[] }>;
+};
 
 type CatalogExcelImportModalProps<TPayload> = {
-  isOpen: boolean
-  title: string
-  description: string
-  helperText: string[]
-  onClose: () => void
-  parseFile: (file: File) => Promise<TPayload>
-  requestPreview: (mode: CatalogExcelImportMode, payload: TPayload) => Promise<CatalogExcelPreview>
-  commit: (mode: CatalogExcelImportMode, payload: TPayload) => Promise<{ message?: string }>
-  onSuccess: () => void
-}
+  isOpen: boolean;
+  title: string;
+  description: string;
+  helperText: string[];
+  onClose: () => void;
+  parseFile: (file: File) => Promise<TPayload>;
+  requestPreview: (mode: CatalogExcelImportMode, payload: TPayload) => Promise<CatalogExcelPreview>;
+  commit: (mode: CatalogExcelImportMode, payload: TPayload) => Promise<{ message?: string }>;
+  onSuccess: () => void;
+};
 
 const MODE_OPTIONS: Array<{ value: CatalogExcelImportMode; label: string; description: string }> = [
   {
@@ -53,7 +53,7 @@ const MODE_OPTIONS: Array<{ value: CatalogExcelImportMode; label: string; descri
     description: 'Đối chiếu theo Mã chính và mã dòng.',
   },
   { value: 'create', label: 'Thêm mới', description: 'Chỉ thêm các mã chưa tồn tại.' },
-]
+];
 
 export function CatalogExcelImportModal<TPayload>({
   isOpen,
@@ -66,72 +66,72 @@ export function CatalogExcelImportModal<TPayload>({
   commit,
   onSuccess,
 }: CatalogExcelImportModalProps<TPayload>) {
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [mode, setMode] = useState<CatalogExcelImportMode>('update')
-  const [fileName, setFileName] = useState<string | null>(null)
-  const [payload, setPayload] = useState<TPayload | null>(null)
-  const [preview, setPreview] = useState<CatalogExcelPreview | null>(null)
-  const [isDragOver, setIsDragOver] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<CatalogExcelImportMode>('update');
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [payload, setPayload] = useState<TPayload | null>(null);
+  const [preview, setPreview] = useState<CatalogExcelPreview | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const previewMutation = useMutation({
     mutationFn: ({
       nextMode,
       nextPayload,
     }: {
-      nextMode: CatalogExcelImportMode
-      nextPayload: TPayload
+      nextMode: CatalogExcelImportMode;
+      nextPayload: TPayload;
     }) => requestPreview(nextMode, nextPayload),
     onSuccess: setPreview,
     onError: (error: any) => {
-      setPreview(null)
+      setPreview(null);
       toast.error(
         error?.response?.data?.message || error?.message || 'Không thể phân tích file Excel.',
-      )
+      );
     },
-  })
+  });
   const commitMutation = useMutation({
     mutationFn: () => {
-      if (!payload) throw new Error('Chưa có dữ liệu để nhập.')
-      return commit(mode, payload)
+      if (!payload) throw new Error('Chưa có dữ liệu để nhập.');
+      return commit(mode, payload);
     },
     onSuccess: (result) => {
-      toast.success(result?.message || 'Đã nhập dữ liệu thành công.')
-      onSuccess()
-      resetState()
-      onClose()
+      toast.success(result?.message || 'Đã nhập dữ liệu thành công.');
+      onSuccess();
+      resetState();
+      onClose();
     },
     onError: (error: any) =>
       toast.error(error?.response?.data?.message || error?.message || 'Không thể nhập file Excel.'),
-  })
+  });
 
-  const previewItems = useMemo(() => preview?.items.slice(0, 15) ?? [], [preview])
+  const previewItems = useMemo(() => preview?.items.slice(0, 15) ?? [], [preview]);
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   const resetState = () => {
-    setFileName(null)
-    setPayload(null)
-    setPreview(null)
-    setIsDragOver(false)
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }
+    setFileName(null);
+    setPayload(null);
+    setPreview(null);
+    setIsDragOver(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
   const processFile = async (file: File) => {
-    if (!file.name.toLowerCase().endsWith('.xlsx')) throw new Error('Chỉ hỗ trợ file .xlsx.')
-    const nextPayload = await parseFile(file)
-    setFileName(file.name)
-    setPayload(nextPayload)
-    await previewMutation.mutateAsync({ nextMode: mode, nextPayload })
-  }
+    if (!file.name.toLowerCase().endsWith('.xlsx')) throw new Error('Chỉ hỗ trợ file .xlsx.');
+    const nextPayload = await parseFile(file);
+    setFileName(file.name);
+    setPayload(nextPayload);
+    await previewMutation.mutateAsync({ nextMode: mode, nextPayload });
+  };
 
   const handleFile = async (file?: File) => {
-    if (!file) return
+    if (!file) return;
     try {
-      await processFile(file)
+      await processFile(file);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || error?.message || 'Không thể đọc file Excel.')
+      toast.error(error?.response?.data?.message || error?.message || 'Không thể đọc file Excel.');
     }
-  }
+  };
 
   return (
     <div className="app-modal-overlay fixed inset-0 z-[120] flex items-center justify-center px-4 py-6">
@@ -147,8 +147,8 @@ export function CatalogExcelImportModal<TPayload>({
           <button
             type="button"
             onClick={() => {
-              resetState()
-              onClose()
+              resetState();
+              onClose();
             }}
             className="text-foreground-muted hover:bg-background-secondary inline-flex h-10 w-10 items-center justify-center rounded-xl"
             aria-label="Đóng"
@@ -169,12 +169,12 @@ export function CatalogExcelImportModal<TPayload>({
                     key={option.value}
                     type="button"
                     onClick={async () => {
-                      setMode(option.value)
+                      setMode(option.value);
                       if (payload)
                         await previewMutation.mutateAsync({
                           nextMode: option.value,
                           nextPayload: payload,
-                        })
+                        });
                     }}
                     className={`w-full rounded-xl border px-3 py-3 text-left ${mode === option.value ? 'border-primary-500 bg-primary-500/10' : 'border-border bg-background hover:border-primary-500/40'}`}
                   >
@@ -190,17 +190,17 @@ export function CatalogExcelImportModal<TPayload>({
               </div>
               <div
                 onDragOver={(event) => {
-                  event.preventDefault()
-                  setIsDragOver(true)
+                  event.preventDefault();
+                  setIsDragOver(true);
                 }}
                 onDragLeave={(event) => {
-                  event.preventDefault()
-                  setIsDragOver(false)
+                  event.preventDefault();
+                  setIsDragOver(false);
                 }}
                 onDrop={async (event) => {
-                  event.preventDefault()
-                  setIsDragOver(false)
-                  await handleFile(event.dataTransfer.files?.[0])
+                  event.preventDefault();
+                  setIsDragOver(false);
+                  await handleFile(event.dataTransfer.files?.[0]);
                 }}
                 className={`mt-3 rounded-xl border-2 border-dashed p-5 text-center ${isDragOver ? 'border-primary-500 bg-primary-500/5' : 'border-border bg-background'}`}
               >
@@ -210,7 +210,7 @@ export function CatalogExcelImportModal<TPayload>({
                   accept=".xlsx"
                   className="hidden"
                   onChange={async (event) => {
-                    await handleFile(event.target.files?.[0])
+                    await handleFile(event.target.files?.[0]);
                   }}
                 />
                 <UploadCloud size={22} className="text-foreground-muted mx-auto" />
@@ -321,8 +321,8 @@ export function CatalogExcelImportModal<TPayload>({
             <button
               type="button"
               onClick={() => {
-                resetState()
-                onClose()
+                resetState();
+                onClose();
               }}
               className="border-border inline-flex h-10 items-center justify-center rounded-lg border px-4 text-sm"
             >
@@ -343,5 +343,5 @@ export function CatalogExcelImportModal<TPayload>({
         </div>
       </div>
     </div>
-  )
+  );
 }

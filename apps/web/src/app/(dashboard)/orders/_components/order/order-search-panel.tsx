@@ -1,48 +1,48 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import { useRef, useState } from 'react'
-import { Check, Package, Scissors, Search, X } from 'lucide-react'
-import { formatCurrency } from '@/lib/utils'
-import { isGroomingService, isHotelService } from './order.utils'
+import Image from 'next/image';
+import { useRef, useState } from 'react';
+import { Check, Package, Scissors, Search, X } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
+import { isGroomingService, isHotelService } from './order.utils';
 
 /**
  * Tính số lượng tồn kho có thể bán của 1 item theo branchId (giống POS).
  */
 function getSellableQuantity(item: any, branchId?: string): number | null {
-  if (!item) return null
+  if (!item) return null;
 
-  const stockSource = item.branchStocks?.length ? item : item
+  const stockSource = item.branchStocks?.length ? item : item;
 
   if (branchId && Array.isArray(stockSource.branchStocks) && stockSource.branchStocks.length > 0) {
     const branchStock = stockSource.branchStocks.find(
       (entry: any) => entry.branchId === branchId || entry.branch?.id === branchId,
-    )
-    if (!branchStock) return 0
+    );
+    if (!branchStock) return 0;
     const available =
       branchStock.availableStock ??
-      (branchStock.stock ?? 0) - (branchStock.reservedStock ?? branchStock.reserved ?? 0)
-    return Math.max(0, Number(available) || 0)
+      (branchStock.stock ?? 0) - (branchStock.reservedStock ?? branchStock.reserved ?? 0);
+    return Math.max(0, Number(available) || 0);
   }
 
   if (item.availableStock !== undefined && item.availableStock !== null) {
-    return Math.max(0, Number(item.availableStock) || 0)
+    return Math.max(0, Number(item.availableStock) || 0);
   }
   if (item.stock !== undefined && item.stock !== null) {
-    return Math.max(0, Number(item.stock || 0) - Number(item.trading ?? item.reserved ?? 0))
+    return Math.max(0, Number(item.stock || 0) - Number(item.trading ?? item.reserved ?? 0));
   }
-  return null
+  return null;
 }
 
 interface OrderSearchPanelProps {
-  itemSearch: string
-  isEditing: boolean
-  productMatches: any[]
-  serviceMatches: any[]
-  branchId?: string
-  cartItems?: any[]
-  onSearchChange: (value: string) => void
-  onAddCatalogItem: (entry: any) => void
+  itemSearch: string;
+  isEditing: boolean;
+  productMatches: any[];
+  serviceMatches: any[];
+  branchId?: string;
+  cartItems?: any[];
+  onSearchChange: (value: string) => void;
+  onAddCatalogItem: (entry: any) => void;
 }
 
 export function OrderSearchPanel({
@@ -55,54 +55,55 @@ export function OrderSearchPanel({
   onSearchChange,
   onAddCatalogItem,
 }: OrderSearchPanelProps) {
-  const [isMultiSelect, setIsMultiSelect] = useState(false)
-  const [errorId, setErrorId] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const [isMultiSelect, setIsMultiSelect] = useState(false);
+  const [errorId, setErrorId] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const hasSuggestions = itemSearch.trim() && (productMatches.length > 0 || serviceMatches.length > 0)
+  const hasSuggestions =
+    itemSearch.trim() && (productMatches.length > 0 || serviceMatches.length > 0);
 
   const getCartQty = (entry: any): number => {
     return cartItems.reduce((total, cartItem) => {
       if (entry.duration !== undefined) {
-        return cartItem.serviceId === entry.id ? total + cartItem.quantity : total
+        return cartItem.serviceId === entry.id ? total + cartItem.quantity : total;
       }
       const sameProduct =
         cartItem.productId === (entry.productId ?? entry.id) &&
         (entry.productVariantId
           ? cartItem.productVariantId === entry.productVariantId
-          : !cartItem.productVariantId)
-      return sameProduct ? total + cartItem.quantity : total
-    }, 0)
-  }
+          : !cartItem.productVariantId);
+      return sameProduct ? total + cartItem.quantity : total;
+    }, 0);
+  };
 
   const handleSelect = (entry: any) => {
-    const entryId = entry.entryId ?? entry.id
-    const qty = getCartQty(entry)
-    const availableStock = getSellableQuantity(entry, branchId)
+    const entryId = entry.entryId ?? entry.id;
+    const qty = getCartQty(entry);
+    const availableStock = getSellableQuantity(entry, branchId);
 
     if (availableStock !== null && qty >= availableStock) {
-      setErrorId(entryId)
-      setTimeout(() => setErrorId(null), 600)
-      return
+      setErrorId(entryId);
+      setTimeout(() => setErrorId(null), 600);
+      return;
     }
 
-    onAddCatalogItem(entry)
+    onAddCatalogItem(entry);
 
     if (!isMultiSelect) {
-      onSearchChange('')
-      inputRef.current?.focus()
+      onSearchChange('');
+      inputRef.current?.focus();
     }
-  }
+  };
 
   const handleClose = () => {
-    onSearchChange('')
-    setIsMultiSelect(false)
-  }
+    onSearchChange('');
+    setIsMultiSelect(false);
+  };
 
   const allEntries = [
-    ...productMatches.map(e => ({ ...e, _section: 'product' })),
-    ...serviceMatches.map(e => ({ ...e, _section: 'service' })),
-  ]
+    ...productMatches.map((e) => ({ ...e, _section: 'product' })),
+    ...serviceMatches.map((e) => ({ ...e, _section: 'service' })),
+  ];
 
   return (
     <div className="relative flex-1 max-w-lg">
@@ -221,7 +222,7 @@ export function OrderSearchPanel({
         </div>
       )}
     </div>
-  )
+  );
 }
 
 // ── Entry Row ─────────────────────────────────────────────────────────────────
@@ -234,27 +235,32 @@ function SearchResultRow({
   isMultiSelect,
   onSelect,
 }: {
-  entry: any
-  branchId?: string
-  cartQty: number
-  isError: boolean
-  isMultiSelect: boolean
-  onSelect: (entry: any) => void
+  entry: any;
+  branchId?: string;
+  cartQty: number;
+  isError: boolean;
+  isMultiSelect: boolean;
+  onSelect: (entry: any) => void;
 }) {
-  const isService = entry.duration !== undefined || entry.type === 'service'
-  const displayName = entry.displayName ?? entry.productName ?? entry.name
-  const price = Number(entry.sellingPrice ?? entry.price ?? 0)
-  const variantLabel = entry.variantLabel ? entry.variantLabel : null
-  const unitLabel = entry.unitLabel ? entry.unitLabel : null
-  const availableStock = getSellableQuantity(entry, branchId)
-  const outOfStock = availableStock !== null && availableStock <= 0
+  const isService = entry.duration !== undefined || entry.type === 'service';
+  const displayName = entry.displayName ?? entry.productName ?? entry.name;
+  const price = Number(entry.sellingPrice ?? entry.price ?? 0);
+  const variantLabel = entry.variantLabel ? entry.variantLabel : null;
+  const unitLabel = entry.unitLabel ? entry.unitLabel : null;
+  const availableStock = getSellableQuantity(entry, branchId);
+  const outOfStock = availableStock !== null && availableStock <= 0;
 
-  let metaLabel: string
+  let metaLabel: string;
   if (isService) {
-    const serviceType = isHotelService(entry) ? 'Hotel' : isGroomingService(entry) ? 'Grooming' : 'Dịch vụ'
-    metaLabel = [serviceType, entry.sku].filter(Boolean).join(' • ')
+    const serviceType = isHotelService(entry)
+      ? 'Hotel'
+      : isGroomingService(entry)
+        ? 'Grooming'
+        : 'Dịch vụ';
+    metaLabel = [serviceType, entry.sku].filter(Boolean).join(' • ');
   } else {
-    metaLabel = [variantLabel, unitLabel, entry.sku].filter(Boolean).join(' • ') || 'Không có mã SKU'
+    metaLabel =
+      [variantLabel, unitLabel, entry.sku].filter(Boolean).join(' • ') || 'Không có mã SKU';
   }
 
   return (
@@ -263,12 +269,13 @@ function SearchResultRow({
         type="button"
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onSelect(entry)}
-        className={`flex w-full items-center gap-3 border-b border-border/50 px-3 py-2.5 text-left text-sm transition-colors last:border-0 ${isError
+        className={`flex w-full items-center gap-3 border-b border-border/50 px-3 py-2.5 text-left text-sm transition-colors last:border-0 ${
+          isError
             ? 'bg-destructive/5'
             : outOfStock
               ? 'cursor-not-allowed opacity-50'
               : 'hover:bg-background-secondary'
-          }`}
+        }`}
         disabled={outOfStock}
       >
         {/* Image / icon */}
@@ -289,7 +296,9 @@ function SearchResultRow({
           )}
           {/* Cart qty badge */}
           {cartQty > 0 && isMultiSelect && (
-            <div className={`absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background text-[10px] font-bold text-white shadow ${isError ? 'bg-destructive' : 'bg-primary-500'}`}>
+            <div
+              className={`absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background text-[10px] font-bold text-white shadow ${isError ? 'bg-destructive' : 'bg-primary-500'}`}
+            >
               {cartQty > 99 ? '99+' : cartQty}
             </div>
           )}
@@ -297,10 +306,14 @@ function SearchResultRow({
 
         {/* Name + meta */}
         <div className="min-w-0 flex-1">
-          <div className={`truncate font-semibold ${isError ? 'text-destructive' : 'text-foreground'}`}>
+          <div
+            className={`truncate font-semibold ${isError ? 'text-destructive' : 'text-foreground'}`}
+          >
             {displayName}
             {(variantLabel || unitLabel) && (
-              <span className="ml-1.5 text-[11px] font-medium text-primary-500">{[variantLabel, unitLabel].filter(Boolean).join(' • ')}</span>
+              <span className="ml-1.5 text-[11px] font-medium text-primary-500">
+                {[variantLabel, unitLabel].filter(Boolean).join(' • ')}
+              </span>
             )}
           </div>
           <div className="mt-0.5 truncate text-[11px] text-foreground-muted">{metaLabel}</div>
@@ -311,17 +324,16 @@ function SearchResultRow({
           <span className="text-sm font-bold text-foreground">{formatCurrency(price)}</span>
           {availableStock !== null && (
             <span
-              className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${outOfStock ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success'
-                }`}
+              className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                outOfStock ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success'
+              }`}
             >
               {outOfStock ? 'Hết hàng' : `Còn ${availableStock}`}
             </span>
           )}
-          {cartQty > 0 && !isMultiSelect && (
-            <Check size={14} className="text-primary-500" />
-          )}
+          {cartQty > 0 && !isMultiSelect && <Check size={14} className="text-primary-500" />}
         </div>
       </button>
     </li>
-  )
+  );
 }

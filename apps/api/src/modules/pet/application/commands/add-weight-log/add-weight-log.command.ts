@@ -1,5 +1,5 @@
-import type { AddWeightLogDto } from '../../../dto/add-weight-log.dto.js'
-import type { PetActor } from '../../policies/pet-access.policy.js'
+import type { AddWeightLogDto } from '../../../dto/add-weight-log.dto.js';
+import type { PetActor } from '../../policies/pet-access.policy.js';
 
 export class AddWeightLogCommand {
   constructor(

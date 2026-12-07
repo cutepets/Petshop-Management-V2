@@ -1,75 +1,75 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CartItem } from '@petshop/shared'
-import type { PaymentMethod } from '@/lib/api/settings.api'
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CartItem } from '@petshop/shared';
+import type { PaymentMethod } from '@/lib/api/settings.api';
 import {
   buildSuggestedHotelSlotAssignments,
   getSuggestedHotelPrepaymentAmount,
-} from './pos-hotel-prepayment.utils'
+} from './pos-hotel-prepayment.utils';
 import {
   formatHotelDepositMoneyInput,
   getHotelDepositValidationError,
   parseHotelDepositMoneyInput,
-} from './hotel-service-confirm.utils'
+} from './hotel-service-confirm.utils';
 
 export type HotelServiceConfirmPayload = {
-  checkedInAt: string
-  depositAmount: number
-  paymentMethod?: string
-  paymentAccountId?: string
-  paymentAccountLabel?: string
+  checkedInAt: string;
+  depositAmount: number;
+  paymentMethod?: string;
+  paymentAccountId?: string;
+  paymentAccountLabel?: string;
   petAssignments: Array<{
-    petId: string
-    slotIndex: number
-    estimatedCheckOut?: string
-    accessories?: string
-    notes?: string
-  }>
-}
+    petId: string;
+    slotIndex: number;
+    estimatedCheckOut?: string;
+    accessories?: string;
+    notes?: string;
+  }>;
+};
 
 type PetProfile = {
-  id: string
-  petCode?: string | null
-  name?: string | null
-}
+  id: string;
+  petCode?: string | null;
+  name?: string | null;
+};
 
 type HotelServiceConfirmModalProps = {
-  isOpen: boolean
-  hotelItems: CartItem[]
-  stays: Array<{ slotIndex?: number | null }>
-  petProfiles?: PetProfile[]
-  paymentMethods: PaymentMethod[]
-  cartTotalHotelLike: number
-  onClose: () => void
-  onConfirm: (payload: HotelServiceConfirmPayload) => void
-}
+  isOpen: boolean;
+  hotelItems: CartItem[];
+  stays: Array<{ slotIndex?: number | null }>;
+  petProfiles?: PetProfile[];
+  paymentMethods: PaymentMethod[];
+  cartTotalHotelLike: number;
+  onClose: () => void;
+  onConfirm: (payload: HotelServiceConfirmPayload) => void;
+};
 
 type AssignmentDraft = {
-  petId: string
-  petCode: string
-  petName?: string
-  serviceNames: string[]
-  slotIndex: string
-  estimatedCheckOut: string
-  accessories: string
-  notes: string
-}
+  petId: string;
+  petCode: string;
+  petName?: string;
+  serviceNames: string[];
+  slotIndex: string;
+  estimatedCheckOut: string;
+  accessories: string;
+  notes: string;
+};
 
 function toDateTimeLocalValue(value?: string | null) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
 
-  const offset = date.getTimezoneOffset()
-  const localDate = new Date(date.getTime() - offset * 60_000)
-  return localDate.toISOString().slice(0, 16)
+  const offset = date.getTimezoneOffset();
+  const localDate = new Date(date.getTime() - offset * 60_000);
+  return localDate.toISOString().slice(0, 16);
 }
 
 function fromDateTimeLocalValue(value: string) {
-  if (!value) return undefined
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 function buildAssignmentDrafts(
@@ -78,26 +78,29 @@ function buildAssignmentDrafts(
   petProfiles: PetProfile[],
 ) {
   const petProfileMap = new Map(
-    petProfiles.map((pet) => [pet.id, { petCode: pet.petCode ?? undefined, petName: pet.name ?? undefined }] as const),
-  )
+    petProfiles.map(
+      (pet) =>
+        [pet.id, { petCode: pet.petCode ?? undefined, petName: pet.name ?? undefined }] as const,
+    ),
+  );
   const groupedPets = new Map<
     string,
     {
-      petId: string
-      petCode?: string
-      petName?: string
-      serviceNames: string[]
-      estimatedCheckOut?: string
-      accessories?: string
-      notes?: string
-      slotIndex?: number | null
+      petId: string;
+      petCode?: string;
+      petName?: string;
+      serviceNames: string[];
+      estimatedCheckOut?: string;
+      accessories?: string;
+      notes?: string;
+      slotIndex?: number | null;
     }
-  >()
+  >();
 
   for (const item of hotelItems) {
-    const petId = item.hotelDetails?.petId ?? item.petId
-    if (!petId) continue
-    const petProfile = petProfileMap.get(petId)
+    const petId = item.hotelDetails?.petId ?? item.petId;
+    if (!petId) continue;
+    const petProfile = petProfileMap.get(petId);
 
     const current = groupedPets.get(petId) ?? {
       petId,
@@ -108,25 +111,29 @@ function buildAssignmentDrafts(
       accessories: item.hotelDetails?.accessories,
       notes: item.hotelDetails?.notes,
       slotIndex: item.hotelDetails?.slotIndex,
-    }
+    };
 
-    current.petCode = current.petCode ?? petProfile?.petCode
-    current.petName = current.petName ?? item.petName ?? petProfile?.petName
-    current.serviceNames.push(item.description)
+    current.petCode = current.petCode ?? petProfile?.petCode;
+    current.petName = current.petName ?? item.petName ?? petProfile?.petName;
+    current.serviceNames.push(item.description);
     current.estimatedCheckOut =
-      current.estimatedCheckOut ?? item.hotelDetails?.estimatedCheckOut ?? item.hotelDetails?.checkOut
-    current.accessories = current.accessories ?? item.hotelDetails?.accessories
-    current.notes = current.notes ?? item.hotelDetails?.notes
-    current.slotIndex = current.slotIndex ?? item.hotelDetails?.slotIndex
-    groupedPets.set(petId, current)
+      current.estimatedCheckOut ??
+      item.hotelDetails?.estimatedCheckOut ??
+      item.hotelDetails?.checkOut;
+    current.accessories = current.accessories ?? item.hotelDetails?.accessories;
+    current.notes = current.notes ?? item.hotelDetails?.notes;
+    current.slotIndex = current.slotIndex ?? item.hotelDetails?.slotIndex;
+    groupedPets.set(petId, current);
   }
 
-  const groupedValues = Array.from(groupedPets.values())
+  const groupedValues = Array.from(groupedPets.values());
   const suggestedSlots = buildSuggestedHotelSlotAssignments(
     groupedValues.map((pet) => ({ petId: pet.petId })),
     stays,
-  )
-  const suggestedSlotMap = new Map(suggestedSlots.map((entry) => [entry.petId, entry.slotIndex] as const))
+  );
+  const suggestedSlotMap = new Map(
+    suggestedSlots.map((entry) => [entry.petId, entry.slotIndex] as const),
+  );
 
   return groupedValues.map<AssignmentDraft>((pet) => ({
     petId: pet.petId,
@@ -142,7 +149,7 @@ function buildAssignmentDrafts(
     estimatedCheckOut: toDateTimeLocalValue(pet.estimatedCheckOut),
     accessories: pet.accessories ?? '',
     notes: pet.notes ?? '',
-  }))
+  }));
 }
 
 export function HotelServiceConfirmModal({
@@ -155,13 +162,13 @@ export function HotelServiceConfirmModal({
   onClose,
   onConfirm,
 }: HotelServiceConfirmModalProps) {
-  const [checkedInAt, setCheckedInAt] = useState('')
-  const [estimatedCheckOut, setEstimatedCheckOut] = useState('')
-  const [depositAmountInput, setDepositAmountInput] = useState('')
-  const [paymentMethodId, setPaymentMethodId] = useState('')
-  const [assignments, setAssignments] = useState<AssignmentDraft[]>([])
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const didInitializeOpenSessionRef = useRef(false)
+  const [checkedInAt, setCheckedInAt] = useState('');
+  const [estimatedCheckOut, setEstimatedCheckOut] = useState('');
+  const [depositAmountInput, setDepositAmountInput] = useState('');
+  const [paymentMethodId, setPaymentMethodId] = useState('');
+  const [assignments, setAssignments] = useState<AssignmentDraft[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const didInitializeOpenSessionRef = useRef(false);
 
   const suggestedDepositAmount = useMemo(
     () =>
@@ -170,46 +177,48 @@ export function HotelServiceConfirmModal({
         hotelPetCount: assignments.length,
       }),
     [assignments.length, cartTotalHotelLike],
-  )
+  );
 
   useEffect(() => {
     if (!isOpen) {
-      didInitializeOpenSessionRef.current = false
-      return
+      didInitializeOpenSessionRef.current = false;
+      return;
     }
-    if (didInitializeOpenSessionRef.current) return
+    if (didInitializeOpenSessionRef.current) return;
 
-    const now = new Date()
-    const nextAssignments = buildAssignmentDrafts(hotelItems, stays, petProfiles)
+    const now = new Date();
+    const nextAssignments = buildAssignmentDrafts(hotelItems, stays, petProfiles);
     const nextSuggestedDepositAmount = getSuggestedHotelPrepaymentAmount({
       cartTotalHotelLike,
       hotelPetCount: nextAssignments.length,
-    })
+    });
 
-    setCheckedInAt(toDateTimeLocalValue(now.toISOString()))
-    setEstimatedCheckOut(nextAssignments.find((assignment) => assignment.estimatedCheckOut)?.estimatedCheckOut ?? '')
-    setDepositAmountInput(String(nextSuggestedDepositAmount))
-    setPaymentMethodId(paymentMethods[0]?.id ?? '')
-    setAssignments(nextAssignments)
-    setErrorMessage(null)
-    didInitializeOpenSessionRef.current = true
-  }, [cartTotalHotelLike, hotelItems, isOpen, paymentMethods, petProfiles, stays])
+    setCheckedInAt(toDateTimeLocalValue(now.toISOString()));
+    setEstimatedCheckOut(
+      nextAssignments.find((assignment) => assignment.estimatedCheckOut)?.estimatedCheckOut ?? '',
+    );
+    setDepositAmountInput(String(nextSuggestedDepositAmount));
+    setPaymentMethodId(paymentMethods[0]?.id ?? '');
+    setAssignments(nextAssignments);
+    setErrorMessage(null);
+    didInitializeOpenSessionRef.current = true;
+  }, [cartTotalHotelLike, hotelItems, isOpen, paymentMethods, petProfiles, stays]);
 
   const handleAssignmentChange = (petId: string, field: keyof AssignmentDraft, value: string) => {
     setAssignments((current) =>
       current.map((assignment) =>
         assignment.petId === petId
           ? {
-            ...assignment,
-            [field]: value,
-          }
+              ...assignment,
+              [field]: value,
+            }
           : assignment,
       ),
-    )
-    setErrorMessage(null)
-  }
+    );
+    setErrorMessage(null);
+  };
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-90 flex items-center justify-center app-modal-overlay p-4">
@@ -221,16 +230,23 @@ export function HotelServiceConfirmModal({
         <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-4 overflow-y-auto px-6 py-5 lg:max-h-[70vh] lg:border-r lg:border-border">
             {assignments.map((assignment, index) => (
-              <div key={assignment.petId} className="rounded-2xl border border-border bg-background-secondary/30 p-4">
+              <div
+                key={assignment.petId}
+                className="rounded-2xl border border-border bg-background-secondary/30 p-4"
+              >
                 <div className="mb-3 flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                       <span className="font-semibold text-foreground">
                         {index + 1}. {assignment.petCode}
                       </span>
-                      {assignment.petName ? <span className="text-foreground-muted">{assignment.petName}</span> : null}
+                      {assignment.petName ? (
+                        <span className="text-foreground-muted">{assignment.petName}</span>
+                      ) : null}
                       <span className="text-foreground-muted">•</span>
-                      <span className="text-foreground-muted">{assignment.serviceNames.join(', ')}</span>
+                      <span className="text-foreground-muted">
+                        {assignment.serviceNames.join(', ')}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -241,7 +257,9 @@ export function HotelServiceConfirmModal({
                     <textarea
                       rows={2}
                       value={assignment.accessories}
-                      onChange={(event) => handleAssignmentChange(assignment.petId, 'accessories', event.target.value)}
+                      onChange={(event) =>
+                        handleAssignmentChange(assignment.petId, 'accessories', event.target.value)
+                      }
                       className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
                       placeholder="Ví dụ: lồng, dây dắt, khăn..."
                     />
@@ -252,7 +270,9 @@ export function HotelServiceConfirmModal({
                     <textarea
                       rows={2}
                       value={assignment.notes}
-                      onChange={(event) => handleAssignmentChange(assignment.petId, 'notes', event.target.value)}
+                      onChange={(event) =>
+                        handleAssignmentChange(assignment.petId, 'notes', event.target.value)
+                      }
                       className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
                       placeholder="Ví dụ: nhạy bụng, cần theo dõi thêm..."
                     />
@@ -279,8 +299,8 @@ export function HotelServiceConfirmModal({
                 type="datetime-local"
                 value={estimatedCheckOut}
                 onChange={(event) => {
-                  setEstimatedCheckOut(event.target.value)
-                  setErrorMessage(null)
+                  setEstimatedCheckOut(event.target.value);
+                  setErrorMessage(null);
                 }}
                 className="h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
               />
@@ -293,8 +313,8 @@ export function HotelServiceConfirmModal({
                 inputMode="numeric"
                 value={formatHotelDepositMoneyInput(depositAmountInput)}
                 onChange={(event) => {
-                  setDepositAmountInput(event.target.value.replace(/\D/g, ''))
-                  setErrorMessage(null)
+                  setDepositAmountInput(event.target.value.replace(/\D/g, ''));
+                  setErrorMessage(null);
                 }}
                 className="h-11 rounded-xl border border-border bg-background px-3 text-right text-sm font-semibold text-foreground outline-none transition-colors focus:border-primary-500"
                 placeholder={new Intl.NumberFormat('vi-VN').format(suggestedDepositAmount)}
@@ -309,8 +329,8 @@ export function HotelServiceConfirmModal({
               <select
                 value={paymentMethodId}
                 onChange={(event) => {
-                  setPaymentMethodId(event.target.value)
-                  setErrorMessage(null)
+                  setPaymentMethodId(event.target.value);
+                  setErrorMessage(null);
                 }}
                 className="h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
               >
@@ -339,48 +359,53 @@ export function HotelServiceConfirmModal({
             type="button"
             className="btn-primary h-9 px-6"
             onClick={() => {
-              const depositAmount = parseHotelDepositMoneyInput(depositAmountInput)
+              const depositAmount = parseHotelDepositMoneyInput(depositAmountInput);
               const normalizedAssignments = assignments.map((assignment) => ({
                 ...assignment,
-                normalizedSlotIndex: assignment.slotIndex === '' ? null : Number(assignment.slotIndex),
-              }))
+                normalizedSlotIndex:
+                  assignment.slotIndex === '' ? null : Number(assignment.slotIndex),
+              }));
 
               if (!fromDateTimeLocalValue(checkedInAt)) {
-                setErrorMessage('Cần chọn thời gian check-in hợp lệ.')
-                return
+                setErrorMessage('Cần chọn thời gian check-in hợp lệ.');
+                return;
               }
 
               const depositValidationError = getHotelDepositValidationError({
                 checkedInAt,
                 depositAmountInput,
                 paymentMethodId,
-              })
+              });
               if (depositValidationError) {
-                setErrorMessage(depositValidationError)
-                return
+                setErrorMessage(depositValidationError);
+                return;
               }
 
-              if (normalizedAssignments.some((assignment) => assignment.normalizedSlotIndex == null)) {
-                setErrorMessage('Hệ thống chưa tìm được ô trống hợp lệ cho ít nhất một pet.')
-                return
+              if (
+                normalizedAssignments.some((assignment) => assignment.normalizedSlotIndex == null)
+              ) {
+                setErrorMessage('Hệ thống chưa tìm được ô trống hợp lệ cho ít nhất một pet.');
+                return;
               }
 
-              const slotIndexes = normalizedAssignments.map((assignment) => assignment.normalizedSlotIndex as number)
+              const slotIndexes = normalizedAssignments.map(
+                (assignment) => assignment.normalizedSlotIndex as number,
+              );
               if (new Set(slotIndexes).size !== slotIndexes.length) {
-                setErrorMessage('Các pet trong đơn đang bị trùng ô đặt. Vui lòng kiểm tra lại.')
-                return
+                setErrorMessage('Các pet trong đơn đang bị trùng ô đặt. Vui lòng kiểm tra lại.');
+                return;
               }
 
               const selectedPaymentMethod =
                 depositAmount > 0
                   ? paymentMethods.find((method) => method.id === paymentMethodId)
-                  : undefined
+                  : undefined;
               if (depositAmount > 0 && !selectedPaymentMethod) {
-                setErrorMessage('Không tìm thấy hình thức cọc đã chọn.')
-                return
+                setErrorMessage('Không tìm thấy hình thức cọc đã chọn.');
+                return;
               }
 
-              const sharedEstimatedCheckOut = fromDateTimeLocalValue(estimatedCheckOut)
+              const sharedEstimatedCheckOut = fromDateTimeLocalValue(estimatedCheckOut);
 
               onConfirm({
                 checkedInAt: fromDateTimeLocalValue(checkedInAt) as string,
@@ -395,7 +420,7 @@ export function HotelServiceConfirmModal({
                   accessories: assignment.accessories.trim() || undefined,
                   notes: assignment.notes.trim() || undefined,
                 })),
-              })
+              });
             }}
           >
             Xác nhận
@@ -403,5 +428,5 @@ export function HotelServiceConfirmModal({
         </div>
       </div>
     </div>
-  )
+  );
 }

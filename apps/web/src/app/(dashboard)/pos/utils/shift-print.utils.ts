@@ -11,118 +11,118 @@ export const SHIFT_DENOMINATIONS = [500000, 200000, 100000, 50000, 20000, 10000,
 // ── Formatters ────────────────────────────────────────────────────────────────
 
 export function formatShiftCurrency(value: number) {
-    return new Intl.NumberFormat('vi-VN').format(Math.round(value || 0));
+  return new Intl.NumberFormat('vi-VN').format(Math.round(value || 0));
 }
 
 export function formatShiftDateTime(value?: string | null) {
-    if (!value) return '—';
-    return new Intl.DateTimeFormat('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(new Date(value));
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value));
 }
 
 function escapeHtml(value?: string | null) {
-    return String(value ?? '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 // ── Denomination helpers ──────────────────────────────────────────────────────
 
 export function normalizeDenominations(
-    value?: import('@/lib/api/shift.api').CashDenomination[] | ShiftDenominations | null,
+  value?: import('@/lib/api/shift.api').CashDenomination[] | ShiftDenominations | null,
 ): ShiftDenominations {
-    const result: ShiftDenominations = {};
-    if (Array.isArray(value)) {
-        for (const item of value) {
-            result[String(item.value)] = Math.max(0, Number(item.quantity) || 0);
-        }
+  const result: ShiftDenominations = {};
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      result[String(item.value)] = Math.max(0, Number(item.quantity) || 0);
     }
-    for (const denomination of SHIFT_DENOMINATIONS) {
-        if (result[String(denomination)] === undefined) {
-            result[String(denomination)] = Math.max(
-                0,
-                Number(!Array.isArray(value) ? value?.[String(denomination)] : 0) || 0,
-            );
-        }
+  }
+  for (const denomination of SHIFT_DENOMINATIONS) {
+    if (result[String(denomination)] === undefined) {
+      result[String(denomination)] = Math.max(
+        0,
+        Number(!Array.isArray(value) ? value?.[String(denomination)] : 0) || 0,
+      );
     }
-    return result;
+  }
+  return result;
 }
 
 export function sumDenominations(value: ShiftDenominations) {
-    return SHIFT_DENOMINATIONS.reduce((total, denomination) => {
-        return total + denomination * (Number(value[String(denomination)]) || 0);
-    }, 0);
+  return SHIFT_DENOMINATIONS.reduce((total, denomination) => {
+    return total + denomination * (Number(value[String(denomination)]) || 0);
+  }, 0);
 }
 
 // ── Print HTML builder ────────────────────────────────────────────────────────
 
 export function buildShiftReportPrintHtml({
-    modeLabel,
-    branchName,
-    branchAddress,
-    staffName,
-    openedAt,
-    closedAt,
-    summary,
+  modeLabel,
+  branchName,
+  branchAddress,
+  staffName,
+  openedAt,
+  closedAt,
+  summary,
 }: {
-    modeLabel: string;
-    branchName: string;
-    branchAddress?: string | null;
-    staffName: string;
-    openedAt?: string | null;
-    closedAt?: string | null;
-    summary: ShiftSummary | null;
+  modeLabel: string;
+  branchName: string;
+  branchAddress?: string | null;
+  staffName: string;
+  openedAt?: string | null;
+  closedAt?: string | null;
+  summary: ShiftSummary | null;
 }) {
-    const reportRows = summary
-        ? [
-            ['Tiền mặt đầu ca', summary.openAmount, false],
-            ['Thu phần mềm', (summary.orderCashIncome ?? 0) + (summary.manualCashIncome ?? 0), false],
-            ['Chi phần mềm', (summary.orderCashExpense ?? 0) + (summary.manualCashExpense ?? 0), false],
-            ['Bán được', summary.netCashAmount ?? 0, false],
-            ['Thiếu két đầu ca', summary.reserveShortageAtOpen ?? 0, false],
-            ['Bù két', summary.reserveTopUpAmount ?? 0, false],
-            ['Thực rút', summary.withdrawableAmount ?? 0, false],
-            ['Cần thu được', summary.expectedCloseAmount ?? 0, false],
-            ['Thu CK/Thẻ', summary.nonCashIncome ?? 0, false],
-            ['Chi CK/Thẻ', summary.nonCashExpense ?? 0, false],
-            ['Số đơn giao dịch', summary.orderCount ?? 0, true],
-            ['Số đơn trả/hoàn', summary.refundCount ?? 0, true],
-        ]
-        : [];
+  const reportRows = summary
+    ? [
+        ['Tiền mặt đầu ca', summary.openAmount, false],
+        ['Thu phần mềm', (summary.orderCashIncome ?? 0) + (summary.manualCashIncome ?? 0), false],
+        ['Chi phần mềm', (summary.orderCashExpense ?? 0) + (summary.manualCashExpense ?? 0), false],
+        ['Bán được', summary.netCashAmount ?? 0, false],
+        ['Thiếu két đầu ca', summary.reserveShortageAtOpen ?? 0, false],
+        ['Bù két', summary.reserveTopUpAmount ?? 0, false],
+        ['Thực rút', summary.withdrawableAmount ?? 0, false],
+        ['Cần thu được', summary.expectedCloseAmount ?? 0, false],
+        ['Thu CK/Thẻ', summary.nonCashIncome ?? 0, false],
+        ['Chi CK/Thẻ', summary.nonCashExpense ?? 0, false],
+        ['Số đơn giao dịch', summary.orderCount ?? 0, true],
+        ['Số đơn trả/hoàn', summary.refundCount ?? 0, true],
+      ]
+    : [];
 
-    const rowsHtml = reportRows
-        .map(
-            ([label, value, isCount]) => `
+  const rowsHtml = reportRows
+    .map(
+      ([label, value, isCount]) => `
         <div class="line">
           <span>${escapeHtml(String(label))}</span>
           <strong>${isCount ? Number(value ?? 0) : formatShiftCurrency(Number(value ?? 0))}</strong>
         </div>
       `,
-        )
-        .join('');
+    )
+    .join('');
 
-    const paymentRows = summary?.otherPayments?.length
-        ? summary.otherPayments
-            .map(
-                (payment) => `
+  const paymentRows = summary?.otherPayments?.length
+    ? summary.otherPayments
+        .map(
+          (payment) => `
             <div class="line compact">
               <span>${escapeHtml(payment.label)}</span>
               <span>+${formatShiftCurrency(payment.income)} / -${formatShiftCurrency(payment.expense)}</span>
             </div>
           `,
-            )
-            .join('')
-        : '';
+        )
+        .join('')
+    : '';
 
-    return `<!doctype html>
+  return `<!doctype html>
 <html lang="vi">
   <head>
     <meta charset="utf-8" />

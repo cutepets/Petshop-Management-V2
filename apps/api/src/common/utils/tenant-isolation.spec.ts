@@ -1,10 +1,10 @@
-import { ForbiddenException } from '@nestjs/common'
-import { AuthService } from '../../modules/auth/auth.service'
+import { ForbiddenException } from '@nestjs/common';
+import { AuthService } from '../../modules/auth/auth.service';
 import {
   assertBranchAccess,
   getScopedBranchIds,
   resolveWritableBranchId,
-} from './branch-scope.util'
+} from './branch-scope.util';
 
 describe('workspace tenant isolation', () => {
   const workspaceUser = {
@@ -14,16 +14,16 @@ describe('workspace tenant isolation', () => {
     permissions: ['FULL_BRANCH_ACCESS'],
     branchId: 'branch-a1',
     authorizedBranchIds: ['branch-a1', 'branch-a2'],
-  }
+  };
 
   it('limits global branch access to the active workspace claims', () => {
-    expect(getScopedBranchIds(workspaceUser)).toEqual(['branch-a1', 'branch-a2'])
-    expect(getScopedBranchIds(workspaceUser, 'branch-a2')).toEqual(['branch-a2'])
-    expect(() => getScopedBranchIds(workspaceUser, 'branch-b1')).toThrow(ForbiddenException)
-    expect(() => assertBranchAccess('branch-b1', workspaceUser)).toThrow(ForbiddenException)
-    expect(resolveWritableBranchId(workspaceUser)).toBe('branch-a1')
-    expect(() => resolveWritableBranchId(workspaceUser, 'branch-b1')).toThrow(ForbiddenException)
-  })
+    expect(getScopedBranchIds(workspaceUser)).toEqual(['branch-a1', 'branch-a2']);
+    expect(getScopedBranchIds(workspaceUser, 'branch-a2')).toEqual(['branch-a2']);
+    expect(() => getScopedBranchIds(workspaceUser, 'branch-b1')).toThrow(ForbiddenException);
+    expect(() => assertBranchAccess('branch-b1', workspaceUser)).toThrow(ForbiddenException);
+    expect(resolveWritableBranchId(workspaceUser)).toBe('branch-a1');
+    expect(() => resolveWritableBranchId(workspaceUser, 'branch-b1')).toThrow(ForbiddenException);
+  });
 
   it('puts workspace scope into newly issued sessions and filters admin branches', async () => {
     const db = {
@@ -65,21 +65,23 @@ describe('workspace tenant isolation', () => {
         }),
       },
       refreshToken: { create: jest.fn() },
-    } as any
+    } as any;
     const jwt = {
       sign: jest.fn().mockReturnValueOnce('access').mockReturnValueOnce('refresh'),
       decode: jest.fn().mockReturnValue({ exp: 1_900_000_000 }),
-    } as any
-    process.env['JWT_REFRESH_SECRET'] = 'test-refresh-secret'
+    } as any;
+    process.env['JWT_REFRESH_SECRET'] = 'test-refresh-secret';
 
-    const result = await new AuthService(db, jwt).createSessionForUserId('user-a')
+    const result = await new AuthService(db, jwt).createSessionForUserId('user-a');
 
-    expect(result.user.workspaceId).toBe('workspace-a')
-    expect(result.user.authorizedBranches.map((branch) => branch.id)).toEqual(['branch-a1'])
-    expect(jwt.sign).toHaveBeenCalledWith(expect.objectContaining({
-      userId: 'user-a',
-      workspaceId: 'workspace-a',
-      authorizedBranchIds: ['branch-a1'],
-    }))
-  })
-})
+    expect(result.user.workspaceId).toBe('workspace-a');
+    expect(result.user.authorizedBranches.map((branch) => branch.id)).toEqual(['branch-a1']);
+    expect(jwt.sign).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-a',
+        workspaceId: 'workspace-a',
+        authorizedBranchIds: ['branch-a1'],
+      }),
+    );
+  });
+});

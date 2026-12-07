@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import * as Popover from '@radix-ui/react-popover'
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as Popover from '@radix-ui/react-popover';
 import {
   AlertCircle,
   ChevronLeft,
@@ -15,37 +15,37 @@ import {
   RotateCcw,
   Search,
   X,
-} from 'lucide-react'
-import { TableCheckbox } from '@petshop/ui/data-list'
-import { cn } from '@/lib/utils'
+} from 'lucide-react';
+import { TableCheckbox } from '@petshop/ui/data-list';
+import { cn } from '@/lib/utils';
 
 // ── Responsive Priority Utilities ────────────────────────────────────────────
 
-export type ColumnPriority = 1 | 2 | 3 | 4
+export type ColumnPriority = 1 | 2 | 3 | 4;
 
 export function getPriorityCellClass(priority?: ColumnPriority): string {
   switch (priority) {
     case 2:
-      return 'hidden sm:table-cell'
+      return 'hidden sm:table-cell';
     case 3:
-      return 'hidden lg:table-cell'
+      return 'hidden lg:table-cell';
     case 4:
-      return 'hidden xl:table-cell'
+      return 'hidden xl:table-cell';
     default:
-      return ''
+      return '';
   }
 }
 
 export interface DenseColumnDef<TId extends string = string> {
-  id: TId
-  label: string
-  align?: 'left' | 'center' | 'right'
-  width?: string
-  minWidth?: string
-  priority?: ColumnPriority
+  id: TId;
+  label: string;
+  align?: 'left' | 'center' | 'right';
+  width?: string;
+  minWidth?: string;
+  priority?: ColumnPriority;
   /** Sticky left applies to primary identifier column (positioned after checkbox if selectable) */
-  sticky?: 'left' | 'right'
-  headerClassName?: string
+  sticky?: 'left' | 'right';
+  headerClassName?: string;
 }
 
 // ── Outer Page Wrapper ───────────────────────────────────────────────────────
@@ -57,11 +57,11 @@ export function DataListPage({
   children,
   className,
 }: {
-  tabs?: React.ReactNode
-  toolbar?: React.ReactNode
-  bulkBar?: React.ReactNode
-  children: React.ReactNode
-  className?: string
+  tabs?: React.ReactNode;
+  toolbar?: React.ReactNode;
+  bulkBar?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
 }) {
   return (
     <div
@@ -78,22 +78,22 @@ export function DataListPage({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
       </div>
     </div>
-  )
+  );
 }
 
 // ── FilterBar (Compact Frameless Enterprise Toolbar) ─────────────────────────
 
 export interface FilterBarProps {
-  searchValue?: string
-  onSearchChange?: (value: string) => void
-  searchPlaceholder?: string
-  searchClassName?: string
-  filters?: React.ReactNode
-  hasActiveFilters?: boolean
-  onClearFilters?: () => void
-  actions?: React.ReactNode
-  primaryAction?: React.ReactNode
-  className?: string
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
+  searchClassName?: string;
+  filters?: React.ReactNode;
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
+  actions?: React.ReactNode;
+  primaryAction?: React.ReactNode;
+  className?: string;
 }
 
 export function FilterBar({
@@ -165,7 +165,7 @@ export function FilterBar({
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 export function FilterSelectChip({
@@ -175,13 +175,13 @@ export function FilterSelectChip({
   ariaLabel,
   className,
 }: {
-  value: string
-  onChange: (value: string) => void
-  options: Array<{ value: string; label: string }>
-  ariaLabel: string
-  className?: string
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+  ariaLabel: string;
+  className?: string;
 }) {
-  const isActive = Boolean(value)
+  const isActive = Boolean(value);
 
   return (
     <select
@@ -203,7 +203,7 @@ export function FilterSelectChip({
         </option>
       ))}
     </select>
-  )
+  );
 }
 
 export function FilterChip({
@@ -211,9 +211,9 @@ export function FilterChip({
   onRemove,
   className,
 }: {
-  label: string
-  onRemove?: () => void
-  className?: string
+  label: string;
+  onRemove?: () => void;
+  className?: string;
 }) {
   return (
     <span
@@ -234,14 +234,14 @@ export function FilterChip({
         </button>
       ) : null}
     </span>
-  )
+  );
 }
 
 export const toolbarIconButtonClass =
-  'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-input-border bg-background-secondary px-2.5 text-[12.5px] font-medium text-foreground-secondary transition-colors hover:bg-background-tertiary hover:text-foreground-base disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-input-border bg-background-secondary px-2.5 text-[12.5px] font-medium text-foreground-secondary transition-colors hover:bg-background-tertiary hover:text-foreground-base disabled:cursor-not-allowed disabled:opacity-50';
 
 export const toolbarPrimaryButtonClass =
-  'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary-600 px-3 text-[12.5px] font-semibold text-white shadow-xs transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/35 disabled:cursor-not-allowed disabled:opacity-55'
+  'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary-600 px-3 text-[12.5px] font-semibold text-white shadow-xs transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/35 disabled:cursor-not-allowed disabled:opacity-55';
 
 // ── Column Config Popover (Radix) ────────────────────────────────────────────
 
@@ -254,19 +254,19 @@ export function ColumnConfigButton<TId extends string>({
   onReset,
   lockedColumnIds,
 }: {
-  columns: Array<{ id: TId; label: string }>
-  columnOrder: TId[]
-  visibleColumns: Set<TId>
-  onToggle: (id: TId) => void
-  onReorder?: (sourceId: TId, targetId: TId) => void
-  onReset?: () => void
-  lockedColumnIds?: Set<TId>
+  columns: Array<{ id: TId; label: string }>;
+  columnOrder: TId[];
+  visibleColumns: Set<TId>;
+  onToggle: (id: TId) => void;
+  onReorder?: (sourceId: TId, targetId: TId) => void;
+  onReset?: () => void;
+  lockedColumnIds?: Set<TId>;
 }) {
-  const [draggingId, setDraggingId] = useState<TId | null>(null)
+  const [draggingId, setDraggingId] = useState<TId | null>(null);
   const colMap = Object.fromEntries(columns.map((c) => [c.id, c])) as Record<
     TId,
     { id: TId; label: string }
-  >
+  >;
 
   return (
     <Popover.Root>
@@ -300,10 +300,10 @@ export function ColumnConfigButton<TId extends string>({
 
           <div className="custom-scrollbar max-h-[320px] space-y-1 overflow-y-auto pr-0.5">
             {columnOrder.map((id) => {
-              const col = colMap[id]
-              if (!col) return null
-              const isLocked = lockedColumnIds?.has(id) ?? false
-              const isChecked = visibleColumns.has(id)
+              const col = colMap[id];
+              if (!col) return null;
+              const isLocked = lockedColumnIds?.has(id) ?? false;
+              const isChecked = visibleColumns.has(id);
 
               return (
                 <div
@@ -312,12 +312,12 @@ export function ColumnConfigButton<TId extends string>({
                   onDragStart={() => setDraggingId(id)}
                   onDragEnd={() => setDraggingId(null)}
                   onDragOver={(e) => {
-                    if (onReorder) e.preventDefault()
+                    if (onReorder) e.preventDefault();
                   }}
                   onDrop={() => {
-                    if (!onReorder || !draggingId || draggingId === id) return
-                    onReorder(draggingId, id)
-                    setDraggingId(null)
+                    if (!onReorder || !draggingId || draggingId === id) return;
+                    onReorder(draggingId, id);
+                    setDraggingId(null);
                   }}
                   className={cn(
                     'flex items-center gap-2 rounded-md border px-2 py-1.5 text-[12.5px] transition-colors',
@@ -331,7 +331,7 @@ export function ColumnConfigButton<TId extends string>({
                       checked={isChecked}
                       readOnly={isLocked}
                       onCheckedChange={() => {
-                        if (!isLocked) onToggle(id)
+                        if (!isLocked) onToggle(id);
                       }}
                     />
                   </span>
@@ -345,13 +345,13 @@ export function ColumnConfigButton<TId extends string>({
                     />
                   ) : null}
                 </div>
-              )
+              );
             })}
           </div>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  )
+  );
 }
 
 // ── Bulk Action Strip ────────────────────────────────────────────────────────
@@ -361,11 +361,11 @@ export function DenseBulkBar({
   onClear,
   children,
 }: {
-  selectedCount: number
-  onClear: () => void
-  children: React.ReactNode
+  selectedCount: number;
+  onClear: () => void;
+  children: React.ReactNode;
 }) {
-  if (selectedCount <= 0) return null
+  if (selectedCount <= 0) return null;
 
   return (
     <div className="border-primary-500/30 bg-primary-500/[0.07] flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-[12.5px]">
@@ -383,7 +383,7 @@ export function DenseBulkBar({
       </div>
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
     </div>
-  )
+  );
 }
 
 // ── Reusable States: Skeleton, Empty, Error ──────────────────────────────────
@@ -407,7 +407,7 @@ export function TableSkeleton({ rows = 10, columns = 7 }: { rows?: number; colum
         </tr>
       ))}
     </>
-  )
+  );
 }
 
 export function EmptyState({
@@ -417,11 +417,11 @@ export function EmptyState({
   action,
   compact = true,
 }: {
-  title?: string
-  description?: string
-  icon?: React.ReactNode
-  action?: React.ReactNode
-  compact?: boolean
+  title?: string;
+  description?: string;
+  icon?: React.ReactNode;
+  action?: React.ReactNode;
+  compact?: boolean;
 }) {
   return (
     <div
@@ -439,7 +439,7 @@ export function EmptyState({
       </div>
       {action ? <div className="mt-1">{action}</div> : null}
     </div>
-  )
+  );
 }
 
 export function ErrorState({
@@ -447,9 +447,9 @@ export function ErrorState({
   description = 'Đã xảy ra lỗi khi kết nối máy chủ. Vui lòng thử lại.',
   onRetry,
 }: {
-  title?: string
-  description?: string
-  onRetry?: () => void
+  title?: string;
+  description?: string;
+  onRetry?: () => void;
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
@@ -467,22 +467,22 @@ export function ErrorState({
         </button>
       ) : null}
     </div>
-  )
+  );
 }
 
 // ── Sticky Table Footer (Summary + Compact Pagination) ───────────────────────
 
 export interface StickyTableFooterProps {
-  page: number
-  totalPages: number
-  pageSize: number
-  total: number
-  rangeStart: number
-  rangeEnd: number
-  onPageChange: (page: number) => void
-  onPageSizeChange: (size: number) => void
-  pageSizeOptions?: number[]
-  summarySlot?: React.ReactNode
+  page: number;
+  totalPages: number;
+  pageSize: number;
+  total: number;
+  rangeStart: number;
+  rangeEnd: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  pageSizeOptions?: number[];
+  summarySlot?: React.ReactNode;
 }
 
 export function StickyTableFooter({
@@ -497,7 +497,7 @@ export function StickyTableFooter({
   pageSizeOptions = [20, 50, 100],
   summarySlot,
 }: StickyTableFooterProps) {
-  const safeTotalPages = Math.max(1, totalPages)
+  const safeTotalPages = Math.max(1, totalPages);
 
   return (
     <div className="border-border bg-background-secondary text-foreground-muted sticky bottom-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5 text-[12px]">
@@ -577,7 +577,7 @@ export function StickyTableFooter({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 // ── DenseDataTable Context (for sticky shadow sync across rows) ──────────────
@@ -586,30 +586,30 @@ const DenseTableScrollContext = React.createContext({
   scrolledLeft: false,
   scrolledRight: false,
   selectable: false,
-})
+});
 
 export function useDenseTableScroll() {
-  return React.useContext(DenseTableScrollContext)
+  return React.useContext(DenseTableScrollContext);
 }
 
 export interface DenseDataTableProps<TId extends string = string> {
-  columns: DenseColumnDef<TId>[]
-  selectable?: boolean
-  allSelected?: boolean
-  onSelectAll?: () => void
-  hasActionsColumn?: boolean
-  actionsLabel?: string
-  actionsWidth?: string
-  isLoading?: boolean
-  isError?: boolean
-  isEmpty?: boolean
-  errorState?: React.ReactNode
-  emptyState?: React.ReactNode
-  skeletonRows?: number
-  footer?: React.ReactNode
-  children: React.ReactNode
-  className?: string
-  tableClassName?: string
+  columns: DenseColumnDef<TId>[];
+  selectable?: boolean;
+  allSelected?: boolean;
+  onSelectAll?: () => void;
+  hasActionsColumn?: boolean;
+  actionsLabel?: string;
+  actionsWidth?: string;
+  isLoading?: boolean;
+  isError?: boolean;
+  isEmpty?: boolean;
+  errorState?: React.ReactNode;
+  emptyState?: React.ReactNode;
+  skeletonRows?: number;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  tableClassName?: string;
 }
 
 export function DenseDataTable<TId extends string = string>({
@@ -631,31 +631,31 @@ export function DenseDataTable<TId extends string = string>({
   className,
   tableClassName,
 }: DenseDataTableProps<TId>) {
-  const scrollRef = useRef<HTMLDivElement | null>(null)
-  const [scrollState, setScrollState] = useState({ scrolledLeft: false, scrolledRight: false })
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [scrollState, setScrollState] = useState({ scrolledLeft: false, scrolledRight: false });
 
   const updateScrollShadow = useCallback(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const nextLeft = el.scrollLeft > 2
-    const nextRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+    const el = scrollRef.current;
+    if (!el) return;
+    const nextLeft = el.scrollLeft > 2;
+    const nextRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
     setScrollState((prev) =>
       prev.scrolledLeft === nextLeft && prev.scrolledRight === nextRight
         ? prev
         : { scrolledLeft: nextLeft, scrolledRight: nextRight },
-    )
-  }, [])
+    );
+  }, []);
 
   useEffect(() => {
-    updateScrollShadow()
-    const el = scrollRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(updateScrollShadow)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [updateScrollShadow, columns.length])
+    updateScrollShadow();
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateScrollShadow);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [updateScrollShadow, columns.length]);
 
-  const totalColSpan = columns.length + (selectable ? 1 : 0) + (hasActionsColumn ? 1 : 0)
+  const totalColSpan = columns.length + (selectable ? 1 : 0) + (hasActionsColumn ? 1 : 0);
 
   return (
     <DenseTableScrollContext.Provider
@@ -693,14 +693,14 @@ export function DenseDataTable<TId extends string = string>({
                 ) : null}
 
                 {columns.map((col) => {
-                  const isStickyLeft = col.sticky === 'left'
-                  const isStickyRight = col.sticky === 'right'
+                  const isStickyLeft = col.sticky === 'left';
+                  const isStickyRight = col.sticky === 'right';
                   const alignClass =
                     col.align === 'right'
                       ? 'text-right'
                       : col.align === 'center'
                         ? 'text-center'
-                        : 'text-left'
+                        : 'text-left';
 
                   return (
                     <th
@@ -729,7 +729,7 @@ export function DenseDataTable<TId extends string = string>({
                     >
                       {col.label}
                     </th>
-                  )
+                  );
                 })}
 
                 {hasActionsColumn ? (
@@ -771,7 +771,7 @@ export function DenseDataTable<TId extends string = string>({
         {footer}
       </div>
     </DenseTableScrollContext.Provider>
-  )
+  );
 }
 
 // ── Dense Table Row & Sticky Cell Helpers ────────────────────────────────────
@@ -783,7 +783,7 @@ export function getDenseRowClass(selected = false, clickable = true) {
     selected
       ? 'bg-table-row-selected hover:bg-table-row-selected-hover'
       : 'bg-background-secondary hover:bg-table-row-hover',
-  )
+  );
 }
 
 export function DenseStickyCheckboxCell({
@@ -791,9 +791,9 @@ export function DenseStickyCheckboxCell({
   onCheckedChange,
   selected,
 }: {
-  checked: boolean
-  onCheckedChange: (checked: boolean, shiftKey?: boolean) => void
-  selected?: boolean
+  checked: boolean;
+  onCheckedChange: (checked: boolean, shiftKey?: boolean) => void;
+  selected?: boolean;
 }) {
   return (
     <td
@@ -807,7 +807,7 @@ export function DenseStickyCheckboxCell({
     >
       <TableCheckbox checked={checked} onCheckedChange={onCheckedChange} />
     </td>
-  )
+  );
 }
 
 export function DenseStickyLeftCell({
@@ -815,11 +815,11 @@ export function DenseStickyLeftCell({
   selected,
   className,
 }: {
-  children: React.ReactNode
-  selected?: boolean
-  className?: string
+  children: React.ReactNode;
+  selected?: boolean;
+  className?: string;
 }) {
-  const { scrolledLeft, selectable } = useDenseTableScroll()
+  const { scrolledLeft, selectable } = useDenseTableScroll();
 
   return (
     <td
@@ -835,7 +835,7 @@ export function DenseStickyLeftCell({
     >
       {children}
     </td>
-  )
+  );
 }
 
 export function DenseStickyRightCell({
@@ -843,11 +843,11 @@ export function DenseStickyRightCell({
   selected,
   className,
 }: {
-  children: React.ReactNode
-  selected?: boolean
-  className?: string
+  children: React.ReactNode;
+  selected?: boolean;
+  className?: string;
 }) {
-  const { scrolledRight } = useDenseTableScroll()
+  const { scrolledRight } = useDenseTableScroll();
 
   return (
     <td
@@ -863,5 +863,5 @@ export function DenseStickyRightCell({
     >
       {children}
     </td>
-  )
+  );
 }

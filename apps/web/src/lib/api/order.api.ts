@@ -71,7 +71,13 @@ export interface CreateOrderPayload {
       accessories?: string;
     };
   }[];
-  payments?: { method: string; amount: number; note?: string; paymentAccountId?: string; paymentAccountLabel?: string }[];
+  payments?: {
+    method: string;
+    amount: number;
+    note?: string;
+    paymentAccountId?: string;
+    paymentAccountLabel?: string;
+  }[];
   hotelCheckInConfirmation?: {
     checkedInAt: string;
     depositAmount: number;
@@ -94,15 +100,27 @@ export interface CreateOrderPayload {
   notes?: string;
 }
 
-export interface UpdateOrderPayload extends CreateOrderPayload { }
+export interface UpdateOrderPayload extends CreateOrderPayload {}
 
 export interface PayOrderPayload {
-  payments: { method: string; amount: number; note?: string; paymentAccountId?: string; paymentAccountLabel?: string }[];
+  payments: {
+    method: string;
+    amount: number;
+    note?: string;
+    paymentAccountId?: string;
+    paymentAccountLabel?: string;
+  }[];
 }
 
 export interface CompleteOrderPayload {
   forceComplete?: boolean;
-  payments?: { method: string; amount: number; note?: string; paymentAccountId?: string; paymentAccountLabel?: string }[];
+  payments?: {
+    method: string;
+    amount: number;
+    note?: string;
+    paymentAccountId?: string;
+    paymentAccountLabel?: string;
+  }[];
   overpaymentAction?: 'NONE' | 'REFUND' | 'KEEP_CREDIT';
   refundMethod?: string;
   refundPaymentAccountId?: string;
@@ -222,8 +240,7 @@ export type BulkUpdateOrderPayload = Partial<Pick<UpdateOrderPayload, 'branchId'
 export const orderApi = {
   getCatalog: () => api.get('/orders/catalog').then((r) => r.data),
 
-  create: (data: CreateOrderPayload) =>
-    api.post('/orders', data).then((r) => r.data),
+  create: (data: CreateOrderPayload) => api.post('/orders', data).then((r) => r.data),
 
   update: (id: string, data: UpdateOrderPayload) =>
     api.put(`/orders/${id}`, data).then((r) => r.data),
@@ -237,7 +254,10 @@ export const orderApi = {
   listPaymentIntents: (id: string): Promise<OrderPaymentIntent[]> =>
     api.get(`/orders/${id}/payment-intents`).then((r) => r.data),
 
-  createPaymentIntent: (id: string, data: CreatePaymentIntentPayload): Promise<OrderPaymentIntent> =>
+  createPaymentIntent: (
+    id: string,
+    data: CreatePaymentIntentPayload,
+  ): Promise<OrderPaymentIntent> =>
     api.post(`/orders/${id}/payment-intents`, data).then((r) => r.data),
 
   cancel: (id: string, data?: CancelOrderPayload) =>
@@ -252,14 +272,11 @@ export const orderApi = {
   removeItem: (orderId: string, itemId: string) =>
     api.delete(`/orders/${orderId}/items/${itemId}`).then((r) => r.data),
 
-  list: (params?: OrderListParams) =>
-    api.get('/orders', { params }).then((r) => r.data),
+  list: (params?: OrderListParams) => api.get('/orders', { params }).then((r) => r.data),
 
-  get: (id: string) =>
-    api.get(`/orders/${id}`).then((r) => r.data),
+  get: (id: string) => api.get(`/orders/${id}`).then((r) => r.data),
 
-  delete: (id: string) =>
-    api.delete(`/orders/${id}`).then((r) => r.data),
+  delete: (id: string) => api.delete(`/orders/${id}`).then((r) => r.data),
 
   bulkDelete: (ids: string[]): Promise<BulkDeleteResult> =>
     api.post('/orders/bulk-delete', { ids }).then((r) => r.data),
@@ -280,14 +297,9 @@ export const orderApi = {
     orderId: string,
     itemId: string,
     data: { realProductId: string; realProductVariantId: string },
-  ) =>
-    api.patch(`/orders/${orderId}/items/${itemId}/swap-temp`, data).then((r) => r.data),
+  ) => api.patch(`/orders/${orderId}/items/${itemId}/swap-temp`, data).then((r) => r.data),
 
-  swapGroomingService: (
-    orderId: string,
-    itemId: string,
-    data: SwapGroomingServicePayload,
-  ) =>
+  swapGroomingService: (orderId: string, itemId: string, data: SwapGroomingServicePayload) =>
     api.patch(`/orders/${orderId}/items/${itemId}/swap-service`, data).then((r) => r.data),
 };
 

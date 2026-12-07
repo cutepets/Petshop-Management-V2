@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import * as Popover from '@radix-ui/react-popover'
+import * as Popover from '@radix-ui/react-popover';
 import {
   addDays,
   addMonths,
@@ -12,101 +12,101 @@ import {
   isSameMonth,
   startOfMonth,
   startOfWeek,
-} from 'date-fns'
-import { CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Save, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+} from 'date-fns';
+import { CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Save, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   FormSection,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
-import type { HolidayCalendarDate } from '@/lib/api/pricing.api'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import type { HolidayCalendarDate } from '@/lib/api/pricing.api';
+import { cn } from '@/lib/utils';
 import {
   formatHolidayRange,
   getMonthTitle,
   parseDateInputValue,
   toDateInputValue,
-} from '../shared/pricing-helpers'
-import type { HolidayDraft } from '../shared/pricing-types'
+} from '../shared/pricing-helpers';
+import type { HolidayDraft } from '../shared/pricing-types';
 
 function HolidayDateRangeField({
   value,
   onChange,
   disabled,
 }: {
-  value: { startDate: string; endDate: string }
-  onChange: (patch: { startDate: string; endDate: string }) => void
-  disabled?: boolean
+  value: { startDate: string; endDate: string };
+  onChange: (patch: { startDate: string; endDate: string }) => void;
+  disabled?: boolean;
 }) {
-  const startDate = useMemo(() => parseDateInputValue(value.startDate), [value.startDate])
-  const endDate = useMemo(() => parseDateInputValue(value.endDate), [value.endDate])
-  const [open, setOpen] = useState(false)
-  const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(startDate))
-  const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+  const startDate = useMemo(() => parseDateInputValue(value.startDate), [value.startDate]);
+  const endDate = useMemo(() => parseDateInputValue(value.endDate), [value.endDate]);
+  const [open, setOpen] = useState(false);
+  const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(startDate));
+  const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   useEffect(() => {
-    setVisibleMonth(startOfMonth(startDate))
-  }, [startDate])
+    setVisibleMonth(startOfMonth(startDate));
+  }, [startDate]);
 
   const applyRange = (nextStart: Date, nextEnd: Date) => {
     onChange({
       startDate: toDateInputValue(nextStart),
       endDate: toDateInputValue(nextEnd),
-    })
-  }
+    });
+  };
 
   const handlePickDate = (pickedDate: Date) => {
     const normalizedDate = new Date(
       pickedDate.getFullYear(),
       pickedDate.getMonth(),
       pickedDate.getDate(),
-    )
+    );
 
     if (
       !value.startDate ||
       (value.startDate && value.endDate && value.startDate !== value.endDate)
     ) {
-      applyRange(normalizedDate, normalizedDate)
-      return
+      applyRange(normalizedDate, normalizedDate);
+      return;
     }
 
-    const currentStart = parseDateInputValue(value.startDate)
+    const currentStart = parseDateInputValue(value.startDate);
     if (normalizedDate < currentStart) {
-      applyRange(normalizedDate, currentStart)
+      applyRange(normalizedDate, currentStart);
     } else {
-      applyRange(currentStart, normalizedDate)
+      applyRange(currentStart, normalizedDate);
     }
-    setOpen(false)
-  }
+    setOpen(false);
+  };
 
   const handlePickToday = () => {
-    const today = new Date()
-    const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate())
-    applyRange(normalizedToday, normalizedToday)
-    setVisibleMonth(startOfMonth(normalizedToday))
-  }
+    const today = new Date();
+    const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    applyRange(normalizedToday, normalizedToday);
+    setVisibleMonth(startOfMonth(normalizedToday));
+  };
 
   const buildCalendarDays = (month: Date) => {
-    const monthStart = startOfMonth(month)
-    const monthEnd = endOfMonth(month)
-    const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 })
-    const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 })
-    const days: Date[] = []
-    let cursor = calendarStart
+    const monthStart = startOfMonth(month);
+    const monthEnd = endOfMonth(month);
+    const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 });
+    const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
+    const days: Date[] = [];
+    let cursor = calendarStart;
 
     while (cursor <= calendarEnd) {
-      days.push(cursor)
-      cursor = addDays(cursor, 1)
+      days.push(cursor);
+      cursor = addDays(cursor, 1);
     }
 
-    return days
-  }
+    return days;
+  };
 
   const renderMonth = (month: Date) => {
-    const days = buildCalendarDays(month)
-    const hasPendingStart = value.startDate === value.endDate
+    const days = buildCalendarDays(month);
+    const hasPendingStart = value.startDate === value.endDate;
 
     return (
       <div className="w-full max-w-[360px]">
@@ -137,12 +137,12 @@ function HolidayDateRangeField({
             </div>
           ))}
           {days.map((day) => {
-            const inVisibleMonth = isSameMonth(day, month)
-            const isStart = isSameDay(day, startDate)
-            const isEnd = isSameDay(day, endDate)
+            const inVisibleMonth = isSameMonth(day, month);
+            const isStart = isSameDay(day, startDate);
+            const isEnd = isSameDay(day, endDate);
             const inRange = hasPendingStart
               ? isStart
-              : !isBefore(day, startDate) && !isAfter(day, endDate)
+              : !isBefore(day, startDate) && !isAfter(day, endDate);
 
             return (
               <button
@@ -158,12 +158,12 @@ function HolidayDateRangeField({
               >
                 {day.getDate()}
               </button>
-            )
+            );
           })}
         </div>
       </div>
-    )
-  }
+    );
+  };
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -207,7 +207,7 @@ function HolidayDateRangeField({
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  )
+  );
 }
 
 export function HolidayCalendarPanel({
@@ -223,17 +223,17 @@ export function HolidayCalendarPanel({
   canManagePricing,
   canEditPricing = canManagePricing,
 }: {
-  holidays: HolidayCalendarDate[]
-  newHoliday: HolidayDraft
-  editingHolidayId: string | null
-  onHolidayDraftChange: (patch: Partial<HolidayDraft>) => void
-  onSubmitHoliday: () => void
-  onCancelEdit: () => void
-  onEditHoliday: (holiday: HolidayCalendarDate) => void
-  onDeleteHoliday: (id: string) => void
-  isSavingHoliday: boolean
-  canManagePricing: boolean
-  canEditPricing?: boolean
+  holidays: HolidayCalendarDate[];
+  newHoliday: HolidayDraft;
+  editingHolidayId: string | null;
+  onHolidayDraftChange: (patch: Partial<HolidayDraft>) => void;
+  onSubmitHoliday: () => void;
+  onCancelEdit: () => void;
+  onEditHoliday: (holiday: HolidayCalendarDate) => void;
+  onDeleteHoliday: (id: string) => void;
+  isSavingHoliday: boolean;
+  canManagePricing: boolean;
+  canEditPricing?: boolean;
 }) {
   return (
     <FormSection title="Lịch ngày lễ" icon={<CalendarDays size={15} />} className="min-w-0">
@@ -338,5 +338,5 @@ export function HolidayCalendarPanel({
         )}
       </div>
     </FormSection>
-  )
+  );
 }

@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import React, { useEffect, useMemo, useState } from 'react'
+import Image from 'next/image';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -15,11 +15,11 @@ import {
   Settings,
   Store,
   Upload,
-} from 'lucide-react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { API_URL, api, uploadApi } from '@/lib/api'
+} from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { API_URL, api, uploadApi } from '@/lib/api';
 import {
   FormField,
   FormGrid,
@@ -28,44 +28,44 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { StickyActionBar } from '@/components/ui/sticky-action-bar'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { StickyActionBar } from '@/components/ui/sticky-action-bar';
+import { cn } from '@/lib/utils';
 
 type SettingsFormData = {
-  shopName: string
-  shopPhone: string
-  email: string
-  website: string
-  shopAddress: string
-  shopLogo: string
-  orderReturnWindowDays: string
-  storageProvider: 'LOCAL' | 'GOOGLE_DRIVE'
-  googleAuthEnabled: boolean
-  googleAuthClientId: string
-  googleAuthClientSecret: string
-  googleAuthAllowedDomain: string
-  googleDriveEnabled: boolean
-  googleDriveAuthMode: 'SERVICE_ACCOUNT' | 'OAUTH'
-  googleDriveServiceAccountJson: string
-  googleDriveClientEmail: string
-  googleDriveOAuthEmail: string
-  googleDriveSharedDriveId: string
-  googleDriveRootFolderId: string
-  googleDriveImageFolderId: string
-  googleDriveDocumentFolderId: string
-  googleDriveBackupFolderId: string
-}
+  shopName: string;
+  shopPhone: string;
+  email: string;
+  website: string;
+  shopAddress: string;
+  shopLogo: string;
+  orderReturnWindowDays: string;
+  storageProvider: 'LOCAL' | 'GOOGLE_DRIVE';
+  googleAuthEnabled: boolean;
+  googleAuthClientId: string;
+  googleAuthClientSecret: string;
+  googleAuthAllowedDomain: string;
+  googleDriveEnabled: boolean;
+  googleDriveAuthMode: 'SERVICE_ACCOUNT' | 'OAUTH';
+  googleDriveServiceAccountJson: string;
+  googleDriveClientEmail: string;
+  googleDriveOAuthEmail: string;
+  googleDriveSharedDriveId: string;
+  googleDriveRootFolderId: string;
+  googleDriveImageFolderId: string;
+  googleDriveDocumentFolderId: string;
+  googleDriveBackupFolderId: string;
+};
 
 type GoogleAuthStatus = {
-  enabled: boolean
-  configured: boolean
-  allowedDomain: string | null
-  apiBaseUrl: string
-  webAppBaseUrl: string
-  callbackUrl: string
-  linkCallbackUrl: string
-}
+  enabled: boolean;
+  configured: boolean;
+  allowedDomain: string | null;
+  apiBaseUrl: string;
+  webAppBaseUrl: string;
+  callbackUrl: string;
+  linkCallbackUrl: string;
+};
 
 const DEFAULT_FORM: SettingsFormData = {
   shopName: '',
@@ -90,20 +90,20 @@ const DEFAULT_FORM: SettingsFormData = {
   googleDriveImageFolderId: '',
   googleDriveDocumentFolderId: '',
   googleDriveBackupFolderId: '',
-}
+};
 
 function normalizeGoogleAllowedDomain(value: string) {
-  const raw = value.trim()
-  if (!raw) return ''
+  const raw = value.trim();
+  if (!raw) return '';
 
   try {
-    const host = /^https?:\/\//i.test(raw) ? new URL(raw).hostname : raw
+    const host = /^https?:\/\//i.test(raw) ? new URL(raw).hostname : raw;
     return host
       .toLowerCase()
       .replace(/\.$/, '')
-      .replace(/^(app|www)\./, '')
+      .replace(/^(app|www)\./, '');
   } catch {
-    return raw.toLowerCase().replace(/^(app|www)\./, '')
+    return raw.toLowerCase().replace(/^(app|www)\./, '');
   }
 }
 
@@ -113,7 +113,7 @@ function mapServerDataToForm(data: any): SettingsFormData {
       ? 'OAUTH'
       : data.googleDriveAuthMode === 'SERVICE_ACCOUNT' && data.googleDriveServiceAccountConfigured
         ? 'SERVICE_ACCOUNT'
-        : 'OAUTH'
+        : 'OAUTH';
 
   return {
     shopName: data.shopName || '',
@@ -138,182 +138,182 @@ function mapServerDataToForm(data: any): SettingsFormData {
     googleDriveImageFolderId: data.googleDriveImageFolderId || '',
     googleDriveDocumentFolderId: data.googleDriveDocumentFolderId || '',
     googleDriveBackupFolderId: data.googleDriveBackupFolderId || '',
-  }
+  };
 }
 
 export function TabGeneral() {
-  const queryClient = useQueryClient()
-  const { hasPermission } = useAuthorization()
-  const canUpdateSettings = hasPermission('settings.app.update')
+  const queryClient = useQueryClient();
+  const { hasPermission } = useAuthorization();
+  const canUpdateSettings = hasPermission('settings.app.update');
 
-  const [isSaving, setIsSaving] = useState(false)
-  const [savedState, setSavedState] = useState(false)
-  const [uploadingLogo, setUploadingLogo] = useState(false)
-  const [formData, setFormData] = useState<SettingsFormData>(DEFAULT_FORM)
-  const [initialForm, setInitialForm] = useState<SettingsFormData>(DEFAULT_FORM)
-  const [showGoogleOAuthConfig, setShowGoogleOAuthConfig] = useState(false)
-  const [showGoogleAuthConfig, setShowGoogleAuthConfig] = useState(false)
-  const [showGoogleDriveConfig, setShowGoogleDriveConfig] = useState(false)
-  const [driveTestError, setDriveTestError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedState, setSavedState] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [formData, setFormData] = useState<SettingsFormData>(DEFAULT_FORM);
+  const [initialForm, setInitialForm] = useState<SettingsFormData>(DEFAULT_FORM);
+  const [showGoogleOAuthConfig, setShowGoogleOAuthConfig] = useState(false);
+  const [showGoogleAuthConfig, setShowGoogleAuthConfig] = useState(false);
+  const [showGoogleDriveConfig, setShowGoogleDriveConfig] = useState(false);
+  const [driveTestError, setDriveTestError] = useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['settings', 'configs'],
     queryFn: async () => {
-      const response = await api.get('/settings/configs')
-      return response.data?.data ?? {}
+      const response = await api.get('/settings/configs');
+      return response.data?.data ?? {};
     },
     retry: 1,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   const googleAuthStatusQuery = useQuery({
     queryKey: ['auth', 'google-status'],
     queryFn: async () => {
-      const response = await api.get('/auth/google/status')
-      return (response.data?.data ?? null) as GoogleAuthStatus | null
+      const response = await api.get('/auth/google/status');
+      return (response.data?.data ?? null) as GoogleAuthStatus | null;
     },
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined') return;
 
-    const params = new URLSearchParams(window.location.search)
-    const driveStatus = params.get('google_drive')
-    if (!driveStatus) return
+    const params = new URLSearchParams(window.location.search);
+    const driveStatus = params.get('google_drive');
+    if (!driveStatus) return;
 
-    const message = params.get('message') || ''
+    const message = params.get('message') || '';
     if (driveStatus === 'success') {
-      toast.success('Đã kết nối Google Drive thành công')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'configs'] })
+      toast.success('Đã kết nối Google Drive thành công');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'configs'] });
     } else if (driveStatus === 'error') {
-      toast.error(`Google Drive: ${message || 'Không kết nối được tài khoản Google'}`)
+      toast.error(`Google Drive: ${message || 'Không kết nối được tài khoản Google'}`);
     }
 
-    params.delete('google_drive')
-    params.delete('message')
-    const nextQuery = params.toString()
+    params.delete('google_drive');
+    params.delete('message');
+    const nextQuery = params.toString();
     window.history.replaceState(
       null,
       '',
       `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}`,
-    )
-  }, [queryClient])
+    );
+  }, [queryClient]);
 
   useEffect(() => {
-    if (!data) return
-    const mapped = mapServerDataToForm(data)
-    setFormData(mapped)
-    setInitialForm(mapped)
-  }, [data])
+    if (!data) return;
+    const mapped = mapServerDataToForm(data);
+    setFormData(mapped);
+    setInitialForm(mapped);
+  }, [data]);
 
   const isDirty = useMemo(
     () => JSON.stringify(formData) !== JSON.stringify(initialForm),
     [formData, initialForm],
-  )
+  );
 
   const mutation = useMutation({
     mutationFn: async (payload: Partial<SettingsFormData>) => {
-      const response = await api.put('/settings/configs', payload)
+      const response = await api.put('/settings/configs', payload);
       if (!response.data?.success) {
-        throw new Error(response.data?.message || 'Lưu thất bại')
+        throw new Error(response.data?.message || 'Lưu thất bại');
       }
-      return response.data
+      return response.data;
     },
     onMutate: () => setIsSaving(true),
     onSuccess: () => {
-      setSavedState(true)
-      setInitialForm(formData)
-      toast.success('Đã lưu cấu hình hệ thống')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'configs'] })
+      setSavedState(true);
+      setInitialForm(formData);
+      toast.success('Đã lưu cấu hình hệ thống');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'configs'] });
       setTimeout(() => {
-        setSavedState(false)
-        setIsSaving(false)
-      }, 2000)
+        setSavedState(false);
+        setIsSaving(false);
+      }, 2000);
     },
     onError: (mutationError: any) => {
-      setIsSaving(false)
+      setIsSaving(false);
       const message =
-        mutationError?.response?.data?.message || mutationError?.message || 'Lỗi không xác định'
-      toast.error(`Lỗi khi lưu: ${message}`)
+        mutationError?.response?.data?.message || mutationError?.message || 'Lỗi không xác định';
+      toast.error(`Lỗi khi lưu: ${message}`);
     },
-  })
+  });
 
   const testConnectionMutation = useMutation({
     mutationFn: async () => {
-      const response = await api.post('/settings/google-drive/test')
-      return response.data
+      const response = await api.post('/settings/google-drive/test');
+      return response.data;
     },
     onMutate: () => {
-      setDriveTestError(null)
+      setDriveTestError(null);
     },
     onSuccess: () => {
-      setDriveTestError(null)
-      toast.success('Kết nối Google Drive thành công!')
+      setDriveTestError(null);
+      toast.success('Kết nối Google Drive thành công!');
     },
     onError: (mutationError: any) => {
       const message =
         mutationError?.response?.data?.message ||
         mutationError?.message ||
-        'Không test được kết nối'
-      setDriveTestError(message)
-      toast.error(`Google Drive: ${message}`)
+        'Không test được kết nối';
+      setDriveTestError(message);
+      toast.error(`Google Drive: ${message}`);
     },
-  })
+  });
 
   const disconnectDriveOAuthMutation = useMutation({
     mutationFn: async () => {
-      const response = await api.post('/settings/google-drive/oauth/disconnect')
-      return response.data
+      const response = await api.post('/settings/google-drive/oauth/disconnect');
+      return response.data;
     },
     onSuccess: () => {
-      toast.success('Đã ngắt kết nối Google Drive')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'configs'] })
+      toast.success('Đã ngắt kết nối Google Drive');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'configs'] });
     },
     onError: (mutationError: any) => {
       const message =
         mutationError?.response?.data?.message ||
         mutationError?.message ||
-        'Không ngắt kết nối được'
-      toast.error(`Google Drive: ${message}`)
+        'Không ngắt kết nối được';
+      toast.error(`Google Drive: ${message}`);
     },
-  })
+  });
 
   const handleTextChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
-    if (!canUpdateSettings) return
-    const { name, value } = event.target
-    setFormData((current) => ({ ...current, [name]: value }))
-  }
+    if (!canUpdateSettings) return;
+    const { name, value } = event.target;
+    setFormData((current) => ({ ...current, [name]: value }));
+  };
 
   const handleToggleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!canUpdateSettings) return
-    const { name, checked } = event.target
-    setFormData((current) => ({ ...current, [name]: checked }))
-  }
+    if (!canUpdateSettings) return;
+    const { name, checked } = event.target;
+    setFormData((current) => ({ ...current, [name]: checked }));
+  };
 
   const handleDriveOAuthConnect = () => {
-    if (!canUpdateSettings) return
-    window.location.href = `${API_URL}/api/settings/google-drive/oauth/start`
-  }
+    if (!canUpdateSettings) return;
+    window.location.href = `${API_URL}/api/settings/google-drive/oauth/start`;
+  };
 
   const handleCopy = async (value: string, label: string) => {
-    if (!value) return
+    if (!value) return;
     try {
-      await navigator.clipboard.writeText(value)
-      toast.success(`Đã copy ${label}`)
+      await navigator.clipboard.writeText(value);
+      toast.success(`Đã copy ${label}`);
     } catch {
-      toast.error(`Không copy được ${label}`)
+      toast.error(`Không copy được ${label}`);
     }
-  }
+  };
 
   const handleReset = () => {
-    setFormData(initialForm)
-  }
+    setFormData(initialForm);
+  };
 
   const handleSave = () => {
-    if (!canUpdateSettings) return
+    if (!canUpdateSettings) return;
 
     const payload: Record<string, unknown> = {
       shopName: formData.shopName,
@@ -328,41 +328,41 @@ export function TabGeneral() {
       googleAuthClientId: formData.googleAuthClientId,
       googleAuthAllowedDomain: normalizeGoogleAllowedDomain(formData.googleAuthAllowedDomain),
       googleDriveEnabled: formData.googleDriveEnabled,
-    }
+    };
     if (formData.googleDriveEnabled) {
-      payload.googleDriveAuthMode = formData.googleDriveAuthMode
-      payload.googleDriveClientEmail = formData.googleDriveClientEmail
-      payload.googleDriveSharedDriveId = formData.googleDriveSharedDriveId
-      payload.googleDriveRootFolderId = formData.googleDriveRootFolderId
-      payload.googleDriveImageFolderId = formData.googleDriveImageFolderId
-      payload.googleDriveDocumentFolderId = formData.googleDriveDocumentFolderId
-      payload.googleDriveBackupFolderId = formData.googleDriveBackupFolderId
+      payload.googleDriveAuthMode = formData.googleDriveAuthMode;
+      payload.googleDriveClientEmail = formData.googleDriveClientEmail;
+      payload.googleDriveSharedDriveId = formData.googleDriveSharedDriveId;
+      payload.googleDriveRootFolderId = formData.googleDriveRootFolderId;
+      payload.googleDriveImageFolderId = formData.googleDriveImageFolderId;
+      payload.googleDriveDocumentFolderId = formData.googleDriveDocumentFolderId;
+      payload.googleDriveBackupFolderId = formData.googleDriveBackupFolderId;
     }
     if (!formData.googleAuthClientSecret.trim()) {
-      delete payload.googleAuthClientSecret
+      delete payload.googleAuthClientSecret;
     } else {
-      payload.googleAuthClientSecret = formData.googleAuthClientSecret
+      payload.googleAuthClientSecret = formData.googleAuthClientSecret;
     }
     if (!formData.googleDriveServiceAccountJson.trim()) {
-      delete payload.googleDriveServiceAccountJson
+      delete payload.googleDriveServiceAccountJson;
     } else if (formData.googleDriveEnabled && formData.googleDriveAuthMode === 'SERVICE_ACCOUNT') {
-      payload.googleDriveServiceAccountJson = formData.googleDriveServiceAccountJson
+      payload.googleDriveServiceAccountJson = formData.googleDriveServiceAccountJson;
     }
 
-    mutation.mutate(payload)
-  }
+    mutation.mutate(payload);
+  };
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!canUpdateSettings) return
-    const file = event.target.files?.[0]
-    if (!file) return
+    if (!canUpdateSettings) return;
+    const file = event.target.files?.[0];
+    if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('File quá lớn. Tối đa 5MB')
-      return
+      toast.error('File quá lớn. Tối đa 5MB');
+      return;
     }
 
-    setUploadingLogo(true)
+    setUploadingLogo(true);
     try {
       const imageUrl = await uploadApi.uploadImage(file, {
         scope: 'settings',
@@ -370,17 +370,17 @@ export function TabGeneral() {
         ownerId: 'global',
         fieldName: 'shopLogo',
         displayName: formData.shopName || 'system-logo',
-      })
-      setFormData((current) => ({ ...current, shopLogo: imageUrl }))
-      toast.success('Tải logo thành công')
+      });
+      setFormData((current) => ({ ...current, shopLogo: imageUrl }));
+      toast.success('Tải logo thành công');
     } catch (uploadError: any) {
-      const message = uploadError?.response?.data?.message || uploadError?.message || 'Lỗi upload'
-      toast.error(`Không tải được logo: ${message}`)
+      const message = uploadError?.response?.data?.message || uploadError?.message || 'Lỗi upload';
+      toast.error(`Không tải được logo: ${message}`);
     } finally {
-      setUploadingLogo(false)
-      event.target.value = ''
+      setUploadingLogo(false);
+      event.target.value = '';
     }
-  }
+  };
 
   const integrationBadges = useMemo(
     () => ({
@@ -389,16 +389,16 @@ export function TabGeneral() {
       googleDriveOAuth: Boolean(data?.googleDriveOAuthConnected),
     }),
     [data],
-  )
-  const hasGoogleAuthDraftSecret = formData.googleAuthClientSecret.trim().length > 0
+  );
+  const hasGoogleAuthDraftSecret = formData.googleAuthClientSecret.trim().length > 0;
   const hasSavedGoogleOAuthClient =
-    Boolean(formData.googleAuthClientId.trim()) && integrationBadges.googleAuthSecret
-  const hasGoogleDriveDraftSecret = formData.googleDriveServiceAccountJson.trim().length > 0
+    Boolean(formData.googleAuthClientId.trim()) && integrationBadges.googleAuthSecret;
+  const hasGoogleDriveDraftSecret = formData.googleDriveServiceAccountJson.trim().length > 0;
   const hasGoogleDriveCredential =
     formData.googleDriveAuthMode === 'OAUTH'
       ? integrationBadges.googleDriveOAuth
-      : integrationBadges.googleDriveSecret || hasGoogleDriveDraftSecret
-  const driveOAuthCallbackUrl = `${API_URL}/api/settings/google-drive/oauth/callback`
+      : integrationBadges.googleDriveSecret || hasGoogleDriveDraftSecret;
+  const driveOAuthCallbackUrl = `${API_URL}/api/settings/google-drive/oauth/callback`;
   const googleDriveAccountLabel =
     formData.googleDriveAuthMode === 'OAUTH'
       ? integrationBadges.googleDriveOAuth
@@ -406,7 +406,7 @@ export function TabGeneral() {
         : 'Chưa kết nối'
       : integrationBadges.googleDriveSecret || formData.googleDriveClientEmail
         ? formData.googleDriveClientEmail || 'Service account đã lưu'
-        : 'Chưa có service account'
+        : 'Chưa có service account';
 
   if (isLoading) {
     return (
@@ -414,7 +414,7 @@ export function TabGeneral() {
         <span className="border-primary-500/30 border-t-primary-500 h-4 w-4 animate-spin rounded-full border-2" />
         Đang tải cấu hình...
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -423,11 +423,11 @@ export function TabGeneral() {
         <AlertCircle size={18} />
         Không thể tải cấu hình. Vui lòng kiểm tra kết nối API.
       </div>
-    )
+    );
   }
 
-  const isDisabled = !canUpdateSettings || isSaving
-  const returnDays = Number(formData.orderReturnWindowDays || 0)
+  const isDisabled = !canUpdateSettings || isSaving;
+  const returnDays = Number(formData.orderReturnWindowDays || 0);
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -1163,18 +1163,18 @@ export function TabGeneral() {
                         accept=".json,application/json"
                         disabled={!canUpdateSettings}
                         onChange={(e) => {
-                          const file = e.target.files?.[0]
-                          if (!file) return
-                          const reader = new FileReader()
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
                           reader.onload = (ev) => {
-                            const content = ev.target?.result as string
+                            const content = ev.target?.result as string;
                             setFormData((cur) => ({
                               ...cur,
                               googleDriveServiceAccountJson: content,
-                            }))
-                          }
-                          reader.readAsText(file)
-                          e.target.value = ''
+                            }));
+                          };
+                          reader.readAsText(file);
+                          e.target.value = '';
                         }}
                       />
                     </label>
@@ -1274,7 +1274,7 @@ export function TabGeneral() {
         onSave={canUpdateSettings ? handleSave : undefined}
       />
     </div>
-  )
+  );
 }
 
 function CopyableReadonlyField({
@@ -1282,9 +1282,9 @@ function CopyableReadonlyField({
   value,
   onCopy,
 }: {
-  label: string
-  value: string
-  onCopy: () => void
+  label: string;
+  value: string;
+  onCopy: () => void;
 }) {
   return (
     <FormField label={label}>
@@ -1300,7 +1300,7 @@ function CopyableReadonlyField({
         </button>
       </div>
     </FormField>
-  )
+  );
 }
 
 function SummaryItem({ label, value }: { label: string; value: string }) {
@@ -1313,7 +1313,7 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
         {value}
       </p>
     </div>
-  )
+  );
 }
 
 function ToggleSwitch({
@@ -1322,10 +1322,10 @@ function ToggleSwitch({
   onChange,
   disabled,
 }: {
-  checked: boolean
-  name: string
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void
-  disabled: boolean
+  checked: boolean;
+  name: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  disabled: boolean;
 }) {
   return (
     <label
@@ -1350,5 +1350,5 @@ function ToggleSwitch({
         )}
       />
     </label>
-  )
+  );
 }

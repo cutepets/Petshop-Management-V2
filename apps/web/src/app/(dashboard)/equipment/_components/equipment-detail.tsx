@@ -1,15 +1,15 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowLeft, History } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import { settingsApi } from '@/lib/api'
-import { equipmentApi, type EquipmentStatus } from '@/lib/equipment'
-import { useEquipmentAccess } from './use-equipment-access'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Archive, ArrowLeft, History } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { settingsApi } from '@/lib/api';
+import { equipmentApi, type EquipmentStatus } from '@/lib/equipment';
+import { useEquipmentAccess } from './use-equipment-access';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 import {
   FormField,
   FormGrid,
@@ -21,24 +21,24 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 type DetailForm = {
-  name: string
-  model: string
-  categoryId: string
-  status: EquipmentStatus
-  serialNumber: string
-  purchaseDate: string
-  inServiceDate: string
-  warrantyUntil: string
-  purchaseValue: string
-  branchId: string
-  locationPresetId: string
-  holderName: string
-  note: string
-  imageUrl: string
-}
+  name: string;
+  model: string;
+  categoryId: string;
+  status: EquipmentStatus;
+  serialNumber: string;
+  purchaseDate: string;
+  inServiceDate: string;
+  warrantyUntil: string;
+  purchaseValue: string;
+  branchId: string;
+  locationPresetId: string;
+  holderName: string;
+  note: string;
+  imageUrl: string;
+};
 
 const STATUS_OPTIONS: Array<{ value: EquipmentStatus; label: string }> = [
   { value: 'IN_USE', label: 'Đang dùng' },
@@ -46,7 +46,7 @@ const STATUS_OPTIONS: Array<{ value: EquipmentStatus; label: string }> = [
   { value: 'MAINTENANCE', label: 'Bảo trì' },
   { value: 'BROKEN', label: 'Hỏng' },
   { value: 'LIQUIDATED', label: 'Thanh lý' },
-]
+];
 
 function emptyForm(): DetailForm {
   return {
@@ -64,13 +64,13 @@ function emptyForm(): DetailForm {
     holderName: '',
     note: '',
     imageUrl: '',
-  }
+  };
 }
 
 export function EquipmentDetail({ code }: { code: string }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const [form, setForm] = useState<DetailForm>(emptyForm())
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<DetailForm>(emptyForm());
   const {
     allowedBranches,
     isLoading: isAuthLoading,
@@ -78,13 +78,13 @@ export function EquipmentDetail({ code }: { code: string }) {
     canArchive,
     canReadBranches,
     canAccessDetail,
-  } = useEquipmentAccess()
+  } = useEquipmentAccess();
 
   const detailQuery = useQuery({
     queryKey: ['equipment-detail', code],
     queryFn: () => equipmentApi.getByCode(code),
     enabled: canAccessDetail,
-  })
+  });
 
   const branchesQuery = useQuery({
     queryKey: ['branches', canReadBranches ? 'settings' : 'auth'],
@@ -97,28 +97,28 @@ export function EquipmentDetail({ code }: { code: string }) {
             name: branch.name,
           })),
     enabled: canAccessDetail,
-  })
+  });
 
   const categoriesQuery = useQuery({
     queryKey: ['equipment-categories'],
     queryFn: equipmentApi.getCategories,
     enabled: canAccessDetail,
-  })
+  });
 
   const locationsQuery = useQuery({
     queryKey: ['equipment-locations', form.branchId || 'all'],
     queryFn: () => equipmentApi.getLocations(form.branchId || undefined),
     enabled: canAccessDetail,
-  })
+  });
 
   const historyQuery = useQuery({
     queryKey: ['equipment-history', detailQuery.data?.id],
     queryFn: () => equipmentApi.getHistory(detailQuery.data!.id),
     enabled: canAccessDetail && Boolean(detailQuery.data?.id),
-  })
+  });
 
   useEffect(() => {
-    if (!detailQuery.data) return
+    if (!detailQuery.data) return;
     setForm({
       name: detailQuery.data.name || '',
       model: detailQuery.data.model || '',
@@ -134,18 +134,18 @@ export function EquipmentDetail({ code }: { code: string }) {
       holderName: detailQuery.data.holderName || '',
       note: detailQuery.data.note || '',
       imageUrl: detailQuery.data.imageUrl || '',
-    })
-  }, [detailQuery.data])
+    });
+  }, [detailQuery.data]);
 
   useEffect(() => {
-    if (isAuthLoading) return
-    if (canAccessDetail) return
-    router.replace('/dashboard')
-  }, [canAccessDetail, isAuthLoading, router])
+    if (isAuthLoading) return;
+    if (canAccessDetail) return;
+    router.replace('/dashboard');
+  }, [canAccessDetail, isAuthLoading, router]);
 
   const updateMutation = useMutation({
     mutationFn: async () => {
-      if (!detailQuery.data) throw new Error('Missing equipment')
+      if (!detailQuery.data) throw new Error('Missing equipment');
       return equipmentApi.update(detailQuery.data.id, {
         name: form.name.trim(),
         model: form.model.trim() || null,
@@ -161,48 +161,48 @@ export function EquipmentDetail({ code }: { code: string }) {
         holderName: form.holderName.trim() || null,
         note: form.note.trim() || null,
         imageUrl: form.imageUrl.trim() || null,
-      })
+      });
     },
     onSuccess: () => {
-      toast.success('Đã cập nhật thiết bị')
-      queryClient.invalidateQueries({ queryKey: ['equipment-detail', code] })
-      queryClient.invalidateQueries({ queryKey: ['equipment-history'] })
-      queryClient.invalidateQueries({ queryKey: ['equipments'] })
+      toast.success('Đã cập nhật thiết bị');
+      queryClient.invalidateQueries({ queryKey: ['equipment-detail', code] });
+      queryClient.invalidateQueries({ queryKey: ['equipment-history'] });
+      queryClient.invalidateQueries({ queryKey: ['equipments'] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật thiết bị')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật thiết bị');
     },
-  })
+  });
 
   const archiveMutation = useMutation({
     mutationFn: async () => {
-      if (!detailQuery.data) throw new Error('Missing equipment')
-      return equipmentApi.archive(detailQuery.data.id)
+      if (!detailQuery.data) throw new Error('Missing equipment');
+      return equipmentApi.archive(detailQuery.data.id);
     },
     onSuccess: () => {
-      toast.success('Đã lưu trữ thiết bị')
-      queryClient.invalidateQueries({ queryKey: ['equipment-detail', code] })
-      queryClient.invalidateQueries({ queryKey: ['equipment-history'] })
-      queryClient.invalidateQueries({ queryKey: ['equipments'] })
+      toast.success('Đã lưu trữ thiết bị');
+      queryClient.invalidateQueries({ queryKey: ['equipment-detail', code] });
+      queryClient.invalidateQueries({ queryKey: ['equipment-history'] });
+      queryClient.invalidateQueries({ queryKey: ['equipments'] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể lưu trữ thiết bị')
+      toast.error(error?.response?.data?.message || 'Không thể lưu trữ thiết bị');
     },
-  })
+  });
 
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+    const file = event.target.files?.[0];
+    if (!file) return;
     try {
-      const url = await equipmentApi.uploadImage(file, form.name || 'equipment')
-      setForm((current) => ({ ...current, imageUrl: url }))
-      toast.success('Đã upload ảnh')
+      const url = await equipmentApi.uploadImage(file, form.name || 'equipment');
+      setForm((current) => ({ ...current, imageUrl: url }));
+      toast.success('Đã upload ảnh');
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không thể upload ảnh')
+      toast.error(error?.response?.data?.message || 'Không thể upload ảnh');
     } finally {
-      event.target.value = ''
+      event.target.value = '';
     }
-  }
+  };
 
   if (isAuthLoading) {
     return (
@@ -211,7 +211,7 @@ export function EquipmentDetail({ code }: { code: string }) {
           <p className="text-foreground-muted text-sm">Đang kiểm tra quyền truy cập...</p>
         </FormSection>
       </FormWorkspace>
-    )
+    );
   }
 
   if (!canAccessDetail) {
@@ -221,7 +221,7 @@ export function EquipmentDetail({ code }: { code: string }) {
           <p className="text-foreground-muted text-sm">Đang chuyển hướng...</p>
         </FormSection>
       </FormWorkspace>
-    )
+    );
   }
 
   if (detailQuery.isLoading) {
@@ -231,11 +231,11 @@ export function EquipmentDetail({ code }: { code: string }) {
           <p className="text-foreground-muted text-sm">Đang tải thông tin thiết bị...</p>
         </FormSection>
       </FormWorkspace>
-    )
+    );
   }
 
   if (detailQuery.isError) {
-    const status = (detailQuery.error as any)?.response?.status
+    const status = (detailQuery.error as any)?.response?.status;
     if (status === 403) {
       return (
         <FormWorkspace>
@@ -245,7 +245,7 @@ export function EquipmentDetail({ code }: { code: string }) {
             </p>
           </FormSection>
         </FormWorkspace>
-      )
+      );
     }
   }
 
@@ -256,7 +256,7 @@ export function EquipmentDetail({ code }: { code: string }) {
           <p className="text-foreground-muted text-sm">Không tìm thấy thiết bị.</p>
         </FormSection>
       </FormWorkspace>
-    )
+    );
   }
 
   return (
@@ -281,8 +281,8 @@ export function EquipmentDetail({ code }: { code: string }) {
             <button
               type="button"
               onClick={async () => {
-                if (!(await confirmDialog(`Lưu trữ thiết bị ${detailQuery.data?.code}?`))) return
-                archiveMutation.mutate()
+                if (!(await confirmDialog(`Lưu trữ thiết bị ${detailQuery.data?.code}?`))) return;
+                archiveMutation.mutate();
               }}
               className={uiButtonDangerClass}
             >
@@ -297,8 +297,8 @@ export function EquipmentDetail({ code }: { code: string }) {
         <FormSection title="Thông tin thiết bị">
           <form
             onSubmit={(event) => {
-              event.preventDefault()
-              updateMutation.mutate()
+              event.preventDefault();
+              updateMutation.mutate();
             }}
             className="space-y-4"
           >
@@ -543,5 +543,5 @@ export function EquipmentDetail({ code }: { code: string }) {
         </FormSection>
       </div>
     </FormWorkspace>
-  )
+  );
 }

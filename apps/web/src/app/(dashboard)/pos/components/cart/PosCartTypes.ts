@@ -9,37 +9,37 @@ export type { CartItemCallbacks } from '@/app/(dashboard)/_shared/cart/cart.type
 import type { CartItemCallbacks } from '@/app/(dashboard)/_shared/cart/cart.types';
 
 export type PosCartRowProps = {
-    item: CartItem;
-    idx: number;
-    branchId?: string;
-    activeBranches: any[];
-    selectedRowIndex: number;
-    noteEditingId: string | null;
-    setNoteEditingId: (id: string | null) => void;
-    discountEditingId: string | null;
-    setDiscountEditingId: (id: string | null) => void;
-    store: any; // may be null when callbacks provided
-    callbacks?: CartItemCallbacks;
-    isFlashing?: boolean;
+  item: CartItem;
+  idx: number;
+  branchId?: string;
+  activeBranches: any[];
+  selectedRowIndex: number;
+  noteEditingId: string | null;
+  setNoteEditingId: (id: string | null) => void;
+  discountEditingId: string | null;
+  setDiscountEditingId: (id: string | null) => void;
+  store: any; // may be null when callbacks provided
+  callbacks?: CartItemCallbacks;
+  isFlashing?: boolean;
 };
 
 export type PosCartDiscountEditorProps = {
-    item: CartItem;
-    discountedUnitPrice: number;
-    itemDiscountAmount: number;
-    itemDiscountPercent: number;
-    isOpen: boolean;
-    onClose: () => void;
-    onOpen: () => void;
-    store: any;
-    callbacks?: CartItemCallbacks;
-    mobile?: boolean;
+  item: CartItem;
+  discountedUnitPrice: number;
+  itemDiscountAmount: number;
+  itemDiscountPercent: number;
+  isOpen: boolean;
+  onClose: () => void;
+  onOpen: () => void;
+  store: any;
+  callbacks?: CartItemCallbacks;
+  mobile?: boolean;
 };
 
 export type PosCartQuantityControlProps = {
-    item: CartItem;
-    isOverSellableQty: boolean;
-    store: any;
-    callbacks?: CartItemCallbacks;
-    mobile?: boolean;
+  item: CartItem;
+  isOverSellableQty: boolean;
+  store: any;
+  callbacks?: CartItemCallbacks;
+  mobile?: boolean;
 };

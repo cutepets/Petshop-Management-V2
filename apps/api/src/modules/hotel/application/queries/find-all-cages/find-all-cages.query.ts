@@ -1,1 +1,1 @@
-export class FindAllCagesQuery { }
+export class FindAllCagesQuery {}

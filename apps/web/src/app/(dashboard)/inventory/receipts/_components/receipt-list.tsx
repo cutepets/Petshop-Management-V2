@@ -1,13 +1,13 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Clock, Filter, Plus, Trash2, X, XCircle } from 'lucide-react'
-import dayjs from 'dayjs'
-import { useRouter } from 'next/navigation'
-import { stockApi } from '@/lib/api/stock.api'
-import { useAuthorization } from '@/hooks/useAuthorization'
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Clock, Filter, Plus, Trash2, X, XCircle } from 'lucide-react';
+import dayjs from 'dayjs';
+import { useRouter } from 'next/navigation';
+import { stockApi } from '@/lib/api/stock.api';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   DataListBulkBar,
   DataListColumnPanel,
@@ -18,29 +18,29 @@ import {
   TableCheckbox,
   useDataListCore,
   useDataListSelection,
-} from '@petshop/ui/data-list'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from '@petshop/ui/data-list';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
-type DisplayColumnId = 'code' | 'date' | 'supplier' | 'total' | 'status'
-type PinFilterId = never
+type DisplayColumnId = 'code' | 'date' | 'supplier' | 'total' | 'status';
+type PinFilterId = never;
 
 const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  sortable?: boolean
-  width?: string
-  minWidth?: string
+  id: DisplayColumnId;
+  label: string;
+  sortable?: boolean;
+  width?: string;
+  minWidth?: string;
 }> = [
   { id: 'code', label: 'Mã phiếu', sortable: true, width: 'w-44' },
   { id: 'date', label: 'Ngày', sortable: true, width: 'w-44' },
   { id: 'supplier', label: 'Nhà cung cấp', sortable: true, minWidth: 'min-w-[220px]' },
   { id: 'total', label: 'Giá trị', sortable: true, width: 'w-40' },
   { id: 'status', label: 'Trạng thái', width: 'w-44' },
-]
+];
 
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
   COLUMN_OPTIONS.filter((column) => column.sortable).map((column) => column.id),
-)
+);
 
 function getReceiptStatusBadge(status?: string | null) {
   switch (status) {
@@ -49,48 +49,48 @@ function getReceiptStatusBadge(status?: string | null) {
         <span className="badge badge-success">
           <CheckCircle2 size={11} /> Đã nhập đủ
         </span>
-      )
+      );
     case 'PARTIAL_RECEIVED':
       return (
         <span className="badge badge-info">
           <Clock size={11} /> Nhập dở
         </span>
-      )
+      );
     case 'SHORT_CLOSED':
       return (
         <span className="badge badge-warning">
           <Clock size={11} /> Chốt thiếu
         </span>
-      )
+      );
     case 'CANCELLED':
       return (
         <span className="badge badge-error">
           <XCircle size={11} /> Đã hủy
         </span>
-      )
+      );
     default:
       return (
         <span className="badge badge-warning">
           <Clock size={11} /> Nháp
         </span>
-      )
+      );
   }
 }
 
 export function ReceiptList() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const urlProductId = searchParams.get('productId') ?? ''
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlProductId = searchParams.get('productId') ?? '';
 
-  const queryClient = useQueryClient()
-  const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization()
-  const canReadReceipts = hasPermission('stock_receipt.read')
-  const canCreateReceipt = hasPermission('stock_receipt.create')
+  const queryClient = useQueryClient();
+  const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization();
+  const canReadReceipts = hasPermission('stock_receipt.read');
+  const canCreateReceipt = hasPermission('stock_receipt.create');
   const canViewImportCost =
-    hasPermission('stock_receipt.cost.read') || hasPermission('inventory.cost.read')
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(15)
+    hasPermission('stock_receipt.cost.read') || hasPermission('inventory.cost.read');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
@@ -99,10 +99,10 @@ export function ReceiptList() {
       : ['code', 'date', 'supplier', 'status'],
     initialTopFilterVisibility: {},
     storageKey: 'receipt-list-columns-v1',
-  })
+  });
 
   const { columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } =
-    dataListState
+    dataListState;
 
   const { data, isLoading } = useQuery({
     queryKey: [
@@ -124,20 +124,20 @@ export function ReceiptList() {
         productId: urlProductId || undefined,
       }),
     enabled: canReadReceipts,
-  })
+  });
 
   const receipts = useMemo(() => {
-    const rows = (data as any)?.data?.data
-    return Array.isArray(rows) ? rows : []
-  }, [data])
-  const totalPages = (data as any)?.data?.totalPages ?? 1
-  const total = (data as any)?.data?.total ?? receipts.length
+    const rows = (data as any)?.data?.data;
+    return Array.isArray(rows) ? rows : [];
+  }, [data]);
+  const totalPages = (data as any)?.data?.totalPages ?? 1;
+  const total = (data as any)?.data?.total ?? receipts.length;
   const visibleRowIds = useMemo(
     () => receipts.map((receipt: any) => `receipt:${receipt.id}`),
     [receipts],
-  )
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + receipts.length)
+  );
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + receipts.length);
 
   const {
     selectedRowIds,
@@ -145,28 +145,28 @@ export function ReceiptList() {
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
   const selectedReceiptIds = useMemo(
     () => Array.from(selectedRowIds).map((rowId) => rowId.replace(/^receipt:/, '')),
     [selectedRowIds],
-  )
+  );
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => stockApi.bulkDeleteReceipts(ids),
     onSuccess: () => {
-      clearSelection()
-      queryClient.invalidateQueries({ queryKey: ['receipts'] })
+      clearSelection();
+      queryClient.invalidateQueries({ queryKey: ['receipts'] });
     },
-  })
+  });
 
   const bulkUpdateMutation = useMutation({
     mutationFn: (payload: { ids: string[]; updates: any }) =>
       stockApi.bulkUpdateReceipts(payload.ids, payload.updates),
     onSuccess: () => {
-      clearSelection()
-      queryClient.invalidateQueries({ queryKey: ['receipts'] })
+      clearSelection();
+      queryClient.invalidateQueries({ queryKey: ['receipts'] });
     },
-  })
+  });
 
   const activeColumns = useMemo(
     () =>
@@ -174,23 +174,23 @@ export function ReceiptList() {
         .filter((id) => canViewImportCost || id !== 'total')
         .map((id) => ({ ...COLUMN_OPTIONS.find((column) => column.id === id)!, id })),
     [canViewImportCost, orderedVisibleColumns],
-  )
+  );
   const availableColumnOptions = useMemo(
     () => COLUMN_OPTIONS.filter((column) => canViewImportCost || column.id !== 'total'),
     [canViewImportCost],
-  )
+  );
 
   useEffect(() => {
-    if (isAuthLoading) return
-    if (!canReadReceipts) router.replace('/dashboard')
-  }, [canReadReceipts, isAuthLoading, router])
+    if (isAuthLoading) return;
+    if (!canReadReceipts) router.replace('/dashboard');
+  }, [canReadReceipts, isAuthLoading, router]);
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Dang kiem tra quyen truy cap...
       </div>
-    )
+    );
   }
 
   if (!canReadReceipts) {
@@ -198,7 +198,7 @@ export function ReceiptList() {
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Dang chuyen huong...
       </div>
-    )
+    );
   }
 
   return (
@@ -206,8 +206,8 @@ export function ReceiptList() {
       <DataListToolbar
         searchValue={search}
         onSearchChange={(value) => {
-          setSearch(value)
-          setPage(1)
+          setSearch(value);
+          setPage(1);
         }}
         searchPlaceholder="Tìm theo mã phiếu hoặc NCC..."
         showColumnToggle={true}
@@ -288,13 +288,13 @@ export function ReceiptList() {
                 defaultValue=""
                 disabled={bulkUpdateMutation.isPending}
                 onChange={(event) => {
-                  const value = event.target.value
-                  event.target.value = ''
+                  const value = event.target.value;
+                  event.target.value = '';
                   if (value)
                     bulkUpdateMutation.mutate({
                       ids: selectedReceiptIds,
                       updates: { receiptStatus: value, status: value },
-                    })
+                    });
                 }}
               >
                 <option value="" disabled>
@@ -317,7 +317,7 @@ export function ReceiptList() {
                         `Xóa vĩnh viễn ${selectedReceiptIds.length} phiếu nhập đã chọn?`,
                       )
                     ) {
-                      bulkDeleteMutation.mutate(selectedReceiptIds)
+                      bulkDeleteMutation.mutate(selectedReceiptIds);
                     }
                   }}
                   disabled={bulkDeleteMutation.isPending}
@@ -331,8 +331,8 @@ export function ReceiptList() {
         }
       >
         {receipts.map((receipt: any) => {
-          const rowId = `receipt:${receipt.id}`
-          const isSelected = selectedRowIds.has(rowId)
+          const rowId = `receipt:${receipt.id}`;
+          const isSelected = selectedRowIds.has(rowId);
           return (
             <tr
               key={receipt.id}
@@ -356,7 +356,7 @@ export function ReceiptList() {
                           {receipt.receiptNumber || receipt.id.substring(0, 8).toUpperCase()}
                         </div>
                       </td>
-                    )
+                    );
                   case 'date':
                     return (
                       <td
@@ -365,7 +365,7 @@ export function ReceiptList() {
                       >
                         {dayjs(receipt.receivedAt || receipt.createdAt).format('DD/MM/YYYY HH:mm')}
                       </td>
-                    )
+                    );
                   case 'supplier':
                     return (
                       <td key={columnId} className="min-w-[220px] px-3 py-1.5">
@@ -376,7 +376,7 @@ export function ReceiptList() {
                           {receipt.branch?.name || 'Tổng công ty'}
                         </div>
                       </td>
-                    )
+                    );
                   case 'total':
                     return (
                       <td key={columnId} className="w-40 px-3 py-1.5 text-right tabular-nums">
@@ -391,7 +391,7 @@ export function ReceiptList() {
                           </div>
                         ) : null}
                       </td>
-                    )
+                    );
                   case 'status':
                     return (
                       <td key={columnId} className="w-44 px-3 py-1.5">
@@ -402,13 +402,13 @@ export function ReceiptList() {
                           </span>
                         </div>
                       </td>
-                    )
+                    );
                 }
               })}
             </tr>
-          )
+          );
         })}
       </DataListTable>
     </DataListShell>
-  )
+  );
 }

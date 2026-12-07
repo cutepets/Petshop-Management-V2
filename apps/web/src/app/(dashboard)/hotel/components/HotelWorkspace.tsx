@@ -1,20 +1,20 @@
-'use client'
+'use client';
 
-import { useEffect, useRef, useState, Suspense } from 'react'
-import dynamic from 'next/dynamic'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { LayoutGrid, List, Tag } from 'lucide-react'
+import { useEffect, useRef, useState, Suspense } from 'react';
+import dynamic from 'next/dynamic';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { LayoutGrid, List, Tag } from 'lucide-react';
 import {
   DataListFilterPanel,
   DataListShell,
   DataListToolbar,
   filterSelectClass,
   toolbarSelectClass,
-} from '@petshop/ui/data-list'
-import { HotelQuickPreviewTool } from '@/components/hotel-quick-preview/HotelQuickPreviewTool'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import CageGrid from './CageGrid'
+} from '@petshop/ui/data-list';
+import { HotelQuickPreviewTool } from '@/components/hotel-quick-preview/HotelQuickPreviewTool';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import CageGrid from './CageGrid';
 
 const ServicePricingWorkspace = dynamic(
   () =>
@@ -27,73 +27,73 @@ const ServicePricingWorkspace = dynamic(
       <div className="text-foreground-muted p-4 text-sm">Đang tải bảng giá Hotel...</div>
     ),
   },
-)
+);
 
 const StayList = dynamic(() => import('./StayList'), {
   ssr: false,
   loading: () => (
     <div className="text-foreground-muted p-4 text-sm">Đang tải danh sách lưu trú...</div>
   ),
-})
+});
 
-type ViewMode = 'kanban' | 'list' | 'pricing'
+type ViewMode = 'kanban' | 'list' | 'pricing';
 
 const HOTEL_WORKSPACE_TABS: PageTabItem[] = [
   { id: 'kanban', label: 'Sơ đồ', icon: LayoutGrid },
   { id: 'list', label: 'Danh sách', icon: List },
   { id: 'pricing', label: 'Bảng giá Hotel', icon: Tag },
-]
+];
 
 function HotelWorkspaceContent() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const { hasPermission, isLoading: isAuthLoading } = useAuthorization()
-  const [viewMode, setViewMode] = useState<ViewMode>('kanban')
-  const [boardSearch, setBoardSearch] = useState('')
-  const [boardStatus, setBoardStatus] = useState('')
-  const [showBookedPanel, setShowBookedPanel] = useState(true)
-  const [showCheckedOutPanel, setShowCheckedOutPanel] = useState(true)
-  const canReadHotel = hasPermission('hotel.read')
-  const initialSearch = searchParams.get('search')?.trim() ?? ''
-  const focusStayId = searchParams.get('stayId')
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { hasPermission, isLoading: isAuthLoading } = useAuthorization();
+  const [viewMode, setViewMode] = useState<ViewMode>('kanban');
+  const [boardSearch, setBoardSearch] = useState('');
+  const [boardStatus, setBoardStatus] = useState('');
+  const [showBookedPanel, setShowBookedPanel] = useState(true);
+  const [showCheckedOutPanel, setShowCheckedOutPanel] = useState(true);
+  const canReadHotel = hasPermission('hotel.read');
+  const initialSearch = searchParams.get('search')?.trim() ?? '';
+  const focusStayId = searchParams.get('stayId');
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (!canReadHotel) {
-      router.replace('/dashboard')
+      router.replace('/dashboard');
     }
-  }, [canReadHotel, isAuthLoading, router])
+  }, [canReadHotel, isAuthLoading, router]);
 
   useEffect(() => {
-    const handleOpenSettings = () => setViewMode('pricing')
-    const handleCloseSettings = () => setViewMode('kanban')
-    window.addEventListener('openHotelSettings', handleOpenSettings)
-    window.addEventListener('closeHotelSettings', handleCloseSettings)
+    const handleOpenSettings = () => setViewMode('pricing');
+    const handleCloseSettings = () => setViewMode('kanban');
+    window.addEventListener('openHotelSettings', handleOpenSettings);
+    window.addEventListener('closeHotelSettings', handleCloseSettings);
     return () => {
-      window.removeEventListener('openHotelSettings', handleOpenSettings)
-      window.removeEventListener('closeHotelSettings', handleCloseSettings)
-    }
-  }, [])
+      window.removeEventListener('openHotelSettings', handleOpenSettings);
+      window.removeEventListener('closeHotelSettings', handleCloseSettings);
+    };
+  }, []);
 
-  const wasDeepLinkedRef = useRef(false)
+  const wasDeepLinkedRef = useRef(false);
 
   useEffect(() => {
     if (initialSearch || focusStayId) {
-      wasDeepLinkedRef.current = true
-      setViewMode('list')
+      wasDeepLinkedRef.current = true;
+      setViewMode('list');
     } else if (wasDeepLinkedRef.current) {
       // Return to kanban when deep-link params are cleared (e.g. dialog closed)
-      wasDeepLinkedRef.current = false
-      setViewMode('kanban')
+      wasDeepLinkedRef.current = false;
+      setViewMode('kanban');
     }
-  }, [focusStayId, initialSearch])
+  }, [focusStayId, initialSearch]);
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canReadHotel) {
@@ -101,7 +101,7 @@ function HotelWorkspaceContent() {
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   return (
@@ -173,8 +173,8 @@ function HotelWorkspaceContent() {
             />
             <DataListFilterPanel
               onClearAll={() => {
-                setBoardSearch('')
-                setBoardStatus('')
+                setBoardSearch('');
+                setBoardStatus('');
               }}
             >
               <label className="space-y-2">
@@ -213,7 +213,7 @@ function HotelWorkspaceContent() {
         )}
       </div>
     </DataListShell>
-  )
+  );
 }
 
 export default function HotelWorkspace() {
@@ -221,5 +221,5 @@ export default function HotelWorkspace() {
     <Suspense fallback={<div className="p-4">Đang tải...</div>}>
       <HotelWorkspaceContent />
     </Suspense>
-  )
+  );
 }

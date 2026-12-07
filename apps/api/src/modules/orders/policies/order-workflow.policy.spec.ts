@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common'
+import { BadRequestException } from '@nestjs/common';
 import {
   assertOrderCanAcceptPayment,
   assertOrderCanCancel,
@@ -6,32 +6,42 @@ import {
   assertOrderCanSettle,
   assertServiceItemsReadyForCompletion,
   resolveRequestedPaymentIntentAmount,
-} from './order-workflow.policy'
+} from './order-workflow.policy';
 
 describe('order-workflow.policy', () => {
   it('rejects QR creation for cancelled or fully paid orders', () => {
     expect(() =>
       assertOrderCanCreatePaymentIntent({ status: 'CANCELLED', paymentStatus: 'UNPAID' }),
-    ).toThrow(BadRequestException)
+    ).toThrow(BadRequestException);
 
     expect(() =>
       assertOrderCanCreatePaymentIntent({ status: 'PROCESSING', paymentStatus: 'PAID' }),
-    ).toThrow(BadRequestException)
-  })
+    ).toThrow(BadRequestException);
+  });
 
   it('resolves requested QR amount against remaining debt', () => {
-    expect(resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, undefined)).toBe(300_000)
-    expect(resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, 150_000)).toBe(150_000)
-    expect(() => resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, 0)).toThrow(BadRequestException)
-    expect(() => resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, 99.5)).toThrow(BadRequestException)
-    expect(() => resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, 400_000)).toThrow(BadRequestException)
-  })
+    expect(
+      resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, undefined),
+    ).toBe(300_000);
+    expect(
+      resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, 150_000),
+    ).toBe(150_000);
+    expect(() =>
+      resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, 0),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, 99.5),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      resolveRequestedPaymentIntentAmount({ total: 500_000, paidAmount: 200_000 }, 400_000),
+    ).toThrow(BadRequestException);
+  });
 
   it('rejects pay flow when order is already fully paid', () => {
-    expect(() =>
-      assertOrderCanAcceptPayment({ paymentStatus: 'PAID' }),
-    ).toThrow(BadRequestException)
-  })
+    expect(() => assertOrderCanAcceptPayment({ paymentStatus: 'PAID' })).toThrow(
+      BadRequestException,
+    );
+  });
 
   it('rejects completion when service sessions are not finished', () => {
     expect(() =>
@@ -40,12 +50,12 @@ describe('order-workflow.policy', () => {
         groomingSessions: [{ id: 'gs-1', status: 'IN_PROGRESS', sessionCode: 'GS001' }],
         hotelStays: [{ id: 'hs-1', status: 'CHECKED_IN' }],
       }),
-    ).toThrow(BadRequestException)
-  })
+    ).toThrow(BadRequestException);
+  });
 
   it('rejects cancel for completed orders', () => {
-    expect(() => assertOrderCanCancel({ status: 'COMPLETED' })).toThrow(BadRequestException)
-  })
+    expect(() => assertOrderCanCancel({ status: 'COMPLETED' })).toThrow(BadRequestException);
+  });
 
   it('rejects settle until service order is processing, exported and fully paid', () => {
     expect(() =>
@@ -55,7 +65,7 @@ describe('order-workflow.policy', () => {
         stockExportedAt: new Date(),
         items: [{ type: 'grooming' }],
       }),
-    ).toThrow(BadRequestException)
+    ).toThrow(BadRequestException);
 
     expect(() =>
       assertOrderCanSettle({
@@ -64,7 +74,7 @@ describe('order-workflow.policy', () => {
         stockExportedAt: new Date(),
         items: [{ type: 'grooming' }],
       }),
-    ).toThrow(BadRequestException)
+    ).toThrow(BadRequestException);
 
     expect(() =>
       assertOrderCanSettle({
@@ -73,6 +83,6 @@ describe('order-workflow.policy', () => {
         stockExportedAt: null,
         items: [{ type: 'grooming' }],
       }),
-    ).toThrow(BadRequestException)
-  })
-})
+    ).toThrow(BadRequestException);
+  });
+});

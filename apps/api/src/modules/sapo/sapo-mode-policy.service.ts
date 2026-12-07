@@ -1,7 +1,7 @@
-import { ConflictException, Injectable } from '@nestjs/common'
-import { DatabaseService } from '../../database/database.service.js'
+import { ConflictException, Injectable } from '@nestjs/common';
+import { DatabaseService } from '../../database/database.service.js';
 
-type DbClient = Record<string, any>
+type DbClient = Record<string, any>;
 
 @Injectable()
 export class SapoModePolicyService {
@@ -16,12 +16,12 @@ export class SapoModePolicyService {
         mode: 'SAPO_LINKED',
       },
       select: { id: true },
-    })
+    });
 
     if (activeSapoConnection) {
       throw new ConflictException(
         'Sapo-linked mode is active. Update products, variants, and inventory in Sapo, then sync back to this app.',
-      )
+      );
     }
   }
 }

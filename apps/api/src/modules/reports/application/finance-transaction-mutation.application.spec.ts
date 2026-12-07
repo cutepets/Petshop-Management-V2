@@ -1,9 +1,9 @@
-import { ForbiddenException } from '@nestjs/common'
+import { ForbiddenException } from '@nestjs/common';
 import {
   createManualFinanceTransaction,
   removeFinanceTransaction,
   updateFinanceTransaction,
-} from './finance-transaction-mutation.application.js'
+} from './finance-transaction-mutation.application.js';
 
 function createDbMock() {
   return {
@@ -25,7 +25,7 @@ function createDbMock() {
     paymentMethod: {
       findUnique: jest.fn(),
     },
-  } as any
+  } as any;
 }
 
 function createTransaction(overrides?: Record<string, unknown>) {
@@ -47,36 +47,41 @@ function createTransaction(overrides?: Record<string, unknown>) {
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
-  }
+  };
 }
 
 const deps: {
-  buildVoucherNumber: jest.Mock<Promise<string>, [type: 'INCOME' | 'EXPENSE', issuedAt: Date]>
-  normalizeTransaction: jest.Mock<any, [tx: any]>
-  getTransactionCapability: jest.Mock<{ editScope: 'FULL' | 'NOTES_ONLY'; canDelete: boolean; lockReason: string | null }, [tx?: any]>
+  buildVoucherNumber: jest.Mock<Promise<string>, [type: 'INCOME' | 'EXPENSE', issuedAt: Date]>;
+  normalizeTransaction: jest.Mock<any, [tx: any]>;
+  getTransactionCapability: jest.Mock<
+    { editScope: 'FULL' | 'NOTES_ONLY'; canDelete: boolean; lockReason: string | null },
+    [tx?: any]
+  >;
 } = {
-  buildVoucherNumber: jest.fn(async (_type: 'INCOME' | 'EXPENSE', _issuedAt: Date) => 'PT260408001'),
+  buildVoucherNumber: jest.fn(
+    async (_type: 'INCOME' | 'EXPENSE', _issuedAt: Date) => 'PT260408001',
+  ),
   normalizeTransaction: jest.fn((tx: any) => tx),
   getTransactionCapability: jest.fn(() => ({
     editScope: 'FULL' as const,
     canDelete: true,
     lockReason: null,
   })),
-}
+};
 
 describe('finance transaction mutation application', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-  })
+    jest.clearAllMocks();
+  });
 
   it('creates a manual transaction linked to an order reference', async () => {
-    const db = createDbMock()
+    const db = createDbMock();
     db.order.findFirst.mockResolvedValue({
       id: 'order-1',
       orderNumber: 'DH260408001',
       branchId: 'branch-1',
-    })
-    db.transaction.create.mockImplementation(async ({ data }: any) => createTransaction(data))
+    });
+    db.transaction.create.mockImplementation(async ({ data }: any) => createTransaction(data));
 
     const result = await createManualFinanceTransaction(
       db,
@@ -89,7 +94,7 @@ describe('finance transaction mutation application', () => {
         refNumber: 'DH260408001',
       },
       'staff-1',
-    )
+    );
 
     expect(db.transaction.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -101,34 +106,36 @@ describe('finance transaction mutation application', () => {
           isManual: true,
         }),
       }),
-    )
-    expect(result.data.refId).toBe('order-1')
-  })
+    );
+    expect(result.data.refId).toBe('order-1');
+  });
 
   it('blocks core updates when capability is notes-only', async () => {
-    const db = createDbMock()
-    db.transaction.findUnique.mockResolvedValue(createTransaction({ source: 'ORDER_PAYMENT', isManual: false }))
+    const db = createDbMock();
+    db.transaction.findUnique.mockResolvedValue(
+      createTransaction({ source: 'ORDER_PAYMENT', isManual: false }),
+    );
     deps.getTransactionCapability.mockReturnValueOnce({
       editScope: 'NOTES_ONLY',
       canDelete: false,
       lockReason: 'Locked',
-    })
+    });
 
     await expect(
       updateFinanceTransaction(db, deps, 'tx-1', { amount: 200_000 }),
-    ).rejects.toBeInstanceOf(ForbiddenException)
+    ).rejects.toBeInstanceOf(ForbiddenException);
 
-    expect(db.transaction.update).not.toHaveBeenCalled()
-  })
+    expect(db.transaction.update).not.toHaveBeenCalled();
+  });
 
   it('allows deleting transactions only when capability allows it', async () => {
-    const db = createDbMock()
-    db.transaction.findUnique.mockResolvedValue(createTransaction())
-    db.transaction.delete.mockResolvedValue({ id: 'tx-1' })
+    const db = createDbMock();
+    db.transaction.findUnique.mockResolvedValue(createTransaction());
+    db.transaction.delete.mockResolvedValue({ id: 'tx-1' });
 
     await expect(removeFinanceTransaction(db, deps, 'tx-1')).resolves.toEqual(
       expect.objectContaining({ success: true }),
-    )
-    expect(db.transaction.delete).toHaveBeenCalledWith({ where: { id: 'tx-1' } })
-  })
-})
+    );
+    expect(db.transaction.delete).toHaveBeenCalledWith({ where: { id: 'tx-1' } });
+  });
+});

@@ -1,32 +1,32 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
-import { ArrowRightLeft, ExternalLink, FileText, ReceiptText } from 'lucide-react'
-import { stockApi } from '@/lib/api/stock.api'
-import type { FinanceTransaction } from '@/lib/api/finance.api'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { FormGrid, FormSection, uiButtonSecondaryClass } from '@/components/ui/form-layout'
+import { useMemo } from 'react';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRightLeft, ExternalLink, FileText, ReceiptText } from 'lucide-react';
+import { stockApi } from '@/lib/api/stock.api';
+import type { FinanceTransaction } from '@/lib/api/finance.api';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { FormGrid, FormSection, uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 interface FinanceReceiptReconciliationModalProps {
-  transaction: FinanceTransaction | null
-  onClose: () => void
+  transaction: FinanceTransaction | null;
+  onClose: () => void;
 }
 
 function formatCurrency(value: number | null | undefined) {
-  return `${Math.round(Number(value ?? 0)).toLocaleString('vi-VN')}đ`
+  return `${Math.round(Number(value ?? 0)).toLocaleString('vi-VN')}đ`;
 }
 
 function formatDateTime(value?: string | null) {
-  if (!value) return '-'
+  if (!value) return '-';
   return new Date(value).toLocaleString('vi-VN', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  })
+  });
 }
 
 function ReconcileMetric({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -42,28 +42,30 @@ function ReconcileMetric({ label, value, hint }: { label: string; value: string;
         <div className="text-foreground-muted mt-0.5 truncate text-[11.5px]">{hint}</div>
       ) : null}
     </div>
-  )
+  );
 }
 
 export function FinanceReceiptReconciliationModal({
   transaction,
   onClose,
 }: FinanceReceiptReconciliationModalProps) {
-  const receiptRef = transaction?.refNumber || transaction?.refId
+  const receiptRef = transaction?.refNumber || transaction?.refId;
   const linkedReceiptQuery = useQuery({
     queryKey: ['finance', 'linked-receipt', receiptRef],
     queryFn: async () => {
-      if (!receiptRef) return null
-      const response = await stockApi.getReceipt(receiptRef)
-      return response.data?.data ?? null
+      if (!receiptRef) return null;
+      const response = await stockApi.getReceipt(receiptRef);
+      return response.data?.data ?? null;
     },
     enabled: transaction?.refType === 'STOCK_RECEIPT' && Boolean(receiptRef),
-  })
+  });
 
-  const receipt = linkedReceiptQuery.data
+  const receipt = linkedReceiptQuery.data;
 
   const receiptPayments = useMemo(() => {
-    const allocations = Array.isArray(receipt?.paymentAllocations) ? receipt.paymentAllocations : []
+    const allocations = Array.isArray(receipt?.paymentAllocations)
+      ? receipt.paymentAllocations
+      : [];
     return allocations
       .map((allocation: any) => ({
         id: allocation.id,
@@ -77,14 +79,14 @@ export function FinanceReceiptReconciliationModal({
       .sort(
         (left: any, right: any) =>
           new Date(right.paidAt ?? 0).getTime() - new Date(left.paidAt ?? 0).getTime(),
-      )
-  }, [receipt?.paymentAllocations])
+      );
+  }, [receipt?.paymentAllocations]);
 
   return (
     <AppDialog
       open={Boolean(transaction)}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       eyebrow="Đối chiếu chứng từ"
       title={transaction?.voucherNumber ?? ''}
@@ -279,5 +281,5 @@ export function FinanceReceiptReconciliationModal({
         </FormGrid>
       ) : null}
     </AppDialog>
-  )
+  );
 }

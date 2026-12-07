@@ -1,29 +1,25 @@
-import type { CartItem } from '@petshop/shared'
-import type {
-  CreateOrderPayload,
-  PayOrderPayload,
-  UpdateOrderPayload,
-} from '@/lib/api/order.api'
+import type { CartItem } from '@petshop/shared';
+import type { CreateOrderPayload, PayOrderPayload, UpdateOrderPayload } from '@/lib/api/order.api';
 
-type OrderPaymentPayload = PayOrderPayload['payments'][number]
+type OrderPaymentPayload = PayOrderPayload['payments'][number];
 
 type BuildOrderRequestPayloadParams = {
-  customerId?: string
-  customerName?: string
-  branchId?: string
-  items: CartItem[]
-  discount?: number
-  manualDiscount?: number
-  voucherCode?: string
-  promotionPreviewToken?: string
-  shippingFee?: number
-  notes?: string
-  payments?: OrderPaymentPayload[]
-  hotelCheckInConfirmation?: CreateOrderPayload['hotelCheckInConfirmation']
-}
+  customerId?: string;
+  customerName?: string;
+  branchId?: string;
+  items: CartItem[];
+  discount?: number;
+  manualDiscount?: number;
+  voucherCode?: string;
+  promotionPreviewToken?: string;
+  shippingFee?: number;
+  notes?: string;
+  payments?: OrderPaymentPayload[];
+  hotelCheckInConfirmation?: CreateOrderPayload['hotelCheckInConfirmation'];
+};
 
 function optionalDate(value?: string | null) {
-  return value && value.trim() ? value : undefined
+  return value && value.trim() ? value : undefined;
 }
 
 export function buildOrderRequestPayload(
@@ -109,5 +105,5 @@ export function buildOrderRequestPayload(
     promotionPreviewToken: params.promotionPreviewToken || undefined,
     shippingFee: Number(params.shippingFee) || 0,
     notes: params.notes?.trim() || undefined,
-  }
+  };
 }

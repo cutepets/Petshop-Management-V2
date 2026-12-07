@@ -1,23 +1,23 @@
-'use client'
+'use client';
 /* eslint-disable react/no-unescaped-entities */
 
-import { ArrowLeft, Camera, Copy, Pencil, Plus, RefreshCw, Save, X } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Camera, Copy, Pencil, Plus, RefreshCw, Save, X } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   FormSection,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
-import { cn } from '@/lib/utils'
-import { PriceInput } from '../shared/PriceInput'
-import { SPECIES_OPTIONS } from '../shared/pricing-constants'
-import { getGroomingColumnAvatarKey } from '../shared/spa-service-image.utils'
-import { createDraftKey, getSpaRuleKey } from '../shared/pricing-helpers'
-import type { BandDraft, FlatRateDraft, SpaDraft, SpaServiceColumn } from '../shared/pricing-types'
+} from '@/components/ui/form-layout';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
+import { cn } from '@/lib/utils';
+import { PriceInput } from '../shared/PriceInput';
+import { SPECIES_OPTIONS } from '../shared/pricing-constants';
+import { getGroomingColumnAvatarKey } from '../shared/spa-service-image.utils';
+import { createDraftKey, getSpaRuleKey } from '../shared/pricing-helpers';
+import type { BandDraft, FlatRateDraft, SpaDraft, SpaServiceColumn } from '../shared/pricing-types';
 
-const OTHER_SERVICES_TAB = '__OTHER_SERVICES__'
+const OTHER_SERVICES_TAB = '__OTHER_SERVICES__';
 
 // Map packageCode → icon (emoji) for service column headers
 const SERVICE_ICON_MAP: Record<string, string> = {
@@ -26,20 +26,20 @@ const SERVICE_ICON_MAP: Record<string, string> = {
   SHAVE: '✂️',
   BATH_SHAVE_CLEAN: '🪄',
   SPA: '💆',
-}
+};
 
 function getServiceIcon(packageCode: string): string {
-  const raw = packageCode?.trim() ?? ''
-  const upper = raw.toUpperCase()
+  const raw = packageCode?.trim() ?? '';
+  const upper = raw.toUpperCase();
   // Direct code match first
-  if (SERVICE_ICON_MAP[upper]) return SERVICE_ICON_MAP[upper]
+  if (SERVICE_ICON_MAP[upper]) return SERVICE_ICON_MAP[upper];
   // Keyword match for Vietnamese display names
-  if (/spa/i.test(raw)) return '💆'
-  if (/cạo|shave/i.test(raw) && /tắm|bath/i.test(raw) && /vệ|clean/i.test(raw)) return '🪄' // Tắm+Cạo+VS
-  if (/cạo|shave/i.test(raw)) return '✂️'
-  if (/vệ|clean/i.test(raw)) return '🧼'
-  if (/tắm|bath/i.test(raw)) return '🛁'
-  return '🐾'
+  if (/spa/i.test(raw)) return '💆';
+  if (/cạo|shave/i.test(raw) && /tắm|bath/i.test(raw) && /vệ|clean/i.test(raw)) return '🪄'; // Tắm+Cạo+VS
+  if (/cạo|shave/i.test(raw)) return '✂️';
+  if (/vệ|clean/i.test(raw)) return '🧼';
+  if (/tắm|bath/i.test(raw)) return '🛁';
+  return '🐾';
 }
 
 function createEmptyFlatRateDraft(): FlatRateDraft {
@@ -51,13 +51,13 @@ function createEmptyFlatRateDraft(): FlatRateDraft {
     maxWeight: '',
     price: '',
     durationMinutes: '',
-  }
+  };
 }
 
 const PRICING_TABS: PageTabItem[] = [
   ...SPECIES_OPTIONS.map((option) => ({ id: option.value, label: option.label })),
   { id: OTHER_SERVICES_TAB, label: 'Khác' },
-]
+];
 
 export function GroomingPricingMatrix({
   bands,
@@ -82,60 +82,60 @@ export function GroomingPricingMatrix({
   onFlatRateChange,
   onFlatRateImageUpload,
 }: {
-  bands: BandDraft[]
-  serviceColumns: SpaServiceColumn[]
-  drafts: Record<string, SpaDraft>
-  onBandChange: (index: number, patch: Partial<BandDraft>) => void
-  onBandRemove: (index: number) => void
-  onAddBand: () => void
-  onServiceChange: (serviceKey: string, packageCode: string) => void
-  onServiceRemove: (serviceKey: string) => void
-  onAddService: () => void
-  onDraftChange: (bandKey: string, serviceKey: string, patch: Partial<SpaDraft>) => void
-  onSave: () => Promise<boolean | undefined> | boolean | undefined
-  onFillEmptySkus: () => void
-  onServiceImageUpload?: (column: SpaServiceColumn, file: File) => void
-  importExportControl?: ReactNode
-  isSaving: boolean
-  canManagePricing: boolean
-  species: string
-  setSpecies: (value: string) => void
-  flatRateDrafts: FlatRateDraft[]
-  onFlatRateChange: (drafts: FlatRateDraft[]) => void
-  onFlatRateImageUpload?: (index: number, file: File) => void
+  bands: BandDraft[];
+  serviceColumns: SpaServiceColumn[];
+  drafts: Record<string, SpaDraft>;
+  onBandChange: (index: number, patch: Partial<BandDraft>) => void;
+  onBandRemove: (index: number) => void;
+  onAddBand: () => void;
+  onServiceChange: (serviceKey: string, packageCode: string) => void;
+  onServiceRemove: (serviceKey: string) => void;
+  onAddService: () => void;
+  onDraftChange: (bandKey: string, serviceKey: string, patch: Partial<SpaDraft>) => void;
+  onSave: () => Promise<boolean | undefined> | boolean | undefined;
+  onFillEmptySkus: () => void;
+  onServiceImageUpload?: (column: SpaServiceColumn, file: File) => void;
+  importExportControl?: ReactNode;
+  isSaving: boolean;
+  canManagePricing: boolean;
+  species: string;
+  setSpecies: (value: string) => void;
+  flatRateDrafts: FlatRateDraft[];
+  onFlatRateChange: (drafts: FlatRateDraft[]) => void;
+  onFlatRateImageUpload?: (index: number, file: File) => void;
 }) {
-  const [isEditMode, setIsEditMode] = useState(false)
-  const [activeTab, setActiveTab] = useState<string>(species)
-  const [columnAvatars, setColumnAvatars] = useState<Record<string, string>>({})
-  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
-  const totalColumns = Math.max(1, serviceColumns.length + 1)
-  const canEditPricing = canManagePricing && isEditMode
-  const isOtherServicesTab = activeTab === OTHER_SERVICES_TAB
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>(species);
+  const [columnAvatars, setColumnAvatars] = useState<Record<string, string>>({});
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const totalColumns = Math.max(1, serviceColumns.length + 1);
+  const canEditPricing = canManagePricing && isEditMode;
+  const isOtherServicesTab = activeTab === OTHER_SERVICES_TAB;
 
   const handleAvatarChange = (column: SpaServiceColumn, file: File) => {
-    const avatarKey = getGroomingColumnAvatarKey(species, column.key)
+    const avatarKey = getGroomingColumnAvatarKey(species, column.key);
     // Immediate local preview (dataURL)
-    const reader = new FileReader()
+    const reader = new FileReader();
     reader.onload = (e) => {
-      setColumnAvatars((prev) => ({ ...prev, [avatarKey]: e.target?.result as string }))
-    }
-    reader.readAsDataURL(file)
+      setColumnAvatars((prev) => ({ ...prev, [avatarKey]: e.target?.result as string }));
+    };
+    reader.readAsDataURL(file);
     // Delegate upload + persist to parent (workspace has queryClient)
-    onServiceImageUpload?.(column, file)
-  }
+    onServiceImageUpload?.(column, file);
+  };
 
   useEffect(() => {
-    if (activeTab === OTHER_SERVICES_TAB) return
-    setActiveTab(species)
-  }, [activeTab, species])
+    if (activeTab === OTHER_SERVICES_TAB) return;
+    setActiveTab(species);
+  }, [activeTab, species]);
 
   const handleExitEditMode = () => {
-    setIsEditMode(false)
-  }
+    setIsEditMode(false);
+  };
 
   const addFlatRateRow = () => {
-    onFlatRateChange([...flatRateDrafts, createEmptyFlatRateDraft()])
-  }
+    onFlatRateChange([...flatRateDrafts, createEmptyFlatRateDraft()]);
+  };
 
   return (
     <FormSection noPadding className="min-w-0 overflow-hidden">
@@ -155,9 +155,9 @@ export function GroomingPricingMatrix({
               tabs={PRICING_TABS}
               activeTab={activeTab}
               onChange={(tabId) => {
-                setActiveTab(tabId)
+                setActiveTab(tabId);
                 if (tabId !== OTHER_SERVICES_TAB) {
-                  setSpecies(tabId)
+                  setSpecies(tabId);
                 }
               }}
               sticky={false}
@@ -217,8 +217,8 @@ export function GroomingPricingMatrix({
                 <button
                   type="button"
                   onClick={async () => {
-                    const success = await onSave()
-                    if (success) handleExitEditMode()
+                    const success = await onSave();
+                    if (success) handleExitEditMode();
                   }}
                   disabled={isSaving}
                   className={uiButtonPrimaryClass}
@@ -256,8 +256,8 @@ export function GroomingPricingMatrix({
                     </th>
                   ) : (
                     serviceColumns.map((column) => {
-                      const avatarKey = getGroomingColumnAvatarKey(species, column.key)
-                      const avatarUrl = columnAvatars[avatarKey] ?? column.imageUrl
+                      const avatarKey = getGroomingColumnAvatarKey(species, column.key);
+                      const avatarUrl = columnAvatars[avatarKey] ?? column.imageUrl;
 
                       return (
                         <th
@@ -268,14 +268,14 @@ export function GroomingPricingMatrix({
                             <div className="relative shrink-0">
                               <input
                                 ref={(el) => {
-                                  fileInputRefs.current[column.key] = el
+                                  fileInputRefs.current[column.key] = el;
                                 }}
                                 type="file"
                                 accept="image/*"
                                 className="hidden"
                                 onChange={(e) => {
-                                  const file = e.target.files?.[0]
-                                  if (file) handleAvatarChange(column, file)
+                                  const file = e.target.files?.[0];
+                                  if (file) handleAvatarChange(column, file);
                                 }}
                               />
                               <button
@@ -347,7 +347,7 @@ export function GroomingPricingMatrix({
                             </div>
                           </div>
                         </th>
-                      )
+                      );
                     })
                   )}
                 </tr>
@@ -443,7 +443,7 @@ export function GroomingPricingMatrix({
                             sku: '',
                             price: '',
                             durationMinutes: '',
-                          }
+                          };
                           return (
                             <td
                               key={`${band.key}:${column.key}`}
@@ -497,7 +497,7 @@ export function GroomingPricingMatrix({
                                 </div>
                               </div>
                             </td>
-                          )
+                          );
                         })
                       )}
                     </tr>
@@ -585,16 +585,16 @@ export function GroomingPricingMatrix({
                           <div className="flex justify-center">
                             <input
                               ref={(el) => {
-                                fileInputRefs.current[`flat-${flatRate.key}`] = el
+                                fileInputRefs.current[`flat-${flatRate.key}`] = el;
                               }}
                               type="file"
                               accept="image/*"
                               className="hidden"
                               onChange={(e) => {
-                                const file = e.target.files?.[0]
-                                if (!file) return
-                                e.target.value = ''
-                                onFlatRateImageUpload?.(index, file)
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                e.target.value = '';
+                                onFlatRateImageUpload?.(index, file);
                               }}
                             />
                             <button
@@ -740,5 +740,5 @@ export function GroomingPricingMatrix({
         ) : null}
       </div>
     </FormSection>
-  )
+  );
 }

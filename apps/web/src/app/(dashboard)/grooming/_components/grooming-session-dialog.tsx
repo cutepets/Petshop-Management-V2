@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -22,9 +22,9 @@ import {
   UserRound,
   X,
   XCircle,
-} from 'lucide-react'
+} from 'lucide-react';
 
-import { AppDialog } from '@/components/ui/app-dialog'
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -34,31 +34,31 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
+} from '@/components/ui/form-layout';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
 import {
   groomingApi,
   type GroomingOrderItem,
   type GroomingSession,
   type GroomingSessionPricingSnapshot,
   type SpaExtraServiceLine,
-} from '@/lib/api/grooming.api'
-import { petApi } from '@/lib/api/pet.api'
-import { staffApi } from '@/lib/api/staff.api'
-import { pricingApi, type SpaPriceRule } from '@/lib/api/pricing.api'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { useAuthStore } from '@/stores/auth.store'
+} from '@/lib/api/grooming.api';
+import { petApi } from '@/lib/api/pet.api';
+import { staffApi } from '@/lib/api/staff.api';
+import { pricingApi, type SpaPriceRule } from '@/lib/api/pricing.api';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { useAuthStore } from '@/stores/auth.store';
 import {
   formatGroomingDateTime,
   GroomingStatusBadge,
   toDateTimeLocalValue,
-} from './grooming-status'
-import { formatDateTime } from '@/lib/utils'
-import { CancelNotesModal } from './cancel-notes-modal'
-import { canCancelGroomingSessionInDialog } from './grooming-session-dialog.utils'
-import { settingsApi } from '@/lib/api/settings.api'
-import { printGroomingSession } from '@/lib/grooming-print'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from './grooming-status';
+import { formatDateTime } from '@/lib/utils';
+import { CancelNotesModal } from './cancel-notes-modal';
+import { canCancelGroomingSessionInDialog } from './grooming-session-dialog.utils';
+import { settingsApi } from '@/lib/api/settings.api';
+import { printGroomingSession } from '@/lib/grooming-print';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
 const GROOMING_STATUS_VI: Record<string, string> = {
   BOOKED: 'Đặt lịch',
@@ -67,16 +67,16 @@ const GROOMING_STATUS_VI: Record<string, string> = {
   COMPLETED: 'Hoàn thành',
   RETURNED: 'Đã trả',
   CANCELLED: 'Đã hủy',
-}
+};
 
 function translateStatus(status?: string | null) {
-  if (!status) return null
-  return GROOMING_STATUS_VI[status] ?? status
+  if (!status) return null;
+  return GROOMING_STATUS_VI[status] ?? status;
 }
 
 function buildHistorySummary(entry: any) {
   const actorName =
-    entry.performedByUser?.fullName ?? entry.performedByUser?.username ?? 'Chưa xác định'
+    entry.performedByUser?.fullName ?? entry.performedByUser?.username ?? 'Chưa xác định';
   const statusLabel =
     entry.fromStatus || entry.toStatus
       ? [
@@ -85,9 +85,9 @@ function buildHistorySummary(entry: any) {
         ]
           .filter(Boolean)
           .join(' ')
-      : null
+      : null;
 
-  return [actorName, statusLabel, entry.note].filter(Boolean).join(' • ')
+  return [actorName, statusLabel, entry.note].filter(Boolean).join(' • ');
 }
 
 function HistorySection({ timeline }: { timeline: any[] }) {
@@ -133,65 +133,65 @@ function HistorySection({ timeline }: { timeline: any[] }) {
         )}
       </div>
     </div>
-  )
+  );
 }
 
 function getOrderItemServiceRole(item: { pricingSnapshot?: Record<string, unknown> | null }) {
-  const snapshot = (item.pricingSnapshot ?? {}) as Record<string, any>
+  const snapshot = (item.pricingSnapshot ?? {}) as Record<string, any>;
   return snapshot.serviceRole === 'EXTRA' || snapshot.pricingSnapshot?.serviceRole === 'EXTRA'
     ? 'EXTRA'
-    : 'MAIN'
+    : 'MAIN';
 }
 
 function getSessionExtraServices(session?: GroomingSession | null): SpaExtraServiceLine[] {
-  const snapshot = (session?.pricingSnapshot ?? {}) as Record<string, any>
-  return session?.extraServices ?? snapshot.extraServices ?? []
+  const snapshot = (session?.pricingSnapshot ?? {}) as Record<string, any>;
+  return session?.extraServices ?? snapshot.extraServices ?? [];
 }
 
 function getLinkedSessionSnapshot(session?: GroomingSession | null) {
-  return ((session?.pricingSnapshot ?? {}) as GroomingSessionPricingSnapshot) ?? {}
+  return ((session?.pricingSnapshot ?? {}) as GroomingSessionPricingSnapshot) ?? {};
 }
 
-type SpaServiceLineRole = 'MAIN' | 'EXTRA'
-type SpaServiceLineSource = 'order' | 'snapshot' | 'draft'
+type SpaServiceLineRole = 'MAIN' | 'EXTRA';
+type SpaServiceLineSource = 'order' | 'snapshot' | 'draft';
 
 interface SpaServiceLine {
-  discountItem?: number
-  key: string
-  role: SpaServiceLineRole
-  source: SpaServiceLineSource
-  name: string
-  quantity: number
-  unitPrice: number
-  lineDiscount: number
-  lineTotal: number
-  pricingRuleId?: string
+  discountItem?: number;
+  key: string;
+  role: SpaServiceLineRole;
+  source: SpaServiceLineSource;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  lineDiscount: number;
+  lineTotal: number;
+  pricingRuleId?: string;
 }
 
 const moneyFormatter = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
   maximumFractionDigits: 0,
-})
-const numberFormatter = new Intl.NumberFormat('vi-VN')
+});
+const numberFormatter = new Intl.NumberFormat('vi-VN');
 
 function toSafeNumber(value: unknown, fallback = 0) {
-  const next = Number(value)
-  return Number.isFinite(next) ? next : fallback
+  const next = Number(value);
+  return Number.isFinite(next) ? next : fallback;
 }
 
 function formatMoney(value: number) {
-  return moneyFormatter.format(toSafeNumber(value))
+  return moneyFormatter.format(toSafeNumber(value));
 }
 
 function formatNumber(value: number) {
-  return numberFormatter.format(toSafeNumber(value))
+  return numberFormatter.format(toSafeNumber(value));
 }
 
 function buildSpaOrderLine(item: GroomingOrderItem, index: number): SpaServiceLine {
-  const quantity = Math.max(1, toSafeNumber(item.quantity, 1))
-  const unitPrice = toSafeNumber(item.unitPrice)
-  const lineDiscount = toSafeNumber(item.discountItem)
+  const quantity = Math.max(1, toSafeNumber(item.quantity, 1));
+  const unitPrice = toSafeNumber(item.unitPrice);
+  const lineDiscount = toSafeNumber(item.discountItem);
   return {
     key: item.id ?? `order-${index}`,
     role: getOrderItemServiceRole(item),
@@ -201,7 +201,7 @@ function buildSpaOrderLine(item: GroomingOrderItem, index: number): SpaServiceLi
     unitPrice,
     lineDiscount,
     lineTotal: unitPrice * quantity - lineDiscount,
-  }
+  };
 }
 
 function buildSpaExtraLine(
@@ -209,9 +209,9 @@ function buildSpaExtraLine(
   index: number,
   source: SpaServiceLineSource,
 ): SpaServiceLine {
-  const quantity = Math.max(1, toSafeNumber(service.quantity, 1))
-  const unitPrice = toSafeNumber(service.price)
-  const lineDiscount = toSafeNumber(service.discountItem)
+  const quantity = Math.max(1, toSafeNumber(service.quantity, 1));
+  const unitPrice = toSafeNumber(service.price);
+  const lineDiscount = toSafeNumber(service.discountItem);
   return {
     key: service.orderItemId ?? service.pricingRuleId ?? `${source}-extra-${index}-${service.name}`,
     role: 'EXTRA',
@@ -222,7 +222,7 @@ function buildSpaExtraLine(
     lineDiscount,
     lineTotal: toSafeNumber(service.total, unitPrice * quantity - lineDiscount),
     pricingRuleId: service.pricingRuleId,
-  }
+  };
 }
 
 function buildSpaMainSnapshotLine(
@@ -230,21 +230,21 @@ function buildSpaMainSnapshotLine(
   fallbackName?: string,
   fallbackPrice?: number,
 ): SpaServiceLine | null {
-  const mainService = snapshot.mainService ?? null
-  const quantity = Math.max(1, toSafeNumber(mainService?.quantity, 1))
+  const mainService = snapshot.mainService ?? null;
+  const quantity = Math.max(1, toSafeNumber(mainService?.quantity, 1));
   const unitPrice = toSafeNumber(
     mainService?.price,
     toSafeNumber(snapshot.mainPrice, toSafeNumber(fallbackPrice)),
-  )
-  const lineDiscount = toSafeNumber(mainService?.discountItem)
+  );
+  const lineDiscount = toSafeNumber(mainService?.discountItem);
   const name =
     mainService?.name?.trim() ||
     mainService?.packageCode?.trim() ||
     snapshot.packageCode?.trim() ||
     fallbackName?.trim() ||
-    (unitPrice > 0 ? 'Dịch vụ chính' : '')
+    (unitPrice > 0 ? 'Dịch vụ chính' : '');
 
-  if (!name) return null
+  if (!name) return null;
 
   return {
     key: `main-${snapshot.packageCode ?? fallbackName ?? 'service'}`,
@@ -255,14 +255,14 @@ function buildSpaMainSnapshotLine(
     unitPrice,
     lineDiscount,
     lineTotal: toSafeNumber(mainService?.total, unitPrice * quantity - lineDiscount),
-  }
+  };
 }
 
 function buildSpaDraftMainLine(packageName: string, price?: number): SpaServiceLine | null {
-  const unitPrice = toSafeNumber(price)
-  const trimmedName = packageName.trim()
-  const name = trimmedName || (unitPrice > 0 ? 'Dịch vụ chính' : '')
-  if (!name) return null
+  const unitPrice = toSafeNumber(price);
+  const trimmedName = packageName.trim();
+  const name = trimmedName || (unitPrice > 0 ? 'Dịch vụ chính' : '');
+  if (!name) return null;
 
   return {
     key: `draft-main-${trimmedName || unitPrice}`,
@@ -273,7 +273,7 @@ function buildSpaDraftMainLine(packageName: string, price?: number): SpaServiceL
     unitPrice,
     lineDiscount: 0,
     lineTotal: unitPrice,
-  }
+  };
 }
 
 function SpaServiceLineRow({
@@ -283,13 +283,13 @@ function SpaServiceLineRow({
   onQuantityChange,
   onRemove,
 }: {
-  line: SpaServiceLine
-  index: number
-  disabled?: boolean
-  onQuantityChange?: (quantity: number) => void
-  onRemove?: () => void
+  line: SpaServiceLine;
+  index: number;
+  disabled?: boolean;
+  onQuantityChange?: (quantity: number) => void;
+  onRemove?: () => void;
 }) {
-  const isEditable = Boolean(onQuantityChange || onRemove)
+  const isEditable = Boolean(onQuantityChange || onRemove);
 
   if (isEditable) {
     return (
@@ -326,7 +326,7 @@ function SpaServiceLineRow({
           <X size={14} />
         </button>
       </div>
-    )
+    );
   }
 
   return (
@@ -351,22 +351,22 @@ function SpaServiceLineRow({
         {formatMoney(line.lineTotal)}
       </span>
     </div>
-  )
+  );
 }
 
 function isCommonSpaExtraRule(rule: SpaPriceRule, petWeight?: number | null) {
-  if (rule.species || rule.weightBandId || rule.weightBand) return false
-  const hasMin = rule.minWeight !== null && rule.minWeight !== undefined
-  const hasMax = rule.maxWeight !== null && rule.maxWeight !== undefined
-  if (!hasMin && !hasMax) return true
-  if (!Number.isFinite(Number(petWeight))) return false
-  const weight = Number(petWeight)
-  const minWeight = Number(rule.minWeight ?? 0)
+  if (rule.species || rule.weightBandId || rule.weightBand) return false;
+  const hasMin = rule.minWeight !== null && rule.minWeight !== undefined;
+  const hasMax = rule.maxWeight !== null && rule.maxWeight !== undefined;
+  if (!hasMin && !hasMax) return true;
+  if (!Number.isFinite(Number(petWeight))) return false;
+  const weight = Number(petWeight);
+  const minWeight = Number(rule.minWeight ?? 0);
   const maxWeight =
     rule.maxWeight === null || rule.maxWeight === undefined
       ? Number.POSITIVE_INFINITY
-      : Number(rule.maxWeight)
-  return weight >= minWeight && weight < maxWeight
+      : Number(rule.maxWeight);
+  return weight >= minWeight && weight < maxWeight;
 }
 
 const groomingSchema = z.object({
@@ -382,15 +382,15 @@ const groomingSchema = z.object({
   status: z
     .enum(['BOOKED', 'PENDING', 'IN_PROGRESS', 'COMPLETED', 'RETURNED', 'CANCELLED'] as const)
     .optional(),
-})
+});
 
-type FormData = z.infer<typeof groomingSchema>
+type FormData = z.infer<typeof groomingSchema>;
 
 interface GroomingSessionDialogProps {
-  isOpen: boolean
-  mode: 'create' | 'detail'
-  session: GroomingSession | null
-  onClose: () => void
+  isOpen: boolean;
+  mode: 'create' | 'detail';
+  session: GroomingSession | null;
+  onClose: () => void;
 }
 
 export function GroomingSessionDialog({
@@ -399,36 +399,36 @@ export function GroomingSessionDialog({
   session,
   onClose,
 }: GroomingSessionDialogProps) {
-  const isEditing = mode === 'detail' && Boolean(session)
-  const queryClient = useQueryClient()
-  const { hasPermission, hasAnyPermission, permissions } = useAuthorization()
-  const activeBranchId = useAuthStore((s) => s.activeBranchId)
+  const isEditing = mode === 'detail' && Boolean(session);
+  const queryClient = useQueryClient();
+  const { hasPermission, hasAnyPermission, permissions } = useAuthorization();
+  const activeBranchId = useAuthStore((s) => s.activeBranchId);
 
-  const [showCancelModal, setShowCancelModal] = useState(false)
-  const [activeTab, setActiveTab] = useState<'info' | 'history'>('info')
-  const [searchStaff, setSearchStaff] = useState('')
-  const [showStaffDropdown, setShowStaffDropdown] = useState(false)
-  const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([])
-  const [selectedExtraServices, setSelectedExtraServices] = useState<SpaExtraServiceLine[]>([])
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<'info' | 'history'>('info');
+  const [searchStaff, setSearchStaff] = useState('');
+  const [showStaffDropdown, setShowStaffDropdown] = useState(false);
+  const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([]);
+  const [selectedExtraServices, setSelectedExtraServices] = useState<SpaExtraServiceLine[]>([]);
 
   const petsQuery = useQuery({
     queryKey: ['pets', 'grooming-modal'],
     queryFn: () => petApi.getPets({ limit: 500 }),
     enabled: isOpen && mode === 'create',
-  })
+  });
 
   const staffQuery = useQuery({
     queryKey: ['staff', 'grooming-modal'],
     queryFn: staffApi.getAll,
     enabled: isOpen,
-  })
+  });
 
   const printTemplateQuery = useQuery({
     queryKey: ['settings.print-templates', 'spa_receipt_k80'],
     queryFn: () => settingsApi.getPrintTemplateByType('spa_receipt_k80'),
     enabled: isOpen && isEditing,
     retry: false,
-  })
+  });
 
   const printConfigQuery = useQuery({
     queryKey: ['settings', 'configs', 'print-shop'],
@@ -436,15 +436,15 @@ export function GroomingSessionDialog({
     enabled: isOpen && isEditing,
     retry: false,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
-  const sessionId = isEditing ? session?.id : undefined
+  const sessionId = isEditing ? session?.id : undefined;
   const sessionDetailQuery = useQuery({
     queryKey: ['grooming-session', sessionId],
     queryFn: () => groomingApi.getSession(sessionId!),
     enabled: isOpen && isEditing && Boolean(sessionId),
-  })
-  const activeSession = sessionDetailQuery.data ?? session
+  });
+  const activeSession = sessionDetailQuery.data ?? session;
 
   const {
     register,
@@ -467,33 +467,33 @@ export function GroomingSessionDialog({
       packageCode: '',
       status: 'PENDING',
     },
-  })
+  });
 
-  const watchPetId = watch('petId')
-  const watchPackageCode = watch('packageCode')
-  const watchStatus = watch('status')
-  const watchPrice = watch('price')
-  const watchSurcharge = watch('surcharge')
+  const watchPetId = watch('petId');
+  const watchPackageCode = watch('packageCode');
+  const watchStatus = watch('status');
+  const watchPrice = watch('price');
+  const watchSurcharge = watch('surcharge');
 
-  const linkedOrderItems = activeSession?.orderItems ?? []
-  const linkedSessionSnapshot = getLinkedSessionSnapshot(activeSession)
-  const snapshotExtraServices = getSessionExtraServices(activeSession)
+  const linkedOrderItems = activeSession?.orderItems ?? [];
+  const linkedSessionSnapshot = getLinkedSessionSnapshot(activeSession);
+  const snapshotExtraServices = getSessionExtraServices(activeSession);
   const isLinkedToOrder =
     isEditing &&
-    Boolean(activeSession?.orderId || activeSession?.order || linkedOrderItems.length > 0)
-  const linkedOrderLines = linkedOrderItems.map((item, index) => buildSpaOrderLine(item, index))
-  const linkedMainOrderItems = linkedOrderLines.filter((item) => item.role === 'MAIN')
-  const linkedExtraOrderItems = linkedOrderLines.filter((item) => item.role === 'EXTRA')
+    Boolean(activeSession?.orderId || activeSession?.order || linkedOrderItems.length > 0);
+  const linkedOrderLines = linkedOrderItems.map((item, index) => buildSpaOrderLine(item, index));
+  const linkedMainOrderItems = linkedOrderLines.filter((item) => item.role === 'MAIN');
+  const linkedExtraOrderItems = linkedOrderLines.filter((item) => item.role === 'EXTRA');
   const linkedMainBaseAmount =
     linkedMainOrderItems.length > 0
       ? linkedMainOrderItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
       : Number(linkedSessionSnapshot.mainService?.price ?? linkedSessionSnapshot.mainPrice ?? 0) *
-        Number(linkedSessionSnapshot.mainService?.quantity ?? 1)
+        Number(linkedSessionSnapshot.mainService?.quantity ?? 1);
   const linkedExtraBaseAmount =
     linkedExtraOrderItems.length > 0
       ? linkedExtraOrderItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
-      : Number(linkedSessionSnapshot.extraTotal ?? 0)
-  const linkedOrderBaseAmount = linkedMainBaseAmount + linkedExtraBaseAmount
+      : Number(linkedSessionSnapshot.extraTotal ?? 0);
+  const linkedOrderBaseAmount = linkedMainBaseAmount + linkedExtraBaseAmount;
   const linkedOrderDiscount =
     linkedOrderItems.length > 0
       ? linkedOrderItems.reduce((sum, item) => sum + (item.discountItem ?? 0), 0)
@@ -501,7 +501,7 @@ export function GroomingSessionDialog({
           linkedSessionSnapshot.discountAmount ??
             linkedSessionSnapshot.mainService?.discountItem ??
             0,
-        )
+        );
   const linkedOrderTotal = Math.max(
     0,
     linkedOrderItems.length > 0
@@ -511,84 +511,84 @@ export function GroomingSessionDialog({
             linkedSessionSnapshot.totalAmount ??
             linkedOrderBaseAmount - linkedOrderDiscount,
         ),
-  )
+  );
 
   // Derive species from selected pet (create mode) or existing session (detail mode)
   const selectedPetSpecies =
     mode === 'create'
       ? (petsQuery.data?.data?.find((p: any) => p.id === watchPetId)?.species ?? undefined)
-      : (activeSession?.pet?.species ?? undefined)
+      : (activeSession?.pet?.species ?? undefined);
 
   const packagesQuery = useQuery({
     queryKey: ['grooming-packages', selectedPetSpecies ?? 'all'],
     queryFn: () => groomingApi.getPackages(selectedPetSpecies),
     enabled: isOpen,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
-  const availablePackages = packagesQuery.data ?? []
+  const availablePackages = packagesQuery.data ?? [];
   const selectedPetWeight =
     mode === 'create'
       ? (petsQuery.data?.data?.find((p: any) => p.id === watchPetId)?.weight ?? null)
-      : (activeSession?.weightAtBooking ?? null)
+      : (activeSession?.weightAtBooking ?? null);
   const spaExtraRulesQuery = useQuery({
     queryKey: ['grooming-extra-services', 'common'],
     queryFn: () => pricingApi.getSpaRules({ isActive: true }),
     enabled: isOpen && !isLinkedToOrder,
     staleTime: 30_000,
-  })
+  });
   const availableExtraRules = (spaExtraRulesQuery.data ?? []).filter((rule) =>
     isCommonSpaExtraRule(rule, selectedPetWeight),
-  )
+  );
   const selectedPackageLabel =
     availablePackages.find((pkg: { code: string; label: string }) => pkg.code === watchPackageCode)
       ?.label ??
     watchPackageCode ??
-    ''
-  const standaloneMainLine = buildSpaDraftMainLine(selectedPackageLabel, watchPrice)
+    '';
+  const standaloneMainLine = buildSpaDraftMainLine(selectedPackageLabel, watchPrice);
   const standaloneExtraLines = selectedExtraServices.map((service, index) =>
     buildSpaExtraLine(service, index, 'draft'),
-  )
+  );
   const snapshotMainLine = buildSpaMainSnapshotLine(
     linkedSessionSnapshot,
     activeSession?.packageCode ?? undefined,
     activeSession?.price ?? undefined,
-  )
+  );
   const snapshotExtraLines = snapshotExtraServices.map((service, index) =>
     buildSpaExtraLine(service, index, 'snapshot'),
-  )
+  );
   const rawSpaServiceLines = isLinkedToOrder
     ? linkedOrderLines.length > 0
       ? linkedOrderLines
       : [...(snapshotMainLine ? [snapshotMainLine] : []), ...snapshotExtraLines]
-    : [...(standaloneMainLine ? [standaloneMainLine] : []), ...standaloneExtraLines]
+    : [...(standaloneMainLine ? [standaloneMainLine] : []), ...standaloneExtraLines];
   const spaServiceLines = [
     ...rawSpaServiceLines.filter((line) => line.role === 'MAIN'),
     ...rawSpaServiceLines.filter((line) => line.role === 'EXTRA'),
-  ]
-  const mainServiceLines = spaServiceLines.filter((line) => line.role === 'MAIN')
-  const extraServiceLines = spaServiceLines.filter((line) => line.role === 'EXTRA')
-  const hasMultipleMainServices = mainServiceLines.length > 1
+  ];
+  const mainServiceLines = spaServiceLines.filter((line) => line.role === 'MAIN');
+  const extraServiceLines = spaServiceLines.filter((line) => line.role === 'EXTRA');
+  const hasMultipleMainServices = mainServiceLines.length > 1;
   const serviceSubtotal = spaServiceLines.reduce(
     (sum, line) => sum + line.unitPrice * line.quantity,
     0,
-  )
-  const serviceLineDiscount = spaServiceLines.reduce((sum, line) => sum + line.lineDiscount, 0)
-  const standaloneAdjustment = toSafeNumber(watchSurcharge)
-  const serviceSummaryDiscount = isLinkedToOrder ? linkedOrderDiscount : serviceLineDiscount
+  );
+  const serviceLineDiscount = spaServiceLines.reduce((sum, line) => sum + line.lineDiscount, 0);
+  const standaloneAdjustment = toSafeNumber(watchSurcharge);
+  const serviceSummaryDiscount = isLinkedToOrder ? linkedOrderDiscount : serviceLineDiscount;
   const serviceSummaryTotal = isLinkedToOrder
     ? linkedOrderTotal
-    : Math.max(0, serviceSubtotal - serviceLineDiscount + standaloneAdjustment)
-  const standaloneTotal = serviceSummaryTotal
-  const displayedPrice = isLinkedToOrder ? linkedMainBaseAmount : watchPrice
-  const displayedAdjustment = isLinkedToOrder ? linkedOrderDiscount : watchSurcharge
+    : Math.max(0, serviceSubtotal - serviceLineDiscount + standaloneAdjustment);
+  const standaloneTotal = serviceSummaryTotal;
+  const displayedPrice = isLinkedToOrder ? linkedMainBaseAmount : watchPrice;
+  const displayedAdjustment = isLinkedToOrder ? linkedOrderDiscount : watchSurcharge;
 
   useEffect(() => {
     if (isOpen) {
-      setActiveTab('info')
+      setActiveTab('info');
       if (mode === 'detail' && activeSession) {
-        const activeSnapshot = getLinkedSessionSnapshot(activeSession)
-        const activeExtraServices = getSessionExtraServices(activeSession)
+        const activeSnapshot = getLinkedSessionSnapshot(activeSession);
+        const activeExtraServices = getSessionExtraServices(activeSession);
         reset({
           petId: activeSession.petId,
           branchId: activeSession.branchId ?? activeBranchId ?? '',
@@ -602,12 +602,12 @@ export function GroomingSessionDialog({
           surcharge: isLinkedToOrder ? linkedOrderDiscount : (activeSession.surcharge ?? undefined),
           packageCode: activeSession.packageCode ?? '',
           status: activeSession.status,
-        })
+        });
         const prevStaffIds =
           activeSession.assignedStaff?.map((s) => s.id) ??
-          (activeSession.staffId ? [activeSession.staffId] : [])
-        setSelectedStaffIds(prevStaffIds)
-        setSelectedExtraServices(isLinkedToOrder ? [] : activeExtraServices)
+          (activeSession.staffId ? [activeSession.staffId] : []);
+        setSelectedStaffIds(prevStaffIds);
+        setSelectedExtraServices(isLinkedToOrder ? [] : activeExtraServices);
       } else if (mode === 'create') {
         reset({
           petId: '',
@@ -620,9 +620,9 @@ export function GroomingSessionDialog({
           surcharge: undefined,
           packageCode: '',
           status: 'PENDING',
-        })
-        setSelectedStaffIds([])
-        setSelectedExtraServices([])
+        });
+        setSelectedStaffIds([]);
+        setSelectedExtraServices([]);
       }
     }
   }, [
@@ -634,33 +634,33 @@ export function GroomingSessionDialog({
     isLinkedToOrder,
     linkedMainBaseAmount,
     linkedOrderDiscount,
-  ])
+  ]);
 
   const calculateMutation = useMutation({
     mutationFn: async () => {
-      if (!watchPetId || !watchPackageCode) return null
+      if (!watchPetId || !watchPackageCode) return null;
       return groomingApi.calculatePrice({
         petId: watchPetId,
         packageCode: watchPackageCode,
-      })
+      });
     },
     onSuccess: (data) => {
       if (data?.price !== undefined) {
-        setValue('price', data.price, { shouldValidate: true })
-        toast.success('Đã tính giá tự động thành công (tuyến ' + data.weightBand.label + ')')
+        setValue('price', data.price, { shouldValidate: true });
+        toast.success('Đã tính giá tự động thành công (tuyến ' + data.weightBand.label + ')');
       }
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Không thể tính giá tự động')
+      toast.error(err?.response?.data?.message || 'Không thể tính giá tự động');
     },
-  })
+  });
 
-  const { mutate: triggerCalculate } = calculateMutation
+  const { mutate: triggerCalculate } = calculateMutation;
   useEffect(() => {
     if (mode === 'create' && watchPetId && watchPackageCode) {
-      triggerCalculate()
+      triggerCalculate();
     }
-  }, [watchPetId, watchPackageCode, mode, triggerCalculate])
+  }, [watchPetId, watchPackageCode, mode, triggerCalculate]);
 
   const saveMutation = useMutation({
     mutationFn: async (data: FormData) => {
@@ -673,162 +673,163 @@ export function GroomingSessionDialog({
         endTime: data.endTime || undefined,
         notes: data.notes?.trim() || undefined,
         packageCode: data.packageCode || undefined,
-      }
+      };
 
       if (!isLinkedToOrder) {
         payload.price =
-          typeof data.price === 'number' && !Number.isNaN(data.price) ? data.price : undefined
+          typeof data.price === 'number' && !Number.isNaN(data.price) ? data.price : undefined;
         payload.surcharge =
-          typeof data.surcharge === 'number' && !Number.isNaN(data.surcharge) ? data.surcharge : 0
-        payload.extraServices = selectedExtraServices
+          typeof data.surcharge === 'number' && !Number.isNaN(data.surcharge) ? data.surcharge : 0;
+        payload.extraServices = selectedExtraServices;
       }
 
       if (mode === 'create' || !session) {
-        return groomingApi.createSession(payload)
+        return groomingApi.createSession(payload);
       }
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { petId: _petId, ...updatePayload } = payload
+      const { petId: _petId, ...updatePayload } = payload;
       return groomingApi.updateSession({
         id: session.id,
         ...updatePayload,
         status: data.status,
-      })
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
       if (session?.id) {
-        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] })
+        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] });
       }
       if (isLinkedToOrder) {
-        queryClient.invalidateQueries({ queryKey: ['order'] })
-        queryClient.invalidateQueries({ queryKey: ['order-timeline'] })
+        queryClient.invalidateQueries({ queryKey: ['order'] });
+        queryClient.invalidateQueries({ queryKey: ['order-timeline'] });
       }
-      toast.success(isEditing ? 'Đã cập nhật phiên grooming' : 'Đã tạo phiên grooming')
-      onClose()
+      toast.success(isEditing ? 'Đã cập nhật phiên grooming' : 'Đã tạo phiên grooming');
+      onClose();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể lưu phiên grooming')
+      toast.error(error?.response?.data?.message || 'Không thể lưu phiên grooming');
     },
-  })
+  });
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      if (!session) return null
-      return groomingApi.deleteSession(session.id)
+      if (!session) return null;
+      return groomingApi.deleteSession(session.id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
       if (session?.id) {
-        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] })
+        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] });
       }
-      queryClient.invalidateQueries({ queryKey: ['order'] })
-      queryClient.invalidateQueries({ queryKey: ['order-timeline'] })
-      toast.success('Đã xóa phiên grooming')
-      onClose()
+      queryClient.invalidateQueries({ queryKey: ['order'] });
+      queryClient.invalidateQueries({ queryKey: ['order-timeline'] });
+      toast.success('Đã xóa phiên grooming');
+      onClose();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể xóa phiên grooming')
+      toast.error(error?.response?.data?.message || 'Không thể xóa phiên grooming');
     },
-  })
+  });
 
   const contactStatusMutation = useMutation({
     mutationFn: async (contactStatus: 'CALLED' | 'UNCALLED') => {
-      if (!session) return null
-      return groomingApi.updateSession({ id: session.id, contactStatus })
+      if (!session) return null;
+      return groomingApi.updateSession({ id: session.id, contactStatus });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
       if (session?.id) {
-        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] })
+        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] });
       }
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật liên hệ')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật liên hệ');
     },
-  })
+  });
 
   const returnMutation = useMutation({
     mutationFn: async () => {
-      if (!session) return null
-      return groomingApi.updateSession({ id: session.id, status: 'RETURNED' })
+      if (!session) return null;
+      return groomingApi.updateSession({ id: session.id, status: 'RETURNED' });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
       if (session?.id) {
-        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] })
+        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] });
       }
-      toast.success('Đã trả thú cưng cho khách')
+      toast.success('Đã trả thú cưng cho khách');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật trạng thái')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật trạng thái');
     },
-  })
+  });
 
   const cancelSessionMutation = useMutation({
     mutationFn: async (notes: string) => {
-      if (!session) return null
-      const existingNotes = (activeSession?.notes ?? watch('notes') ?? '').trim()
-      const cancelNote = notes.trim()
+      if (!session) return null;
+      const existingNotes = (activeSession?.notes ?? watch('notes') ?? '').trim();
+      const cancelNote = notes.trim();
       const combinedNotes = cancelNote
         ? [`Lý do hủy: ${cancelNote}`, existingNotes].filter(Boolean).join('\n\n')
-        : existingNotes
+        : existingNotes;
 
       return groomingApi.updateSession({
         id: session.id,
         status: 'CANCELLED',
         ...(combinedNotes ? { notes: combinedNotes } : {}),
-      })
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
       if (session?.id) {
-        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] })
+        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] });
       }
       if (isLinkedToOrder) {
-        queryClient.invalidateQueries({ queryKey: ['order'] })
-        queryClient.invalidateQueries({ queryKey: ['order-timeline'] })
+        queryClient.invalidateQueries({ queryKey: ['order'] });
+        queryClient.invalidateQueries({ queryKey: ['order-timeline'] });
       }
-      toast.success('Đã hủy phiếu grooming')
-      setShowCancelModal(false)
+      toast.success('Đã hủy phiếu grooming');
+      setShowCancelModal(false);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể hủy phiếu grooming')
+      toast.error(error?.response?.data?.message || 'Không thể hủy phiếu grooming');
     },
-  })
+  });
 
   const revertCancelMutation = useMutation({
     mutationFn: async () => {
-      if (!session) return null
-      return groomingApi.updateSession({ id: session.id, status: 'PENDING' })
+      if (!session) return null;
+      return groomingApi.updateSession({ id: session.id, status: 'PENDING' });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] })
-      if (session?.id) queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] })
-      toast.success('Đã hoàn hủy phiếu — chuyển về Chờ làm')
+      queryClient.invalidateQueries({ queryKey: ['grooming-sessions'] });
+      if (session?.id)
+        queryClient.invalidateQueries({ queryKey: ['grooming-session', session.id] });
+      toast.success('Đã hoàn hủy phiếu — chuyển về Chờ làm');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể hoàn hủy')
+      toast.error(error?.response?.data?.message || 'Không thể hoàn hủy');
     },
-  })
+  });
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
-  const pets = petsQuery.data?.data ?? []
+  const pets = petsQuery.data?.data ?? [];
   const staffOptions = (staffQuery.data ?? []).filter(
     (staff) => !['RESIGNED', 'QUIT'].includes(staff.status),
-  )
+  );
 
   const canUpdateSession =
     mode === 'create' ||
-    hasAnyPermission(['grooming.update', 'grooming.start', 'grooming.complete', 'grooming.cancel'])
+    hasAnyPermission(['grooming.update', 'grooming.start', 'grooming.complete', 'grooming.cancel']);
   const canCancelSession = canCancelGroomingSessionInDialog({
     isEditing,
     status: activeSession?.status,
     permissions,
-  })
-  const canDeleteSession = isEditing && hasPermission('grooming.cancel') && !isLinkedToOrder
-  const canReadOrders = hasAnyPermission(['order.read.all', 'order.read.assigned'])
+  });
+  const canDeleteSession = isEditing && hasPermission('grooming.cancel') && !isLinkedToOrder;
+  const canReadOrders = hasAnyPermission(['order.read.all', 'order.read.assigned']);
 
   const getPetInfo = () => {
     if (mode === 'detail' && activeSession) {
@@ -840,9 +841,9 @@ export function GroomingSessionDialog({
         code: activeSession.pet?.petCode || activeSession.petId,
         customerName: activeSession.pet?.customer?.fullName || 'Khách lẻ',
         customerPhone: activeSession.pet?.customer?.phone || '—',
-      }
+      };
     }
-    const pet = pets.find((p) => p.id === watchPetId)
+    const pet = pets.find((p) => p.id === watchPetId);
     if (pet) {
       return {
         petId: pet.id,
@@ -852,7 +853,7 @@ export function GroomingSessionDialog({
         code: pet.petCode || pet.id,
         customerName: pet.customer?.fullName || 'Khách lẻ',
         customerPhone: pet.customer?.phone || '—',
-      }
+      };
     }
     return {
       petId: '',
@@ -862,12 +863,12 @@ export function GroomingSessionDialog({
       code: '',
       customerName: '',
       customerPhone: '',
-    }
-  }
+    };
+  };
 
-  const petInfo = getPetInfo()
+  const petInfo = getPetInfo();
   const addExtraService = (rule: SpaPriceRule) => {
-    if (selectedExtraServices.some((service) => service.pricingRuleId === rule.id)) return
+    if (selectedExtraServices.some((service) => service.pricingRuleId === rule.id)) return;
     setSelectedExtraServices((current) => [
       ...current,
       {
@@ -878,8 +879,8 @@ export function GroomingSessionDialog({
         quantity: 1,
         durationMinutes: rule.durationMinutes ?? null,
       },
-    ])
-  }
+    ]);
+  };
   const updateExtraQuantity = (pricingRuleId: string | undefined, quantity: number) => {
     setSelectedExtraServices((current) =>
       current.map((service) =>
@@ -887,24 +888,24 @@ export function GroomingSessionDialog({
           ? { ...service, quantity: Math.max(1, Number(quantity) || 1) }
           : service,
       ),
-    )
-  }
+    );
+  };
   const removeExtraService = (pricingRuleId: string | undefined) => {
     setSelectedExtraServices((current) =>
       current.filter((service) => service.pricingRuleId !== pricingRuleId),
-    )
-  }
+    );
+  };
   const sessionLabel =
     isEditing && activeSession
       ? activeSession.sessionCode || activeSession.id.slice(-8).toUpperCase()
-      : 'Tạo mới'
+      : 'Tạo mới';
 
   return (
     <>
       <AppDialog
         open={isOpen}
         onOpenChange={(open) => {
-          if (!open) onClose()
+          if (!open) onClose();
         }}
         maxWidth="3xl"
         contentClassName="max-w-4xl"
@@ -933,7 +934,7 @@ export function GroomingSessionDialog({
                     type="button"
                     onClick={async () => {
                       if (await confirmDialog('Bạn có chắc muốn xóa phiên này?')) {
-                        deleteMutation.mutate()
+                        deleteMutation.mutate();
                       }
                     }}
                     disabled={deleteMutation.isPending}
@@ -1241,8 +1242,8 @@ export function GroomingSessionDialog({
                                   <div
                                     key={staff.id}
                                     onClick={async () => {
-                                      setSelectedStaffIds((prev) => [...prev, staff.id])
-                                      setSearchStaff('')
+                                      setSelectedStaffIds((prev) => [...prev, staff.id]);
+                                      setSearchStaff('');
                                     }}
                                     className="text-foreground-base hover:bg-background-tertiary cursor-pointer rounded-lg px-3 py-1.5 text-[13px] transition-colors"
                                   >
@@ -1297,7 +1298,7 @@ export function GroomingSessionDialog({
                       {selectedStaffIds.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {selectedStaffIds.map((id) => {
-                            const st = staffOptions.find((s) => s.id === id)
+                            const st = staffOptions.find((s) => s.id === id);
                             return st ? (
                               <div
                                 key={id}
@@ -1316,7 +1317,7 @@ export function GroomingSessionDialog({
                                   </button>
                                 )}
                               </div>
-                            ) : null
+                            ) : null;
                           })}
                         </div>
                       )}
@@ -1355,9 +1356,9 @@ export function GroomingSessionDialog({
                               : ''
                           }
                           onChange={(e) => {
-                            if (isLinkedToOrder) return
-                            const raw = e.target.value.replace(/[^0-9]/g, '')
-                            setValue('price', raw ? Number(raw) : undefined, { shouldDirty: true })
+                            if (isLinkedToOrder) return;
+                            const raw = e.target.value.replace(/[^0-9]/g, '');
+                            setValue('price', raw ? Number(raw) : undefined, { shouldDirty: true });
                           }}
                           disabled={!canUpdateSession || isLinkedToOrder}
                           placeholder="0"
@@ -1386,11 +1387,11 @@ export function GroomingSessionDialog({
                               : ''
                           }
                           onChange={(e) => {
-                            if (isLinkedToOrder) return
-                            const raw = e.target.value.replace(/[^0-9]/g, '')
+                            if (isLinkedToOrder) return;
+                            const raw = e.target.value.replace(/[^0-9]/g, '');
                             setValue('surcharge', raw ? Number(raw) : undefined, {
                               shouldDirty: true,
-                            })
+                            });
                           }}
                           disabled={!canUpdateSession || isLinkedToOrder}
                           placeholder="0"
@@ -1478,7 +1479,7 @@ export function GroomingSessionDialog({
                     {availableExtraRules.map((rule) => {
                       const selected = selectedExtraServices.some(
                         (service) => service.pricingRuleId === rule.id,
-                      )
+                      );
                       return (
                         <button
                           key={rule.id}
@@ -1501,7 +1502,7 @@ export function GroomingSessionDialog({
                             {new Intl.NumberFormat('vi-VN').format(rule.price)}
                           </span>
                         </button>
-                      )
+                      );
                     })}
                   </FormGrid>
                 ) : (
@@ -1581,5 +1582,5 @@ export function GroomingSessionDialog({
         onConfirm={(notes) => cancelSessionMutation.mutate(notes)}
       />
     </>
-  )
+  );
 }

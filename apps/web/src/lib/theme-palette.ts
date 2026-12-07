@@ -1,5 +1,5 @@
-export const THEME_STORAGE_KEY = 'petshop-theme-storage'
-export const DEFAULT_PRIMARY_COLOR = '#196d43'
+export const THEME_STORAGE_KEY = 'petshop-theme-storage';
+export const DEFAULT_PRIMARY_COLOR = '#196d43';
 
 const ENTERPRISE_FOREST_PALETTE = {
   50: '#f2f9f5',
@@ -12,7 +12,7 @@ const ENTERPRISE_FOREST_PALETTE = {
   700: '#145836',
   800: '#11462c',
   900: '#0d3723',
-} as const
+} as const;
 
 export const PRIMARY_PALETTES = {
   '#196d43': ENTERPRISE_FOREST_PALETTE,
@@ -127,20 +127,20 @@ export const PRIMARY_PALETTES = {
     800: '#674812',
     900: '#553c13',
   },
-} as const
+} as const;
 
-export type PrimaryColor = keyof typeof PRIMARY_PALETTES
+export type PrimaryColor = keyof typeof PRIMARY_PALETTES;
 
 export function normalizePrimaryColor(color?: string | null): PrimaryColor {
-  if (!color || color === '#10b981') return DEFAULT_PRIMARY_COLOR
-  if (color === '#3b82f6') return '#2563eb'
-  if (color in PRIMARY_PALETTES) return color as PrimaryColor
-  return DEFAULT_PRIMARY_COLOR
+  if (!color || color === '#10b981') return DEFAULT_PRIMARY_COLOR;
+  if (color === '#3b82f6') return '#2563eb';
+  if (color in PRIMARY_PALETTES) return color as PrimaryColor;
+  return DEFAULT_PRIMARY_COLOR;
 }
 
 export function getPrimaryPalette(primaryColor: string) {
-  const normalized = normalizePrimaryColor(primaryColor)
-  return PRIMARY_PALETTES[normalized] ?? PRIMARY_PALETTES[DEFAULT_PRIMARY_COLOR]
+  const normalized = normalizePrimaryColor(primaryColor);
+  return PRIMARY_PALETTES[normalized] ?? PRIMARY_PALETTES[DEFAULT_PRIMARY_COLOR];
 }
 
 export const THEME_BOOTSTRAP_SCRIPT = `(() => {
@@ -158,4 +158,4 @@ export const THEME_BOOTSTRAP_SCRIPT = `(() => {
   } catch {
     // Keep the CSS fallback palette if local state is malformed.
   }
-})()`
+})()`;

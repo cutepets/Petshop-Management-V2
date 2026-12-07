@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { RolePermissionsManager } from '@/components/roles/RolePermissionsManager'
+import { RolePermissionsManager } from '@/components/roles/RolePermissionsManager';
 
 export function TabRolesPermissions() {
-  return <RolePermissionsManager />
+  return <RolePermissionsManager />;
 }

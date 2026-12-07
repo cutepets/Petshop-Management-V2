@@ -1,27 +1,27 @@
-'use client'
+'use client';
 /* eslint-disable react/no-unescaped-entities */
 
-import { ArrowLeft, Camera, Copy, Pencil, Plus, RefreshCw, Save, X } from 'lucide-react'
-import { type ReactNode, useRef, useState } from 'react'
+import { ArrowLeft, Camera, Copy, Pencil, Plus, RefreshCw, Save, X } from 'lucide-react';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   FormSection,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
-import type { HolidayCalendarDate, PricingDayType } from '@/lib/api/pricing.api'
-import { cn } from '@/lib/utils'
-import { PriceInput } from '../shared/PriceInput'
-import { DAY_TYPE_OPTIONS, HOTEL_SPECIES_COLUMNS } from '../shared/pricing-constants'
-import { getHotelRuleKey } from '../shared/pricing-helpers'
+} from '@/components/ui/form-layout';
+import type { HolidayCalendarDate, PricingDayType } from '@/lib/api/pricing.api';
+import { cn } from '@/lib/utils';
+import { PriceInput } from '../shared/PriceInput';
+import { DAY_TYPE_OPTIONS, HOTEL_SPECIES_COLUMNS } from '../shared/pricing-constants';
+import { getHotelRuleKey } from '../shared/pricing-helpers';
 import type {
   BandDraft,
   HolidayDraft,
   HotelDraft,
   HotelExtraServiceDraft,
-} from '../shared/pricing-types'
-import { HolidayCalendarPanel } from './HolidayCalendarPanel'
-import { HotelExtraServicesPanel } from './HotelExtraServicesPanel'
+} from '../shared/pricing-types';
+import { HolidayCalendarPanel } from './HolidayCalendarPanel';
+import { HotelExtraServicesPanel } from './HotelExtraServicesPanel';
 
 export function UnifiedHotelPricingPanel({
   bands,
@@ -51,47 +51,47 @@ export function UnifiedHotelPricingPanel({
   canManagePricing,
   permissionHint,
 }: {
-  bands: BandDraft[]
-  drafts: Record<string, HotelDraft>
-  onBandChange: (index: number, patch: Partial<BandDraft>) => void
-  onBandRemove: (index: number) => void
-  onAddBand: () => void
+  bands: BandDraft[];
+  drafts: Record<string, HotelDraft>;
+  onBandChange: (index: number, patch: Partial<BandDraft>) => void;
+  onBandRemove: (index: number) => void;
+  onAddBand: () => void;
   onDraftChange: (
     bandId: string,
     dayType: PricingDayType,
     species: string,
     patch: Partial<HotelDraft>,
-  ) => void
-  onSave: () => Promise<boolean | undefined> | boolean | undefined
-  onFillEmptySkus: () => void
-  importExportControl?: ReactNode
-  isSaving: boolean
-  holidays: HolidayCalendarDate[]
-  hotelServiceImages: Map<string, string>
-  onHotelServiceImageUpload?: (species: string, file: File) => void
-  hotelExtraServiceDrafts: HotelExtraServiceDraft[]
-  onHotelExtraServiceDraftsChange: (drafts: HotelExtraServiceDraft[]) => void
-  onHotelExtraServiceImageUpload?: (index: number, file: File) => void
-  newHoliday: HolidayDraft
-  editingHolidayId: string | null
-  onHolidayDraftChange: (patch: Partial<HolidayDraft>) => void
-  onSubmitHoliday: () => void
-  onCancelHolidayEdit: () => void
-  onEditHoliday: (holiday: HolidayCalendarDate) => void
-  onDeleteHoliday: (id: string) => void
-  isSavingHoliday: boolean
-  canManagePricing: boolean
-  permissionHint: string
+  ) => void;
+  onSave: () => Promise<boolean | undefined> | boolean | undefined;
+  onFillEmptySkus: () => void;
+  importExportControl?: ReactNode;
+  isSaving: boolean;
+  holidays: HolidayCalendarDate[];
+  hotelServiceImages: Map<string, string>;
+  onHotelServiceImageUpload?: (species: string, file: File) => void;
+  hotelExtraServiceDrafts: HotelExtraServiceDraft[];
+  onHotelExtraServiceDraftsChange: (drafts: HotelExtraServiceDraft[]) => void;
+  onHotelExtraServiceImageUpload?: (index: number, file: File) => void;
+  newHoliday: HolidayDraft;
+  editingHolidayId: string | null;
+  onHolidayDraftChange: (patch: Partial<HolidayDraft>) => void;
+  onSubmitHoliday: () => void;
+  onCancelHolidayEdit: () => void;
+  onEditHoliday: (holiday: HolidayCalendarDate) => void;
+  onDeleteHoliday: (id: string) => void;
+  isSavingHoliday: boolean;
+  canManagePricing: boolean;
+  permissionHint: string;
 }) {
-  const [isEditMode, setIsEditMode] = useState(false)
-  const hotelImageInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
-  const totalColumns = 1 + HOTEL_SPECIES_COLUMNS.length * (DAY_TYPE_OPTIONS.length + 1)
-  const canEditHotelPricing = canManagePricing && isEditMode
+  const [isEditMode, setIsEditMode] = useState(false);
+  const hotelImageInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const totalColumns = 1 + HOTEL_SPECIES_COLUMNS.length * (DAY_TYPE_OPTIONS.length + 1);
+  const canEditHotelPricing = canManagePricing && isEditMode;
 
   const handleExitEditMode = () => {
-    onCancelHolidayEdit()
-    setIsEditMode(false)
-  }
+    onCancelHolidayEdit();
+    setIsEditMode(false);
+  };
 
   return (
     <div className="grid min-h-0 min-w-0 gap-3.5 2xl:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
@@ -139,8 +139,8 @@ export function UnifiedHotelPricingPanel({
                   <button
                     type="button"
                     onClick={async () => {
-                      const success = await onSave()
-                      if (success) handleExitEditMode()
+                      const success = await onSave();
+                      if (success) handleExitEditMode();
                     }}
                     disabled={isSaving}
                     className={uiButtonPrimaryClass}
@@ -196,16 +196,16 @@ export function UnifiedHotelPricingPanel({
                       <div className="flex items-center justify-center gap-2.5">
                         <input
                           ref={(el) => {
-                            hotelImageInputRefs.current[speciesOption.value] = el
+                            hotelImageInputRefs.current[speciesOption.value] = el;
                           }}
                           type="file"
                           accept="image/*"
                           className="hidden"
                           onChange={(event) => {
-                            const file = event.target.files?.[0]
-                            if (!file) return
-                            event.target.value = ''
-                            onHotelServiceImageUpload?.(speciesOption.value, file)
+                            const file = event.target.files?.[0];
+                            if (!file) return;
+                            event.target.value = '';
+                            onHotelServiceImageUpload?.(speciesOption.value, file);
                           }}
                         />
                         <button
@@ -337,10 +337,18 @@ export function UnifiedHotelPricingPanel({
                       </td>
 
                       {HOTEL_SPECIES_COLUMNS.flatMap((speciesOption, speciesIdx) => {
-                        const regularKey = getHotelRuleKey(band.key, 'REGULAR', speciesOption.value)
-                        const holidayKey = getHotelRuleKey(band.key, 'HOLIDAY', speciesOption.value)
-                        const skuDraft = drafts[regularKey] ?? drafts[holidayKey]
-                        const skuValue = skuDraft?.sku ?? ''
+                        const regularKey = getHotelRuleKey(
+                          band.key,
+                          'REGULAR',
+                          speciesOption.value,
+                        );
+                        const holidayKey = getHotelRuleKey(
+                          band.key,
+                          'HOLIDAY',
+                          speciesOption.value,
+                        );
+                        const skuDraft = drafts[regularKey] ?? drafts[holidayKey];
+                        const skuValue = skuDraft?.sku ?? '';
                         return [
                           <td
                             key={`${band.key}:${speciesOption.value}:sku`}
@@ -369,7 +377,7 @@ export function UnifiedHotelPricingPanel({
                           ...DAY_TYPE_OPTIONS.map((option) => {
                             const draft = drafts[
                               getHotelRuleKey(band.key, option.value, speciesOption.value)
-                            ] ?? { sku: '', fullDayPrice: '' }
+                            ] ?? { sku: '', fullDayPrice: '' };
                             return (
                               <td
                                 key={`${band.key}:${speciesOption.value}:${option.value}`}
@@ -386,9 +394,9 @@ export function UnifiedHotelPricingPanel({
                                   disabled={!canEditHotelPricing}
                                 />
                               </td>
-                            )
+                            );
                           }),
-                        ]
+                        ];
                       })}
                     </tr>
                   ))
@@ -422,5 +430,5 @@ export function UnifiedHotelPricingPanel({
         />
       </div>
     </div>
-  )
+  );
 }

@@ -1,22 +1,22 @@
-import { api } from '@/lib/api'
+import { api } from '@/lib/api';
 
-const API_BASE = '/stock-count'
+const API_BASE = '/stock-count';
 
 export const stockCountApi = {
   createSession: (data: {
-    branchId: string
-    weekNumber: number
-    year: number
-    startDate: string
-    endDate: string
+    branchId: string;
+    weekNumber: number;
+    year: number;
+    startDate: string;
+    endDate: string;
   }) => api.post(`${API_BASE}/sessions`, data),
 
   getSessions: (params: {
-    branchId: string
-    weekNumber?: number
-    year?: number
-    page?: number
-    limit?: number
+    branchId: string;
+    weekNumber?: number;
+    year?: number;
+    page?: number;
+    limit?: number;
   }) => api.get(`${API_BASE}/sessions`, { params }),
 
   getSession: (id: string) => api.get(`${API_BASE}/sessions/${id}`),
@@ -44,4 +44,4 @@ export const stockCountApi = {
 
   getWeeklyProgress: (branchId: string, weekNumber: number, year: number) =>
     api.get(`${API_BASE}/progress/${branchId}/${weekNumber}/${year}`),
-}
+};

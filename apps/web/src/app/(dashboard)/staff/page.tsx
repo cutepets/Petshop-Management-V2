@@ -1,23 +1,23 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { ShieldAlert, Users } from 'lucide-react'
-import { PageContainer } from '@/components/layout/PageLayout'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { rolesApi, settingsApi } from '@/lib/api'
+import dynamic from 'next/dynamic';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ShieldAlert, Users } from 'lucide-react';
+import { PageContainer } from '@/components/layout/PageLayout';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { rolesApi, settingsApi } from '@/lib/api';
 import {
   BulkUpdateStaffDto,
   CreateStaffDto,
   Staff,
   staffApi,
   UpdateStaffDto,
-} from '@/lib/api/staff.api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { StaffList } from './components/StaffList'
+} from '@/lib/api/staff.api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { StaffList } from './components/StaffList';
 
 const TabRolesPermissions = dynamic(
   () =>
@@ -31,85 +31,85 @@ const TabRolesPermissions = dynamic(
       </div>
     ),
   },
-)
+);
 
 const StaffFormModal = dynamic(
   () => import('./components/StaffFormModal').then((mod) => ({ default: mod.StaffFormModal })),
   { ssr: false },
-)
+);
 
-type StaffTab = 'staff' | 'roles'
-const STAFF_ASSIGNABLE_EXCLUDED_ROLE_CODES = new Set(['SUPER_ADMIN'])
+type StaffTab = 'staff' | 'roles';
+const STAFF_ASSIGNABLE_EXCLUDED_ROLE_CODES = new Set(['SUPER_ADMIN']);
 
 const STAFF_TABS: PageTabItem[] = [
   { id: 'staff', label: 'Danh sách nhân viên', icon: Users },
   { id: 'roles', label: 'Phân quyền', icon: ShieldAlert },
-]
+];
 
 export default function StaffManagementPage() {
-  const router = useRouter()
+  const router = useRouter();
   const {
     hasPermission,
     hasAnyPermission,
     isLoading: isAuthLoading,
     isSuperAdmin,
-  } = useAuthorization()
+  } = useAuthorization();
 
-  const canViewStaff = hasPermission('staff.read')
-  const canReadRoles = hasPermission('role.read')
-  const canCreateStaff = hasPermission('staff.create') && canReadRoles
-  const canEditStaff = hasPermission('staff.update') && canReadRoles
-  const canDeactivateStaff = hasPermission('staff.deactivate')
-  const canImportStaffExcel = hasAnyPermission(['staff.create', 'staff.update'])
-  const canViewRoles = hasAnyPermission(['role.read', 'staff.read'])
+  const canViewStaff = hasPermission('staff.read');
+  const canReadRoles = hasPermission('role.read');
+  const canCreateStaff = hasPermission('staff.create') && canReadRoles;
+  const canEditStaff = hasPermission('staff.update') && canReadRoles;
+  const canDeactivateStaff = hasPermission('staff.deactivate');
+  const canImportStaffExcel = hasAnyPermission(['staff.create', 'staff.update']);
+  const canViewRoles = hasAnyPermission(['role.read', 'staff.read']);
 
-  const [activeTab, setActiveTab] = useState<StaffTab>('staff')
-  const [staff, setStaff] = useState<Staff[]>([])
-  const [roles, setRoles] = useState<any[]>([])
-  const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null)
+  const [activeTab, setActiveTab] = useState<StaffTab>('staff');
+  const [staff, setStaff] = useState<Staff[]>([]);
+  const [roles, setRoles] = useState<any[]>([]);
+  const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
 
   const fetchStaff = useCallback(async () => {
     try {
-      setLoading(true)
+      setLoading(true);
       const [staffData, rolesData, branchData] = await Promise.all([
         staffApi.getAll(),
         canReadRoles ? rolesApi.list() : Promise.resolve([]),
         settingsApi.getBranches().catch(() => []),
-      ])
-      setStaff(staffData)
-      setRoles(Array.isArray(rolesData) ? rolesData : [])
-      setBranches(Array.isArray(branchData) ? branchData : [])
-      setError(null)
+      ]);
+      setStaff(staffData);
+      setRoles(Array.isArray(rolesData) ? rolesData : []);
+      setBranches(Array.isArray(branchData) ? branchData : []);
+      setError(null);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Không thể tải danh sách nhân viên')
+      setError(err?.response?.data?.message || 'Không thể tải danh sách nhân viên');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [canReadRoles])
+  }, [canReadRoles]);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
 
     if (!canViewStaff) {
-      router.replace('/dashboard')
-      return
+      router.replace('/dashboard');
+      return;
     }
 
-    void fetchStaff()
-  }, [canViewStaff, isAuthLoading, router, fetchStaff])
+    void fetchStaff();
+  }, [canViewStaff, isAuthLoading, router, fetchStaff]);
 
   const handleCreateOrUpdate = async (data: CreateStaffDto | UpdateStaffDto) => {
     if (selectedStaff) {
-      await staffApi.update(selectedStaff.id, data as UpdateStaffDto)
+      await staffApi.update(selectedStaff.id, data as UpdateStaffDto);
     } else {
-      await staffApi.create(data as CreateStaffDto)
+      await staffApi.create(data as CreateStaffDto);
     }
-    await fetchStaff()
-  }
+    await fetchStaff();
+  };
 
   const handleDeactivate = async (id: string, name: string) => {
     const confirmed = await confirmDialog({
@@ -117,17 +117,17 @@ export default function StaffManagementPage() {
       description: `Nhân viên "${name}" sẽ bị xóa. Hành động này không thể hoàn tác.`,
       confirmText: 'Xóa vĩnh viễn',
       variant: 'danger',
-    })
-    if (!confirmed) return
+    });
+    if (!confirmed) return;
 
     try {
-      await staffApi.deactivate(id)
-      await fetchStaff()
-      toast.success('Đã xóa nhân viên')
+      await staffApi.deactivate(id);
+      await fetchStaff();
+      toast.success('Đã xóa nhân viên');
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Có lỗi xảy ra')
+      toast.error(err?.response?.data?.message || 'Có lỗi xảy ra');
     }
-  }
+  };
 
   const handleBulkDeactivate = async (ids: string[]) => {
     const confirmed = await confirmDialog({
@@ -135,51 +135,51 @@ export default function StaffManagementPage() {
       description: 'Các nhân viên đã chọn sẽ bị xóa. Hành động này không thể hoàn tác.',
       confirmText: 'Xóa vĩnh viễn',
       variant: 'danger',
-    })
-    if (!confirmed) return
+    });
+    if (!confirmed) return;
 
     try {
-      const result = await staffApi.bulkDeactivate(ids)
-      await fetchStaff()
+      const result = await staffApi.bulkDeactivate(ids);
+      await fetchStaff();
       if (result.deletedIds?.length > 0) {
-        toast.success(`Đã xóa ${result.deletedIds.length} nhân viên`)
+        toast.success(`Đã xóa ${result.deletedIds.length} nhân viên`);
       }
       if (result.blocked.length > 0) {
-        toast.warning(`${result.blocked.length} nhân viên không thể cập nhật`)
+        toast.warning(`${result.blocked.length} nhân viên không thể cập nhật`);
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Có lỗi xảy ra')
+      toast.error(err?.response?.data?.message || 'Có lỗi xảy ra');
     }
-  }
+  };
 
   const handleBulkUpdate = async (ids: string[], updates: BulkUpdateStaffDto) => {
     try {
-      await staffApi.bulkUpdate(ids, updates)
-      await fetchStaff()
-      toast.success('Đã cập nhật nhân viên')
+      await staffApi.bulkUpdate(ids, updates);
+      await fetchStaff();
+      toast.success('Đã cập nhật nhân viên');
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Có lỗi xảy ra')
+      toast.error(err?.response?.data?.message || 'Có lỗi xảy ra');
     }
-  }
+  };
 
   const visibleTabs = useMemo(() => {
     return STAFF_TABS.filter((tab) => {
-      if (tab.id === 'roles') return canViewRoles
-      return true
-    })
-  }, [canViewRoles])
+      if (tab.id === 'roles') return canViewRoles;
+      return true;
+    });
+  }, [canViewRoles]);
 
   const assignableStaffRoles = useMemo(
     () => roles.filter((role) => !STAFF_ASSIGNABLE_EXCLUDED_ROLE_CODES.has(role.code)),
     [roles],
-  )
+  );
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canViewStaff) {
@@ -187,7 +187,7 @@ export default function StaffManagementPage() {
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   return (
@@ -242,12 +242,12 @@ export default function StaffManagementPage() {
               canImportExcel={canImportStaffExcel}
               onImported={fetchStaff}
               onCreate={() => {
-                setSelectedStaff(null)
-                setIsModalOpen(true)
+                setSelectedStaff(null);
+                setIsModalOpen(true);
               }}
               onEdit={(member) => {
-                setSelectedStaff(member)
-                setIsModalOpen(true)
+                setSelectedStaff(member);
+                setIsModalOpen(true);
               }}
               onDeactivate={handleDeactivate}
               onBulkDeactivate={handleBulkDeactivate}
@@ -272,5 +272,5 @@ export default function StaffManagementPage() {
         />
       ) : null}
     </PageContainer>
-  )
+  );
 }

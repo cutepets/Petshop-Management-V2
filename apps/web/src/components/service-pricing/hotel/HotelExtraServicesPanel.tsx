@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-import { Camera, Plus, X } from 'lucide-react'
-import { useRef } from 'react'
-import { FormSection, uiButtonSecondaryClass, uiInputClass } from '@/components/ui/form-layout'
-import { PriceInput } from '../shared/PriceInput'
-import { createHotelExtraServiceDraft } from '../shared/pricing-helpers'
-import type { HotelExtraServiceDraft } from '../shared/pricing-types'
+import { Camera, Plus, X } from 'lucide-react';
+import { useRef } from 'react';
+import { FormSection, uiButtonSecondaryClass, uiInputClass } from '@/components/ui/form-layout';
+import { PriceInput } from '../shared/PriceInput';
+import { createHotelExtraServiceDraft } from '../shared/pricing-helpers';
+import type { HotelExtraServiceDraft } from '../shared/pricing-types';
 
 export function HotelExtraServicesPanel({
   drafts,
@@ -13,12 +13,12 @@ export function HotelExtraServicesPanel({
   onImageUpload,
   canEditPricing,
 }: {
-  drafts: HotelExtraServiceDraft[]
-  onChange: (drafts: HotelExtraServiceDraft[]) => void
-  onImageUpload?: (index: number, file: File) => void
-  canEditPricing: boolean
+  drafts: HotelExtraServiceDraft[];
+  onChange: (drafts: HotelExtraServiceDraft[]) => void;
+  onImageUpload?: (index: number, file: File) => void;
+  canEditPricing: boolean;
 }) {
-  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   return (
     <FormSection
       title="Dịch vụ khác"
@@ -97,16 +97,16 @@ export function HotelExtraServicesPanel({
                       <div className="flex justify-center">
                         <input
                           ref={(el) => {
-                            fileInputRefs.current[draft.key] = el
+                            fileInputRefs.current[draft.key] = el;
                           }}
                           type="file"
                           accept="image/*"
                           className="hidden"
                           onChange={(event) => {
-                            const file = event.target.files?.[0]
-                            if (!file) return
-                            event.target.value = ''
-                            onImageUpload?.(index, file)
+                            const file = event.target.files?.[0];
+                            if (!file) return;
+                            event.target.value = '';
+                            onImageUpload?.(index, file);
                           }}
                         />
                         <button
@@ -216,5 +216,5 @@ export function HotelExtraServicesPanel({
         </div>
       </div>
     </FormSection>
-  )
+  );
 }

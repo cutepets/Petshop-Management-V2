@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
-import { X } from 'lucide-react'
-import { TableCheckbox } from './TableCheckbox'
+import type { ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { TableCheckbox } from './TableCheckbox';
 
 interface DataListBulkBarProps {
-  selectedCount: number
-  onClear: () => void
-  children: ReactNode
+  selectedCount: number;
+  onClear: () => void;
+  children: ReactNode;
 }
 
 export function DataListBulkBar({ selectedCount, onClear, children }: DataListBulkBarProps) {
@@ -28,5 +28,5 @@ export function DataListBulkBar({ selectedCount, onClear, children }: DataListBu
 
       {children}
     </div>
-  )
+  );
 }

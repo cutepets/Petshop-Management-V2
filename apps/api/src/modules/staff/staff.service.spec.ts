@@ -1,5 +1,5 @@
-import { StaffService } from './staff.service'
-import * as bcrypt from 'bcryptjs'
+import { StaffService } from './staff.service';
+import * as bcrypt from 'bcryptjs';
 
 describe('StaffService listing', () => {
   it('hides the root superadmin from staff management lists', async () => {
@@ -7,27 +7,27 @@ describe('StaffService listing', () => {
       user: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
-    await service.findAll()
+    await service.findAll();
 
     expect(db.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { username: { not: 'superadmin' } },
       }),
-    )
-  })
+    );
+  });
 
   it('includes profile and compensation fields used by the staff list', async () => {
     const db = {
       user: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
-    await service.findAll()
+    await service.findAll();
 
     expect(db.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -42,18 +42,18 @@ describe('StaffService listing', () => {
           salaryBankAccount: true,
         }),
       }),
-    )
-  })
+    );
+  });
 
   it('includes branch and salary bank fields in staff details', async () => {
     const db = {
       user: {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
-    await service.findById('staff-1')
+    await service.findById('staff-1');
 
     expect(db.user.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -63,9 +63,9 @@ describe('StaffService listing', () => {
           salaryBankAccount: true,
         }),
       }),
-    )
-  })
-})
+    );
+  });
+});
 
 describe('StaffService self update', () => {
   it('only updates avatar, password, and salary bank fields for the current staff member', async () => {
@@ -73,8 +73,8 @@ describe('StaffService self update', () => {
       user: {
         update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
     await service.updateSelf('staff-1', {
       avatar: 'storage/private/avatar.png',
@@ -84,7 +84,7 @@ describe('StaffService self update', () => {
       fullName: 'Should Not Update',
       branchId: 'branch-2',
       baseSalary: 999999999,
-    } as any)
+    } as any);
 
     expect(db.user.update).toHaveBeenCalledWith({
       where: { id: 'staff-1' },
@@ -94,13 +94,13 @@ describe('StaffService self update', () => {
         salaryBankAccount: '0123456789',
       }),
       select: expect.any(Object),
-    })
-    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('fullName')
-    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('branchId')
-    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('baseSalary')
-    expect(db.user.update.mock.calls[0][0].data.passwordHash).toEqual(expect.any(String))
-  })
-})
+    });
+    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('fullName');
+    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('branchId');
+    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('baseSalary');
+    expect(db.user.update.mock.calls[0][0].data.passwordHash).toEqual(expect.any(String));
+  });
+});
 
 describe('StaffService role restrictions', () => {
   it('uses Abcd@123 as the default password when creating staff without an explicit password', async () => {
@@ -113,17 +113,17 @@ describe('StaffService role restrictions', () => {
       role: {
         findUnique: jest.fn(),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
     await service.create({
       username: 'staff1',
       fullName: 'Staff One',
-    })
+    });
 
-    const passwordHash = db.user.create.mock.calls[0][0].data.passwordHash
-    await expect(bcrypt.compare('Abcd@123', passwordHash)).resolves.toBe(true)
-  })
+    const passwordHash = db.user.create.mock.calls[0][0].data.passwordHash;
+    await expect(bcrypt.compare('Abcd@123', passwordHash)).resolves.toBe(true);
+  });
 
   it('rejects assigning the SUPER_ADMIN role to a regular staff account', async () => {
     const db = {
@@ -135,8 +135,8 @@ describe('StaffService role restrictions', () => {
       role: {
         findUnique: jest.fn().mockResolvedValue({ id: 'role-super', code: 'SUPER_ADMIN' }),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
     await expect(
       service.create({
@@ -144,9 +144,9 @@ describe('StaffService role restrictions', () => {
         fullName: 'Staff One',
         role: 'role-super',
       }),
-    ).rejects.toThrow('Chủ cửa hàng chỉ dành cho tài khoản superadmin')
-  })
-})
+    ).rejects.toThrow('Chủ cửa hàng chỉ dành cho tài khoản superadmin');
+  });
+});
 
 describe('StaffService phone uniqueness', () => {
   it('rejects creating a staff member with a phone used by another staff member', async () => {
@@ -156,8 +156,8 @@ describe('StaffService phone uniqueness', () => {
         count: jest.fn(),
         create: jest.fn(),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
     await expect(
       service.create({
@@ -165,9 +165,9 @@ describe('StaffService phone uniqueness', () => {
         fullName: 'New Staff',
         phone: '0901234567',
       }),
-    ).rejects.toThrow('Số điện thoại đã được sử dụng bởi người khác')
-    expect(db.user.create).not.toHaveBeenCalled()
-  })
+    ).rejects.toThrow('Số điện thoại đã được sử dụng bởi người khác');
+    expect(db.user.create).not.toHaveBeenCalled();
+  });
 
   it('rejects updating a staff member to a phone used by another staff member', async () => {
     const db = {
@@ -178,15 +178,15 @@ describe('StaffService phone uniqueness', () => {
           .mockResolvedValueOnce({ id: 'staff-2', phone: '0901234567' }),
         update: jest.fn(),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
     await expect(service.update('staff-1', { phone: '0901234567' })).rejects.toThrow(
       'Số điện thoại đã được sử dụng bởi người khác',
-    )
-    expect(db.user.update).not.toHaveBeenCalled()
-  })
-})
+    );
+    expect(db.user.update).not.toHaveBeenCalled();
+  });
+});
 
 describe('StaffService documents', () => {
   it('stores staff document as a private storage key instead of a public uploads URL', async () => {
@@ -197,8 +197,8 @@ describe('StaffService documents', () => {
       employeeDocument: {
         create: jest.fn().mockResolvedValue({ id: 'doc-1' }),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
     await service.uploadDocument(
       'user-1',
@@ -210,15 +210,15 @@ describe('StaffService documents', () => {
         filename: 'stored.pdf',
       } as Express.Multer.File,
       { type: 'CONTRACT' as any },
-    )
+    );
 
     expect(db.employeeDocument.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         fileUrl: 'documents/user-1/stored.pdf',
       }),
-    })
-  })
-})
+    });
+  });
+});
 
 describe('StaffService activity logs', () => {
   it('loads real staff activity logs ordered by newest first', async () => {
@@ -241,10 +241,10 @@ describe('StaffService activity logs', () => {
           },
         ]),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
-    const result = await service.getActivityLogs('user-1')
+    const result = await service.getActivityLogs('user-1');
 
     expect(db.activityLog.findMany).toHaveBeenCalledWith({
       where: { userId: 'user-1' },
@@ -261,8 +261,8 @@ describe('StaffService activity logs', () => {
         createdAt: true,
         user: { select: { id: true, fullName: true, username: true } },
       },
-    })
-    expect(result).toHaveLength(1)
+    });
+    expect(result).toHaveLength(1);
     expect(result[0]).toEqual(
       expect.objectContaining({
         id: 'log-1',
@@ -270,8 +270,8 @@ describe('StaffService activity logs', () => {
         target: 'staff',
         targetId: 'user-1',
       }),
-    )
-  })
+    );
+  });
 
   it('returns an empty activity log list when a staff member has no logs', async () => {
     const db = {
@@ -281,23 +281,23 @@ describe('StaffService activity logs', () => {
       activityLog: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
-    await expect(service.getActivityLogs('user-1')).resolves.toEqual([])
-  })
-})
+    await expect(service.getActivityLogs('user-1')).resolves.toEqual([]);
+  });
+});
 
 describe('StaffService performance metrics', () => {
   it('returns a six month chart from batched aggregate queries', async () => {
     const orderAggregate = jest
       .fn()
       .mockResolvedValueOnce({ _count: { id: 2 }, _sum: { total: 300000 } })
-      .mockResolvedValue({ _count: { id: 1 }, _sum: { total: 100000 } })
+      .mockResolvedValue({ _count: { id: 1 }, _sum: { total: 100000 } });
     const groomingAggregate = jest
       .fn()
       .mockResolvedValueOnce({ _count: { id: 3 } })
-      .mockResolvedValue({ _count: { id: 1 } })
+      .mockResolvedValue({ _count: { id: 1 } });
     const db = {
       user: {
         findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
@@ -308,19 +308,19 @@ describe('StaffService performance metrics', () => {
       groomingSession: {
         aggregate: groomingAggregate,
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
-    const result = await service.getPerformanceMetrics('user-1', 4, 2026)
+    const result = await service.getPerformanceMetrics('user-1', 4, 2026);
 
-    expect(result.monthlyRevenue).toBe(300000)
-    expect(result.monthlySpaSessions).toBe(3)
-    expect(result.monthlyOrders).toBe(2)
-    expect(result.chartData).toHaveLength(6)
-    expect(orderAggregate).toHaveBeenCalledTimes(7)
-    expect(groomingAggregate).toHaveBeenCalledTimes(7)
-  })
-})
+    expect(result.monthlyRevenue).toBe(300000);
+    expect(result.monthlySpaSessions).toBe(3);
+    expect(result.monthlyOrders).toBe(2);
+    expect(result.chartData).toHaveLength(6);
+    expect(orderAggregate).toHaveBeenCalledTimes(7);
+    expect(groomingAggregate).toHaveBeenCalledTimes(7);
+  });
+});
 
 describe('StaffService bulk operations', () => {
   it('hard deletes a staff member inside a transaction', async () => {
@@ -351,48 +351,48 @@ describe('StaffService bulk operations', () => {
       equipment: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       equipmentHistory: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       shiftSession: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-    }
+    };
     const db = {
       $transaction: jest.fn(async (callback) => callback(tx)),
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
-    await service.hardDelete('user-1')
+    await service.hardDelete('user-1');
 
-    expect(db.$transaction).toHaveBeenCalled()
+    expect(db.$transaction).toHaveBeenCalled();
     expect(tx.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       data: { authorizedBranches: { set: [] }, assignedGroomingSessions: { set: [] } },
-    })
+    });
     expect(tx.user.delete).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       select: { id: true, username: true },
-    })
-  })
+    });
+  });
 
   it('does not hard delete the bootstrap superadmin account', async () => {
     const tx = {
       user: {
         findFirst: jest.fn().mockResolvedValue({ id: 'root-1', username: 'superadmin' }),
       },
-    }
+    };
     const db = {
       $transaction: jest.fn(async (callback) => callback(tx)),
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
     await expect(service.hardDelete('root-1')).rejects.toThrow(
       'Không the xoa tài khoản Super Admin goc',
-    )
-  })
+    );
+  });
 
   it('bulk updates only branch, shift, salary, and employment type fields', async () => {
     const db = {
       user: {
         updateMany: jest.fn().mockResolvedValue({ count: 2 }),
       },
-    }
-    const service = new StaffService(db as any)
+    };
+    const service = new StaffService(db as any);
 
     const result = await service.bulkUpdate(['u1', 'u2'], {
       branchId: 'branch-1',
@@ -400,9 +400,9 @@ describe('StaffService bulk operations', () => {
       shiftEnd: '18:00',
       baseSalary: 12000000,
       employmentType: 'PART_TIME',
-    })
+    });
 
-    expect(result).toEqual({ success: true, updatedIds: ['u1', 'u2'], count: 2 })
+    expect(result).toEqual({ success: true, updatedIds: ['u1', 'u2'], count: 2 });
     expect(db.user.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['u1', 'u2'] } },
       data: {
@@ -412,6 +412,6 @@ describe('StaffService bulk operations', () => {
         baseSalary: 12000000,
         employmentType: 'PART_TIME',
       },
-    })
-  })
-})
+    });
+  });
+});

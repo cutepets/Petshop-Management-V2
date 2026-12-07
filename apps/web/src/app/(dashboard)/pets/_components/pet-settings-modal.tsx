@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react';
 import {
   Check,
   Dog,
@@ -11,31 +11,31 @@ import {
   Syringe,
   Trash2,
   X,
-} from 'lucide-react'
-import { settingsApi } from '@/lib/api/settings.api'
-import { petApi } from '@/lib/api/pet.api'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { settingsApi } from '@/lib/api/settings.api';
+import { petApi } from '@/lib/api/pet.api';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormSection,
   uiButtonPrimaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export interface BreedEntry {
-  id: string
-  species: 'Chó' | 'Mèo' | 'Khác' | string
-  name: string
+  id: string;
+  species: 'Chó' | 'Mèo' | 'Khác' | string;
+  name: string;
 }
 export interface VaccineOption {
-  id: string
-  name: string
+  id: string;
+  name: string;
 }
 export interface TemperEntry {
-  name: string
-  color: string
+  name: string;
+  color: string;
 }
 
 export const TEMPER_COLORS = [
@@ -95,11 +95,11 @@ export const TEMPER_COLORS = [
     border: 'border-pink-500/25',
     value: '#ec4899',
   },
-]
+];
 
 export const getTemperStyle = (colorId: string) => {
-  return TEMPER_COLORS.find((c) => c.id === colorId) || TEMPER_COLORS[0]
-}
+  return TEMPER_COLORS.find((c) => c.id === colorId) || TEMPER_COLORS[0];
+};
 
 const DEFAULT_BREEDS: BreedEntry[] = [
   { id: 'b1', species: 'Chó', name: 'Poodle' },
@@ -115,7 +115,7 @@ const DEFAULT_BREEDS: BreedEntry[] = [
   { id: 'b11', species: 'Mèo', name: 'Ragdoll' },
   { id: 'b12', species: 'Mèo', name: 'Maine Coon' },
   { id: 'b13', species: 'Mèo', name: 'Nội địa' },
-]
+];
 
 export const DEFAULT_TEMPERS: TemperEntry[] = [
   { name: 'Thân thiện', color: 'emerald' },
@@ -124,7 +124,7 @@ export const DEFAULT_TEMPERS: TemperEntry[] = [
   { name: 'Năng động', color: 'blue' },
   { name: 'Điềm tĩnh', color: 'violet' },
   { name: 'Hiếu động', color: 'pink' },
-]
+];
 
 const DEFAULT_VACCINES: VaccineOption[] = [
   { id: 'v1', name: 'Dại' },
@@ -133,121 +133,121 @@ const DEFAULT_VACCINES: VaccineOption[] = [
   { id: 'v4', name: 'Lepto' },
   { id: 'v5', name: 'FeLV' },
   { id: 'v6', name: 'FVRCP' },
-]
+];
 
 // ─── Config Keys (DB) ────────────────────────────────────────────────────────
-const KEY_BREEDS = 'petBreedsV2'
-const KEY_TEMPERS = 'petTemperaments'
-const KEY_VACCINES = 'petVaccineOpts'
+const KEY_BREEDS = 'petBreedsV2';
+const KEY_TEMPERS = 'petTemperaments';
+const KEY_VACCINES = 'petVaccineOpts';
 
 // ─── Save → chỉ lưu DB ────────────────────────────────────────────────────────
 export function saveBreeds(b: BreedEntry[]) {
-  settingsApi.updateConfigs({ [KEY_BREEDS]: JSON.stringify(b) }).catch(() => {})
+  settingsApi.updateConfigs({ [KEY_BREEDS]: JSON.stringify(b) }).catch(() => {});
 }
 export function saveTempers(t: TemperEntry[]) {
-  settingsApi.updateConfigs({ [KEY_TEMPERS]: JSON.stringify(t) }).catch(() => {})
+  settingsApi.updateConfigs({ [KEY_TEMPERS]: JSON.stringify(t) }).catch(() => {});
 }
 export function saveVaccineOptions(v: VaccineOption[]) {
-  settingsApi.updateConfigs({ [KEY_VACCINES]: JSON.stringify(v) }).catch(() => {})
+  settingsApi.updateConfigs({ [KEY_VACCINES]: JSON.stringify(v) }).catch(() => {});
 }
 
 // ─── Load từ DB (async, dùng trong useEffect) ─────────────────────────────────
 export async function loadBreedsFromDB(): Promise<BreedEntry[]> {
   try {
-    const configs = await settingsApi.getConfigs()
-    if (configs[KEY_BREEDS]) return JSON.parse(configs[KEY_BREEDS])
+    const configs = await settingsApi.getConfigs();
+    if (configs[KEY_BREEDS]) return JSON.parse(configs[KEY_BREEDS]);
   } catch {
     // Fall back to defaults
   }
-  return DEFAULT_BREEDS
+  return DEFAULT_BREEDS;
 }
 
 export async function loadTempsFromDB(): Promise<TemperEntry[]> {
   try {
-    const configs = await settingsApi.getConfigs()
+    const configs = await settingsApi.getConfigs();
     if (configs[KEY_TEMPERS]) {
-      const parsed = JSON.parse(configs[KEY_TEMPERS])
-      return parsed.map((t: any) => (typeof t === 'string' ? { name: t, color: 'gray' } : t))
+      const parsed = JSON.parse(configs[KEY_TEMPERS]);
+      return parsed.map((t: any) => (typeof t === 'string' ? { name: t, color: 'gray' } : t));
     }
   } catch {
     // Fall back to defaults
   }
-  return DEFAULT_TEMPERS
+  return DEFAULT_TEMPERS;
 }
 
 export async function loadVaccinesFromDB(): Promise<VaccineOption[]> {
   try {
-    const configs = await settingsApi.getConfigs()
-    if (configs[KEY_VACCINES]) return JSON.parse(configs[KEY_VACCINES])
+    const configs = await settingsApi.getConfigs();
+    if (configs[KEY_VACCINES]) return JSON.parse(configs[KEY_VACCINES]);
   } catch {
     // Fall back to defaults
   }
-  return DEFAULT_VACCINES
+  return DEFAULT_VACCINES;
 }
 
 interface Props {
-  open: boolean
-  onClose: () => void
+  open: boolean;
+  onClose: () => void;
 }
 
-const SPECIES_LIST = ['Chó', 'Mèo', 'Khác']
+const SPECIES_LIST = ['Chó', 'Mèo', 'Khác'];
 
 export function PetSettingsModal({ open, onClose }: Props) {
-  const [breeds, setBreeds] = useState<BreedEntry[]>(DEFAULT_BREEDS)
-  const [breedSpecies, setBreedSpecies] = useState('Chó')
-  const [newBreed, setNewBreed] = useState('')
-  const [editBreedId, setEditBreedId] = useState<string | null>(null)
-  const [editBreedVal, setEditBreedVal] = useState('')
+  const [breeds, setBreeds] = useState<BreedEntry[]>(DEFAULT_BREEDS);
+  const [breedSpecies, setBreedSpecies] = useState('Chó');
+  const [newBreed, setNewBreed] = useState('');
+  const [editBreedId, setEditBreedId] = useState<string | null>(null);
+  const [editBreedVal, setEditBreedVal] = useState('');
 
-  const [tempers, setTempers] = useState<TemperEntry[]>(DEFAULT_TEMPERS)
-  const [newTemper, setNewTemper] = useState('')
-  const [newTemperColor, setNewTemperColor] = useState('gray')
-  const [editTemperIdx, setEditTemperIdx] = useState<number | null>(null)
-  const [editTemperVal, setEditTemperVal] = useState('')
-  const [editTemperColor, setEditTemperColor] = useState('gray')
+  const [tempers, setTempers] = useState<TemperEntry[]>(DEFAULT_TEMPERS);
+  const [newTemper, setNewTemper] = useState('');
+  const [newTemperColor, setNewTemperColor] = useState('gray');
+  const [editTemperIdx, setEditTemperIdx] = useState<number | null>(null);
+  const [editTemperVal, setEditTemperVal] = useState('');
+  const [editTemperColor, setEditTemperColor] = useState('gray');
 
-  const [vaccines, setVaccines] = useState<VaccineOption[]>(DEFAULT_VACCINES)
-  const [newVaccine, setNewVaccine] = useState('')
-  const [editVaccineId, setEditVaccineId] = useState<string | null>(null)
-  const [editVaccineVal, setEditVaccineVal] = useState('')
+  const [vaccines, setVaccines] = useState<VaccineOption[]>(DEFAULT_VACCINES);
+  const [newVaccine, setNewVaccine] = useState('');
+  const [editVaccineId, setEditVaccineId] = useState<string | null>(null);
+  const [editVaccineVal, setEditVaccineVal] = useState('');
 
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
     settingsApi
       .getConfigs()
       .then((configs) => {
-        if (configs[KEY_BREEDS]) setBreeds(JSON.parse(configs[KEY_BREEDS]))
+        if (configs[KEY_BREEDS]) setBreeds(JSON.parse(configs[KEY_BREEDS]));
         if (configs[KEY_TEMPERS]) {
-          const parsed = JSON.parse(configs[KEY_TEMPERS])
+          const parsed = JSON.parse(configs[KEY_TEMPERS]);
           setTempers(
             parsed.map((t: any) => (typeof t === 'string' ? { name: t, color: 'gray' } : t)),
-          )
+          );
         }
-        if (configs[KEY_VACCINES]) setVaccines(JSON.parse(configs[KEY_VACCINES]))
+        if (configs[KEY_VACCINES]) setVaccines(JSON.parse(configs[KEY_VACCINES]));
       })
-      .catch(() => {})
-  }, [open])
+      .catch(() => {});
+  }, [open]);
 
   function addBreed() {
-    if (!newBreed.trim()) return
-    const b = { id: Date.now().toString(), species: breedSpecies, name: newBreed.trim() }
-    const next = [...breeds, b]
-    setBreeds(next)
-    saveBreeds(next)
-    setNewBreed('')
+    if (!newBreed.trim()) return;
+    const b = { id: Date.now().toString(), species: breedSpecies, name: newBreed.trim() };
+    const next = [...breeds, b];
+    setBreeds(next);
+    saveBreeds(next);
+    setNewBreed('');
   }
   function deleteBreed(id: string) {
-    const next = breeds.filter((b) => b.id !== id)
-    setBreeds(next)
-    saveBreeds(next)
+    const next = breeds.filter((b) => b.id !== id);
+    setBreeds(next);
+    saveBreeds(next);
   }
   function saveEditBreed(id: string) {
-    if (!editBreedVal.trim()) return
-    const oldBreed = breeds.find((b) => b.id === id)
-    const next = breeds.map((b) => (b.id === id ? { ...b, name: editBreedVal.trim() } : b))
-    setBreeds(next)
-    saveBreeds(next)
-    setEditBreedId(null)
+    if (!editBreedVal.trim()) return;
+    const oldBreed = breeds.find((b) => b.id === id);
+    const next = breeds.map((b) => (b.id === id ? { ...b, name: editBreedVal.trim() } : b));
+    setBreeds(next);
+    saveBreeds(next);
+    setEditBreedId(null);
     if (oldBreed && oldBreed.name !== editBreedVal.trim()) {
       petApi
         .syncAttribute({
@@ -255,30 +255,30 @@ export function PetSettingsModal({ open, onClose }: Props) {
           oldValue: oldBreed.name,
           newValue: editBreedVal.trim(),
         })
-        .catch(() => {})
+        .catch(() => {});
     }
   }
 
   function addTemper() {
-    if (!newTemper.trim() || tempers.some((t) => t.name === newTemper.trim())) return
-    const next = [...tempers, { name: newTemper.trim(), color: newTemperColor }]
-    setTempers(next)
-    saveTempers(next)
-    setNewTemper('')
+    if (!newTemper.trim() || tempers.some((t) => t.name === newTemper.trim())) return;
+    const next = [...tempers, { name: newTemper.trim(), color: newTemperColor }];
+    setTempers(next);
+    saveTempers(next);
+    setNewTemper('');
   }
   function deleteTemper(idx: number) {
-    const next = tempers.filter((_, i) => i !== idx)
-    setTempers(next)
-    saveTempers(next)
+    const next = tempers.filter((_, i) => i !== idx);
+    setTempers(next);
+    saveTempers(next);
   }
   function saveEditTemper(idx: number) {
-    if (!editTemperVal.trim()) return
-    const oldTemper = tempers[idx]
-    const next = [...tempers]
-    next[idx] = { name: editTemperVal.trim(), color: editTemperColor }
-    setTempers(next)
-    saveTempers(next)
-    setEditTemperIdx(null)
+    if (!editTemperVal.trim()) return;
+    const oldTemper = tempers[idx];
+    const next = [...tempers];
+    next[idx] = { name: editTemperVal.trim(), color: editTemperColor };
+    setTempers(next);
+    saveTempers(next);
+    setEditTemperIdx(null);
     if (oldTemper && oldTemper.name !== editTemperVal.trim()) {
       petApi
         .syncAttribute({
@@ -286,36 +286,36 @@ export function PetSettingsModal({ open, onClose }: Props) {
           oldValue: oldTemper.name,
           newValue: editTemperVal.trim(),
         })
-        .catch(() => {})
+        .catch(() => {});
     }
   }
 
   function addVaccine() {
-    if (!newVaccine.trim()) return
-    const v = { id: Date.now().toString(), name: newVaccine.trim() }
-    const next = [...vaccines, v]
-    setVaccines(next)
-    saveVaccineOptions(next)
-    setNewVaccine('')
+    if (!newVaccine.trim()) return;
+    const v = { id: Date.now().toString(), name: newVaccine.trim() };
+    const next = [...vaccines, v];
+    setVaccines(next);
+    saveVaccineOptions(next);
+    setNewVaccine('');
   }
   function deleteVaccine(id: string) {
-    const next = vaccines.filter((v) => v.id !== id)
-    setVaccines(next)
-    saveVaccineOptions(next)
+    const next = vaccines.filter((v) => v.id !== id);
+    setVaccines(next);
+    saveVaccineOptions(next);
   }
   function saveEditVaccine(id: string) {
-    if (!editVaccineVal.trim()) return
-    const next = vaccines.map((v) => (v.id === id ? { ...v, name: editVaccineVal.trim() } : v))
-    setVaccines(next)
-    saveVaccineOptions(next)
-    setEditVaccineId(null)
+    if (!editVaccineVal.trim()) return;
+    const next = vaccines.map((v) => (v.id === id ? { ...v, name: editVaccineVal.trim() } : v));
+    setVaccines(next);
+    saveVaccineOptions(next);
+    setEditVaccineId(null);
   }
 
   return (
     <AppDialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) onClose()
+        if (!nextOpen) onClose();
       }}
       title="Cài đặt dữ liệu thú cưng"
       description="Quản lý danh mục giống loài, đặc điểm tính cách và các loại vaccine."
@@ -371,8 +371,8 @@ export function PetSettingsModal({ open, onClose }: Props) {
 
             <div className="space-y-3.5">
               {SPECIES_LIST.map((sp) => {
-                const list = breeds.filter((b) => b.species === sp)
-                if (list.length === 0) return null
+                const list = breeds.filter((b) => b.species === sp);
+                if (list.length === 0) return null;
                 return (
                   <div key={sp} className="space-y-1.5">
                     <h4 className="text-foreground-muted text-[11px] font-bold uppercase tracking-wider">
@@ -390,8 +390,8 @@ export function PetSettingsModal({ open, onClose }: Props) {
                                 value={editBreedVal}
                                 onChange={(e) => setEditBreedVal(e.target.value)}
                                 onKeyDown={(e) => {
-                                  if (e.key === 'Enter') saveEditBreed(b.id)
-                                  if (e.key === 'Escape') setEditBreedId(null)
+                                  if (e.key === 'Enter') saveEditBreed(b.id);
+                                  if (e.key === 'Escape') setEditBreedId(null);
                                 }}
                                 className="border-input-border bg-input focus:border-primary-500 h-6 w-28 rounded border px-2 text-[12px] outline-none"
                                 autoFocus
@@ -419,8 +419,8 @@ export function PetSettingsModal({ open, onClose }: Props) {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setEditBreedId(b.id)
-                                  setEditBreedVal(b.name)
+                                  setEditBreedId(b.id);
+                                  setEditBreedVal(b.name);
                                 }}
                                 className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base flex h-4 w-4 items-center justify-center rounded-full"
                                 title="Sửa"
@@ -441,7 +441,7 @@ export function PetSettingsModal({ open, onClose }: Props) {
                       ))}
                     </div>
                   </div>
-                )
+                );
               })}
             </div>
           </div>
@@ -499,7 +499,7 @@ export function PetSettingsModal({ open, onClose }: Props) {
 
               <div className="flex flex-wrap gap-1.5">
                 {tempers.map((t, i) => {
-                  const cInfo = getTemperStyle(t.color)
+                  const cInfo = getTemperStyle(t.color);
                   return (
                     <div
                       key={t.name}
@@ -516,8 +516,8 @@ export function PetSettingsModal({ open, onClose }: Props) {
                             value={editTemperVal}
                             onChange={(e) => setEditTemperVal(e.target.value)}
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') saveEditTemper(i)
-                              if (e.key === 'Escape') setEditTemperIdx(null)
+                              if (e.key === 'Enter') saveEditTemper(i);
+                              if (e.key === 'Escape') setEditTemperIdx(null);
                             }}
                             className="border-input-border bg-input text-foreground-base focus:border-primary-500 h-6 w-24 rounded border px-1.5 text-[12px] outline-none"
                             autoFocus
@@ -554,9 +554,9 @@ export function PetSettingsModal({ open, onClose }: Props) {
                           <button
                             type="button"
                             onClick={() => {
-                              setEditTemperIdx(i)
-                              setEditTemperVal(t.name)
-                              setEditTemperColor(t.color)
+                              setEditTemperIdx(i);
+                              setEditTemperVal(t.name);
+                              setEditTemperColor(t.color);
                             }}
                             className="flex h-4 w-4 items-center justify-center rounded-full opacity-75 hover:opacity-100"
                             title="Sửa"
@@ -574,7 +574,7 @@ export function PetSettingsModal({ open, onClose }: Props) {
                         </>
                       )}
                     </div>
-                  )
+                  );
                 })}
               </div>
             </div>
@@ -621,8 +621,8 @@ export function PetSettingsModal({ open, onClose }: Props) {
                           value={editVaccineVal}
                           onChange={(e) => setEditVaccineVal(e.target.value)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') saveEditVaccine(v.id)
-                            if (e.key === 'Escape') setEditVaccineId(null)
+                            if (e.key === 'Enter') saveEditVaccine(v.id);
+                            if (e.key === 'Escape') setEditVaccineId(null);
                           }}
                           className="border-input-border bg-input focus:border-primary-500 h-6 w-28 rounded border px-2 text-[12px] outline-none"
                           autoFocus
@@ -648,8 +648,8 @@ export function PetSettingsModal({ open, onClose }: Props) {
                         <button
                           type="button"
                           onClick={() => {
-                            setEditVaccineId(v.id)
-                            setEditVaccineVal(v.name)
+                            setEditVaccineId(v.id);
+                            setEditVaccineVal(v.name);
                           }}
                           className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base flex h-4 w-4 items-center justify-center rounded-full"
                           title="Sửa"
@@ -674,5 +674,5 @@ export function PetSettingsModal({ open, onClose }: Props) {
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

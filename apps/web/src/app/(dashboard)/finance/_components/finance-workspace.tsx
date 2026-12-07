@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import dynamic from 'next/dynamic';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeftRight,
   Banknote,
@@ -14,7 +14,7 @@ import {
   Trash2,
   Wallet,
   WalletCards,
-} from 'lucide-react'
+} from 'lucide-react';
 import {
   DataListShell,
   DataListToolbar,
@@ -29,16 +29,16 @@ import {
   toolbarSelectClass,
   useDataListCore,
   useDataListSelection,
-} from '@petshop/ui/data-list'
-import { financeApi, type FinanceTransaction } from '@/lib/api/finance.api'
-import { settingsApi } from '@/lib/api/settings.api'
-import { buildFinanceVoucherHref } from '@/lib/finance-routes'
-import { toast } from 'sonner'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { SourceBadge, TransactionBadge } from './finance-badges'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
-import { PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods'
+} from '@petshop/ui/data-list';
+import { financeApi, type FinanceTransaction } from '@/lib/api/finance.api';
+import { settingsApi } from '@/lib/api/settings.api';
+import { buildFinanceVoucherHref } from '@/lib/finance-routes';
+import { toast } from 'sonner';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { SourceBadge, TransactionBadge } from './finance-badges';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
+import { PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods';
 
 function FinanceTabSkeleton() {
   return (
@@ -53,33 +53,33 @@ function FinanceTabSkeleton() {
       </div>
       <div className="border-border bg-background-secondary min-h-[260px] flex-1 animate-pulse rounded-xl border" />
     </div>
-  )
+  );
 }
 
 const BankTransactionsTab = dynamic(
   () => import('./bank-transactions-tab').then((mod) => ({ default: mod.BankTransactionsTab })),
   { loading: () => <FinanceTabSkeleton /> },
-)
+);
 const CashShiftsTab = dynamic(
   () => import('./cash-shifts-tab').then((mod) => ({ default: mod.CashShiftsTab })),
   { loading: () => <FinanceTabSkeleton /> },
-)
+);
 const CashVaultTab = dynamic(
   () => import('./cash-vault-tab').then((mod) => ({ default: mod.CashVaultTab })),
   { loading: () => <FinanceTabSkeleton /> },
-)
+);
 const CreateTransactionModal = dynamic(
   () =>
     import('./create-transaction-modal').then((mod) => ({ default: mod.CreateTransactionModal })),
   { ssr: false },
-)
+);
 const FinanceReceiptReconciliationModal = dynamic(
   () =>
     import('./finance-receipt-reconciliation-modal').then((mod) => ({
       default: mod.FinanceReceiptReconciliationModal,
     })),
   { ssr: false },
-)
+);
 
 type DisplayColumnId =
   | 'voucher'
@@ -97,22 +97,22 @@ type DisplayColumnId =
   | 'description'
   | 'ref'
   | 'notes'
-  | 'source'
-type PinFilterId = 'type' | 'branch' | 'paymentMethod'
-type TransactionWindowMode = 'create' | 'view' | 'edit'
+  | 'source';
+type PinFilterId = 'type' | 'branch' | 'paymentMethod';
+type TransactionWindowMode = 'create' | 'view' | 'edit';
 type TransactionWindowState = {
-  mode: TransactionWindowMode
-  transaction: FinanceTransaction | null
-  initialType?: 'INCOME' | 'EXPENSE'
-}
-type FinanceViewTab = 'cashbook' | 'bank-transactions' | 'cash-shifts' | 'cash-vault'
+  mode: TransactionWindowMode;
+  transaction: FinanceTransaction | null;
+  initialType?: 'INCOME' | 'EXPENSE';
+};
+type FinanceViewTab = 'cashbook' | 'bank-transactions' | 'cash-shifts' | 'cash-vault';
 
 const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  width?: string
-  minWidth?: string
-  align?: 'left' | 'center' | 'right'
+  id: DisplayColumnId;
+  label: string;
+  width?: string;
+  minWidth?: string;
+  align?: 'left' | 'center' | 'right';
 }> = [
   { id: 'voucher', label: 'Mã phiếu', minWidth: 'min-w-[110px]' },
   { id: 'tags', label: 'Thông tin thêm', width: 'w-40' },
@@ -130,148 +130,148 @@ const COLUMN_OPTIONS: Array<{
   { id: 'ref', label: 'Mã liên quan', minWidth: 'min-w-[140px]' },
   { id: 'notes', label: 'Tham chiếu CK', minWidth: 'min-w-[160px]' },
   { id: 'source', label: 'Nguồn', width: 'w-36' },
-]
+];
 
 function todayString() {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function firstDayOfMonth() {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
 }
 
 function isValidDateInput(value: string | null | undefined) {
-  return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value))
+  return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 }
 
 function getTransactionPaymentLabel(transaction: FinanceTransaction) {
-  const accountLabel = transaction.paymentAccountLabel?.trim()
-  if (accountLabel) return accountLabel
-  const method = transaction.paymentMethod?.trim()
-  if (!method) return '-'
-  return PAYMENT_METHOD_TYPE_LABELS[method as keyof typeof PAYMENT_METHOD_TYPE_LABELS] ?? method
+  const accountLabel = transaction.paymentAccountLabel?.trim();
+  if (accountLabel) return accountLabel;
+  const method = transaction.paymentMethod?.trim();
+  if (!method) return '-';
+  return PAYMENT_METHOD_TYPE_LABELS[method as keyof typeof PAYMENT_METHOD_TYPE_LABELS] ?? method;
 }
 
 function formatCurrency(value: number) {
-  return value.toLocaleString('vi-VN')
+  return value.toLocaleString('vi-VN');
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('vi-VN')
+  return new Date(value).toLocaleDateString('vi-VN');
 }
 
 function getVoucherFromLocation() {
-  if (typeof window === 'undefined') return null
-  return new URLSearchParams(window.location.search).get('voucher')
+  if (typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get('voucher');
 }
 
 function getLocationSearchParam(key: string, fallback = '') {
-  if (typeof window === 'undefined') return fallback
-  return new URLSearchParams(window.location.search).get(key) ?? fallback
+  if (typeof window === 'undefined') return fallback;
+  return new URLSearchParams(window.location.search).get(key) ?? fallback;
 }
 
 export function FinanceWorkspace() {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization()
-  const canReadCashbook = hasPermission('report.cashbook')
-  const canManagePayment = hasPermission('settings.payment.manage')
-  const canReadBankTransactions = canReadCashbook || canManagePayment
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization();
+  const canReadCashbook = hasPermission('report.cashbook');
+  const canManagePayment = hasPermission('settings.payment.manage');
+  const canReadBankTransactions = canReadCashbook || canManagePayment;
 
-  const [voucherParam, setVoucherParam] = useState<string | null>(() => getVoucherFromLocation())
+  const [voucherParam, setVoucherParam] = useState<string | null>(() => getVoucherFromLocation());
 
-  const [search, setSearch] = useState(() => getLocationSearchParam('search'))
+  const [search, setSearch] = useState(() => getLocationSearchParam('search'));
   const [activeTab, setActiveTab] = useState<FinanceViewTab>(() => {
-    const tab = getLocationSearchParam('tab')
-    if (!canReadCashbook && canReadBankTransactions) return 'bank-transactions'
+    const tab = getLocationSearchParam('tab');
+    if (!canReadCashbook && canReadBankTransactions) return 'bank-transactions';
     if (
       tab === 'bank-transactions' ||
       tab === 'cash-shifts' ||
       tab === 'cash-vault' ||
       tab === 'cashbook'
     )
-      return tab
-    return 'cashbook'
-  })
-  const deferredSearch = useDeferredValue(search)
+      return tab;
+    return 'cashbook';
+  });
+  const deferredSearch = useDeferredValue(search);
   const [type, setType] = useState<'ALL' | 'INCOME' | 'EXPENSE'>(() => {
-    const t = getLocationSearchParam('type')
-    return t === 'INCOME' || t === 'EXPENSE' ? t : 'ALL'
-  })
-  const [branchId, setBranchId] = useState(() => getLocationSearchParam('branchId'))
-  const [paymentMethod, setPaymentMethod] = useState(() => getLocationSearchParam('paymentMethod'))
+    const t = getLocationSearchParam('type');
+    return t === 'INCOME' || t === 'EXPENSE' ? t : 'ALL';
+  });
+  const [branchId, setBranchId] = useState(() => getLocationSearchParam('branchId'));
+  const [paymentMethod, setPaymentMethod] = useState(() => getLocationSearchParam('paymentMethod'));
   const [dateFrom, setDateFrom] = useState(() => {
-    const v = getLocationSearchParam('dateFrom')
-    return isValidDateInput(v) ? v : firstDayOfMonth()
-  })
+    const v = getLocationSearchParam('dateFrom');
+    return isValidDateInput(v) ? v : firstDayOfMonth();
+  });
   const [dateTo, setDateTo] = useState(() => {
-    const v = getLocationSearchParam('dateTo')
-    return isValidDateInput(v) ? v : todayString()
-  })
+    const v = getLocationSearchParam('dateTo');
+    return isValidDateInput(v) ? v : todayString();
+  });
   const [page, setPage] = useState(() => {
-    const v = Number(getLocationSearchParam('page', '1'))
-    return Number.isFinite(v) && v > 0 ? v : 1
-  })
+    const v = Number(getLocationSearchParam('page', '1'));
+    return Number.isFinite(v) && v > 0 ? v : 1;
+  });
   const [pageSize, setPageSize] = useState(() => {
-    const v = Number(getLocationSearchParam('limit', '20'))
-    return Number.isFinite(v) && v > 0 ? v : 20
-  })
-  const [transactionWindow, setTransactionWindow] = useState<TransactionWindowState | null>(null)
-  const [compareTransaction, setCompareTransaction] = useState<FinanceTransaction | null>(null)
+    const v = Number(getLocationSearchParam('limit', '20'));
+    return Number.isFinite(v) && v > 0 ? v : 20;
+  });
+  const [transactionWindow, setTransactionWindow] = useState<TransactionWindowState | null>(null);
+  const [compareTransaction, setCompareTransaction] = useState<FinanceTransaction | null>(null);
 
   useEffect(() => {
-    const syncVoucherFromUrl = () => setVoucherParam(getVoucherFromLocation())
-    window.addEventListener('popstate', syncVoucherFromUrl)
-    return () => window.removeEventListener('popstate', syncVoucherFromUrl)
-  }, [])
+    const syncVoucherFromUrl = () => setVoucherParam(getVoucherFromLocation());
+    window.addEventListener('popstate', syncVoucherFromUrl);
+    return () => window.removeEventListener('popstate', syncVoucherFromUrl);
+  }, []);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (!canReadCashbook && !canReadBankTransactions) {
-      window.location.replace('/dashboard')
+      window.location.replace('/dashboard');
     }
-  }, [canReadBankTransactions, canReadCashbook, isAuthLoading])
+  }, [canReadBankTransactions, canReadCashbook, isAuthLoading]);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     // Khi đang xem voucher cụ thể (route /finance/[voucher]), không đồng bộ URL
-    if (voucherParam) return
+    if (voucherParam) return;
 
-    const nextParams = new URLSearchParams()
+    const nextParams = new URLSearchParams();
 
-    if (activeTab === 'cashbook') nextParams.delete('tab')
-    else nextParams.set('tab', activeTab)
+    if (activeTab === 'cashbook') nextParams.delete('tab');
+    else nextParams.set('tab', activeTab);
 
-    if (search.trim()) nextParams.set('search', search.trim())
-    else nextParams.delete('search')
+    if (search.trim()) nextParams.set('search', search.trim());
+    else nextParams.delete('search');
 
-    if (type !== 'ALL') nextParams.set('type', type)
-    else nextParams.delete('type')
+    if (type !== 'ALL') nextParams.set('type', type);
+    else nextParams.delete('type');
 
-    if (branchId) nextParams.set('branchId', branchId)
-    else nextParams.delete('branchId')
+    if (branchId) nextParams.set('branchId', branchId);
+    else nextParams.delete('branchId');
 
-    if (paymentMethod) nextParams.set('paymentMethod', paymentMethod)
-    else nextParams.delete('paymentMethod')
+    if (paymentMethod) nextParams.set('paymentMethod', paymentMethod);
+    else nextParams.delete('paymentMethod');
 
-    nextParams.set('dateFrom', dateFrom)
-    nextParams.set('dateTo', dateTo)
+    nextParams.set('dateFrom', dateFrom);
+    nextParams.set('dateTo', dateTo);
 
-    if (page > 1) nextParams.set('page', String(page))
-    else nextParams.delete('page')
+    if (page > 1) nextParams.set('page', String(page));
+    else nextParams.delete('page');
 
-    if (pageSize !== 20) nextParams.set('limit', String(pageSize))
-    else nextParams.delete('limit')
+    if (pageSize !== 20) nextParams.set('limit', String(pageSize));
+    else nextParams.delete('limit');
 
-    const nextQuery = nextParams.toString()
-    const currentQuery = window.location.search.slice(1)
+    const nextQuery = nextParams.toString();
+    const currentQuery = window.location.search.slice(1);
     if (currentQuery !== nextQuery) {
-      const nextUrl = nextQuery ? `/finance?${nextQuery}` : '/finance'
-      router.replace(nextUrl)
+      const nextUrl = nextQuery ? `/finance?${nextQuery}` : '/finance';
+      router.replace(nextUrl);
     }
   }, [
     activeTab,
@@ -286,13 +286,13 @@ export function FinanceWorkspace() {
     search,
     type,
     voucherParam,
-  ])
+  ]);
 
   useEffect(() => {
     if (!transactionWindow?.transaction) {
-      setCompareTransaction(null)
+      setCompareTransaction(null);
     }
-  }, [transactionWindow])
+  }, [transactionWindow]);
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
@@ -313,7 +313,7 @@ export function FinanceWorkspace() {
     ],
     initialTopFilterVisibility: { type: true, branch: true, paymentMethod: true },
     storageKey: 'finance-workspace-list-v6',
-  })
+  });
 
   const {
     orderedVisibleColumns,
@@ -322,7 +322,7 @@ export function FinanceWorkspace() {
     draggingColumnId,
     columnSort,
     topFilterVisibility,
-  } = dataListState
+  } = dataListState;
 
   const financeQuery = useQuery({
     queryKey: [
@@ -349,7 +349,7 @@ export function FinanceWorkspace() {
         limit: pageSize,
         includeMeta: true,
       }),
-  })
+  });
 
   const voucherTransactionQuery = useQuery({
     queryKey: ['finance', 'transaction', voucherParam],
@@ -357,168 +357,168 @@ export function FinanceWorkspace() {
     enabled: Boolean(voucherParam),
     retry: false,
     staleTime: 10_000,
-  })
+  });
 
   const branchesQuery = useQuery({
     queryKey: ['settings', 'branches'],
     queryFn: settingsApi.getBranches,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   const deleteTransaction = useMutation({
     mutationFn: (id: string) => financeApi.remove(id),
     onSuccess: () => {
-      toast.success('Đã xóa phiếu thu chi')
-      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] })
-      setTransactionWindow(null)
-      setCompareTransaction(null)
-      setVoucherParam(null)
-      router.push('/finance')
+      toast.success('Đã xóa phiếu thu chi');
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      setTransactionWindow(null);
+      setCompareTransaction(null);
+      setVoucherParam(null);
+      router.push('/finance');
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể xóa phiếu thu chi')
+      toast.error(error?.response?.data?.message ?? 'Không thể xóa phiếu thu chi');
     },
-  })
+  });
 
   const bulkDeleteTransactions = useMutation({
     mutationFn: (ids: string[]) => financeApi.bulkRemove(ids),
     onSuccess: (result) => {
       if (result.deletedIds.length > 0)
-        toast.success(`Đã xóa ${result.deletedIds.length} phiếu thu chi`)
+        toast.success(`Đã xóa ${result.deletedIds.length} phiếu thu chi`);
       if (result.blocked.length > 0)
-        toast.error(`${result.blocked.length} phiếu thu chi không thể xóa`)
-      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] })
-      selection.clearSelection()
+        toast.error(`${result.blocked.length} phiếu thu chi không thể xóa`);
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      selection.clearSelection();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể xóa hàng loạt phiếu thu chi')
+      toast.error(error?.response?.data?.message ?? 'Không thể xóa hàng loạt phiếu thu chi');
     },
-  })
+  });
 
-  const financeData = financeQuery.data
-  const transactions = useMemo(() => financeData?.transactions ?? [], [financeData?.transactions])
-  const meta = financeData?.meta
-  const total = financeData?.total ?? 0
-  const totalPages = financeData?.totalPages ?? 1
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, rangeStart + transactions.length - 1)
-  const rowIds = useMemo(() => transactions.map((transaction) => transaction.id), [transactions])
-  const selection = useDataListSelection(rowIds)
+  const financeData = financeQuery.data;
+  const transactions = useMemo(() => financeData?.transactions ?? [], [financeData?.transactions]);
+  const meta = financeData?.meta;
+  const total = financeData?.total ?? 0;
+  const totalPages = financeData?.totalPages ?? 1;
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, rangeStart + transactions.length - 1);
+  const rowIds = useMemo(() => transactions.map((transaction) => transaction.id), [transactions]);
+  const selection = useDataListSelection(rowIds);
   const visibleColumnsForTable = orderedVisibleColumns
     .map((columnId) => COLUMN_OPTIONS.find((column) => column.id === columnId)!)
-    .filter(Boolean)
+    .filter(Boolean);
 
   const handleChangeTab = (nextTab: FinanceViewTab) => {
-    setActiveTab(nextTab)
-    const nextParams = new URLSearchParams()
-    if (nextTab !== 'cashbook') nextParams.set('tab', nextTab)
-    const nextQuery = nextParams.toString()
-    router.replace(nextQuery ? `/finance?${nextQuery}` : '/finance')
-  }
+    setActiveTab(nextTab);
+    const nextParams = new URLSearchParams();
+    if (nextTab !== 'cashbook') nextParams.set('tab', nextTab);
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `/finance?${nextQuery}` : '/finance');
+  };
 
   const clearFilters = () => {
-    setSearch('')
-    setType('ALL')
-    setBranchId('')
-    setPaymentMethod('')
-    setDateFrom(firstDayOfMonth())
-    setDateTo(todayString())
-    setPage(1)
-  }
+    setSearch('');
+    setType('ALL');
+    setBranchId('');
+    setPaymentMethod('');
+    setDateFrom(firstDayOfMonth());
+    setDateTo(todayString());
+    setPage(1);
+  };
 
   const closeTransactionWindow = () => {
-    setTransactionWindow(null)
-    setCompareTransaction(null)
-    setVoucherParam(null)
+    setTransactionWindow(null);
+    setCompareTransaction(null);
+    setVoucherParam(null);
 
-    router.push('/finance')
-  }
+    router.push('/finance');
+  };
 
   const handleCreateClick = (initialType: 'INCOME' | 'EXPENSE') => {
-    setTransactionWindow({ mode: 'create', transaction: null, initialType })
-  }
+    setTransactionWindow({ mode: 'create', transaction: null, initialType });
+  };
 
   const handleSavedTransaction = (savedTransaction: FinanceTransaction) => {
     setTransactionWindow((current) =>
       current ? { mode: 'view', transaction: savedTransaction } : current,
-    )
+    );
     setCompareTransaction((current) =>
       current?.id === savedTransaction.id ? savedTransaction : current,
-    )
-  }
+    );
+  };
 
   const handleOpenTransaction = (transaction: FinanceTransaction) => {
-    router.push(`/finance?voucher=${encodeURIComponent(transaction.voucherNumber)}`)
-    setVoucherParam(transaction.voucherNumber)
-    setTransactionWindow({ mode: 'view', transaction })
-  }
+    router.push(`/finance?voucher=${encodeURIComponent(transaction.voucherNumber)}`);
+    setVoucherParam(transaction.voucherNumber);
+    setTransactionWindow({ mode: 'view', transaction });
+  };
 
   const handleOpenCompare = () => {
-    if (!transactionWindow?.transaction) return
-    setCompareTransaction(transactionWindow.transaction)
-  }
+    if (!transactionWindow?.transaction) return;
+    setCompareTransaction(transactionWindow.transaction);
+  };
 
   const handleDeleteClick = async (transaction: FinanceTransaction) => {
     if (!transaction.canDelete || deleteTransaction.isPending) {
-      return
+      return;
     }
 
-    const confirmed = await confirmDialog(`Xóa phiếu ${transaction.voucherNumber}?`)
+    const confirmed = await confirmDialog(`Xóa phiếu ${transaction.voucherNumber}?`);
     if (!confirmed) {
-      return
+      return;
     }
 
-    deleteTransaction.mutate(transaction.id)
-  }
+    deleteTransaction.mutate(transaction.id);
+  };
 
   const extractTraceTags = (transaction: FinanceTransaction) =>
     (transaction.tags ?? '')
       .split(',')
       .map((item) => item.trim())
-      .filter((item) => item.length > 0 && item !== 'POS_ORDER' && item !== 'FINANCE_DEMO')
+      .filter((item) => item.length > 0 && item !== 'POS_ORDER' && item !== 'FINANCE_DEMO');
 
   useEffect(() => {
-    if (!voucherParam || !voucherTransactionQuery.data) return
+    if (!voucherParam || !voucherTransactionQuery.data) return;
 
     setTransactionWindow((current) => {
       if (current?.mode === 'edit' && current.transaction?.id === voucherTransactionQuery.data.id) {
-        return current
+        return current;
       }
 
       return {
         mode: 'view',
         transaction: voucherTransactionQuery.data,
-      }
-    })
-  }, [voucherParam, voucherTransactionQuery.data])
+      };
+    });
+  }, [voucherParam, voucherTransactionQuery.data]);
 
   useEffect(() => {
-    if (!voucherParam || !voucherTransactionQuery.error) return
+    if (!voucherParam || !voucherTransactionQuery.error) return;
 
-    toast.error('Không tìm thấy phiếu thu chi theo số chứng từ')
-    setTransactionWindow(null)
-    setCompareTransaction(null)
-    setVoucherParam(null)
+    toast.error('Không tìm thấy phiếu thu chi theo số chứng từ');
+    setTransactionWindow(null);
+    setCompareTransaction(null);
+    setVoucherParam(null);
 
-    router.push('/finance')
-  }, [voucherParam, voucherTransactionQuery.error, router])
+    router.push('/finance');
+  }, [voucherParam, voucherTransactionQuery.error, router]);
 
   const financeTabs = useMemo<PageTabItem[]>(() => {
-    const items: PageTabItem[] = []
-    if (canReadCashbook) items.push({ id: 'cashbook', label: 'Sổ quỹ', icon: Wallet })
+    const items: PageTabItem[] = [];
+    if (canReadCashbook) items.push({ id: 'cashbook', label: 'Sổ quỹ', icon: Wallet });
     if (canReadBankTransactions)
-      items.push({ id: 'bank-transactions', label: 'Sổ chuyển khoản', icon: ArrowLeftRight })
-    if (canReadCashbook) items.push({ id: 'cash-shifts', label: 'Sổ tiền mặt', icon: Banknote })
-    if (canReadCashbook) items.push({ id: 'cash-vault', label: 'Két tiền', icon: WalletCards })
-    return items
-  }, [canReadBankTransactions, canReadCashbook])
+      items.push({ id: 'bank-transactions', label: 'Sổ chuyển khoản', icon: ArrowLeftRight });
+    if (canReadCashbook) items.push({ id: 'cash-shifts', label: 'Sổ tiền mặt', icon: Banknote });
+    if (canReadCashbook) items.push({ id: 'cash-vault', label: 'Két tiền', icon: WalletCards });
+    return items;
+  }, [canReadBankTransactions, canReadCashbook]);
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canReadCashbook && !canReadBankTransactions) {
@@ -526,7 +526,7 @@ export function FinanceWorkspace() {
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   return (
@@ -589,8 +589,8 @@ export function FinanceWorkspace() {
                 <DataListToolbar
                   searchValue={search}
                   onSearchChange={(value) => {
-                    setSearch(value)
-                    setPage(1)
+                    setSearch(value);
+                    setPage(1);
                   }}
                   searchPlaceholder="Tìm mã phiếu, tham chiếu, tên người nộp/nhận..."
                   showFilterToggle={true}
@@ -601,8 +601,8 @@ export function FinanceWorkspace() {
                         <select
                           value={type}
                           onChange={(event) => {
-                            setType(event.target.value as 'ALL' | 'INCOME' | 'EXPENSE')
-                            setPage(1)
+                            setType(event.target.value as 'ALL' | 'INCOME' | 'EXPENSE');
+                            setPage(1);
                           }}
                           className={toolbarSelectClass}
                         >
@@ -615,8 +615,8 @@ export function FinanceWorkspace() {
                         <select
                           value={branchId}
                           onChange={(event) => {
-                            setBranchId(event.target.value)
-                            setPage(1)
+                            setBranchId(event.target.value);
+                            setPage(1);
                           }}
                           className={toolbarSelectClass}
                         >
@@ -632,8 +632,8 @@ export function FinanceWorkspace() {
                         <select
                           value={paymentMethod}
                           onChange={(event) => {
-                            setPaymentMethod(event.target.value)
-                            setPage(1)
+                            setPaymentMethod(event.target.value);
+                            setPage(1);
                           }}
                           className={toolbarSelectClass}
                         >
@@ -704,8 +704,8 @@ export function FinanceWorkspace() {
                     <select
                       value={type}
                       onChange={(event) => {
-                        setType(event.target.value as 'ALL' | 'INCOME' | 'EXPENSE')
-                        setPage(1)
+                        setType(event.target.value as 'ALL' | 'INCOME' | 'EXPENSE');
+                        setPage(1);
                       }}
                       className={filterSelectClass}
                     >
@@ -729,8 +729,8 @@ export function FinanceWorkspace() {
                     <select
                       value={branchId}
                       onChange={(event) => {
-                        setBranchId(event.target.value)
-                        setPage(1)
+                        setBranchId(event.target.value);
+                        setPage(1);
                       }}
                       className={filterSelectClass}
                     >
@@ -761,8 +761,8 @@ export function FinanceWorkspace() {
                     <select
                       value={paymentMethod}
                       onChange={(event) => {
-                        setPaymentMethod(event.target.value)
-                        setPage(1)
+                        setPaymentMethod(event.target.value);
+                        setPage(1);
                       }}
                       className={filterSelectClass}
                     >
@@ -782,8 +782,8 @@ export function FinanceWorkspace() {
                         type="date"
                         value={dateFrom}
                         onChange={(event) => {
-                          setDateFrom(event.target.value)
-                          setPage(1)
+                          setDateFrom(event.target.value);
+                          setPage(1);
                         }}
                         className={filterInputClass}
                       />
@@ -792,8 +792,8 @@ export function FinanceWorkspace() {
                         type="date"
                         value={dateTo}
                         onChange={(event) => {
-                          setDateTo(event.target.value)
-                          setPage(1)
+                          setDateTo(event.target.value);
+                          setPage(1);
                         }}
                         className={filterInputClass}
                       />
@@ -818,8 +818,8 @@ export function FinanceWorkspace() {
                       rangeEnd={rangeEnd}
                       onPageChange={setPage}
                       onPageSizeChange={(size) => {
-                        setPageSize(size)
-                        setPage(1)
+                        setPageSize(size);
+                        setPage(1);
                       }}
                       attachedToTable
                       totalItemText={
@@ -840,9 +840,9 @@ export function FinanceWorkspace() {
                           <button
                             type="button"
                             onClick={async () => {
-                              const ids = Array.from(selection.selectedRowIds)
+                              const ids = Array.from(selection.selectedRowIds);
                               if (await confirmDialog(`Xóa ${ids.length} phiếu thu chi đã chọn?`)) {
-                                bulkDeleteTransactions.mutate(ids)
+                                bulkDeleteTransactions.mutate(ids);
                               }
                             }}
                             disabled={bulkDeleteTransactions.isPending}
@@ -875,7 +875,7 @@ export function FinanceWorkspace() {
                       </td>
 
                       {orderedVisibleColumns.map((columnId) => {
-                        const colDef = COLUMN_OPTIONS.find((c) => c.id === columnId)
+                        const colDef = COLUMN_OPTIONS.find((c) => c.id === columnId);
                         return (
                           <td
                             key={`${transaction.id}:${columnId}`}
@@ -885,9 +885,9 @@ export function FinanceWorkspace() {
                               <a
                                 href={buildFinanceVoucherHref(transaction.voucherNumber)}
                                 onClick={(event) => {
-                                  event.preventDefault()
-                                  handleOpenTransaction(transaction)
-                                  event.stopPropagation()
+                                  event.preventDefault();
+                                  handleOpenTransaction(transaction);
+                                  event.stopPropagation();
                                 }}
                                 className="text-foreground hover:text-primary-600 dark:hover:text-primary-400 inline-flex font-semibold transition-colors"
                               >
@@ -1018,7 +1018,7 @@ export function FinanceWorkspace() {
                               <SourceBadge source={transaction.source} />
                             ) : null}
                           </td>
-                        )
+                        );
                       })}
                     </tr>
                   ))}
@@ -1037,12 +1037,12 @@ export function FinanceWorkspace() {
           initialType={transactionWindow.initialType}
           onClose={closeTransactionWindow}
           onDeleteRequest={() => {
-            if (!transactionWindow.transaction) return
-            handleDeleteClick(transactionWindow.transaction)
+            if (!transactionWindow.transaction) return;
+            handleDeleteClick(transactionWindow.transaction);
           }}
           onEditRequest={() => {
-            if (!transactionWindow.transaction) return
-            setTransactionWindow({ mode: 'edit', transaction: transactionWindow.transaction })
+            if (!transactionWindow.transaction) return;
+            setTransactionWindow({ mode: 'edit', transaction: transactionWindow.transaction });
           }}
           onOpenCompare={handleOpenCompare}
           onSaved={handleSavedTransaction}
@@ -1053,5 +1053,5 @@ export function FinanceWorkspace() {
         onClose={() => setCompareTransaction(null)}
       />
     </>
-  )
+  );
 }

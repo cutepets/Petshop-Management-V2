@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import Image from 'next/image'
-import Link from 'next/link'
-import { useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Check,
@@ -22,36 +22,36 @@ import {
   UploadCloud,
   User,
   X,
-} from 'lucide-react'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { petApi } from '@/lib/api/pet.api'
-import { pricingApi } from '@/lib/api/pricing.api'
-import type { PetProfile } from '@petshop/shared'
-import { usePetPricingSuggestions } from '@/app/(dashboard)/pos/_hooks/use-pos-queries'
+} from 'lucide-react';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { petApi } from '@/lib/api/pet.api';
+import { pricingApi } from '@/lib/api/pricing.api';
+import type { PetProfile } from '@petshop/shared';
+import { usePetPricingSuggestions } from '@/app/(dashboard)/pos/_hooks/use-pos-queries';
 import {
   buildServiceImageMap,
   resolveCartServiceImage,
-} from '@/app/(dashboard)/orders/_components/order/service-image.utils'
-import { usePosStore } from '@/stores/pos.store'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
-import { EmptyState } from '@/components/ui/dense-data-table'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/app/(dashboard)/orders/_components/order/service-image.utils';
+import { usePosStore } from '@/stores/pos.store';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
+import { EmptyState } from '@/components/ui/dense-data-table';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 const PetFormModal = dynamic(
   () => import('@/app/(dashboard)/pets/_components/pet-form-modal').then((mod) => mod.PetFormModal),
   { ssr: false },
-)
+);
 
 const QuickVaccinationModal = dynamic(
   () => import('./QuickVaccinationModal').then((mod) => mod.QuickVaccinationModal),
   { ssr: false },
-)
+);
 
-type PetProfileTab = 'suggestions' | 'vaccines' | 'services' | 'updates'
+type PetProfileTab = 'suggestions' | 'vaccines' | 'services' | 'updates';
 
-const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + 'đ'
+const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + 'đ';
 
 const fmtDate = (value?: string | null) =>
   value
@@ -60,32 +60,32 @@ const fmtDate = (value?: string | null) =>
         month: '2-digit',
         year: 'numeric',
       })
-    : 'Chưa có'
+    : 'Chưa có';
 
 const getAgeLabel = (dateOfBirth?: string | null) => {
-  if (!dateOfBirth) return null
-  const dob = new Date(dateOfBirth)
-  if (Number.isNaN(dob.getTime())) return null
+  if (!dateOfBirth) return null;
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return null;
 
-  const now = new Date()
-  let years = now.getFullYear() - dob.getFullYear()
-  let months = now.getMonth() - dob.getMonth()
-  let days = now.getDate() - dob.getDate()
+  const now = new Date();
+  let years = now.getFullYear() - dob.getFullYear();
+  let months = now.getMonth() - dob.getMonth();
+  let days = now.getDate() - dob.getDate();
 
   if (days < 0) {
-    months -= 1
-    days += new Date(now.getFullYear(), now.getMonth(), 0).getDate()
+    months -= 1;
+    days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
   }
 
   if (months < 0) {
-    years -= 1
-    months += 12
+    years -= 1;
+    months += 12;
   }
 
-  if (years > 0) return `${years} tuổi ${months} tháng`
-  if (months > 0) return `${months} tháng`
-  return `${Math.max(days, 0)} ngày`
-}
+  if (years > 0) return `${years} tuổi ${months} tháng`;
+  if (months > 0) return `${months} tháng`;
+  return `${Math.max(days, 0)} ngày`;
+};
 
 function PetStatCard({
   icon: Icon,
@@ -96,20 +96,20 @@ function PetStatCard({
   actionText,
   onClick,
 }: {
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  label: string
-  value: React.ReactNode
-  sub?: string | null
-  tone: 'blue' | 'amber' | 'green'
-  actionText?: string
-  onClick?: () => void
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  label: string;
+  value: React.ReactNode;
+  sub?: string | null;
+  tone: 'blue' | 'amber' | 'green';
+  actionText?: string;
+  onClick?: () => void;
 }) {
   const toneClass =
     tone === 'blue'
       ? 'bg-primary-500/10 text-primary-600 dark:text-primary-400'
       : tone === 'green'
         ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-        : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+        : 'bg-amber-500/10 text-amber-600 dark:text-amber-400';
 
   return (
     <div className="border-border bg-background-base hover:border-primary-500/40 group relative rounded-xl border p-3 transition-colors">
@@ -140,18 +140,18 @@ function PetStatCard({
         </button>
       ) : null}
     </div>
-  )
+  );
 }
 
 export interface UnifiedPetProfileProps {
-  isOpen: boolean
-  petId?: string | null
-  ownerName?: string
-  onClose: () => void
-  onSelectService?: (service: any, petId: string, petName?: string) => void
-  cartItemsOverride?: any[]
-  hideSuggestions?: boolean
-  mode?: 'pos' | 'crm'
+  isOpen: boolean;
+  petId?: string | null;
+  ownerName?: string;
+  onClose: () => void;
+  onSelectService?: (service: any, petId: string, petName?: string) => void;
+  cartItemsOverride?: any[];
+  hideSuggestions?: boolean;
+  mode?: 'pos' | 'crm';
 }
 
 export function UnifiedPetProfile({
@@ -166,33 +166,33 @@ export function UnifiedPetProfile({
 }: UnifiedPetProfileProps) {
   const [activeTab, setActiveTab] = useState<PetProfileTab>(
     hideSuggestions ? 'services' : 'suggestions',
-  )
-  const [editModalOpen, setEditModalOpen] = useState(false)
-  const [vacModalOpen, setVacModalOpen] = useState(false)
+  );
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [vacModalOpen, setVacModalOpen] = useState(false);
   const [editingVaccination, setEditingVaccination] =
-    useState<PetProfile['vaccinations'] extends Array<infer T> ? T | null : null>(null)
-  const [isSavingWeight, setIsSavingWeight] = useState(false)
-  const [isEditingWeight, setIsEditingWeight] = useState(false)
-  const [weightValue, setWeightValue] = useState('')
-  const [isSavingBookPhotos, setIsSavingBookPhotos] = useState(false)
-  const [activeVaccinationBookPhoto, setActiveVaccinationBookPhoto] = useState<string | null>(null)
-  const vaccinationBookInputRef = useRef<HTMLInputElement | null>(null)
+    useState<PetProfile['vaccinations'] extends Array<infer T> ? T | null : null>(null);
+  const [isSavingWeight, setIsSavingWeight] = useState(false);
+  const [isEditingWeight, setIsEditingWeight] = useState(false);
+  const [weightValue, setWeightValue] = useState('');
+  const [isSavingBookPhotos, setIsSavingBookPhotos] = useState(false);
+  const [activeVaccinationBookPhoto, setActiveVaccinationBookPhoto] = useState<string | null>(null);
+  const vaccinationBookInputRef = useRef<HTMLInputElement | null>(null);
 
   const petQuery = useQuery({
     queryKey: ['pet', petId],
     queryFn: () => petApi.getPet(petId!),
     enabled: isOpen && Boolean(petId),
     staleTime: 30_000,
-  })
+  });
 
   const activeServicesQuery = useQuery({
     queryKey: ['pet', petId, 'active-services'],
     queryFn: () => petApi.getActivePetServices(petId!),
     enabled: isOpen && Boolean(petId),
-  })
+  });
 
-  const posActiveTab = usePosStore((state) => state.tabs.find((t) => t.id === state.activeTabId))
-  const cartItems = cartItemsOverride ?? (mode === 'pos' ? (posActiveTab?.cart ?? []) : [])
+  const posActiveTab = usePosStore((state) => state.tabs.find((t) => t.id === state.activeTabId));
+  const cartItems = cartItemsOverride ?? (mode === 'pos' ? (posActiveTab?.cart ?? []) : []);
 
   const getCartMatchesCount = (service: any) =>
     cartItems.filter(
@@ -204,44 +204,44 @@ export function UnifiedPetProfile({
             ((item.type === 'grooming' && service.suggestionKind === 'SPA') ||
               (item.type === 'hotel' && service.suggestionKind === 'HOTEL') ||
               item.type === 'service'))),
-    ).length
+    ).length;
 
-  const pet = petQuery.data as PetProfile | undefined
-  const pricingSuggestionsQuery = usePetPricingSuggestions(pet)
+  const pet = petQuery.data as PetProfile | undefined;
+  const pricingSuggestionsQuery = usePetPricingSuggestions(pet);
   const serviceImagesQuery = useQuery({
     queryKey: ['pricing', 'spa-service-images'],
     queryFn: () => pricingApi.getSpaServiceImages(),
     enabled: isOpen && !hideSuggestions,
     staleTime: Infinity,
     gcTime: Infinity,
-  })
+  });
   const serviceImageMap = useMemo(
     () =>
       buildServiceImageMap(Array.isArray(serviceImagesQuery.data) ? serviceImagesQuery.data : []),
     [serviceImagesQuery.data],
-  )
+  );
   const avatarUrl =
     pet?.avatar && !String(pet.avatar).startsWith('data:')
       ? String(pet.avatar).startsWith('http')
         ? String(pet.avatar)
         : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${pet.avatar}`
-      : pet?.avatar
-  const hasWeight = Number.isFinite(Number(pet?.weight))
-  const ageLabel = getAgeLabel(pet?.dateOfBirth)
-  const lastVaccination = pet?.vaccinations?.[0]
-  const vaccinationBookPhotos = pet?.vaccinationBookPhotos ?? []
-  const weightLogs = pet?.weightLogs ?? []
-  const petTimeline = pet?.timeline ?? []
+      : pet?.avatar;
+  const hasWeight = Number.isFinite(Number(pet?.weight));
+  const ageLabel = getAgeLabel(pet?.dateOfBirth);
+  const lastVaccination = pet?.vaccinations?.[0];
+  const vaccinationBookPhotos = pet?.vaccinationBookPhotos ?? [];
+  const weightLogs = pet?.weightLogs ?? [];
+  const petTimeline = pet?.timeline ?? [];
 
   const serviceHistory = useMemo(() => {
     const history: Array<{
-      id: string
-      label: string
-      type: 'SPA' | 'HOTEL'
-      date: string
-      status?: string
-      note?: string
-    }> = []
+      id: string;
+      label: string;
+      type: 'SPA' | 'HOTEL';
+      date: string;
+      status?: string;
+      note?: string;
+    }> = [];
 
     for (const session of pet?.groomingSessions ?? []) {
       history.push({
@@ -251,7 +251,7 @@ export function UnifiedPetProfile({
         date: session.startTime ?? session.createdAt,
         status: session.status ?? undefined,
         note: session.notes ?? undefined,
-      })
+      });
     }
 
     for (const stay of pet?.hotelStays ?? []) {
@@ -262,29 +262,29 @@ export function UnifiedPetProfile({
         date: stay.checkIn,
         status: stay.status ?? undefined,
         note: stay.lineType ?? undefined,
-      })
+      });
     }
 
     return history.sort(
       (left, right) => new Date(right.date).getTime() - new Date(left.date).getTime(),
-    )
-  }, [pet])
+    );
+  }, [pet]);
 
-  const allSuggestedServices = pricingSuggestionsQuery.data ?? []
+  const allSuggestedServices = pricingSuggestionsQuery.data ?? [];
   const isOtherSuggestedService = (service: any) =>
     service.suggestionGroup === 'OTHER' ||
     service.serviceRole === 'EXTRA' ||
-    service.isSpaExtraService === true
-  const isInCart = (service: any) => getCartMatchesCount(service) > 0
+    service.isSpaExtraService === true;
+  const isInCart = (service: any) => getCartMatchesCount(service) > 0;
   const canSelectSuggestedService = (service: any) =>
-    Boolean(onSelectService) && (!isInCart(service) || isOtherSuggestedService(service))
+    Boolean(onSelectService) && (!isInCart(service) || isOtherSuggestedService(service));
   const primarySuggestedServices = allSuggestedServices
     .filter((service: any) => !isOtherSuggestedService(service))
-    .slice(0, 20)
-  const otherSuggestedServices = allSuggestedServices.filter(isOtherSuggestedService)
-  const suggestedServices = [...primarySuggestedServices, ...otherSuggestedServices]
+    .slice(0, 20);
+  const otherSuggestedServices = allSuggestedServices.filter(isOtherSuggestedService);
+  const suggestedServices = [...primarySuggestedServices, ...otherSuggestedServices];
 
-  if (!isOpen || !petId) return null
+  if (!isOpen || !petId) return null;
 
   const tabs: PageTabItem[] = [
     ...(hideSuggestions
@@ -293,74 +293,74 @@ export function UnifiedPetProfile({
     { id: 'services', label: 'Dịch vụ', badge: serviceHistory.length, icon: Clock3 },
     { id: 'vaccines', label: 'Tiêm phòng', badge: pet?.vaccinations?.length ?? 0, icon: Syringe },
     { id: 'updates', label: 'Lịch sử', badge: petTimeline.length, icon: Info },
-  ]
+  ];
 
   const handleUpdateWeight = async () => {
     if (!weightValue || Number(weightValue) <= 0) {
-      setIsEditingWeight(false)
-      return
+      setIsEditingWeight(false);
+      return;
     }
     try {
-      setIsSavingWeight(true)
-      await petApi.addWeightLog(pet!.id, { weight: Number(weightValue) })
-      petQuery.refetch()
-      setIsEditingWeight(false)
+      setIsSavingWeight(true);
+      await petApi.addWeightLog(pet!.id, { weight: Number(weightValue) });
+      petQuery.refetch();
+      setIsEditingWeight(false);
     } catch (error) {
-      console.error(error)
+      console.error(error);
     } finally {
-      setIsSavingWeight(false)
+      setIsSavingWeight(false);
     }
-  }
+  };
 
   const handleBookPhotoSelection = async (files: FileList | null) => {
-    if (!pet?.id) return
-    const nextFiles = Array.from(files ?? [])
+    if (!pet?.id) return;
+    const nextFiles = Array.from(files ?? []);
 
-    if (nextFiles.length === 0) return
+    if (nextFiles.length === 0) return;
 
     if (nextFiles.length > 3) {
-      toast.error('Chỉ được chọn tối đa 3 ảnh sổ tiêm')
-      if (vaccinationBookInputRef.current) vaccinationBookInputRef.current.value = ''
-      return
+      toast.error('Chỉ được chọn tối đa 3 ảnh sổ tiêm');
+      if (vaccinationBookInputRef.current) vaccinationBookInputRef.current.value = '';
+      return;
     }
 
-    setIsSavingBookPhotos(true)
+    setIsSavingBookPhotos(true);
     try {
-      await petApi.replaceVaccinationBookPhotos(pet.id, nextFiles)
-      toast.success('Cập nhật ảnh sổ tiêm thành công')
-      await petQuery.refetch()
+      await petApi.replaceVaccinationBookPhotos(pet.id, nextFiles);
+      toast.success('Cập nhật ảnh sổ tiêm thành công');
+      await petQuery.refetch();
     } catch (error) {
-      console.error(error)
-      toast.error(error instanceof Error ? error.message : 'Không thể cập nhật ảnh sổ tiêm')
+      console.error(error);
+      toast.error(error instanceof Error ? error.message : 'Không thể cập nhật ảnh sổ tiêm');
     } finally {
-      setIsSavingBookPhotos(false)
-      if (vaccinationBookInputRef.current) vaccinationBookInputRef.current.value = ''
+      setIsSavingBookPhotos(false);
+      if (vaccinationBookInputRef.current) vaccinationBookInputRef.current.value = '';
     }
-  }
+  };
 
   const handleDeleteVaccinationBookPhoto = async (photoUrl: string) => {
-    if (!pet?.id || isSavingBookPhotos) return
+    if (!pet?.id || isSavingBookPhotos) return;
 
-    const nextPhotoUrls = vaccinationBookPhotos.filter((url) => url !== photoUrl)
+    const nextPhotoUrls = vaccinationBookPhotos.filter((url) => url !== photoUrl);
 
-    setIsSavingBookPhotos(true)
+    setIsSavingBookPhotos(true);
     try {
-      await petApi.replaceVaccinationBookPhotoUrls(pet.id, nextPhotoUrls)
+      await petApi.replaceVaccinationBookPhotoUrls(pet.id, nextPhotoUrls);
       if (activeVaccinationBookPhoto === photoUrl) {
-        setActiveVaccinationBookPhoto(null)
+        setActiveVaccinationBookPhoto(null);
       }
-      toast.success('Đã xóa ảnh sổ tiêm')
-      await petQuery.refetch()
+      toast.success('Đã xóa ảnh sổ tiêm');
+      await petQuery.refetch();
     } catch (error) {
-      console.error(error)
-      toast.error(error instanceof Error ? error.message : 'Không thể xóa ảnh sổ tiêm')
+      console.error(error);
+      toast.error(error instanceof Error ? error.message : 'Không thể xóa ảnh sổ tiêm');
     } finally {
-      setIsSavingBookPhotos(false)
+      setIsSavingBookPhotos(false);
     }
-  }
+  };
 
   const renderSuggestedServiceCard = (service: any) => {
-    const serviceImage = resolveCartServiceImage(service, serviceImageMap)
+    const serviceImage = resolveCartServiceImage(service, serviceImageMap);
 
     return (
       <div
@@ -446,15 +446,15 @@ export function UnifiedPetProfile({
           </div>
         </div>
       </div>
-    )
-  }
+    );
+  };
 
   return (
     <>
       <AppDialog
         open={isOpen}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen) onClose()
+          if (!nextOpen) onClose();
         }}
         title={
           <span>
@@ -632,8 +632,8 @@ export function UnifiedPetProfile({
                             onChange={(e) => setWeightValue(e.target.value)}
                             className="border-input-border bg-input text-foreground-base focus:border-primary-500 w-[62px] rounded border px-1.5 py-0.5 text-[13px] font-bold tabular-nums outline-none"
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') handleUpdateWeight()
-                              if (e.key === 'Escape') setIsEditingWeight(false)
+                              if (e.key === 'Enter') handleUpdateWeight();
+                              if (e.key === 'Escape') setIsEditingWeight(false);
                             }}
                             onBlur={handleUpdateWeight}
                           />
@@ -647,9 +647,9 @@ export function UnifiedPetProfile({
                           <button
                             type="button"
                             onClick={(e) => {
-                              e.stopPropagation()
-                              setWeightValue(hasWeight ? String(pet.weight) : '')
-                              setIsEditingWeight(true)
+                              e.stopPropagation();
+                              setWeightValue(hasWeight ? String(pet.weight) : '');
+                              setIsEditingWeight(true);
                             }}
                             className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base shrink-0 rounded p-0.5"
                             title="Cập nhật cân nặng"
@@ -670,8 +670,8 @@ export function UnifiedPetProfile({
                     sub={lastVaccination?.date ? fmtDate(lastVaccination.date) : null}
                     actionText="Thêm mũi tiêm nhanh"
                     onClick={() => {
-                      setEditingVaccination(null)
-                      setVacModalOpen(true)
+                      setEditingVaccination(null);
+                      setVacModalOpen(true);
                     }}
                     tone="green"
                   />
@@ -703,8 +703,8 @@ export function UnifiedPetProfile({
                       <button
                         type="button"
                         onClick={() => {
-                          setWeightValue('')
-                          setIsEditingWeight(true)
+                          setWeightValue('');
+                          setIsEditingWeight(true);
                         }}
                         className="bg-amber-500/12 mt-2.5 inline-flex h-8 items-center rounded-lg border border-amber-500/40 px-3 text-[12.5px] font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
                       >
@@ -805,8 +805,8 @@ export function UnifiedPetProfile({
                     <button
                       type="button"
                       onClick={() => {
-                        setEditingVaccination(null)
-                        setVacModalOpen(true)
+                        setEditingVaccination(null);
+                        setVacModalOpen(true);
                       }}
                       className={uiButtonPrimaryClass}
                     >
@@ -870,8 +870,8 @@ export function UnifiedPetProfile({
                               title="Xóa ảnh"
                               aria-label="Xóa ảnh sổ tiêm"
                               onClick={(event) => {
-                                event.stopPropagation()
-                                void handleDeleteVaccinationBookPhoto(photoUrl)
+                                event.stopPropagation();
+                                void handleDeleteVaccinationBookPhoto(photoUrl);
                               }}
                               disabled={isSavingBookPhotos}
                               className="ring-background-base absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white shadow ring-2 transition-colors hover:bg-rose-700 disabled:opacity-60"
@@ -913,8 +913,8 @@ export function UnifiedPetProfile({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setEditingVaccination(vaccine)
-                                  setVacModalOpen(true)
+                                  setEditingVaccination(vaccine);
+                                  setVacModalOpen(true);
                                 }}
                                 className="border-border bg-background-secondary text-foreground-secondary hover:border-primary-500 hover:text-primary-600 inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11.5px] font-medium transition-colors"
                               >
@@ -956,8 +956,8 @@ export function UnifiedPetProfile({
                         <button
                           type="button"
                           onClick={() => {
-                            setEditingVaccination(null)
-                            setVacModalOpen(true)
+                            setEditingVaccination(null);
+                            setVacModalOpen(true);
                           }}
                           className={uiButtonPrimaryClass}
                         >
@@ -1043,13 +1043,13 @@ export function UnifiedPetProfile({
                   {petTimeline.length > 0 ? (
                     <div className="space-y-2.5">
                       {petTimeline.map((entry: any) => {
-                        const meta = entry.metadata ?? {}
-                        const isInfo = entry.action === 'INFO_UPDATED'
-                        const isWeight = entry.action === 'WEIGHT_UPDATED'
+                        const meta = entry.metadata ?? {};
+                        const isInfo = entry.action === 'INFO_UPDATED';
+                        const isWeight = entry.action === 'WEIGHT_UPDATED';
                         const isVac =
                           entry.action === 'VACCINATION_ADDED' ||
-                          entry.action === 'VACCINATION_UPDATED'
-                        const isVacUpdate = entry.action === 'VACCINATION_UPDATED'
+                          entry.action === 'VACCINATION_UPDATED';
+                        const isVacUpdate = entry.action === 'VACCINATION_UPDATED';
                         return (
                           <div
                             key={entry.id}
@@ -1131,7 +1131,7 @@ export function UnifiedPetProfile({
                               </div>
                             </div>
                           </div>
-                        )
+                        );
                       })}
                     </div>
                   ) : (
@@ -1157,8 +1157,8 @@ export function UnifiedPetProfile({
           customerPhone={pet.customer?.phone ?? undefined}
           initialData={pet}
           onSaved={() => {
-            petQuery.refetch()
-            setEditModalOpen(false)
+            petQuery.refetch();
+            setEditModalOpen(false);
           }}
         />
       ) : null}
@@ -1169,8 +1169,8 @@ export function UnifiedPetProfile({
           petId={pet.id}
           vaccination={editingVaccination}
           onClose={() => {
-            setVacModalOpen(false)
-            setEditingVaccination(null)
+            setVacModalOpen(false);
+            setEditingVaccination(null);
           }}
           onSaved={() => petQuery.refetch()}
         />
@@ -1180,7 +1180,7 @@ export function UnifiedPetProfile({
         <AppDialog
           open={Boolean(activeVaccinationBookPhoto)}
           onOpenChange={(nextOpen) => {
-            if (!nextOpen) setActiveVaccinationBookPhoto(null)
+            if (!nextOpen) setActiveVaccinationBookPhoto(null);
           }}
           title="Ảnh sổ tiêm phòng"
           maxWidth="3xl"
@@ -1198,5 +1198,5 @@ export function UnifiedPetProfile({
         </AppDialog>
       ) : null}
     </>
-  )
+  );
 }

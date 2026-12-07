@@ -1,4 +1,4 @@
-import { buildCreateOrderDraft } from './order-workflow.application'
+import { buildCreateOrderDraft } from './order-workflow.application';
 
 describe('order-workflow.application', () => {
   describe('buildCreateOrderDraft', () => {
@@ -11,7 +11,7 @@ describe('order-workflow.application', () => {
         payments: [{ amount: 280_000 }],
         discount: 0,
         shippingFee: 0,
-      })
+      });
 
       expect(draft).toMatchObject({
         orderType: 'QUICK',
@@ -21,8 +21,8 @@ describe('order-workflow.application', () => {
         total: 280_000,
         totalPaid: 280_000,
         remainingAmount: 0,
-      })
-    })
+      });
+    });
 
     it('marks service orders as SERVICE and PROCESSING even when partially paid', () => {
       const draft = buildCreateOrderDraft({
@@ -37,7 +37,7 @@ describe('order-workflow.application', () => {
         payments: [{ amount: 100_000 }],
         discount: 20_000,
         shippingFee: 0,
-      })
+      });
 
       expect(draft).toMatchObject({
         orderType: 'SERVICE',
@@ -47,7 +47,7 @@ describe('order-workflow.application', () => {
         total: 280_000,
         totalPaid: 100_000,
         remainingAmount: 180_000,
-      })
-    })
-  })
-})
+      });
+    });
+  });
+});

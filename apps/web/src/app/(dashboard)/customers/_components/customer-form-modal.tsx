@@ -1,9 +1,9 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import {
   AlignLeft,
   Building2,
@@ -21,13 +21,13 @@ import {
   ToggleRight,
   User,
   Users,
-} from 'lucide-react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { customerApi } from '@/lib/api/customer.api'
-import { api } from '@/lib/api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import type { Customer } from '@petshop/shared'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { customerApi } from '@/lib/api/customer.api';
+import { api } from '@/lib/api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import type { Customer } from '@petshop/shared';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -36,8 +36,8 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 const customerSchema = z.object({
   fullName: z.string().min(1, 'Vui lòng nhập tên khách hàng'),
@@ -57,27 +57,27 @@ const customerSchema = z.object({
   representativePhone: z.string().optional(),
   bankAccount: z.string().optional(),
   bankName: z.string().optional(),
-})
+});
 
-type CustomerFormValues = z.infer<typeof customerSchema>
+type CustomerFormValues = z.infer<typeof customerSchema>;
 
 interface Props {
-  isOpen: boolean
-  onClose: () => void
-  initialData?: Customer | null
+  isOpen: boolean;
+  onClose: () => void;
+  initialData?: Customer | null;
 }
 
 interface CustomerGroupOption {
-  id: string
-  name: string
-  isDefault?: boolean
+  id: string;
+  name: string;
+  isDefault?: boolean;
 }
 
 export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
-  const queryClient = useQueryClient()
-  const isEditing = !!initialData
-  const [showAdvanced, setShowAdvanced] = useState(false)
-  const [customerIsRepresentative, setCustomerIsRepresentative] = useState(true)
+  const queryClient = useQueryClient();
+  const isEditing = !!initialData;
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [customerIsRepresentative, setCustomerIsRepresentative] = useState(true);
 
   const {
     register,
@@ -107,17 +107,17 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
       representativeName: '',
       representativePhone: '',
     },
-  })
+  });
 
   const { data: customerGroups = [] } = useQuery({
     queryKey: ['settings', 'customer-groups'],
     queryFn: async () => {
-      const res = await api.get('/customer-groups')
-      return (res.data.data ?? []) as CustomerGroupOption[]
+      const res = await api.get('/customer-groups');
+      return (res.data.data ?? []) as CustomerGroupOption[];
     },
     enabled: isOpen,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   useEffect(() => {
     if (isOpen) {
@@ -141,57 +141,57 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
         representativePhone: (initialData as any)?.representativePhone || '',
         bankAccount: (initialData as any)?.bankAccount || '',
         bankName: (initialData as any)?.bankName || '',
-      })
-      const representativeName = (initialData as any)?.representativeName || ''
-      const representativePhone = (initialData as any)?.representativePhone || ''
+      });
+      const representativeName = (initialData as any)?.representativeName || '';
+      const representativePhone = (initialData as any)?.representativePhone || '';
       setCustomerIsRepresentative(
         !representativeName ||
           (representativeName === (initialData?.fullName || '') &&
             representativePhone === (initialData?.phone || '')),
-      )
-      setShowAdvanced(false)
+      );
+      setShowAdvanced(false);
     }
-  }, [isOpen, initialData, reset])
+  }, [isOpen, initialData, reset]);
 
-  const currentGroupId = watch('groupId')
+  const currentGroupId = watch('groupId');
   useEffect(() => {
     if (isOpen && !isEditing && customerGroups.length > 0) {
       if (!currentGroupId) {
         const defaultGroup =
-          customerGroups.find((g) => g.isDefault || g.name === 'Khách lẻ') || customerGroups[0]
+          customerGroups.find((g) => g.isDefault || g.name === 'Khách lẻ') || customerGroups[0];
         if (defaultGroup) {
-          setValue('groupId', defaultGroup.id)
+          setValue('groupId', defaultGroup.id);
         }
       }
     }
-  }, [isOpen, isEditing, customerGroups, setValue, currentGroupId])
+  }, [isOpen, isEditing, customerGroups, setValue, currentGroupId]);
 
   const createMutation = useMutation({
     mutationFn: customerApi.createCustomer,
     onSuccess: () => {
-      toast.success('Thêm khách hàng thành công')
-      queryClient.invalidateQueries({ queryKey: ['customers'] })
-      onClose()
+      toast.success('Thêm khách hàng thành công');
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      onClose();
     },
     onError: (err: any) => {
-      toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi tạo khách hàng')
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi tạo khách hàng');
     },
-  })
+  });
 
   const updateMutation = useMutation({
     mutationFn: (data: CustomerFormValues) => customerApi.updateCustomer(initialData!.id, data),
     onSuccess: () => {
-      toast.success('Cập nhật khách hàng thành công')
-      queryClient.invalidateQueries({ queryKey: ['customers'] })
+      toast.success('Cập nhật khách hàng thành công');
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
       if (initialData?.id) {
-        queryClient.invalidateQueries({ queryKey: ['customer', initialData.id] })
+        queryClient.invalidateQueries({ queryKey: ['customer', initialData.id] });
       }
-      onClose()
+      onClose();
     },
     onError: (err: any) => {
-      toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi cập nhật')
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi cập nhật');
     },
-  })
+  });
 
   const onSubmit = (data: CustomerFormValues) => {
     const payload = customerIsRepresentative
@@ -200,22 +200,22 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
           representativeName: data.fullName,
           representativePhone: data.phone,
         }
-      : data
+      : data;
 
     if (isEditing) {
-      updateMutation.mutate(payload)
+      updateMutation.mutate(payload);
     } else {
-      createMutation.mutate(payload)
+      createMutation.mutate(payload);
     }
-  }
+  };
 
-  const isBusy = isSubmitting || createMutation.isPending || updateMutation.isPending
+  const isBusy = isSubmitting || createMutation.isPending || updateMutation.isPending;
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={isEditing ? 'Cập nhật khách hàng' : 'Thêm khách hàng mới'}
       description="Điền thông tin liên hệ và phân nhóm khách hàng."
@@ -523,5 +523,5 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
         </div>
       </form>
     </AppDialog>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-import React from 'react'
-import Link from 'next/link'
-import dayjs from 'dayjs'
+import React from 'react';
+import Link from 'next/link';
+import dayjs from 'dayjs';
 import {
   Building2,
   ArrowLeft,
@@ -17,23 +17,23 @@ import {
   Printer,
   Trash2,
   UserPlus,
-} from 'lucide-react'
+} from 'lucide-react';
 
-import { exportAoaToExcel } from '@/lib/excel'
-import { escapeHtml } from '@/lib/sanitize-print-html'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
+import { exportAoaToExcel } from '@/lib/excel';
+import { escapeHtml } from '@/lib/sanitize-print-html';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
 
 import {
   getWorkspaceReceiptDraftKey,
   SUPPLIER_RECEIPT_DRAFT_KEY,
-} from './receipt/receipt.constants'
-import { SupplierQuickDraftPayload } from './receipt/receipt.types'
-import { getReceiptStatusView, fmt } from './receipt/receipt.utils'
-import { useReceiptForm } from './receipt/use-receipt-form'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from './receipt/receipt.constants';
+import { SupplierQuickDraftPayload } from './receipt/receipt.types';
+import { getReceiptStatusView, fmt } from './receipt/receipt.utils';
+import { useReceiptForm } from './receipt/use-receipt-form';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
 interface ReceiptHeaderProps {
-  form: ReturnType<typeof useReceiptForm>
+  form: ReturnType<typeof useReceiptForm>;
 }
 
 export function ReceiptHeader({ form }: ReceiptHeaderProps) {
@@ -88,8 +88,11 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
     taxAmount,
     grandTotal,
     notes,
-  } = form
-  const supplierOtherDebt = Math.max(0, currentSupplierDebt - (isExistingReceipt ? currentDebt : 0))
+  } = form;
+  const supplierOtherDebt = Math.max(
+    0,
+    currentSupplierDebt - (isExistingReceipt ? currentDebt : 0),
+  );
 
   const creatorDisplayName =
     receipt?.createdBy?.fullName ||
@@ -97,14 +100,14 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
     receipt?.createdBy?.name ||
     user?.fullName ||
     user?.username ||
-    'Chưa xác định'
+    'Chưa xác định';
 
-  const statusView = getReceiptStatusView(receipt)
+  const statusView = getReceiptStatusView(receipt);
 
   const handleDuplicateReceipt = () => {
     if (!supplierId || items.length === 0) {
-      toast.error('Đơn nhập cần có nhà cung cấp và ít nhất một sản phẩm để sao chép.')
-      return
+      toast.error('Đơn nhập cần có nhà cung cấp và ít nhất một sản phẩm để sao chép.');
+      return;
     }
 
     const draftPayload: SupplierQuickDraftPayload = {
@@ -120,24 +123,26 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
         quantity: Math.max(1, Number(item.quantity ?? 1)),
         unitCost: Math.max(0, Number(item.unitCost ?? 0)),
       })),
-    }
+    };
 
     window.localStorage.setItem(
       getWorkspaceReceiptDraftKey(SUPPLIER_RECEIPT_DRAFT_KEY, user?.workspaceId),
       JSON.stringify(draftPayload),
-    )
-    window.open('/inventory/receipts/new', '_blank', 'noopener,noreferrer')
-  }
+    );
+    window.open('/inventory/receipts/new', '_blank', 'noopener,noreferrer');
+  };
 
   const handlePrintReceipt = (type: 'a4' | 'k80' | 'pdf') => {
-    const isK80 = type === 'k80'
-    const pageWidth = isK80 ? '80mm' : '210mm'
-    const supplierName = displaySupplier?.name ?? '—'
-    const supplierPhone = displaySupplier?.phone ?? '—'
-    const receiptCode = receipt?.receiptNumber ?? receipt?.id ?? resolvedReceiptId ?? '—'
-    const createdAt = receipt?.createdAt ? dayjs(receipt.createdAt).format('DD/MM/YYYY HH:mm') : '—'
-    const branchName = currentBranch?.name ?? '—'
-    const statusLabel = statusView.label
+    const isK80 = type === 'k80';
+    const pageWidth = isK80 ? '80mm' : '210mm';
+    const supplierName = displaySupplier?.name ?? '—';
+    const supplierPhone = displaySupplier?.phone ?? '—';
+    const receiptCode = receipt?.receiptNumber ?? receipt?.id ?? resolvedReceiptId ?? '—';
+    const createdAt = receipt?.createdAt
+      ? dayjs(receipt.createdAt).format('DD/MM/YYYY HH:mm')
+      : '—';
+    const branchName = currentBranch?.name ?? '—';
+    const statusLabel = statusView.label;
 
     const rowsHtml = items
       .map(
@@ -152,7 +157,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${(item.quantity * item.unitCost).toLocaleString('vi-VN')}</td>
         </tr>`,
       )
-      .join('')
+      .join('');
 
     const html = `<!DOCTYPE html>
 <html lang="vi">
@@ -222,25 +227,25 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
   ${notes ? `<div style="margin-top:8px;font-size:${isK80 ? '9px' : '11px'};color:#555;">Ghi chú: ${escapeHtml(notes)}</div>` : ''}
   <div class="footer">In lúc ${dayjs().format('DD/MM/YYYY HH:mm')} • Phần mềm Petshop</div>
 </body>
-</html>`
+</html>`;
 
-    const win = window.open('', '_blank', `width=800,height=700`)
+    const win = window.open('', '_blank', `width=800,height=700`);
     if (!win) {
-      toast.error('Trình duyệt chặn popup. Vui lòng cho phép popup để in/xuất.')
-      return
+      toast.error('Trình duyệt chặn popup. Vui lòng cho phép popup để in/xuất.');
+      return;
     }
-    win.document.write(html)
-    win.document.close()
+    win.document.write(html);
+    win.document.close();
     win.onload = () => {
-      win.focus()
-      win.print()
-    }
-  }
+      win.focus();
+      win.print();
+    };
+  };
 
   const handleExportExcel = async () => {
-    const receiptCode = receipt?.receiptNumber ?? receipt?.id ?? resolvedReceiptId ?? 'phieu-nhap'
-    const supplierName = displaySupplier?.name ?? ''
-    const createdAt = receipt?.createdAt ? dayjs(receipt.createdAt).format('DD/MM/YYYY HH:mm') : ''
+    const receiptCode = receipt?.receiptNumber ?? receipt?.id ?? resolvedReceiptId ?? 'phieu-nhap';
+    const supplierName = displaySupplier?.name ?? '';
+    const createdAt = receipt?.createdAt ? dayjs(receipt.createdAt).format('DD/MM/YYYY HH:mm') : '';
 
     const headerRows: Array<Array<string | number | null>> = [
       ['PHIẾU NHẬP HÀNG'],
@@ -248,7 +253,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
       ['Ngày tạo:', createdAt, '', 'Chi nhánh:', currentBranch?.name ?? ''],
       ['Trạng thái:', statusView.label],
       [],
-    ]
+    ];
 
     const colHeaders = [
       '#',
@@ -260,7 +265,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
       'Đơn giá nhập',
       'Giảm giá',
       'Thành tiền',
-    ]
+    ];
 
     const itemRows: Array<Array<string | number | null>> = items.map((item: any, idx: number) => [
       idx + 1,
@@ -272,7 +277,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
       item.unitCost,
       item.discount,
       item.quantity * item.unitCost,
-    ])
+    ]);
 
     const summaryRows: Array<Array<string | number | null>> = [
       [],
@@ -281,13 +286,13 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
       ...(receiptTax > 0 ? [['', '', '', '', '', '', '', 'Thuế', taxAmount]] : []),
       ['', '', '', '', '', '', '', 'Cần trả NCC', grandTotal],
       ...(currentDebt > 0 ? [['', '', '', '', '', '', '', 'Còn nợ', currentDebt]] : []),
-    ]
+    ];
 
-    const wsData = [...headerRows, colHeaders, ...itemRows, ...summaryRows]
-    const fileName = `phieu-nhap-${receiptCode}-${dayjs().format('YYYYMMDD')}.xlsx`
-    await exportAoaToExcel(wsData, 'Phiếu nhập', fileName, [8, 14, 36, 16, 10, 10, 16, 14, 16])
-    toast.success(`Đã xuất file ${fileName}`)
-  }
+    const wsData = [...headerRows, colHeaders, ...itemRows, ...summaryRows];
+    const fileName = `phieu-nhap-${receiptCode}-${dayjs().format('YYYYMMDD')}.xlsx`;
+    await exportAoaToExcel(wsData, 'Phiếu nhập', fileName, [8, 14, 36, 16, 10, 10, 16, 14, 16]);
+    toast.success(`Đã xuất file ${fileName}`);
+  };
 
   // NOTE: the return starts from line 591 in create-receipt-form.tsx
 
@@ -416,7 +421,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
                   className="btn-outline border-error/30 text-error hover:bg-error/10 h-9 px-4"
                   onClick={async () => {
                     if (await confirmDialog('Bạn có chắc chắn muốn hủy phiếu nhập này?')) {
-                      cancelMutation.mutate()
+                      cancelMutation.mutate();
                     }
                   }}
                   disabled={cancelMutation.isPending}
@@ -550,5 +555,5 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -1,22 +1,22 @@
-'use client'
+'use client';
 
-import { usePathname, useRouter } from 'next/navigation'
-import { Building2, ClipboardCheck, FileText, Package } from 'lucide-react'
-import { PageContainer } from '@/components/layout/PageLayout'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import { usePathname, useRouter } from 'next/navigation';
+import { Building2, ClipboardCheck, FileText, Package } from 'lucide-react';
+import { PageContainer } from '@/components/layout/PageLayout';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 
 const TABS: PageTabItem[] = [
   { id: '/inventory/receipts', label: 'Phiếu nhập', icon: FileText },
   { id: '/inventory/stock', label: 'Tồn kho', icon: Package },
   { id: '/inventory/suppliers', label: 'Nhà cung cấp', icon: Building2 },
   { id: '/inventory/counting', label: 'Kiểm kho', icon: ClipboardCheck },
-]
+];
 
 export default function InventoryLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() ?? ''
-  const router = useRouter()
+  const pathname = usePathname() ?? '';
+  const router = useRouter();
 
-  const activeTab = TABS.find((tab) => pathname.startsWith(tab.id))?.id ?? '/inventory/receipts'
+  const activeTab = TABS.find((tab) => pathname.startsWith(tab.id))?.id ?? '/inventory/receipts';
 
   return (
     <PageContainer maxWidth="full" variant="data-list">
@@ -30,5 +30,5 @@ export default function InventoryLayout({ children }: { children: React.ReactNod
         {children}
       </div>
     </PageContainer>
-  )
+  );
 }

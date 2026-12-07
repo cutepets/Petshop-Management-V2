@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { NumericFormat } from 'react-number-format'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { NumericFormat } from 'react-number-format';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -10,10 +10,10 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import type { ReceiptPaymentModalProps } from './receipt.types'
-import { RECEIPT_PAYMENT_METHOD_OPTIONS } from './receipt.constants'
-import { fmt } from './receipt.utils'
+} from '@/components/ui/form-layout';
+import type { ReceiptPaymentModalProps } from './receipt.types';
+import { RECEIPT_PAYMENT_METHOD_OPTIONS } from './receipt.constants';
+import { fmt } from './receipt.utils';
 
 export function ReceiptPaymentModal({
   isOpen,
@@ -29,13 +29,13 @@ export function ReceiptPaymentModal({
   const suggestions = [
     { label: 'Số tiền đơn hàng', value: orderAmount },
     { label: 'Tổng nợ', value: supplierDebtAmount },
-  ].filter((item) => item.value > 0)
+  ].filter((item) => item.value > 0);
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !isPending) onClose()
+        if (!open && !isPending) onClose();
       }}
       eyebrow="Thanh toán phiếu nhập"
       title="Ghi nhận thanh toán cho nhà cung cấp"
@@ -132,5 +132,5 @@ export function ReceiptPaymentModal({
         </FormField>
       </div>
     </AppDialog>
-  )
+  );
 }

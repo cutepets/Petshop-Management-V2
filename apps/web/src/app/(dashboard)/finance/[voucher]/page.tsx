@@ -1,12 +1,12 @@
-import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import { PageContainer } from '@/components/layout/PageLayout'
-import { FinanceWorkspace } from '../_components/finance-workspace'
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { PageContainer } from '@/components/layout/PageLayout';
+import { FinanceWorkspace } from '../_components/finance-workspace';
 
 export const metadata: Metadata = {
   title: 'Chi tiết phiếu',
   description: 'Mở trực tiếp phiếu thu chi theo mã chứng từ',
-}
+};
 
 export default function FinanceVoucherPage() {
   return (
@@ -21,5 +21,5 @@ export default function FinanceVoucherPage() {
         <FinanceWorkspace />
       </Suspense>
     </PageContainer>
-  )
+  );
 }

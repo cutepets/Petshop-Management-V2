@@ -17,8 +17,14 @@ describe('OrderReturnService', () => {
       validateAndNormalizeCreateItems: jest.fn(),
       buildOrderItemData: jest.fn(),
     };
-    const inventoryService = { restoreProductBranchStock: jest.fn(), deductProductBranchStock: jest.fn() };
-    const timelineService = { createTimelineEntry: jest.fn(), createStockExportTimelineEntry: jest.fn() };
+    const inventoryService = {
+      restoreProductBranchStock: jest.fn(),
+      deductProductBranchStock: jest.fn(),
+    };
+    const timelineService = {
+      createTimelineEntry: jest.fn(),
+      createStockExportTimelineEntry: jest.fn(),
+    };
     const paymentService = {
       resolvePaymentAccount: jest.fn().mockResolvedValue({
         paymentMethod: 'CASH',
@@ -54,7 +60,9 @@ describe('OrderReturnService', () => {
       items: [{ id: 'item-1' }],
     });
 
-    await expect(service.removeOrderItem('order-1', 'item-1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.removeOrderItem('order-1', 'item-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('removes an item and recalculates totals', async () => {
@@ -70,12 +78,18 @@ describe('OrderReturnService', () => {
         { id: 'item-2', subtotal: 15_000, groomingSessionId: null, hotelStayId: null },
       ],
     });
-    prisma.$transaction.mockImplementation(async (callback: any) => callback({
-      groomingSession: { update: jest.fn() },
-      hotelStay: { findUnique: jest.fn(), update: jest.fn() },
-      orderItem: { delete: jest.fn() },
-      order: { update: jest.fn().mockResolvedValue({ id: 'order-1', total: 19_000, remainingAmount: 9_000 }) },
-    }));
+    prisma.$transaction.mockImplementation(async (callback: any) =>
+      callback({
+        groomingSession: { update: jest.fn() },
+        hotelStay: { findUnique: jest.fn(), update: jest.fn() },
+        orderItem: { delete: jest.fn() },
+        order: {
+          update: jest
+            .fn()
+            .mockResolvedValue({ id: 'order-1', total: 19_000, remainingAmount: 9_000 }),
+        },
+      }),
+    );
 
     const result = await service.removeOrderItem('order-1', 'item-1');
 
@@ -208,7 +222,12 @@ describe('OrderReturnService', () => {
 
   it('returns the existing request when a return idempotency key is replayed', async () => {
     const { prisma, service } = buildService();
-    const existingRequest = { id: 'return-existing', status: 'PENDING', refundAmount: 90_000, items: [] };
+    const existingRequest = {
+      id: 'return-existing',
+      status: 'PENDING',
+      refundAmount: 90_000,
+      items: [],
+    };
     prisma.order.findFirst.mockResolvedValue({
       id: 'order-1',
       status: 'COMPLETED',
@@ -227,10 +246,12 @@ describe('OrderReturnService', () => {
       'return-key-1',
     );
 
-    expect(result).toEqual(expect.objectContaining({
-      idempotent: true,
-      returnRequest: existingRequest,
-    }));
+    expect(result).toEqual(
+      expect.objectContaining({
+        idempotent: true,
+        returnRequest: existingRequest,
+      }),
+    );
     expect((prisma as any).orderReturnRequest.findFirst).toHaveBeenCalledWith({
       where: { orderId: 'order-1', idempotencyKey: 'return-key-1' },
       include: { items: true },
@@ -249,20 +270,22 @@ describe('OrderReturnService', () => {
       customerName: 'Khach le',
       customer: null,
       branchId: 'branch-1',
-      items: [{
-        id: 'item-combo',
-        type: 'combo',
-        comboId: 'combo-1',
-        quantity: 5,
-        unitPrice: 500_000,
-        discountItem: 0,
-        description: 'Goi A/B/C',
-        comboComponents: [
-          { productId: 'product-a', productVariantId: null, quantityPerCombo: 1, quantity: 5 },
-          { productId: 'product-b', productVariantId: null, quantityPerCombo: 2, quantity: 10 },
-          { productId: 'product-c', productVariantId: null, quantityPerCombo: 3, quantity: 15 },
-        ],
-      }],
+      items: [
+        {
+          id: 'item-combo',
+          type: 'combo',
+          comboId: 'combo-1',
+          quantity: 5,
+          unitPrice: 500_000,
+          discountItem: 0,
+          description: 'Goi A/B/C',
+          comboComponents: [
+            { productId: 'product-a', productVariantId: null, quantityPerCombo: 1, quantity: 5 },
+            { productId: 'product-b', productVariantId: null, quantityPerCombo: 2, quantity: 10 },
+            { productId: 'product-c', productVariantId: null, quantityPerCombo: 3, quantity: 15 },
+          ],
+        },
+      ],
     };
     prisma.order.findFirst.mockResolvedValue(order);
     (prisma.systemConfig.findFirst as jest.Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
@@ -286,10 +309,15 @@ describe('OrderReturnService', () => {
       'staff-1',
     );
 
-    expect((service as any).inventoryService.restoreProductBranchStock.mock.calls.map(([, payload]: any[]) => payload.quantity))
-      .toEqual([2, 4, 6]);
-    expect(tx.order.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ status: 'PARTIALLY_REFUNDED' }),
-    }));
+    expect(
+      (service as any).inventoryService.restoreProductBranchStock.mock.calls.map(
+        ([, payload]: any[]) => payload.quantity,
+      ),
+    ).toEqual([2, 4, 6]);
+    expect(tx.order.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'PARTIALLY_REFUNDED' }),
+      }),
+    );
   });
 });

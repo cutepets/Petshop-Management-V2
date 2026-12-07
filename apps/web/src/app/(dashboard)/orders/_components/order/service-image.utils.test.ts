@@ -1,12 +1,10 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 
-import { resolveCartServiceImage } from './service-image.utils'
+import { resolveCartServiceImage } from './service-image.utils';
 
 test('resolves spa service image by pricing snapshot package code when the cart item has no image', () => {
-  const imageMap = new Map([
-    ['BATH', '/uploads/spa/bath.jpg'],
-  ])
+  const imageMap = new Map([['BATH', '/uploads/spa/bath.jpg']]);
 
   const image = resolveCartServiceImage(
     {
@@ -19,15 +17,13 @@ test('resolves spa service image by pricing snapshot package code when the cart 
       },
     },
     imageMap,
-  )
+  );
 
-  assert.equal(image, '/uploads/spa/bath.jpg')
-})
+  assert.equal(image, '/uploads/spa/bath.jpg');
+});
 
 test('keeps the direct cart item image before using service lookup images', () => {
-  const imageMap = new Map([
-    ['BATH', '/uploads/spa/bath.jpg'],
-  ])
+  const imageMap = new Map([['BATH', '/uploads/spa/bath.jpg']]);
 
   const image = resolveCartServiceImage(
     {
@@ -41,15 +37,13 @@ test('keeps the direct cart item image before using service lookup images', () =
       },
     },
     imageMap,
-  )
+  );
 
-  assert.equal(image, '/custom/direct.jpg')
-})
+  assert.equal(image, '/custom/direct.jpg');
+});
 
 test('resolves suggested hotel service image by label when configured in the service image map', () => {
-  const imageMap = new Map([
-    ['hotel lưu trú', '/uploads/spa/hotel.jpg'],
-  ])
+  const imageMap = new Map([['hotel lưu trú', '/uploads/spa/hotel.jpg']]);
 
   const image = resolveCartServiceImage(
     {
@@ -59,7 +53,7 @@ test('resolves suggested hotel service image by label when configured in the ser
       description: 'Hotel lưu trú',
     },
     imageMap,
-  )
+  );
 
-  assert.equal(image, '/uploads/spa/hotel.jpg')
-})
+  assert.equal(image, '/uploads/spa/hotel.jpg');
+});

@@ -78,7 +78,7 @@ paths:
                             type: string
                             example: "web"
       responses:
-        '200':
+        "200":
           description: Tạo đơn hàng thành công, trả về order_id và danh sách prepayments.
   /admin/orders/{order_id}/prepayments/{payment_id}/qr_code.json:
     get:
@@ -101,7 +101,7 @@ paths:
             type: integer
           description: ID của khoản thanh toán (prepayment)
       responses:
-        '200':
+        "200":
           description: Thành công. Trả về thông tin VietQR.
           content:
             application/json:
@@ -152,7 +152,7 @@ paths:
             default: true
           description: Tham số báo cho server kiểm tra trạng thái hủy đơn.
       responses:
-        '200':
+        "200":
           description: Thành công. Trả về trạng thái hiện tại của giao dịch.
           content:
             application/json:

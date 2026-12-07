@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import React from 'react'
+import React from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,76 +12,76 @@ import {
   RotateCw,
   ShieldCheck,
   XCircle,
-} from 'lucide-react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { cn } from '@/lib/utils'
+} from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { cn } from '@/lib/utils';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
-type SapoMode = 'INDEPENDENT' | 'SAPO_LINKED'
+type SapoMode = 'INDEPENDENT' | 'SAPO_LINKED';
 
 type GatewayMetadata = {
-  gatewayBaseUrl?: string
-  subdomain?: string
-  webhookUrl?: string
-  forwardUrl?: string
-  topics?: string[]
-  retentionDays?: number | null
-  concurrency?: number | null
-  rateDelayMs?: number | null
-  maxBatchSize?: number | null
-  hasAccessToken?: boolean
-  hasSecretKey?: boolean
-  configuredAt?: string
-}
+  gatewayBaseUrl?: string;
+  subdomain?: string;
+  webhookUrl?: string;
+  forwardUrl?: string;
+  topics?: string[];
+  retentionDays?: number | null;
+  concurrency?: number | null;
+  rateDelayMs?: number | null;
+  maxBatchSize?: number | null;
+  hasAccessToken?: boolean;
+  hasSecretKey?: boolean;
+  configuredAt?: string;
+};
 
 type SapoConnection = {
-  id?: string
-  tenantDomain?: string
-  mode?: SapoMode
-  isActive?: boolean
-  scopes?: string | null
-  updatedAt?: string
+  id?: string;
+  tenantDomain?: string;
+  mode?: SapoMode;
+  isActive?: boolean;
+  scopes?: string | null;
+  updatedAt?: string;
   metadata?: {
-    gateway?: GatewayMetadata
-  } | null
-}
+    gateway?: GatewayMetadata;
+  } | null;
+};
 
 type SyncEvent = {
-  id: string
-  topic: string
-  status: string
-  receivedAt: string
-  processedAt?: string | null
-  errorMessage?: string | null
-}
+  id: string;
+  topic: string;
+  status: string;
+  receivedAt: string;
+  processedAt?: string | null;
+  errorMessage?: string | null;
+};
 
 type SyncConflict = {
-  id: string
-  entityType: string
-  externalId: string
-  reason: string
-  status: string
-  createdAt: string
-}
+  id: string;
+  entityType: string;
+  externalId: string;
+  reason: string;
+  status: string;
+  createdAt: string;
+};
 
 type SyncResponse = {
-  success: boolean
-  count: number
-}
+  success: boolean;
+  count: number;
+};
 
 type GatewayDefaults = {
-  webhookUrl: string
-  forwardUrl: string
-  topics: string[]
-}
+  webhookUrl: string;
+  forwardUrl: string;
+  topics: string[];
+};
 
 const MODE_OPTIONS: Array<{ value: SapoMode; label: string; description: string }> = [
   {
@@ -94,7 +94,7 @@ const MODE_OPTIONS: Array<{ value: SapoMode; label: string; description: string 
     label: 'Phụ thuộc Sapo',
     description: 'Sapo là nguồn chính; local chỉ đọc và đồng bộ về.',
   },
-]
+];
 
 const DEFAULT_TOPICS = [
   'products/create',
@@ -119,51 +119,51 @@ const DEFAULT_TOPICS = [
   'purchase_orders/receipts',
   'purchase_orders/transactions',
   'purchase_orders/refunds',
-]
+];
 
 export function TabSapoIntegration() {
-  const queryClient = useQueryClient()
-  const [tenantDomain, setTenantDomain] = React.useState('')
-  const [mode, setMode] = React.useState<SapoMode>('INDEPENDENT')
-  const [gatewayBaseUrl, setGatewayBaseUrl] = React.useState('')
-  const [subdomain, setSubdomain] = React.useState('')
-  const [apiKey, setApiKey] = React.useState('')
-  const [accessToken, setAccessToken] = React.useState('')
-  const [secretKey, setSecretKey] = React.useState('')
-  const [webhookUrl, setWebhookUrl] = React.useState('')
-  const [forwardUrl, setForwardUrl] = React.useState('')
-  const [forwardSecret, setForwardSecret] = React.useState('')
-  const [topicsText, setTopicsText] = React.useState(DEFAULT_TOPICS.join('\n'))
-  const [retentionDays, setRetentionDays] = React.useState('30')
-  const [concurrency, setConcurrency] = React.useState('2')
-  const [rateDelayMs, setRateDelayMs] = React.useState('200')
-  const [maxBatchSize, setMaxBatchSize] = React.useState('5')
+  const queryClient = useQueryClient();
+  const [tenantDomain, setTenantDomain] = React.useState('');
+  const [mode, setMode] = React.useState<SapoMode>('INDEPENDENT');
+  const [gatewayBaseUrl, setGatewayBaseUrl] = React.useState('');
+  const [subdomain, setSubdomain] = React.useState('');
+  const [apiKey, setApiKey] = React.useState('');
+  const [accessToken, setAccessToken] = React.useState('');
+  const [secretKey, setSecretKey] = React.useState('');
+  const [webhookUrl, setWebhookUrl] = React.useState('');
+  const [forwardUrl, setForwardUrl] = React.useState('');
+  const [forwardSecret, setForwardSecret] = React.useState('');
+  const [topicsText, setTopicsText] = React.useState(DEFAULT_TOPICS.join('\n'));
+  const [retentionDays, setRetentionDays] = React.useState('30');
+  const [concurrency, setConcurrency] = React.useState('2');
+  const [rateDelayMs, setRateDelayMs] = React.useState('200');
+  const [maxBatchSize, setMaxBatchSize] = React.useState('5');
 
   const connectionQuery = useQuery({
     queryKey: ['sapo', 'connection'],
     queryFn: async () => {
-      const response = await api.get('/sapo/connection')
-      return response.data as SapoConnection | null
+      const response = await api.get('/sapo/connection');
+      return response.data as SapoConnection | null;
     },
-  })
+  });
 
   const eventsQuery = useQuery({
     queryKey: ['sapo', 'sync-events'],
     queryFn: async () => {
-      const response = await api.get('/sapo/sync/events', { params: { limit: 8 } })
-      return response.data as SyncEvent[]
+      const response = await api.get('/sapo/sync/events', { params: { limit: 8 } });
+      return response.data as SyncEvent[];
     },
-  })
+  });
 
   const conflictsQuery = useQuery({
     queryKey: ['sapo', 'sync-conflicts'],
     queryFn: async () => {
       const response = await api.get('/sapo/sync/conflicts', {
         params: { status: 'OPEN', limit: 8 },
-      })
-      return response.data as SyncConflict[]
+      });
+      return response.data as SyncConflict[];
     },
-  })
+  });
 
   const gatewayDefaultsQuery = useQuery({
     queryKey: ['sapo', 'gateway-defaults', gatewayBaseUrl],
@@ -171,77 +171,77 @@ export function TabSapoIntegration() {
     queryFn: async () => {
       const response = await api.get('/sapo/gateway/defaults', {
         params: { gatewayBaseUrl: gatewayBaseUrl.trim() },
-      })
-      return response.data as GatewayDefaults
+      });
+      return response.data as GatewayDefaults;
     },
-  })
+  });
 
   React.useEffect(() => {
-    if (!connectionQuery.data) return
-    const connection = connectionQuery.data
-    const gateway = connection.metadata?.gateway
-    setTenantDomain(connection.tenantDomain ?? '')
-    setMode(connection.mode ?? 'INDEPENDENT')
-    setGatewayBaseUrl(gateway?.gatewayBaseUrl ?? '')
-    setSubdomain(gateway?.subdomain ?? deriveSubdomain(connection.tenantDomain ?? ''))
-    setWebhookUrl(gateway?.webhookUrl ?? '')
-    setForwardUrl(gateway?.forwardUrl ?? '')
-    setTopicsText((gateway?.topics?.length ? gateway.topics : DEFAULT_TOPICS).join('\n'))
-    setRetentionDays(String(gateway?.retentionDays ?? 30))
-    setConcurrency(String(gateway?.concurrency ?? 2))
-    setRateDelayMs(String(gateway?.rateDelayMs ?? 200))
-    setMaxBatchSize(String(gateway?.maxBatchSize ?? 5))
-    setAccessToken(gateway?.hasAccessToken ? '********' : '')
-    setSecretKey(gateway?.hasSecretKey ? '********' : '')
-    setForwardSecret(gateway?.configuredAt ? '********' : '')
-  }, [connectionQuery.data])
+    if (!connectionQuery.data) return;
+    const connection = connectionQuery.data;
+    const gateway = connection.metadata?.gateway;
+    setTenantDomain(connection.tenantDomain ?? '');
+    setMode(connection.mode ?? 'INDEPENDENT');
+    setGatewayBaseUrl(gateway?.gatewayBaseUrl ?? '');
+    setSubdomain(gateway?.subdomain ?? deriveSubdomain(connection.tenantDomain ?? ''));
+    setWebhookUrl(gateway?.webhookUrl ?? '');
+    setForwardUrl(gateway?.forwardUrl ?? '');
+    setTopicsText((gateway?.topics?.length ? gateway.topics : DEFAULT_TOPICS).join('\n'));
+    setRetentionDays(String(gateway?.retentionDays ?? 30));
+    setConcurrency(String(gateway?.concurrency ?? 2));
+    setRateDelayMs(String(gateway?.rateDelayMs ?? 200));
+    setMaxBatchSize(String(gateway?.maxBatchSize ?? 5));
+    setAccessToken(gateway?.hasAccessToken ? '********' : '');
+    setSecretKey(gateway?.hasSecretKey ? '********' : '');
+    setForwardSecret(gateway?.configuredAt ? '********' : '');
+  }, [connectionQuery.data]);
 
   React.useEffect(() => {
-    if (!tenantDomain || subdomain) return
-    setSubdomain(deriveSubdomain(tenantDomain))
-  }, [tenantDomain, subdomain])
+    if (!tenantDomain || subdomain) return;
+    setSubdomain(deriveSubdomain(tenantDomain));
+  }, [tenantDomain, subdomain]);
 
   React.useEffect(() => {
-    const defaults = gatewayDefaultsQuery.data
-    if (!defaults) return
-    if (!webhookUrl && defaults.webhookUrl) setWebhookUrl(defaults.webhookUrl)
-    if (!forwardUrl && defaults.forwardUrl) setForwardUrl(defaults.forwardUrl)
-    if (!topicsText.trim() && defaults.topics?.length) setTopicsText(defaults.topics.join('\n'))
-  }, [forwardUrl, gatewayDefaultsQuery.data, topicsText, webhookUrl])
+    const defaults = gatewayDefaultsQuery.data;
+    if (!defaults) return;
+    if (!webhookUrl && defaults.webhookUrl) setWebhookUrl(defaults.webhookUrl);
+    if (!forwardUrl && defaults.forwardUrl) setForwardUrl(defaults.forwardUrl);
+    if (!topicsText.trim() && defaults.topics?.length) setTopicsText(defaults.topics.join('\n'));
+  }, [forwardUrl, gatewayDefaultsQuery.data, topicsText, webhookUrl]);
 
   const refreshSapoQueries = () => {
-    queryClient.invalidateQueries({ queryKey: ['sapo'] })
-  }
+    queryClient.invalidateQueries({ queryKey: ['sapo'] });
+  };
 
   const saveConnectionMutation = useMutation({
     mutationFn: async () => {
       const response = await api.post('/sapo/connection', {
         tenantDomain: tenantDomain.trim(),
         mode,
-      })
-      return response.data as SapoConnection
+      });
+      return response.data as SapoConnection;
     },
     onSuccess: () => {
-      toast.success('Đã lưu cấu hình')
-      refreshSapoQueries()
+      toast.success('Đã lưu cấu hình');
+      refreshSapoQueries();
     },
     onError: () => toast.error('Không thể lưu cấu hình'),
-  })
+  });
 
   const configureGatewayMutation = useMutation({
     mutationFn: async () => {
-      const response = await api.post('/sapo/gateway/configure', buildGatewayPayload())
-      return response.data as { success: boolean }
+      const response = await api.post('/sapo/gateway/configure', buildGatewayPayload());
+      return response.data as { success: boolean };
     },
     onSuccess: () => {
-      toast.success('Đã lưu cấu hình Webhook-SAPO')
-      setAccessToken('********')
-      setSecretKey('********')
-      setForwardSecret('********')
-      refreshSapoQueries()
+      toast.success('Đã lưu cấu hình Webhook-SAPO');
+      setAccessToken('********');
+      setSecretKey('********');
+      setForwardSecret('********');
+      refreshSapoQueries();
     },
     onError: () => toast.error('Không thể lưu gateway Webhook-SAPO'),
-  })
+  });
 
   const testGatewayMutation = useMutation({
     mutationFn: async () => {
@@ -249,12 +249,12 @@ export function TabSapoIntegration() {
         gatewayBaseUrl: gatewayBaseUrl.trim(),
         subdomain: subdomain.trim(),
         accessToken: accessToken === '********' ? undefined : accessToken.trim(),
-      })
-      return response.data
+      });
+      return response.data;
     },
     onSuccess: () => toast.success('Kết nối Sapo qua gateway thành công'),
     onError: () => toast.error('Test kết nối gateway thất bại'),
-  })
+  });
 
   const registerGatewayMutation = useMutation({
     mutationFn: async () => {
@@ -262,39 +262,39 @@ export function TabSapoIntegration() {
         gatewayBaseUrl: gatewayBaseUrl.trim(),
         webhookUrl: webhookUrl.trim(),
         topics: parseTopics(topicsText),
-      })
-      return response.data as { count: number }
+      });
+      return response.data as { count: number };
     },
     onSuccess: (result) => {
-      toast.success(`Đã đăng ký ${result.count} webhook topic`)
-      refreshSapoQueries()
+      toast.success(`Đã đăng ký ${result.count} webhook topic`);
+      refreshSapoQueries();
     },
     onError: () => toast.error('Đăng ký webhook topic thất bại'),
-  })
+  });
 
   const syncMutation = useMutation({
     mutationFn: async (target: 'locations' | 'products' | 'orders') => {
-      const response = await api.post(`/sapo/sync/${target}`, {})
-      return { target, result: response.data as SyncResponse }
+      const response = await api.post(`/sapo/sync/${target}`, {});
+      return { target, result: response.data as SyncResponse };
     },
     onSuccess: ({ target, result }) => {
-      toast.success(`Đã đồng bộ ${target}: ${result.count}`)
-      refreshSapoQueries()
+      toast.success(`Đã đồng bộ ${target}: ${result.count}`);
+      refreshSapoQueries();
     },
     onError: () => toast.error('Đồng bộ Sapo thất bại'),
-  })
+  });
 
   const reconcileMutation = useMutation({
     mutationFn: async () => {
-      const response = await api.post('/sapo/sync/reconcile', {})
-      return response.data as { checked: number; conflicts: number }
+      const response = await api.post('/sapo/sync/reconcile', {});
+      return response.data as { checked: number; conflicts: number };
     },
     onSuccess: (result) => {
-      toast.success(`Đã đối soát ${result.checked} mapping, conflict mới: ${result.conflicts}`)
-      refreshSapoQueries()
+      toast.success(`Đã đối soát ${result.checked} mapping, conflict mới: ${result.conflicts}`);
+      refreshSapoQueries();
     },
     onError: () => toast.error('Đối soát Sapo thất bại'),
-  })
+  });
 
   function buildGatewayPayload() {
     return {
@@ -313,22 +313,22 @@ export function TabSapoIntegration() {
       concurrency: toNumber(concurrency),
       rateDelayMs: toNumber(rateDelayMs),
       maxBatchSize: toNumber(maxBatchSize),
-    }
+    };
   }
 
-  const connection = connectionQuery.data
-  const gateway = connection?.metadata?.gateway
-  const isLinked = connection?.mode === 'SAPO_LINKED'
+  const connection = connectionQuery.data;
+  const gateway = connection?.metadata?.gateway;
+  const isLinked = connection?.mode === 'SAPO_LINKED';
   const isGatewayReady = Boolean(
     gateway?.gatewayBaseUrl && gateway?.webhookUrl && gateway?.forwardUrl && gateway?.configuredAt,
-  )
+  );
   const isBusy =
     saveConnectionMutation.isPending ||
     configureGatewayMutation.isPending ||
     testGatewayMutation.isPending ||
     registerGatewayMutation.isPending ||
     syncMutation.isPending ||
-    reconcileMutation.isPending
+    reconcileMutation.isPending;
 
   return (
     <div className="border-border bg-background-secondary flex w-full flex-col overflow-hidden rounded-xl border shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -624,7 +624,7 @@ export function TabSapoIntegration() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function StatusBadge({
@@ -632,9 +632,9 @@ function StatusBadge({
   isActive,
   gatewayReady,
 }: {
-  isLinked: boolean
-  isActive: boolean
-  gatewayReady: boolean
+  isLinked: boolean;
+  isActive: boolean;
+  gatewayReady: boolean;
 }) {
   if (!isActive) {
     return (
@@ -642,7 +642,7 @@ function StatusBadge({
         <XCircle size={14} />
         Chưa kết nối
       </span>
-    )
+    );
   }
 
   return (
@@ -659,7 +659,7 @@ function StatusBadge({
       <CheckCircle2 size={14} />
       {isLinked && gatewayReady ? 'Auto sync' : isLinked ? 'Managed by Sapo' : 'Independent'}
     </span>
-  )
+  );
 }
 
 function TextField({
@@ -668,10 +668,10 @@ function TextField({
   onChange,
   placeholder,
 }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  placeholder?: string
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
 }) {
   return (
     <label className="min-w-0 space-y-1.5">
@@ -683,7 +683,7 @@ function TextField({
         className={uiInputClass}
       />
     </label>
-  )
+  );
 }
 
 function SecretField({
@@ -691,9 +691,9 @@ function SecretField({
   value,
   onChange,
 }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <label className="min-w-0 space-y-1.5">
@@ -706,7 +706,7 @@ function SecretField({
         className={uiInputClass}
       />
     </label>
-  )
+  );
 }
 
 function PrimaryButton({
@@ -716,18 +716,18 @@ function PrimaryButton({
   icon,
   onClick,
 }: {
-  children: React.ReactNode
-  disabled?: boolean
-  busy?: boolean
-  icon: React.ReactNode
-  onClick: () => void
+  children: React.ReactNode;
+  disabled?: boolean;
+  busy?: boolean;
+  icon: React.ReactNode;
+  onClick: () => void;
 }) {
   return (
     <button type="button" disabled={disabled} onClick={onClick} className={uiButtonPrimaryClass}>
       {busy ? <Loader2 size={14} className="animate-spin" /> : icon}
       {children}
     </button>
-  )
+  );
 }
 
 function SecondaryButton({
@@ -737,18 +737,18 @@ function SecondaryButton({
   icon,
   onClick,
 }: {
-  children: React.ReactNode
-  disabled?: boolean
-  busy?: boolean
-  icon: React.ReactNode
-  onClick: () => void
+  children: React.ReactNode;
+  disabled?: boolean;
+  busy?: boolean;
+  icon: React.ReactNode;
+  onClick: () => void;
 }) {
   return (
     <button type="button" disabled={disabled} onClick={onClick} className={uiButtonSecondaryClass}>
       {busy ? <Loader2 size={14} className="animate-spin" /> : icon}
       {children}
     </button>
-  )
+  );
 }
 
 function SyncButton({
@@ -756,9 +756,9 @@ function SyncButton({
   busy,
   onClick,
 }: {
-  label: string
-  busy: boolean
-  onClick: () => void
+  label: string;
+  busy: boolean;
+  onClick: () => void;
 }) {
   return (
     <button
@@ -770,31 +770,31 @@ function SyncButton({
       {busy ? <Loader2 size={14} className="animate-spin" /> : <RefreshCcw size={14} />}
       {label}
     </button>
-  )
+  );
 }
 
 function parseTopics(value: string) {
   return value
     .split(/\r?\n|,/)
     .map((topic) => topic.trim())
-    .filter(Boolean)
+    .filter(Boolean);
 }
 
 function deriveSubdomain(value: string) {
   return value
     .replace(/^https?:\/\//, '')
     .replace(/\.mysapogo\.com\/?$/, '')
-    .replace(/\/+$/, '')
+    .replace(/\/+$/, '');
 }
 
 function toNumber(value: string) {
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : undefined
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 function formatDate(value: string) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('vi-VN')
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString('vi-VN');
 }

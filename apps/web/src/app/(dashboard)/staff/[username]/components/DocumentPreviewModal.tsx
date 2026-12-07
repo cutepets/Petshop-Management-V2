@@ -1,26 +1,26 @@
-'use client'
+'use client';
 
-import React from 'react'
-import Image from 'next/image'
-import { Download } from 'lucide-react'
-import { EmployeeDocument, DOCUMENT_TYPE_LABELS } from '@/lib/api/staff.api'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonSecondaryClass } from '@/components/ui/form-layout'
+import React from 'react';
+import Image from 'next/image';
+import { Download } from 'lucide-react';
+import { EmployeeDocument, DOCUMENT_TYPE_LABELS } from '@/lib/api/staff.api';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 interface DocumentPreviewModalProps {
-  document: EmployeeDocument
-  onClose: () => void
+  document: EmployeeDocument;
+  onClose: () => void;
 }
 
 export function DocumentPreviewModal({ document, onClose }: DocumentPreviewModalProps) {
-  const isImage = document.mimeType.startsWith('image/')
-  const isPDF = document.mimeType === 'application/pdf'
+  const isImage = document.mimeType.startsWith('image/');
+  const isPDF = document.mimeType === 'application/pdf';
 
   return (
     <AppDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={DOCUMENT_TYPE_LABELS[document.type]}
       description={document.fileName}
@@ -80,5 +80,5 @@ export function DocumentPreviewModal({ document, onClose }: DocumentPreviewModal
         </div>
       )}
     </AppDialog>
-  )
+  );
 }

@@ -23,6 +23,9 @@ test('clamps order discount to subtotal plus shipping fee', () => {
 test('recognizes temp cart items from either temp flag shape', () => {
   assert.equal(isTempPosCartItem({ isTemp: true, type: 'product' }), true);
   assert.equal(isTempPosCartItem({ isTempItem: true, type: 'product' }), true);
-  assert.equal(isTempPosCartItem({ type: 'product', productId: undefined, productVariantId: undefined }), true);
+  assert.equal(
+    isTempPosCartItem({ type: 'product', productId: undefined, productVariantId: undefined }),
+    true,
+  );
   assert.equal(isTempPosCartItem({ type: 'product', productId: 'prod-1' }), false);
 });

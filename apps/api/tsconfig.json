@@ -13,25 +13,15 @@
     "composite": true,
     "skipLibCheck": true,
     "paths": {
-      "@petshop/auth": [
-        "../../packages/auth/src/index"
-      ],
-      "@petshop/config": [
-        "../../packages/config/src/index"
-      ],
-      "@petshop/database": [
-        "../../packages/database/src/index"
-      ],
+      "@petshop/auth": ["../../packages/auth/src/index"],
+      "@petshop/config": ["../../packages/config/src/index"],
+      "@petshop/database": ["../../packages/database/src/index"],
       "@prisma/client": [
         "../../node_modules/.pnpm/@prisma+client@6.19.3_prisma@6.19.3/node_modules/@prisma/client",
         "../../node_modules/@prisma/client"
       ],
-      "@petshop/queue": [
-        "../../packages/queue/src/index"
-      ],
-      "@petshop/shared": [
-        "../../packages/shared/src/index"
-      ]
+      "@petshop/queue": ["../../packages/queue/src/index"],
+      "@petshop/shared": ["../../packages/shared/src/index"]
     }
   },
   "include": [
@@ -41,9 +31,5 @@
     "../../packages/queue/src/**/*",
     "../../packages/shared/src/**/*"
   ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "test"
-  ]
+  "exclude": ["node_modules", "dist", "test"]
 }

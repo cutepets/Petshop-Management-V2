@@ -55,21 +55,21 @@ export async function autoExportPaidServiceOnlyOrder(
   if (order.paymentStatus !== 'PAID' && order.paymentStatus !== 'COMPLETED') return false;
 
   const items = order.items ?? [];
-  const hasServiceItems = items.some((item: any) =>
-    item.type === 'service'
-    || item.type === 'grooming'
-    || item.type === 'hotel'
-    || Boolean(item.groomingSessionId)
-    || Boolean(item.hotelStayId)
-    || Boolean(item.groomingSession)
-    || Boolean(item.hotelStay),
+  const hasServiceItems = items.some(
+    (item: any) =>
+      item.type === 'service' ||
+      item.type === 'grooming' ||
+      item.type === 'hotel' ||
+      Boolean(item.groomingSessionId) ||
+      Boolean(item.hotelStayId) ||
+      Boolean(item.groomingSession) ||
+      Boolean(item.hotelStay),
   );
-  const hasPhysicalProductItems = items.some((item: any) =>
-    (
-      (item.type === 'product' && Boolean(item.productId))
-      || (item.type === 'combo' && Boolean(item.comboId))
-    )
-    && item.isTemp !== true,
+  const hasPhysicalProductItems = items.some(
+    (item: any) =>
+      ((item.type === 'product' && Boolean(item.productId)) ||
+        (item.type === 'combo' && Boolean(item.comboId))) &&
+      item.isTemp !== true,
   );
 
   if (!hasServiceItems || hasPhysicalProductItems) return false;
@@ -92,7 +92,8 @@ export async function autoExportPaidServiceOnlyOrder(
     performedBy: params.staffId,
     occurredAt: now,
     exportedItemCount: 0,
-    pendingTempCount: items.filter((item: any) => item.type === 'product' && item.isTemp === true).length,
+    pendingTempCount: items.filter((item: any) => item.type === 'product' && item.isTemp === true)
+      .length,
     metadata: { source: params.source, hasServiceItems: true },
   });
 

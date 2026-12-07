@@ -1,13 +1,13 @@
-import { Inject } from '@nestjs/common'
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
-import { CreatePetCommand } from './create-pet.command.js'
-import { PET_REPOSITORY, type IPetRepository } from '../../../domain/ports/pet.repository.js'
-import { PetEntity } from '../../../domain/entities/pet.entity.js'
+import { Inject } from '@nestjs/common';
+import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { CreatePetCommand } from './create-pet.command.js';
+import { PET_REPOSITORY, type IPetRepository } from '../../../domain/ports/pet.repository.js';
+import { PetEntity } from '../../../domain/entities/pet.entity.js';
 import {
   PET_REFERENCE_LOOKUP,
   type IPetReferenceLookup,
-} from '../../ports/pet-reference-lookup.port.js'
-import { PetAccessPolicy } from '../../policies/pet-access.policy.js'
+} from '../../ports/pet-reference-lookup.port.js';
+import { PetAccessPolicy } from '../../policies/pet-access.policy.js';
 
 @CommandHandler(CreatePetCommand)
 export class CreatePetHandler implements ICommandHandler<CreatePetCommand> {
@@ -20,13 +20,15 @@ export class CreatePetHandler implements ICommandHandler<CreatePetCommand> {
   ) {}
 
   async execute({ dto, actor, requestedBranchId }: CreatePetCommand) {
-    this.accessPolicy.assertRequestedBranchAccess(requestedBranchId, actor)
+    this.accessPolicy.assertRequestedBranchAccess(requestedBranchId, actor);
 
-    const branch = await this.referenceLookup.resolveBranchIdentity(requestedBranchId ?? actor.branchId ?? null)
-    const customer = await this.accessPolicy.getAccessibleCustomerOrThrow(dto.customerId, actor)
+    const branch = await this.referenceLookup.resolveBranchIdentity(
+      requestedBranchId ?? actor.branchId ?? null,
+    );
+    const customer = await this.accessPolicy.getAccessibleCustomerOrThrow(dto.customerId, actor);
     const petCode = actor.workspaceId
       ? await this.petRepo.nextCode(actor.workspaceId)
-      : await this.petRepo.nextCode()
+      : await this.petRepo.nextCode();
 
     const entity = PetEntity.create({
       petCode,
@@ -39,11 +41,11 @@ export class CreatePetHandler implements ICommandHandler<CreatePetCommand> {
       weight: dto.weight ?? null,
       branchId: customer.branchId ?? branch.id,
       customerId: customer.id,
-    })
+    });
 
     const saved = actor.workspaceId
       ? await this.petRepo.save(entity, actor.workspaceId)
-      : await this.petRepo.save(entity)
-    return { success: true, data: saved.toSnapshot() }
+      : await this.petRepo.save(entity);
+    return { success: true, data: saved.toSnapshot() };
   }
 }

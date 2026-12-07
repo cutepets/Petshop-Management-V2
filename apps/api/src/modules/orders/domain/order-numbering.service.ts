@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { generateGroomingSessionCode as formatGroomingSessionCode, generateHotelStayCode as formatHotelStayCode, generateOrderNumber as formatOrderNumber } from '@petshop/shared';
+import {
+  generateGroomingSessionCode as formatGroomingSessionCode,
+  generateHotelStayCode as formatHotelStayCode,
+  generateOrderNumber as formatOrderNumber,
+} from '@petshop/shared';
 import { generateFinanceVoucherNumber } from '../../../common/utils/finance-voucher.util.js';
 import { DatabaseService } from '../../../database/database.service.js';
 
@@ -13,7 +17,9 @@ export class OrderNumberingService {
       orderBy: { orderNumber: 'desc' },
       select: { orderNumber: true },
     });
-    const latestSequence = latestOrder?.orderNumber ? Number.parseInt(latestOrder.orderNumber.slice(prefix.length), 10) : 0;
+    const latestSequence = latestOrder?.orderNumber
+      ? Number.parseInt(latestOrder.orderNumber.slice(prefix.length), 10)
+      : 0;
     return formatOrderNumber(today, (Number.isFinite(latestSequence) ? latestSequence : 0) + 1);
   }
 
@@ -27,7 +33,11 @@ export class OrderNumberingService {
     return `VCH-${dateStr}-${String(count + 1).padStart(4, '0')}`;
   }
 
-  async generateHotelStayCode(db: Pick<DatabaseService, 'hotelStay'>, createdAt: Date, branchCode: string): Promise<string> {
+  async generateHotelStayCode(
+    db: Pick<DatabaseService, 'hotelStay'>,
+    createdAt: Date,
+    branchCode: string,
+  ): Promise<string> {
     const startOfMonth = new Date(createdAt.getFullYear(), createdAt.getMonth(), 1);
     const endOfMonth = new Date(createdAt.getFullYear(), createdAt.getMonth() + 1, 1);
     const codePrefix = formatHotelStayCode(createdAt, branchCode, 0).slice(0, -3);
@@ -45,7 +55,11 @@ export class OrderNumberingService {
     return formatHotelStayCode(createdAt, branchCode, count + 1);
   }
 
-  async generateGroomingSessionCode(db: Pick<DatabaseService, 'groomingSession'>, createdAt: Date, branchCode: string): Promise<string> {
+  async generateGroomingSessionCode(
+    db: Pick<DatabaseService, 'groomingSession'>,
+    createdAt: Date,
+    branchCode: string,
+  ): Promise<string> {
     const startOfMonth = new Date(createdAt.getFullYear(), createdAt.getMonth(), 1);
     const endOfMonth = new Date(createdAt.getFullYear(), createdAt.getMonth() + 1, 1);
     const codePrefix = formatGroomingSessionCode(createdAt, branchCode, 0).slice(0, -3);
@@ -63,7 +77,10 @@ export class OrderNumberingService {
     return formatGroomingSessionCode(createdAt, branchCode, count + 1);
   }
 
-  async generateFinanceVoucherNumber(db: DatabaseService, type: 'INCOME' | 'EXPENSE'): Promise<string> {
+  async generateFinanceVoucherNumber(
+    db: DatabaseService,
+    type: 'INCOME' | 'EXPENSE',
+  ): Promise<string> {
     return generateFinanceVoucherNumber(db as any, type);
   }
 }

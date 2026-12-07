@@ -1,25 +1,25 @@
-'use client'
+'use client';
 
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 export type DashboardRevenueChartPoint = {
-  label: string
-  revenue: number
-}
+  label: string;
+  revenue: number;
+};
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('vi-VN', {
     style: 'currency',
     currency: 'VND',
     maximumFractionDigits: 0,
-  }).format(value)
+  }).format(value);
 }
 
 function formatCompactCurrency(value: number) {
   return new Intl.NumberFormat('vi-VN', {
     notation: 'compact',
     maximumFractionDigits: 1,
-  }).format(value)
+  }).format(value);
 }
 
 function OverviewTooltip({
@@ -27,11 +27,11 @@ function OverviewTooltip({
   payload,
   label,
 }: {
-  active?: boolean
-  payload?: Array<{ value?: number }>
-  label?: string
+  active?: boolean;
+  payload?: Array<{ value?: number }>;
+  label?: string;
 }) {
-  if (!active || !payload?.length) return null
+  if (!active || !payload?.length) return null;
   return (
     <div className="border-border bg-background-secondary rounded-xl border px-3 py-2 shadow-lg">
       <p className="text-foreground-muted text-xs font-semibold">{label}</p>
@@ -39,7 +39,7 @@ function OverviewTooltip({
         {formatCurrency(Number(payload[0]?.value ?? 0))}
       </p>
     </div>
-  )
+  );
 }
 
 export function DashboardRevenueChart({ data }: { data: DashboardRevenueChartPoint[] }) {
@@ -71,5 +71,5 @@ export function DashboardRevenueChart({ data }: { data: DashboardRevenueChartPoi
         />
       </BarChart>
     </ResponsiveContainer>
-  )
+  );
 }

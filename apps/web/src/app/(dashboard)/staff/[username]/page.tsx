@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import Image from 'next/image'
-import React, { useEffect, useState, useCallback, useMemo } from 'react'
-import { useParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Activity,
   ArrowLeft,
@@ -16,24 +16,24 @@ import {
   History,
   Key,
   Shield,
-} from 'lucide-react'
-import dayjs from 'dayjs'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { Staff, staffApi, UpdateStaffDto } from '@/lib/api/staff.api'
-import { formatShiftTimeRange } from '../components/shift-time'
-import type { MonthlyPerformance } from './components/PerformanceChart'
-import { api, settingsApi } from '@/lib/api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import dayjs from 'dayjs';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { Staff, staffApi, UpdateStaffDto } from '@/lib/api/staff.api';
+import { formatShiftTimeRange } from '../components/shift-time';
+import type { MonthlyPerformance } from './components/PerformanceChart';
+import { api, settingsApi } from '@/lib/api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormGrid,
   FormSection,
   FormWorkspace,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 const ChangePasswordModal = dynamic(
   () =>
@@ -41,20 +41,20 @@ const ChangePasswordModal = dynamic(
       default: mod.ChangePasswordModal,
     })),
   { ssr: false },
-)
+);
 const SelfProfileModal = dynamic(
   () => import('../components/SelfProfileModal').then((mod) => ({ default: mod.SelfProfileModal })),
   { ssr: false },
-)
+);
 const StaffFormModal = dynamic(
   () => import('../components/StaffFormModal').then((mod) => ({ default: mod.StaffFormModal })),
   { ssr: false },
-)
+);
 const UpdateStatusModal = dynamic(
   () =>
     import('../components/UpdateStatusModal').then((mod) => ({ default: mod.UpdateStatusModal })),
   { ssr: false },
-)
+);
 const StaffDocumentsTab = dynamic(
   () =>
     import('./components/StaffDocumentsTab').then((mod) => ({ default: mod.StaffDocumentsTab })),
@@ -63,7 +63,7 @@ const StaffDocumentsTab = dynamic(
       <div className="border-border bg-background-secondary h-48 animate-pulse rounded-xl border" />
     ),
   },
-)
+);
 const StaffHistoryTab = dynamic(
   () => import('./components/StaffHistoryTab').then((mod) => ({ default: mod.StaffHistoryTab })),
   {
@@ -71,7 +71,7 @@ const StaffHistoryTab = dynamic(
       <div className="border-border bg-background-secondary h-48 animate-pulse rounded-xl border" />
     ),
   },
-)
+);
 const PerformanceChart = dynamic(
   () => import('./components/PerformanceChart').then((mod) => ({ default: mod.PerformanceChart })),
   {
@@ -80,63 +80,63 @@ const PerformanceChart = dynamic(
       <div className="border-border bg-background-secondary h-64 animate-pulse rounded-xl border" />
     ),
   },
-)
+);
 
-type StaffDetailTab = 'OVERVIEW' | 'DOCS' | 'HISTORY'
+type StaffDetailTab = 'OVERVIEW' | 'DOCS' | 'HISTORY';
 
 interface StaffPerformance {
-  monthlyRevenue: number
-  monthlySpaSessions: number
-  monthlyOrders: number
+  monthlyRevenue: number;
+  monthlySpaSessions: number;
+  monthlyOrders: number;
 }
 
 interface BranchRole {
-  role: string
-  branch: string
+  role: string;
+  branch: string;
 }
 
 interface BranchOption {
-  id: string
-  name: string
-  address?: string | null
+  id: string;
+  name: string;
+  address?: string | null;
 }
 
 export default function StaffDetailPage() {
-  const params = useParams()
-  const router = useRouter()
-  const username = params.username as string
+  const params = useParams();
+  const router = useRouter();
+  const username = params.username as string;
 
-  const { user, hasPermission, isLoading: isAuthLoading } = useAuthorization()
-  const canViewStaff = hasPermission('staff.read')
-  const canUpdateStaff = hasPermission('staff.update')
-  const canDeactivateStaff = hasPermission('staff.deactivate')
-  const isOwnProfileRoute = user?.username === username || user?.id === username
+  const { user, hasPermission, isLoading: isAuthLoading } = useAuthorization();
+  const canViewStaff = hasPermission('staff.read');
+  const canUpdateStaff = hasPermission('staff.update');
+  const canDeactivateStaff = hasPermission('staff.deactivate');
+  const isOwnProfileRoute = user?.username === username || user?.id === username;
 
-  const [staff, setStaff] = useState<Staff | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<StaffDetailTab>('OVERVIEW')
-  const [showUpdateModal, setShowUpdateModal] = useState(false)
-  const [showSelfProfileModal, setShowSelfProfileModal] = useState(false)
-  const [showPasswordModal, setShowPasswordModal] = useState(false)
-  const [showStatusModal, setShowStatusModal] = useState(false)
-  const [previewImage, setPreviewImage] = useState<string | null>(null)
-  const [roles, setRoles] = useState<any[]>([])
-  const [branches, setBranches] = useState<BranchOption[]>([])
+  const [staff, setStaff] = useState<Staff | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<StaffDetailTab>('OVERVIEW');
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [showSelfProfileModal, setShowSelfProfileModal] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [roles, setRoles] = useState<any[]>([]);
+  const [branches, setBranches] = useState<BranchOption[]>([]);
 
   const [performance, setPerformance] = useState<StaffPerformance>({
     monthlyRevenue: 0,
     monthlySpaSessions: 0,
     monthlyOrders: 0,
-  })
+  });
 
-  const [performanceChartData, setPerformanceChartData] = useState<MonthlyPerformance[]>([])
-  const [, setBranchRoles] = useState<BranchRole[]>([])
+  const [performanceChartData, setPerformanceChartData] = useState<MonthlyPerformance[]>([]);
+  const [, setBranchRoles] = useState<BranchRole[]>([]);
 
   const loadStaff = useCallback(async () => {
-    if (!username) return
+    if (!username) return;
 
     try {
-      setLoading(true)
+      setLoading(true);
       const [data, perfData, rolesData, allRolesRes, branchData] = await Promise.all([
         isOwnProfileRoute ? staffApi.getSelf() : staffApi.getById(username),
         isOwnProfileRoute
@@ -149,44 +149,44 @@ export default function StaffDetailPage() {
           ? api.get('/roles').catch(() => ({ data: { data: [] } }))
           : Promise.resolve({ data: { data: [] } }),
         canUpdateStaff ? settingsApi.getBranches().catch(() => []) : Promise.resolve([]),
-      ])
-      setStaff(data)
+      ]);
+      setStaff(data);
       if (allRolesRes && (allRolesRes.data?.data || allRolesRes.data)) {
-        setRoles(allRolesRes.data.data || allRolesRes.data || [])
+        setRoles(allRolesRes.data.data || allRolesRes.data || []);
       }
-      setBranches(Array.isArray(branchData) ? branchData : [])
+      setBranches(Array.isArray(branchData) ? branchData : []);
 
       if (perfData) {
         setPerformance({
           monthlyRevenue: perfData.monthlyRevenue || 0,
           monthlySpaSessions: perfData.monthlySpaSessions || 0,
           monthlyOrders: perfData.monthlyOrders || 0,
-        })
+        });
         if (perfData.chartData) {
-          setPerformanceChartData(perfData.chartData)
+          setPerformanceChartData(perfData.chartData);
         }
       }
 
-      setBranchRoles(rolesData)
+      setBranchRoles(rolesData);
     } catch (error) {
-      console.error(error)
-      toast.error('Không tìm thấy nhân viên')
-      router.push('/staff')
+      console.error(error);
+      toast.error('Không tìm thấy nhân viên');
+      router.push('/staff');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [username, isOwnProfileRoute, canUpdateStaff, router])
+  }, [username, isOwnProfileRoute, canUpdateStaff, router]);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
 
     if (!canViewStaff && !isOwnProfileRoute) {
-      router.replace('/dashboard')
-      return
+      router.replace('/dashboard');
+      return;
     }
 
-    void loadStaff()
-  }, [canViewStaff, isAuthLoading, isOwnProfileRoute, router, loadStaff])
+    void loadStaff();
+  }, [canViewStaff, isAuthLoading, isOwnProfileRoute, router, loadStaff]);
 
   const detailTabs = useMemo<PageTabItem[]>(
     () => [
@@ -195,41 +195,41 @@ export default function StaffDetailPage() {
       { id: 'HISTORY', label: 'Lịch sử', icon: History },
     ],
     [],
-  )
+  );
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 
   const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return '--'
-    return dayjs(dateStr).format('DD/MM/YYYY')
-  }
+    if (!dateStr) return '--';
+    return dayjs(dateStr).format('DD/MM/YYYY');
+  };
 
   const getTenure = (joinDate: string | null | undefined) => {
-    if (!joinDate) return '--'
+    if (!joinDate) return '--';
 
-    const startedAt = dayjs(joinDate)
-    if (!startedAt.isValid()) return '--'
+    const startedAt = dayjs(joinDate);
+    if (!startedAt.isValid()) return '--';
 
-    const totalMonths = dayjs().startOf('day').diff(startedAt.startOf('day'), 'month')
-    if (totalMonths < 0) return '--'
+    const totalMonths = dayjs().startOf('day').diff(startedAt.startOf('day'), 'month');
+    if (totalMonths < 0) return '--';
 
-    const years = Math.floor(totalMonths / 12)
-    const months = totalMonths % 12
-    const parts: string[] = []
+    const years = Math.floor(totalMonths / 12);
+    const months = totalMonths % 12;
+    const parts: string[] = [];
 
-    if (years > 0) parts.push(`${years} năm`)
-    if (months > 0 || parts.length === 0) parts.push(`${months} tháng`)
+    if (years > 0) parts.push(`${years} năm`);
+    if (months > 0 || parts.length === 0) parts.push(`${months} tháng`);
 
-    return parts.join(' ')
-  }
+    return parts.join(' ');
+  };
 
   if (isAuthLoading || loading) {
     return (
       <div className="flex h-64 w-full items-center justify-center">
         <div className="border-border border-t-primary-500 h-7 w-7 animate-spin rounded-full border-2" />
       </div>
-    )
+    );
   }
 
   if (!canViewStaff && !isOwnProfileRoute) {
@@ -237,15 +237,15 @@ export default function StaffDetailPage() {
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   if (!staff) {
-    return null
+    return null;
   }
 
-  const isSelfProfile = user?.id === staff.id || user?.username === staff.username
-  const canShowActions = isSelfProfile || canUpdateStaff || canDeactivateStaff
+  const isSelfProfile = user?.id === staff.id || user?.username === staff.username;
+  const canShowActions = isSelfProfile || canUpdateStaff || canDeactivateStaff;
 
   const statusMap: Record<string, { label: string; badgeClass: string; dotClass: string }> = {
     WORKING: {
@@ -283,8 +283,8 @@ export default function StaffDetailPage() {
       badgeClass: 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400',
       dotClass: 'bg-rose-500',
     },
-  }
-  const staffStatus = statusMap[staff.status] || statusMap.WORKING
+  };
+  const staffStatus = statusMap[staff.status] || statusMap.WORKING;
 
   return (
     <div className="flex min-h-full w-full min-w-0 flex-col">
@@ -566,9 +566,9 @@ export default function StaffDetailPage() {
           roles={roles}
           branches={branches}
           onSave={async (data) => {
-            await staffApi.update(staff.id, data as UpdateStaffDto)
-            setShowUpdateModal(false)
-            void loadStaff()
+            await staffApi.update(staff.id, data as UpdateStaffDto);
+            setShowUpdateModal(false);
+            void loadStaff();
           }}
         />
       ) : null}
@@ -579,9 +579,9 @@ export default function StaffDetailPage() {
           staff={staff}
           onClose={() => setShowSelfProfileModal(false)}
           onSave={async (data) => {
-            await staffApi.updateSelf(data)
-            setShowSelfProfileModal(false)
-            void loadStaff()
+            await staffApi.updateSelf(data);
+            setShowSelfProfileModal(false);
+            void loadStaff();
           }}
         />
       ) : null}
@@ -592,8 +592,8 @@ export default function StaffDetailPage() {
           selfUpdate={isSelfProfile}
           onClose={() => setShowPasswordModal(false)}
           onSuccess={() => {
-            setShowPasswordModal(false)
-            void loadStaff()
+            setShowPasswordModal(false);
+            void loadStaff();
           }}
         />
       ) : null}
@@ -603,8 +603,8 @@ export default function StaffDetailPage() {
           staff={staff}
           onClose={() => setShowStatusModal(false)}
           onSuccess={() => {
-            setShowStatusModal(false)
-            void loadStaff()
+            setShowStatusModal(false);
+            void loadStaff();
           }}
         />
       ) : null}
@@ -612,7 +612,7 @@ export default function StaffDetailPage() {
       <AppDialog
         open={Boolean(previewImage)}
         onOpenChange={(open) => {
-          if (!open) setPreviewImage(null)
+          if (!open) setPreviewImage(null);
         }}
         title={staff.fullName}
         description="Ảnh đại diện nhân viên"
@@ -641,5 +641,5 @@ export default function StaffDetailPage() {
         ) : null}
       </AppDialog>
     </div>
-  )
+  );
 }

@@ -1,29 +1,29 @@
 export type PermissionDefinition = {
-  code: string
-  label: string
-  description?: string
-  kind?: 'read' | 'action' | 'settings' | 'sensitive'
-  scopeGroup?: string | undefined
-  defaultScope?: ReadScopeLevel | undefined
-}
+  code: string;
+  label: string;
+  description?: string;
+  kind?: 'read' | 'action' | 'settings' | 'sensitive';
+  scopeGroup?: string | undefined;
+  defaultScope?: ReadScopeLevel | undefined;
+};
 
 export type PermissionGroup = {
-  key: string
-  label: string
-  description?: string
-  permissions: PermissionDefinition[]
-}
+  key: string;
+  label: string;
+  description?: string;
+  permissions: PermissionDefinition[];
+};
 
-export type ReadScopeLevel = 'user' | 'branch' | 'active_branch' | 'all'
+export type ReadScopeLevel = 'user' | 'branch' | 'active_branch' | 'all';
 
-export const READ_SCOPE_LEVELS: ReadScopeLevel[] = ['user', 'branch', 'active_branch', 'all']
+export const READ_SCOPE_LEVELS: ReadScopeLevel[] = ['user', 'branch', 'active_branch', 'all'];
 
 export const READ_SCOPE_LABELS: Record<ReadScopeLevel, string> = {
   user: 'User',
   branch: 'Chi nhánh',
   active_branch: 'Chi nhánh thao tác',
   all: 'All',
-}
+};
 
 const READ_SCOPE_GROUPS = new Set([
   'product',
@@ -51,14 +51,14 @@ const READ_SCOPE_GROUPS = new Set([
   'staff',
   'pos',
   'promotions',
-])
+]);
 
 export function supportsReadScopeGroup(scopeGroup: string): boolean {
-  return READ_SCOPE_GROUPS.has(scopeGroup)
+  return READ_SCOPE_GROUPS.has(scopeGroup);
 }
 
 export function getReadScopeCodes(scopeGroup: string): string[] {
-  return READ_SCOPE_LEVELS.map((scope) => `${scopeGroup}.read.scope.${scope}`)
+  return READ_SCOPE_LEVELS.map((scope) => `${scopeGroup}.read.scope.${scope}`);
 }
 
 export function getSelectedReadScope(
@@ -66,23 +66,23 @@ export function getSelectedReadScope(
   scopeGroup: string,
 ): ReadScopeLevel | null {
   for (const scope of READ_SCOPE_LEVELS) {
-    if (permissions.includes(`${scopeGroup}.read.scope.${scope}`)) return scope
+    if (permissions.includes(`${scopeGroup}.read.scope.${scope}`)) return scope;
   }
-  return null
+  return null;
 }
 
 function withCatalogMetadata(groups: PermissionGroup[]): PermissionGroup[] {
   return groups.map((group) => {
-    const hasScopedRead = READ_SCOPE_GROUPS.has(group.key)
+    const hasScopedRead = READ_SCOPE_GROUPS.has(group.key);
     const permissions: PermissionDefinition[] = group.permissions.map((permission) => {
       const isSettings =
         permission.code.startsWith('settings.') ||
         permission.code.endsWith('.config') ||
         permission.code.endsWith('.manage') ||
-        group.key.startsWith('settings_')
+        group.key.startsWith('settings_');
       const isSensitive =
-        permission.code === 'stock_receipt.cost.read' || permission.code === 'inventory.cost.read'
-      const isRead = permission.code === `${group.key}.read` || permission.code.endsWith('.read')
+        permission.code === 'stock_receipt.cost.read' || permission.code === 'inventory.cost.read';
+      const isRead = permission.code === `${group.key}.read` || permission.code.endsWith('.read');
 
       return {
         ...permission,
@@ -91,8 +91,8 @@ function withCatalogMetadata(groups: PermissionGroup[]): PermissionGroup[] {
           (isSensitive ? 'sensitive' : isSettings ? 'settings' : isRead ? 'read' : 'action'),
         scopeGroup: permission.scopeGroup ?? (hasScopedRead && isRead ? group.key : undefined),
         defaultScope: permission.defaultScope ?? (hasScopedRead && isRead ? 'all' : undefined),
-      }
-    })
+      };
+    });
 
     if (hasScopedRead) {
       if (!permissions.some((permission) => permission.code === `${group.key}.read`)) {
@@ -102,7 +102,7 @@ function withCatalogMetadata(groups: PermissionGroup[]): PermissionGroup[] {
           kind: 'read',
           scopeGroup: group.key,
           defaultScope: 'all',
-        })
+        });
       }
 
       for (const scope of READ_SCOPE_LEVELS) {
@@ -111,7 +111,7 @@ function withCatalogMetadata(groups: PermissionGroup[]): PermissionGroup[] {
           label: `Phạm vi xem: ${READ_SCOPE_LABELS[scope]}`,
           kind: 'read',
           scopeGroup: group.key,
-        })
+        });
       }
     }
 
@@ -119,14 +119,14 @@ function withCatalogMetadata(groups: PermissionGroup[]): PermissionGroup[] {
       permissions.push(
         { code: 'stock_receipt.cost.read', label: 'Xem giá nhập đơn nhập', kind: 'sensitive' },
         { code: 'inventory.cost.read', label: 'Xem giá vốn / giá nhập tồn kho', kind: 'sensitive' },
-      )
+      );
     }
 
     const deduped = Array.from(
       new Map(permissions.map((permission) => [permission.code, permission])).values(),
-    )
-    return { ...group, permissions: deduped }
-  })
+    );
+    return { ...group, permissions: deduped };
+  });
 }
 
 const ADDITIONAL_PERMISSION_GROUPS: PermissionGroup[] = [
@@ -152,7 +152,7 @@ const ADDITIONAL_PERMISSION_GROUPS: PermissionGroup[] = [
       { code: 'promotions.report.read', label: 'Xem báo cáo khuyến mãi' },
     ],
   },
-]
+];
 
 const AI_PERMISSION_GROUP: PermissionGroup = {
   key: 'ai',
@@ -165,7 +165,7 @@ const AI_PERMISSION_GROUP: PermissionGroup = {
     { code: 'ai.view_audit', label: 'View AI audit and diagnostics', kind: 'sensitive' },
     { code: 'ai.view_cost', label: 'View AI usage and cost', kind: 'sensitive' },
   ],
-}
+};
 
 const BASE_PERMISSION_GROUPS: PermissionGroup[] = [
   {
@@ -566,7 +566,7 @@ const BASE_PERMISSION_GROUPS: PermissionGroup[] = [
     label: 'Hóa đơn điện tử',
     permissions: [{ code: 'invoice.electronic.manage', label: 'Quản lý hóa đơn điện tử' }],
   },
-]
+];
 
 export const LEGACY_PERMISSION_ALIASES: Record<string, string[]> = {
   VIEW_DASHBOARD: ['dashboard.read'],
@@ -658,39 +658,39 @@ export const LEGACY_PERMISSION_ALIASES: Record<string, string[]> = {
   'customer.read.all': ['customer.read', 'customer.read.scope.all'],
   'order.read.assigned': ['order.read', 'order.read.scope.user'],
   'order.read.all': ['order.read', 'order.read.scope.all'],
-}
+};
 
 export const PERMISSION_GROUPS: PermissionGroup[] = withCatalogMetadata([
   ...BASE_PERMISSION_GROUPS,
   ...ADDITIONAL_PERMISSION_GROUPS,
   AI_PERMISSION_GROUP,
-])
+]);
 
 export const ALL_PERMISSION_CODES = PERMISSION_GROUPS.flatMap((group) =>
   group.permissions.map((permission) => permission.code),
-)
+);
 
 export const KNOWN_PERMISSION_CODES = [
   ...new Set([...ALL_PERMISSION_CODES, ...Object.keys(LEGACY_PERMISSION_ALIASES)]),
-]
+];
 
 export function isKnownPermission(code: string): boolean {
-  return KNOWN_PERMISSION_CODES.includes(code)
+  return KNOWN_PERMISSION_CODES.includes(code);
 }
 
 export function expandPermissionCodes(codes: string[]): string[] {
-  const resolved = new Set<string>()
+  const resolved = new Set<string>();
   const visit = (code: string) => {
-    if (resolved.has(code)) return
-    resolved.add(code)
+    if (resolved.has(code)) return;
+    resolved.add(code);
     for (const child of LEGACY_PERMISSION_ALIASES[code] ?? []) {
-      visit(child)
+      visit(child);
     }
-  }
+  };
 
   for (const code of codes) {
-    visit(code)
+    visit(code);
   }
 
-  return [...resolved]
+  return [...resolved];
 }

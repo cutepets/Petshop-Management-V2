@@ -1,6 +1,6 @@
-import { toast } from 'sonner'
-import { formatCurrency, formatDateTime } from './utils'
-import { escapeHtml } from './sanitize-print-html'
+import { toast } from 'sonner';
+import { formatCurrency, formatDateTime } from './utils';
+import { escapeHtml } from './sanitize-print-html';
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: 'Tiền mặt',
@@ -11,7 +11,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   ZALOPAY: 'ZaloPay',
   MIXED: 'Nhiều phương thức',
   POINTS: 'Điểm',
-}
+};
 
 const ORDER_STATUS_LABEL: Record<string, string> = {
   PENDING: 'Chờ duyệt',
@@ -20,45 +20,45 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
   COMPLETED: 'Hoàn thành',
   CANCELLED: 'Đã hủy',
   REFUNDED: 'Đã hoàn tiền',
-}
+};
 
 export interface PrintOrderData {
-  orderNumber: string
-  createdAt: string
-  customerName: string
-  customerPhone?: string
-  customerAddress?: string
-  branchName?: string
-  staffName?: string
-  status: string
-  paymentStatus: string
+  orderNumber: string;
+  createdAt: string;
+  customerName: string;
+  customerPhone?: string;
+  customerAddress?: string;
+  branchName?: string;
+  staffName?: string;
+  status: string;
+  paymentStatus: string;
   items: Array<{
-    description: string
-    quantity: number
-    unitPrice: number
-    subtotal: number
-    sku?: string
-    type?: string
-  }>
-  subtotal: number
-  discount: number
-  shippingFee?: number
-  total: number
-  paidAmount: number
-  remainingAmount: number
-  notes?: string
+    description: string;
+    quantity: number;
+    unitPrice: number;
+    subtotal: number;
+    sku?: string;
+    type?: string;
+  }>;
+  subtotal: number;
+  discount: number;
+  shippingFee?: number;
+  total: number;
+  paidAmount: number;
+  remainingAmount: number;
+  notes?: string;
   payments?: Array<{
-    method: string
-    amount: number
-    createdAt: string
-  }>
+    method: string;
+    amount: number;
+    createdAt: string;
+  }>;
 }
 
 export function printOrderA4(order: PrintOrderData) {
-  const printWindow = window.open('', '_blank')
+  const printWindow = window.open('', '_blank');
   if (!printWindow) {
-    toast.error('Vui lòng cho phép mở cửa sổ mới để in hóa đơn.')
-    return
+    toast.error('Vui lòng cho phép mở cửa sổ mới để in hóa đơn.');
+    return;
   }
 
   const html = `<!DOCTYPE html>
@@ -187,12 +187,12 @@ export function printOrderA4(order: PrintOrderData) {
     </div>
   </div>
 </body>
-</html>`
+</html>`;
 
-  printWindow.document.write(html)
-  printWindow.document.close()
+  printWindow.document.write(html);
+  printWindow.document.close();
   printWindow.onload = () => {
-    printWindow.focus()
-    printWindow.print()
-  }
+    printWindow.focus();
+    printWindow.print();
+  };
 }

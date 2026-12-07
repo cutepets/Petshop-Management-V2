@@ -1,65 +1,65 @@
-'use client'
+'use client';
 
 import {
   DiscountEditorPopover,
   calculateDiscountPercent,
   discountAmountFromPercent,
-} from '@/app/(dashboard)/_shared/cart'
-import { Calendar, MessageSquare } from 'lucide-react'
-import { getPaymentMethodColorClasses } from '@/lib/payment-methods'
-import { formatCurrency, formatDateTime } from '@/lib/utils'
-import { PaymentStatusBadge, OrderStatusBadge } from './order-badges'
-import { ORDER_ACTION_LABELS } from './order.constants'
-import { resolveOrderPaymentDisplay, type ServicePrepaymentLike } from './order-payment-display'
-import type { OrderWorkspaceMode } from './order.types'
+} from '@/app/(dashboard)/_shared/cart';
+import { Calendar, MessageSquare } from 'lucide-react';
+import { getPaymentMethodColorClasses } from '@/lib/payment-methods';
+import { formatCurrency, formatDateTime } from '@/lib/utils';
+import { PaymentStatusBadge, OrderStatusBadge } from './order-badges';
+import { ORDER_ACTION_LABELS } from './order.constants';
+import { resolveOrderPaymentDisplay, type ServicePrepaymentLike } from './order-payment-display';
+import type { OrderWorkspaceMode } from './order.types';
 
 interface OrderRightPanelProps {
-  mode: OrderWorkspaceMode
-  subtotal: number
-  discount: number
-  shippingFee: number
-  vatPercent?: number
-  vatAmount?: number
-  onVatChange?: (pct: number) => void
-  total: number
-  isEditing: boolean
-  isDiscountEditorOpen: boolean
-  onOpenDiscountEditor: () => void
-  onCloseDiscountEditor: () => void
-  onDiscountChange: (discount: number) => void
-  onShippingFeeChange: (v: string) => void
-  paymentStatus?: string
-  amountPaid: number
-  remainingAmount: number
-  notes: string
-  onNotesChange: (v: string) => void
-  timeline: any[]
-  itemsCount: number
-  orderStatus?: string
-  payments?: any[]
-  paymentIntents?: any[]
-  servicePrepayments?: ServicePrepaymentLike[]
-  heldOverpayment?: number
+  mode: OrderWorkspaceMode;
+  subtotal: number;
+  discount: number;
+  shippingFee: number;
+  vatPercent?: number;
+  vatAmount?: number;
+  onVatChange?: (pct: number) => void;
+  total: number;
+  isEditing: boolean;
+  isDiscountEditorOpen: boolean;
+  onOpenDiscountEditor: () => void;
+  onCloseDiscountEditor: () => void;
+  onDiscountChange: (discount: number) => void;
+  onShippingFeeChange: (v: string) => void;
+  paymentStatus?: string;
+  amountPaid: number;
+  remainingAmount: number;
+  notes: string;
+  onNotesChange: (v: string) => void;
+  timeline: any[];
+  itemsCount: number;
+  orderStatus?: string;
+  payments?: any[];
+  paymentIntents?: any[];
+  servicePrepayments?: ServicePrepaymentLike[];
+  heldOverpayment?: number;
 }
 
 function inferPaymentMethodFromLabel(label?: string | null) {
   const normalized = String(label ?? '')
     .trim()
-    .toLowerCase()
-  if (!normalized) return null
+    .toLowerCase();
+  if (!normalized) return null;
   if (
     normalized.includes('tien mat') ||
     normalized.includes('tiền mặt') ||
     normalized.includes('cash')
   )
-    return 'CASH'
+    return 'CASH';
   if (
     normalized.includes('quet the') ||
     normalized.includes('quẹt thẻ') ||
     normalized.includes('the') ||
     normalized.includes('card')
   )
-    return 'CARD'
+    return 'CARD';
   if (
     normalized.includes('vi dien tu') ||
     normalized.includes('ví điện tử') ||
@@ -67,20 +67,20 @@ function inferPaymentMethodFromLabel(label?: string | null) {
     normalized.includes('momo') ||
     normalized.includes('zalo')
   )
-    return 'EWALLET'
+    return 'EWALLET';
   if (
     normalized.includes('ket hop') ||
     normalized.includes('kết hợp') ||
     normalized.includes('mixed')
   )
-    return 'MIXED'
+    return 'MIXED';
   if (
     normalized.includes('công nợ') ||
     normalized.includes('công nợ') ||
     normalized.includes('credit')
   )
-    return 'ORDER_CREDIT'
-  return 'BANK'
+    return 'ORDER_CREDIT';
+  return 'BANK';
 }
 
 function getPaymentTextClass(
@@ -88,47 +88,47 @@ function getPaymentTextClass(
   colorKey?: string | null,
   label?: string | null,
 ) {
-  const resolvedMethod = (method ?? inferPaymentMethodFromLabel(label) ?? '').trim().toUpperCase()
+  const resolvedMethod = (method ?? inferPaymentMethodFromLabel(label) ?? '').trim().toUpperCase();
 
   switch (resolvedMethod) {
     case 'BANK':
-      return getPaymentMethodColorClasses('BANK', colorKey).text
+      return getPaymentMethodColorClasses('BANK', colorKey).text;
     case 'CARD':
-      return getPaymentMethodColorClasses('CARD', colorKey).text
+      return getPaymentMethodColorClasses('CARD', colorKey).text;
     case 'EWALLET':
-      return getPaymentMethodColorClasses('EWALLET', colorKey).text
+      return getPaymentMethodColorClasses('EWALLET', colorKey).text;
     case 'CASH':
-      return getPaymentMethodColorClasses('CASH', colorKey).text
+      return getPaymentMethodColorClasses('CASH', colorKey).text;
     case 'MIXED':
-      return 'text-amber-500'
+      return 'text-amber-500';
     case 'ORDER_CREDIT':
-      return 'text-slate-400'
+      return 'text-slate-400';
     default:
-      return 'text-foreground-secondary'
+      return 'text-foreground-secondary';
   }
 }
 
 function getPaymentDisplayLabel(method?: string | null, fallbackLabel?: string | null) {
   const resolvedMethod = String(method ?? '')
     .trim()
-    .toUpperCase()
-  if (resolvedMethod === 'CASH') return 'Tiền mặt'
-  if (resolvedMethod === 'BANK') return fallbackLabel?.trim() || 'Chuyển khoản'
-  if (resolvedMethod === 'CARD') return 'Quẹt thẻ'
-  if (resolvedMethod === 'EWALLET') return fallbackLabel?.trim() || 'Ví điện tử'
-  if (resolvedMethod === 'MIXED') return 'Kết hợp'
-  if (resolvedMethod === 'ORDER_CREDIT') return 'Công nợ'
-  return fallbackLabel?.trim() || method?.trim() || 'Khác'
+    .toUpperCase();
+  if (resolvedMethod === 'CASH') return 'Tiền mặt';
+  if (resolvedMethod === 'BANK') return fallbackLabel?.trim() || 'Chuyển khoản';
+  if (resolvedMethod === 'CARD') return 'Quẹt thẻ';
+  if (resolvedMethod === 'EWALLET') return fallbackLabel?.trim() || 'Ví điện tử';
+  if (resolvedMethod === 'MIXED') return 'Kết hợp';
+  if (resolvedMethod === 'ORDER_CREDIT') return 'Công nợ';
+  return fallbackLabel?.trim() || method?.trim() || 'Khác';
 }
 
 function isVoucherLikePaymentLabel(label?: string | null) {
-  const raw = String(label ?? '').trim()
-  if (!raw) return false
+  const raw = String(label ?? '').trim();
+  if (!raw) return false;
 
   const normalized = raw
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+    .toLowerCase();
 
   return (
     /^hc\d{4,}$/i.test(raw) ||
@@ -137,24 +137,26 @@ function isVoucherLikePaymentLabel(label?: string | null) {
     normalized.includes('phiếu thu') ||
     normalized.includes('ma phieu') ||
     normalized.includes('voucher')
-  )
+  );
 }
 
 function getPaymentSummaryLabel(method?: string | null, fallbackLabel?: string | null) {
   const resolvedMethod = String(method ?? '')
     .trim()
-    .toUpperCase()
-  const normalizedFallback = fallbackLabel?.trim()
+    .toUpperCase();
+  const normalizedFallback = fallbackLabel?.trim();
   const safeFallback =
-    normalizedFallback && !isVoucherLikePaymentLabel(normalizedFallback) ? normalizedFallback : null
+    normalizedFallback && !isVoucherLikePaymentLabel(normalizedFallback)
+      ? normalizedFallback
+      : null;
 
-  if (resolvedMethod === 'PREPAYMENT') return 'Đặt cọc'
-  if (resolvedMethod === 'POINTS') return 'Điểm tích lũy'
-  if (resolvedMethod === 'BANK') return safeFallback || 'Chuyển khoản'
-  if (resolvedMethod === 'EWALLET') return safeFallback || 'Ví điện tử'
-  if (resolvedMethod === 'CARD') return safeFallback || 'Quẹt thẻ'
-  if (resolvedMethod === 'CASH') return safeFallback || 'Tiền mặt'
-  return getPaymentDisplayLabel(method, safeFallback)
+  if (resolvedMethod === 'PREPAYMENT') return 'Đặt cọc';
+  if (resolvedMethod === 'POINTS') return 'Điểm tích lũy';
+  if (resolvedMethod === 'BANK') return safeFallback || 'Chuyển khoản';
+  if (resolvedMethod === 'EWALLET') return safeFallback || 'Ví điện tử';
+  if (resolvedMethod === 'CARD') return safeFallback || 'Quẹt thẻ';
+  if (resolvedMethod === 'CASH') return safeFallback || 'Tiền mặt';
+  return getPaymentDisplayLabel(method, safeFallback);
 }
 
 function getPaidPaymentRows(
@@ -166,19 +168,19 @@ function getPaidPaymentRows(
     ? payments
         .filter((payment: any) => Number(payment?.amount) > 0)
         .map((payment: any, index: number) => {
-          const display = resolveOrderPaymentDisplay(payment, servicePrepayments)
+          const display = resolveOrderPaymentDisplay(payment, servicePrepayments);
           return {
             id: payment.id ?? `payment-${index}`,
             label: display.label,
             amount: Number(payment.amount) || 0,
             method: display.method ?? payment.method ?? null,
             colorKey: null,
-          }
+          };
         })
-    : []
+    : [];
 
   if (normalizedPayments.length > 0) {
-    return normalizedPayments
+    return normalizedPayments;
   }
 
   return paymentIntents
@@ -189,32 +191,32 @@ function getPaidPaymentRows(
       amount: Number(intent.amount) || 0,
       method: intent.paymentMethod?.type ?? null,
       colorKey: intent.paymentMethod?.colorKey ?? null,
-    }))
+    }));
 }
 
 function splitHistoryNote(note?: string | null) {
   return String(note ?? '')
     .split(/\s(?:\u2022|\u00B7)\s/g)
     .map((part) => part.trim())
-    .filter(Boolean)
+    .filter(Boolean);
 }
 
 function isPaymentHistoryAction(action?: string | null) {
-  return action === 'PAYMENT_ADDED' || action === 'PAID' || action === 'PAYMENT_CONFIRMED'
+  return action === 'PAYMENT_ADDED' || action === 'PAID' || action === 'PAYMENT_CONFIRMED';
 }
 
 function getHistoryLink(entry: any) {
-  const label = String(entry?.metadata?.historyLink?.label ?? '').trim()
-  const href = String(entry?.metadata?.historyLink?.href ?? '').trim()
-  if (!label || !href) return null
-  return { label, href }
+  const label = String(entry?.metadata?.historyLink?.label ?? '').trim();
+  const href = String(entry?.metadata?.historyLink?.href ?? '').trim();
+  if (!label || !href) return null;
+  return { label, href };
 }
 
 function normalizeSearchText(value?: string | null) {
   return String(value ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+    .toLowerCase();
 }
 
 function formatLegacyExchangeText(value?: string | null) {
@@ -223,34 +225,34 @@ function formatLegacyExchangeText(value?: string | null) {
     .replace(/\bCredit được ap dung\b/gi, 'Credit được áp dụng')
     .replace(/\bda được ap dung\b/gi, 'đã được áp dụng')
     .replace(/\bXuat kho don doi\b/gi, 'Xuất kho đơn đổi')
-    .replace(/(\d[\d.]*)d\b/g, '$1đ')
+    .replace(/(\d[\d.]*)d\b/g, '$1đ');
 }
 
 function shouldHideHistoryPart(part: string) {
-  return normalizeSearchText(part).startsWith('xuất kho lúc')
+  return normalizeSearchText(part).startsWith('xuất kho lúc');
 }
 
 function getHistoryActionLabel(entry: any) {
   if (entry?.action === 'REFUNDED' && entry?.metadata?.returnRequestId) {
-    return 'Đổi/trả hàng'
+    return 'Đổi/trả hàng';
   }
 
   if (entry?.action !== 'ITEM_SWAPPED') {
-    return ORDER_ACTION_LABELS[entry?.action] ?? entry?.action
+    return ORDER_ACTION_LABELS[entry?.action] ?? entry?.action;
   }
 
-  const normalizedNote = normalizeSearchText(String(entry?.note ?? ''))
-  if (normalizedNote.includes('goi spa')) return 'Đổi gói dịch vụ'
-  if (normalizedNote.includes('sp tam')) return 'Đổi sản phẩm tạm'
-  return 'Đổi sản phẩm / dịch vụ'
+  const normalizedNote = normalizeSearchText(String(entry?.note ?? ''));
+  if (normalizedNote.includes('goi spa')) return 'Đổi gói dịch vụ';
+  if (normalizedNote.includes('sp tam')) return 'Đổi sản phẩm tạm';
+  return 'Đổi sản phẩm / dịch vụ';
 }
 
 function renderPartWithLink(text: string, link: { label: string; href: string }, key: string) {
-  const idx = text.indexOf(link.label)
-  if (idx === -1) return <span key={key}>{text}</span>
+  const idx = text.indexOf(link.label);
+  if (idx === -1) return <span key={key}>{text}</span>;
 
-  const before = text.slice(0, idx)
-  const after = text.slice(idx + link.label.length)
+  const before = text.slice(0, idx);
+  const after = text.slice(idx + link.label.length);
 
   return (
     <span key={key}>
@@ -265,30 +267,30 @@ function renderPartWithLink(text: string, link: { label: string; href: string },
       </a>
       {after}
     </span>
-  )
+  );
 }
 
 function renderHistoryNote(entry: any, note: string) {
-  if (!note) return null
+  if (!note) return null;
 
-  const parts = splitHistoryNote(note)
-  if (parts.length === 0) return null
+  const parts = splitHistoryNote(note);
+  if (parts.length === 0) return null;
 
-  const historyLink = getHistoryLink(entry)
-  const hasLinkInFirstPart = historyLink && parts[0]?.includes(historyLink.label)
+  const historyLink = getHistoryLink(entry);
+  const hasLinkInFirstPart = historyLink && parts[0]?.includes(historyLink.label);
   const paymentLabelIndex = isPaymentHistoryAction(entry?.action)
     ? hasLinkInFirstPart
       ? 1
       : 0
-    : -1
+    : -1;
 
   return (
     <div className="text-foreground-muted mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed">
       {parts.map((part, index) => {
-        const content = index > 0 ? `• ${part}` : part
+        const content = index > 0 ? `• ${part}` : part;
 
         if (historyLink && part.includes(historyLink.label)) {
-          return renderPartWithLink(content, historyLink, `${part}-${index}`)
+          return renderPartWithLink(content, historyLink, `${part}-${index}`);
         }
 
         if (index === paymentLabelIndex) {
@@ -299,13 +301,13 @@ function renderHistoryNote(entry: any, note: string) {
             >
               {content}
             </span>
-          )
+          );
         }
 
-        return <span key={`${part}-${index}`}>{content}</span>
+        return <span key={`${part}-${index}`}>{content}</span>;
       })}
     </div>
-  )
+  );
 }
 
 function HistorySection({ timeline, orderStatus }: { timeline: any[]; orderStatus?: string }) {
@@ -325,11 +327,11 @@ function HistorySection({ timeline, orderStatus }: { timeline: any[]; orderStatu
             <div className="space-y-0">
               {timeline.map((entry: any) => {
                 const actorName =
-                  entry.performedByUser?.fullName ?? entry.performedByUser?.username ?? null
+                  entry.performedByUser?.fullName ?? entry.performedByUser?.username ?? null;
                 const cleanNote = splitHistoryNote(formatLegacyExchangeText(entry.note))
                   .filter((part) => !shouldHideHistoryPart(part))
                   .join(' • ')
-                  .trim()
+                  .trim();
 
                 return (
                   <div
@@ -358,7 +360,7 @@ function HistorySection({ timeline, orderStatus }: { timeline: any[]; orderStatu
                       {cleanNote ? renderHistoryNote(entry, cleanNote) : null}
                     </div>
                   </div>
-                )
+                );
               })}
             </div>
           </div>
@@ -369,7 +371,7 @@ function HistorySection({ timeline, orderStatus }: { timeline: any[]; orderStatu
         )}
       </div>
     </div>
-  )
+  );
 }
 
 export function OrderRightPanel({
@@ -400,10 +402,10 @@ export function OrderRightPanel({
   servicePrepayments = [],
   heldOverpayment = 0,
 }: OrderRightPanelProps) {
-  const paidPaymentRows = getPaidPaymentRows(payments, paymentIntents, servicePrepayments)
+  const paidPaymentRows = getPaidPaymentRows(payments, paymentIntents, servicePrepayments);
   const displayRemainingAmount =
-    Number(heldOverpayment || 0) > 0 ? Number(heldOverpayment || 0) : remainingAmount
-  const discountPercent = calculateDiscountPercent(discount, subtotal)
+    Number(heldOverpayment || 0) > 0 ? Number(heldOverpayment || 0) : remainingAmount;
+  const discountPercent = calculateDiscountPercent(discount, subtotal);
 
   return (
     <div className="flex h-full flex-col">
@@ -582,5 +584,5 @@ export function OrderRightPanel({
         </div>
       ) : null}
     </div>
-  )
+  );
 }

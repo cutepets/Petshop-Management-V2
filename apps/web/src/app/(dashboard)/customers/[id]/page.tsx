@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import { type FormEvent, useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import dynamic from 'next/dynamic';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   ArrowLeft,
@@ -22,12 +22,12 @@ import {
   Receipt,
   ShoppingBag,
   Star,
-} from 'lucide-react'
-import { customerApi } from '@/lib/api/customer.api'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+} from 'lucide-react';
+import { customerApi } from '@/lib/api/customer.api';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   FormField,
   FormSection,
@@ -36,25 +36,25 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 import {
   DenseDataTable,
   EmptyState,
   getPriorityCellClass,
   toolbarPrimaryButtonClass,
   type DenseColumnDef,
-} from '@/components/ui/dense-data-table'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/dense-data-table';
+import { cn } from '@/lib/utils';
 
 const CustomerFormModal = dynamic(
   () => import('../_components/customer-form-modal').then((mod) => mod.CustomerFormModal),
   { ssr: false },
-)
+);
 
 const PetFormModal = dynamic(
   () => import('../../pets/_components/pet-form-modal').then((mod) => mod.PetFormModal),
   { ssr: false },
-)
+);
 
 // ── Tier config ────────────────────────────────────────────────────────────────
 const TIER_CONFIG: Record<string, { label: string; badgeClass: string; barColor: string }> = {
@@ -78,14 +78,14 @@ const TIER_CONFIG: Record<string, { label: string; badgeClass: string; barColor:
     badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
     barColor: 'bg-sky-500',
   },
-}
+};
 
 const POINT_SOURCE_LABELS: Record<string, string> = {
   EXCEL_IMPORT: 'Nhập Excel',
   MANUAL_ADJUSTMENT: 'Điều chỉnh tay',
   ORDER_EARN: 'Tích điểm đơn hàng',
   ORDER_REDEEM: 'Đổi điểm đơn hàng',
-}
+};
 
 const ORDER_COLUMNS: DenseColumnDef[] = [
   { id: 'orderNumber', label: 'Mã đơn', width: 'w-[140px]', priority: 1 },
@@ -93,7 +93,7 @@ const ORDER_COLUMNS: DenseColumnDef[] = [
   { id: 'total', label: 'Tổng tiền', width: 'w-[140px]', align: 'right', priority: 1 },
   { id: 'status', label: 'Trạng thái', width: 'w-[130px]', align: 'center', priority: 2 },
   { id: 'payment', label: 'Thanh toán', width: 'w-[120px]', align: 'center', priority: 1 },
-]
+];
 
 const POINT_COLUMNS: DenseColumnDef[] = [
   { id: 'date', label: 'Thời gian', width: 'w-[116px]', priority: 1 },
@@ -102,15 +102,15 @@ const POINT_COLUMNS: DenseColumnDef[] = [
   { id: 'source', label: 'Nguồn', width: 'w-[160px]', priority: 2 },
   { id: 'actor', label: 'Người thao tác', width: 'w-[150px]', priority: 3 },
   { id: 'reason', label: 'Lý do', minWidth: 'min-w-[180px]', priority: 3 },
-]
+];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const fmt = (n?: number) => (n ?? 0).toLocaleString('vi-VN') + ' đ'
+const fmt = (n?: number) => (n ?? 0).toLocaleString('vi-VN') + ' đ';
 const ymd = (d?: string) =>
   d
     ? new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    : '—'
-const displayPoints = (points?: number | null) => Math.max(0, Number(points ?? 0) || 0)
+    : '—';
+const displayPoints = (points?: number | null) => Math.max(0, Number(points ?? 0) || 0);
 
 function StatCard({
   label,
@@ -118,10 +118,10 @@ function StatCard({
   sub,
   tone = 'default',
 }: {
-  label: string
-  value: string | number
-  sub?: string
-  tone?: 'default' | 'primary' | 'amber' | 'danger'
+  label: string;
+  value: string | number;
+  sub?: string;
+  tone?: 'default' | 'primary' | 'amber' | 'danger';
 }) {
   const valueClass =
     tone === 'primary'
@@ -130,7 +130,7 @@ function StatCard({
         ? 'text-amber-600 dark:text-amber-400'
         : tone === 'danger'
           ? 'text-rose-600 dark:text-rose-400'
-          : 'text-foreground-base'
+          : 'text-foreground-base';
 
   return (
     <div className="border-border bg-background-secondary min-w-0 rounded-xl border px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -142,7 +142,7 @@ function StatCard({
       </p>
       {sub ? <p className="text-foreground-muted mt-0.5 truncate text-[11px]">{sub}</p> : null}
     </div>
-  )
+  );
 }
 
 function InfoItem({
@@ -151,10 +151,10 @@ function InfoItem({
   value,
   isZalo = false,
 }: {
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  label: string
-  value?: string | null
-  isZalo?: boolean
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  label: string;
+  value?: string | null;
+  isZalo?: boolean;
 }) {
   return (
     <div className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
@@ -167,88 +167,88 @@ function InfoItem({
         </span>
       ) : null}
     </div>
-  )
+  );
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function CustomerDetailPage() {
-  const { id } = useParams<{ id: string }>()
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { hasAnyPermission, hasPermission, hasRole, isLoading: isAuthLoading } = useAuthorization()
-  const canReadCustomers = hasAnyPermission(['customer.read.all', 'customer.read.assigned'])
-  const canUpdateCustomer = hasPermission('customer.update')
-  const canAdjustPoints = hasRole(['SUPER_ADMIN', 'ADMIN'])
-  const canCreatePet = hasPermission('pet.create')
-  const canReadOrders = hasAnyPermission(['order.read.all', 'order.read.assigned'])
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { hasAnyPermission, hasPermission, hasRole, isLoading: isAuthLoading } = useAuthorization();
+  const canReadCustomers = hasAnyPermission(['customer.read.all', 'customer.read.assigned']);
+  const canUpdateCustomer = hasPermission('customer.update');
+  const canAdjustPoints = hasRole(['SUPER_ADMIN', 'ADMIN']);
+  const canCreatePet = hasPermission('pet.create');
+  const canReadOrders = hasAnyPermission(['order.read.all', 'order.read.assigned']);
 
-  const [activeTab, setActiveTab] = useState('pets')
-  const [editOpen, setEditOpen] = useState(false)
-  const [petFormOpen, setPetFormOpen] = useState(false)
-  const [pointAdjustOpen, setPointAdjustOpen] = useState(false)
-  const [pointDelta, setPointDelta] = useState('')
-  const [pointReason, setPointReason] = useState('')
+  const [activeTab, setActiveTab] = useState('pets');
+  const [editOpen, setEditOpen] = useState(false);
+  const [petFormOpen, setPetFormOpen] = useState(false);
+  const [pointAdjustOpen, setPointAdjustOpen] = useState(false);
+  const [pointDelta, setPointDelta] = useState('');
+  const [pointReason, setPointReason] = useState('');
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['customer', id],
     queryFn: () => customerApi.getCustomer(id),
     enabled: !!id,
-  })
+  });
 
   const pointHistoryQuery = useQuery({
     queryKey: ['customer-point-history', id],
     queryFn: () => customerApi.getPointHistory(id),
     enabled: !!id && canReadCustomers,
-  })
+  });
 
   const adjustPointsMutation = useMutation({
     mutationFn: (payload: { delta: number; reason?: string }) =>
       customerApi.adjustPoints(id, payload),
     onSuccess: () => {
-      toast.success('Đã điều chỉnh điểm khách hàng')
-      setPointDelta('')
-      setPointReason('')
-      setPointAdjustOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['customer', id] })
-      queryClient.invalidateQueries({ queryKey: ['customer-point-history', id] })
-      queryClient.invalidateQueries({ queryKey: ['customers'] })
+      toast.success('Đã điều chỉnh điểm khách hàng');
+      setPointDelta('');
+      setPointReason('');
+      setPointAdjustOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['customer', id] });
+      queryClient.invalidateQueries({ queryKey: ['customer-point-history', id] });
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Không thể điều chỉnh điểm')
+      toast.error(err?.response?.data?.message || 'Không thể điều chỉnh điểm');
     },
-  })
+  });
 
-  const customer = data?.data as any
-  const pointHistory = pointHistoryQuery.data?.data ?? []
+  const customer = data?.data as any;
+  const pointHistory = pointHistoryQuery.data?.data ?? [];
 
   const visibleTabs = useMemo<PageTabItem[]>(() => {
     const items: PageTabItem[] = [
       { id: 'pets', label: 'Thú cưng', icon: PawPrint, badge: customer?.pets?.length ?? 0 },
-    ]
+    ];
     if (canReadOrders) {
       items.push({
         id: 'orders',
         label: 'Lịch sử mua hàng',
         icon: ShoppingBag,
         badge: customer?.orders?.length ?? 0,
-      })
+      });
     }
-    items.push({ id: 'points', label: 'Lịch sử điểm', icon: History, badge: pointHistory.length })
-    return items
-  }, [canReadOrders, customer?.orders?.length, customer?.pets?.length, pointHistory.length])
+    items.push({ id: 'points', label: 'Lịch sử điểm', icon: History, badge: pointHistory.length });
+    return items;
+  }, [canReadOrders, customer?.orders?.length, customer?.pets?.length, pointHistory.length]);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (!canReadCustomers) {
-      router.replace('/dashboard')
+      router.replace('/dashboard');
     }
-  }, [canReadCustomers, isAuthLoading, router])
+  }, [canReadCustomers, isAuthLoading, router]);
 
   useEffect(() => {
     if (!visibleTabs.some((tab) => tab.id === activeTab)) {
-      setActiveTab(visibleTabs[0]?.id ?? 'pets')
+      setActiveTab(visibleTabs[0]?.id ?? 'pets');
     }
-  }, [activeTab, visibleTabs])
+  }, [activeTab, visibleTabs]);
 
   if (isAuthLoading) {
     return (
@@ -256,7 +256,7 @@ export default function CustomerDetailPage() {
         <div className="border-border border-t-primary-500 h-5 w-5 animate-spin rounded-full border-2" />
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canReadCustomers) {
@@ -264,7 +264,7 @@ export default function CustomerDetailPage() {
       <div className="text-foreground-muted flex h-[60vh] items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   if (isLoading) {
@@ -278,7 +278,7 @@ export default function CustomerDetailPage() {
         </div>
         <div className="bg-background-secondary h-72 animate-pulse rounded-xl" />
       </FormWorkspace>
-    )
+    );
   }
 
   if (error || !customer) {
@@ -291,26 +291,26 @@ export default function CustomerDetailPage() {
           Quay lại danh sách
         </button>
       </div>
-    )
+    );
   }
 
-  const tier = TIER_CONFIG[customer?.tier] ?? TIER_CONFIG.BRONZE
-  const customerPoints = displayPoints(customer.points)
-  const parsedPointDelta = Number(pointDelta)
+  const tier = TIER_CONFIG[customer?.tier] ?? TIER_CONFIG.BRONZE;
+  const customerPoints = displayPoints(customer.points);
+  const parsedPointDelta = Number(pointDelta);
   const canSubmitPointAdjustment =
     canAdjustPoints &&
     Number.isInteger(parsedPointDelta) &&
     parsedPointDelta !== 0 &&
-    !adjustPointsMutation.isPending
+    !adjustPointsMutation.isPending;
 
   const submitPointAdjustment = (event: FormEvent) => {
-    event.preventDefault()
-    if (!canSubmitPointAdjustment) return
+    event.preventDefault();
+    if (!canSubmitPointAdjustment) return;
     adjustPointsMutation.mutate({
       delta: parsedPointDelta,
       reason: pointReason.trim() || undefined,
-    })
-  }
+    });
+  };
 
   return (
     <div className="bg-background-base flex min-h-full w-full min-w-0 flex-col">
@@ -781,5 +781,5 @@ export default function CustomerDetailPage() {
         />
       ) : null}
     </div>
-  )
+  );
 }

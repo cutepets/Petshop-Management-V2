@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
-import { clsx } from 'clsx'
-import { useQuery } from '@tanstack/react-query'
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
+import { clsx } from 'clsx';
+import { useQuery } from '@tanstack/react-query';
 import {
   Briefcase,
   Box,
@@ -20,24 +20,24 @@ import {
   ShoppingCart,
   Users,
   Wallet,
-} from 'lucide-react'
-import { api } from '@/lib/api'
-import { useAuthorization, type StaffRole } from '@/hooks/useAuthorization'
-import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore } from '@/stores/theme.store'
+} from 'lucide-react';
+import { api } from '@/lib/api';
+import { useAuthorization, type StaffRole } from '@/hooks/useAuthorization';
+import { useAuthStore } from '@/stores/auth.store';
+import { useThemeStore } from '@/stores/theme.store';
 
 type NavItem = {
-  label: string
-  href: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  allowedRoles?: StaffRole[]
-  anyPermissions?: string[]
-}
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  allowedRoles?: StaffRole[];
+  anyPermissions?: string[];
+};
 
 type NavGroup = {
-  group: string
-  items: NavItem[]
-}
+  group: string;
+  items: NavItem[];
+};
 
 const SETTINGS_PERMISSIONS = [
   'settings.app.read',
@@ -49,7 +49,7 @@ const SETTINGS_PERMISSIONS = [
   'settings.order_flow.manage',
   'settings.return_reason.manage',
   'branch.read',
-]
+];
 
 const NAV_GROUPS: NavGroup[] = [
   {
@@ -82,7 +82,13 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Pet Hotel',
         icon: Hotel,
         href: '/hotel',
-        anyPermissions: ['hotel.read', 'hotel.create', 'hotel.update', 'hotel.checkin', 'hotel.checkout'],
+        anyPermissions: [
+          'hotel.read',
+          'hotel.create',
+          'hotel.update',
+          'hotel.checkin',
+          'hotel.checkout',
+        ],
       },
       {
         label: 'Đơn hàng',
@@ -159,7 +165,7 @@ const NAV_GROUPS: NavGroup[] = [
       },
     ],
   },
-]
+];
 
 function CalendarIcon(props: { size?: number; className?: string }) {
   return (
@@ -180,16 +186,16 @@ function CalendarIcon(props: { size?: number; className?: string }) {
       <line x1="8" x2="8" y1="2" y2="6" />
       <line x1="3" x2="21" y1="10" y2="10" />
     </svg>
-  )
+  );
 }
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const fadeIn = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { duration: 0.18, ease: EASE } },
   exit: { opacity: 0, transition: { duration: 0.08, ease: EASE } },
-}
+};
 
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: 'Super Admin',
@@ -197,35 +203,40 @@ const ROLE_LABELS: Record<string, string> = {
   MANAGER: 'Quản lý',
   STAFF: 'Nhân viên',
   VIEWER: 'Chỉ xem',
-}
+};
 
 export function Sidebar() {
-  const pathname = usePathname()
-  const { hasRole, hasAnyPermission, roleCode } = useAuthorization()
-  const { user, logout } = useAuthStore()
-  const { isSidebarOpen } = useThemeStore()
+  const pathname = usePathname();
+  const { hasRole, hasAnyPermission, roleCode } = useAuthorization();
+  const { user, logout } = useAuthStore();
+  const { isSidebarOpen } = useThemeStore();
 
   const { data: config } = useQuery({
     queryKey: ['settings', 'configs'],
     queryFn: async () => {
       try {
-        const res = await api.get('/settings/configs')
-        return res.data?.data || null
+        const res = await api.get('/settings/configs');
+        return res.data?.data || null;
       } catch {
-        return null
+        return null;
       }
     },
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   const canAccessItem = (item: NavItem) => {
-    const allowByRole = !item.allowedRoles || item.allowedRoles.length === 0 || hasRole(item.allowedRoles)
-    const allowByPermission = !item.anyPermissions || item.anyPermissions.length === 0 || hasAnyPermission(item.anyPermissions)
-    return allowByRole && allowByPermission
-  }
+    const allowByRole =
+      !item.allowedRoles || item.allowedRoles.length === 0 || hasRole(item.allowedRoles);
+    const allowByPermission =
+      !item.anyPermissions ||
+      item.anyPermissions.length === 0 ||
+      hasAnyPermission(item.anyPermissions);
+    return allowByRole && allowByPermission;
+  };
 
-  const canViewSettings = hasAnyPermission(SETTINGS_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN'])
-  const roleLabel = roleCode ? (ROLE_LABELS[roleCode] ?? roleCode) : 'Người dùng'
+  const canViewSettings =
+    hasAnyPermission(SETTINGS_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN']);
+  const roleLabel = roleCode ? (ROLE_LABELS[roleCode] ?? roleCode) : 'Người dùng';
 
   return (
     <motion.aside
@@ -267,8 +278,8 @@ export function Sidebar() {
 
       <div className="no-scrollbar flex flex-1 flex-col gap-6 overflow-y-auto py-4">
         {NAV_GROUPS.map((navGroup, groupIndex) => {
-          const visibleItems = navGroup.items.filter(canAccessItem)
-          if (visibleItems.length === 0) return null
+          const visibleItems = navGroup.items.filter(canAccessItem);
+          if (visibleItems.length === 0) return null;
 
           return (
             <div key={groupIndex} className="flex w-full flex-col gap-1">
@@ -285,8 +296,8 @@ export function Sidebar() {
               </AnimatePresence>
 
               {visibleItems.map((item) => {
-                const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
-                const Icon = item.icon
+                const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const Icon = item.icon;
 
                 return (
                   <Link
@@ -323,10 +334,10 @@ export function Sidebar() {
                       ) : null}
                     </AnimatePresence>
                   </Link>
-                )
+                );
               })}
             </div>
-          )
+          );
         })}
       </div>
 
@@ -354,7 +365,11 @@ export function Sidebar() {
 
             <AnimatePresence mode="wait">
               {isSidebarOpen ? (
-                <motion.span key="settings-label" {...fadeIn} className="absolute left-[56px] whitespace-nowrap">
+                <motion.span
+                  key="settings-label"
+                  {...fadeIn}
+                  className="absolute left-[56px] whitespace-nowrap"
+                >
                   Cài đặt
                 </motion.span>
               ) : null}
@@ -379,7 +394,11 @@ export function Sidebar() {
                   <>
                     <span className="block group-hover:hidden">
                       {user.avatar ? (
-                        <img src={user.avatar} alt={user.fullName} className="h-full w-full object-cover" />
+                        <img
+                          src={user.avatar}
+                          alt={user.fullName}
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
                         user.username?.charAt(0).toUpperCase() || 'A'
                       )}
@@ -387,7 +406,11 @@ export function Sidebar() {
                     <LogOut size={14} className="hidden group-hover:block" />
                   </>
                 ) : user.avatar ? (
-                  <img src={user.avatar} alt={user.fullName} className="h-full w-full object-cover" />
+                  <img
+                    src={user.avatar}
+                    alt={user.fullName}
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   user.username?.charAt(0).toUpperCase() || 'A'
                 )}
@@ -401,8 +424,12 @@ export function Sidebar() {
                   {...fadeIn}
                   className="absolute left-[56px] right-10 flex flex-col whitespace-nowrap"
                 >
-                  <span className="truncate text-xs font-bold text-foreground-base">{roleLabel}</span>
-                  <span className="truncate text-[11px] text-foreground-muted">@{user.username}</span>
+                  <span className="truncate text-xs font-bold text-foreground-base">
+                    {roleLabel}
+                  </span>
+                  <span className="truncate text-[11px] text-foreground-muted">
+                    @{user.username}
+                  </span>
                 </motion.div>
               ) : null}
             </AnimatePresence>
@@ -424,5 +451,5 @@ export function Sidebar() {
         ) : null}
       </div>
     </motion.aside>
-  )
+  );
 }

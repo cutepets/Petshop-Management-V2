@@ -1,9 +1,9 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import dynamic from 'next/dynamic'
-import { usePathname, useRouter } from 'next/navigation'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import Image from 'next/image';
+import dynamic from 'next/dynamic';
+import { usePathname, useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
   Check,
@@ -12,15 +12,15 @@ import {
   Menu,
   Settings,
   ShoppingCart,
-} from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { settingsApi } from '@/lib/api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore } from '@/stores/theme.store'
-import { UserSettingsDrawer } from './user-settings-drawer'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { cn } from '@/lib/utils'
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { settingsApi } from '@/lib/api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { useAuthStore } from '@/stores/auth.store';
+import { useThemeStore } from '@/stores/theme.store';
+import { UserSettingsDrawer } from './user-settings-drawer';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { cn } from '@/lib/utils';
 
 const CustomerSettingsDrawer = dynamic(
   () =>
@@ -28,7 +28,7 @@ const CustomerSettingsDrawer = dynamic(
       (mod) => mod.CustomerSettingsDrawer,
     ),
   { ssr: false },
-)
+);
 
 const InventorySettingsDrawer = dynamic(
   () =>
@@ -36,7 +36,7 @@ const InventorySettingsDrawer = dynamic(
       (mod) => mod.InventorySettingsDrawer,
     ),
   { ssr: false },
-)
+);
 
 const CashbookSettingsDrawer = dynamic(
   () =>
@@ -44,7 +44,7 @@ const CashbookSettingsDrawer = dynamic(
       (mod) => mod.CashbookSettingsDrawer,
     ),
   { ssr: false },
-)
+);
 
 const PetSettingsModal = dynamic(
   () =>
@@ -52,103 +52,103 @@ const PetSettingsModal = dynamic(
       (mod) => mod.PetSettingsModal,
     ),
   { ssr: false },
-)
+);
 
 function resolveHeaderTitle(pathname: string) {
-  if (pathname.startsWith('/pos')) return 'POS / Bán nhanh'
-  if (pathname.startsWith('/settings')) return 'Cài đặt hệ thống'
-  if (pathname.startsWith('/finance')) return 'Sổ quỹ'
-  if (pathname.startsWith('/products')) return 'Sản phẩm'
-  if (pathname.startsWith('/orders')) return 'Quản lý Đơn hàng'
-  if (pathname.startsWith('/customers')) return 'Khách hàng'
-  if (pathname.startsWith('/pets')) return 'Thú cưng'
-  if (pathname.startsWith('/promotions')) return 'Khuyến mãi'
-  if (pathname.startsWith('/reports')) return 'Báo cáo bán hàng'
-  if (pathname.startsWith('/inventory/stock')) return 'Tồn kho'
-  if (pathname.startsWith('/inventory/suppliers')) return 'Nhà cung cấp'
-  if (pathname.startsWith('/inventory/receipts')) return 'Phiếu nhập'
-  if (pathname.startsWith('/equipment')) return 'Thiết bị'
-  if (pathname.startsWith('/staff')) return 'Nhân viên'
-  if (pathname.startsWith('/dashboard')) return 'Tổng quan'
-  if (pathname.startsWith('/grooming')) return 'Spa & Grooming'
-  if (pathname.startsWith('/hotel')) return 'Pet Hotel'
-  return ''
+  if (pathname.startsWith('/pos')) return 'POS / Bán nhanh';
+  if (pathname.startsWith('/settings')) return 'Cài đặt hệ thống';
+  if (pathname.startsWith('/finance')) return 'Sổ quỹ';
+  if (pathname.startsWith('/products')) return 'Sản phẩm';
+  if (pathname.startsWith('/orders')) return 'Quản lý Đơn hàng';
+  if (pathname.startsWith('/customers')) return 'Khách hàng';
+  if (pathname.startsWith('/pets')) return 'Thú cưng';
+  if (pathname.startsWith('/promotions')) return 'Khuyến mãi';
+  if (pathname.startsWith('/reports')) return 'Báo cáo bán hàng';
+  if (pathname.startsWith('/inventory/stock')) return 'Tồn kho';
+  if (pathname.startsWith('/inventory/suppliers')) return 'Nhà cung cấp';
+  if (pathname.startsWith('/inventory/receipts')) return 'Phiếu nhập';
+  if (pathname.startsWith('/equipment')) return 'Thiết bị';
+  if (pathname.startsWith('/staff')) return 'Nhân viên';
+  if (pathname.startsWith('/dashboard')) return 'Tổng quan';
+  if (pathname.startsWith('/grooming')) return 'Spa & Grooming';
+  if (pathname.startsWith('/hotel')) return 'Pet Hotel';
+  return '';
 }
 
 export interface CompactHeaderProps {
-  onMenuClick?: () => void
-  rightExtra?: React.ReactNode
+  onMenuClick?: () => void;
+  rightExtra?: React.ReactNode;
 }
 
 export function CompactHeader({ onMenuClick, rightExtra }: CompactHeaderProps) {
   const { user, allowedBranches, workspaces, activeBranchId, switchBranch, switchWorkspace } =
-    useAuthStore()
-  const { toggleSidebar } = useThemeStore()
-  const { hasPermission, allowedBranchIds } = useAuthorization()
-  const queryClient = useQueryClient()
-  const router = useRouter()
-  const pathname = usePathname()
+    useAuthStore();
+  const { toggleSidebar } = useThemeStore();
+  const { hasPermission, allowedBranchIds } = useAuthorization();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const [showBranchDropdown, setShowBranchDropdown] = useState(false)
-  const [isSwitchingWorkspace, setIsSwitchingWorkspace] = useState(false)
-  const [showDrawer, setShowDrawer] = useState(false)
-  const [showCustomerSettingsDrawer, setShowCustomerSettingsDrawer] = useState(false)
-  const [showInventorySettingsDrawer, setShowInventorySettingsDrawer] = useState(false)
-  const [showCashbookSettingsDrawer, setShowCashbookSettingsDrawer] = useState(false)
-  const [showPetSettings, setShowPetSettings] = useState(false)
+  const [showBranchDropdown, setShowBranchDropdown] = useState(false);
+  const [isSwitchingWorkspace, setIsSwitchingWorkspace] = useState(false);
+  const [showDrawer, setShowDrawer] = useState(false);
+  const [showCustomerSettingsDrawer, setShowCustomerSettingsDrawer] = useState(false);
+  const [showInventorySettingsDrawer, setShowInventorySettingsDrawer] = useState(false);
+  const [showCashbookSettingsDrawer, setShowCashbookSettingsDrawer] = useState(false);
+  const [showPetSettings, setShowPetSettings] = useState(false);
 
-  const dropdownRef = useRef<HTMLDivElement>(null)
-  const pageTitle = resolveHeaderTitle(pathname)
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const pageTitle = resolveHeaderTitle(pathname);
 
-  const canManageCustomerSettings = hasPermission('customer.update')
-  const canManagePetSettings = hasPermission('pet.update')
-  const canManageCashbookSettings = hasPermission('settings.app.update')
+  const canManageCustomerSettings = hasPermission('customer.update');
+  const canManagePetSettings = hasPermission('pet.update');
+  const canManageCashbookSettings = hasPermission('settings.app.update');
   const canOpenInventorySettings =
     hasPermission('product.read') ||
     hasPermission('product.create') ||
     hasPermission('product.update') ||
     hasPermission('product.delete') ||
-    hasPermission('settings.pricing_policy.manage')
-  const canManageGroomingSettings = hasPermission('grooming.update')
+    hasPermission('settings.pricing_policy.manage');
+  const canManageGroomingSettings = hasPermission('grooming.update');
 
   const { data: branches } = useQuery({
     queryKey: ['settings', 'branches', user?.workspaceId ?? 'legacy'],
     queryFn: settingsApi.getBranches,
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   const displayBranches = useMemo(() => {
-    const sourceBranches = (branches && branches.length > 0 ? branches : allowedBranches) ?? []
-    const activeBranches = sourceBranches.filter((branch: any) => branch?.isActive !== false)
+    const sourceBranches = (branches && branches.length > 0 ? branches : allowedBranches) ?? [];
+    const activeBranches = sourceBranches.filter((branch: any) => branch?.isActive !== false);
 
     if (!user?.workspaceId && hasPermission('branch.access.all')) {
-      return activeBranches
+      return activeBranches;
     }
 
-    return activeBranches.filter((branch: any) => allowedBranchIds.includes(branch.id))
-  }, [allowedBranchIds, allowedBranches, branches, hasPermission, user?.workspaceId])
+    return activeBranches.filter((branch: any) => allowedBranchIds.includes(branch.id));
+  }, [allowedBranchIds, allowedBranches, branches, hasPermission, user?.workspaceId]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowBranchDropdown(false)
+        setShowBranchDropdown(false);
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
-    if (!displayBranches.length) return
+    if (!displayBranches.length) return;
     if (activeBranchId && displayBranches.some((branch: any) => branch.id === activeBranchId))
-      return
-    switchBranch(displayBranches[0]!.id)
-  }, [activeBranchId, displayBranches, switchBranch])
+      return;
+    switchBranch(displayBranches[0]!.id);
+  }, [activeBranchId, displayBranches, switchBranch]);
 
   const activeBranchName =
     displayBranches?.find((branch: any) => branch.id === activeBranchId)?.name ||
-    'Chi nhánh hệ thống'
+    'Chi nhánh hệ thống';
 
   return (
     <header
@@ -286,18 +286,18 @@ export function CompactHeader({ onMenuClick, rightExtra }: CompactHeaderProps) {
                           type="button"
                           disabled={isSwitchingWorkspace || workspace.id === user.workspaceId}
                           onClick={async () => {
-                            if (workspace.id === user.workspaceId) return
-                            setIsSwitchingWorkspace(true)
+                            if (workspace.id === user.workspaceId) return;
+                            setIsSwitchingWorkspace(true);
                             try {
-                              await switchWorkspace(workspace.id)
-                              await queryClient.invalidateQueries()
-                              setShowBranchDropdown(false)
-                              toast.success(`Đã chuyển sang workspace: ${workspace.name}`)
-                              router.refresh()
+                              await switchWorkspace(workspace.id);
+                              await queryClient.invalidateQueries();
+                              setShowBranchDropdown(false);
+                              toast.success(`Đã chuyển sang workspace: ${workspace.name}`);
+                              router.refresh();
                             } catch {
-                              toast.error('Không thể chuyển workspace')
+                              toast.error('Không thể chuyển workspace');
                             } finally {
-                              setIsSwitchingWorkspace(false)
+                              setIsSwitchingWorkspace(false);
                             }
                           }}
                           className={cn(
@@ -329,10 +329,10 @@ export function CompactHeader({ onMenuClick, rightExtra }: CompactHeaderProps) {
                       key={branch.id}
                       type="button"
                       onClick={() => {
-                        switchBranch(branch.id)
-                        setShowBranchDropdown(false)
-                        toast.success(`Đã chuyển sang chi nhánh: ${branch.name}`)
-                        router.refresh()
+                        switchBranch(branch.id);
+                        setShowBranchDropdown(false);
+                        toast.success(`Đã chuyển sang chi nhánh: ${branch.name}`);
+                        router.refresh();
                       }}
                       className={cn(
                         'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors',
@@ -418,7 +418,7 @@ export function CompactHeader({ onMenuClick, rightExtra }: CompactHeaderProps) {
         <PetSettingsModal open={showPetSettings} onClose={() => setShowPetSettings(false)} />
       ) : null}
     </header>
-  )
+  );
 }
 
-export const Header = CompactHeader
+export const Header = CompactHeader;

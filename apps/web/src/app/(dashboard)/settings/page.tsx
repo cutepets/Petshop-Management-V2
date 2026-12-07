@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import React, { useEffect, useMemo, useState } from 'react'
-import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
+import React, { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import {
   ArrowRightLeft,
   Bell,
@@ -20,17 +20,17 @@ import {
   Printer,
   Store,
   Zap,
-} from 'lucide-react'
-import { useTheme } from 'next-themes'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { cn } from '@/lib/utils'
-import { ThemeTogglePremium } from '@/components/ui/dark-mode-button'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
-import { FormGrid, FormSection, FormWorkspace, uiInputClass } from '@/components/ui/form-layout'
-import { StickyActionBar } from '@/components/ui/sticky-action-bar'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { useThemeStore } from '@/stores/theme.store'
-import { useAnimationStore, type AnimConfig } from '@/stores/animation.store'
+} from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { cn } from '@/lib/utils';
+import { ThemeTogglePremium } from '@/components/ui/dark-mode-button';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
+import { FormGrid, FormSection, FormWorkspace, uiInputClass } from '@/components/ui/form-layout';
+import { StickyActionBar } from '@/components/ui/sticky-action-bar';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { useThemeStore } from '@/stores/theme.store';
+import { useAnimationStore, type AnimConfig } from '@/stores/animation.store';
 
 function SettingsTabSkeleton() {
   return (
@@ -46,74 +46,74 @@ function SettingsTabSkeleton() {
         <div className="border-border bg-background-secondary h-36 animate-pulse rounded-xl border" />
       </div>
     </div>
-  )
+  );
 }
 
 const TabGeneral = dynamic(
   () => import('./components/TabGeneral').then((mod) => ({ default: mod.TabGeneral })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabBranches = dynamic(
   () => import('./components/TabBranches').then((mod) => ({ default: mod.TabBranches })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabPayments = dynamic(
   () => import('./components/TabPayments').then((mod) => ({ default: mod.TabPayments })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabPrintTemplates = dynamic(
   () =>
     import('./components/TabPrintTemplates').then((mod) => ({
       default: mod.TabPrintTemplates,
     })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabBackup = dynamic(
   () => import('./components/TabBackup').then((mod) => ({ default: mod.TabBackup })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabStorageAssets = dynamic(
   () =>
     import('./components/TabStorageAssets').then((mod) => ({
       default: mod.TabStorageAssets,
     })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabNotifications = dynamic(
   () =>
     import('./components/TabNotifications').then((mod) => ({
       default: mod.TabNotifications,
     })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabHistory = dynamic(
   () => import('./components/TabHistory').then((mod) => ({ default: mod.TabHistory })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabModules = dynamic(
   () => import('./components/TabModules').then((mod) => ({ default: mod.TabModules })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const TabSapoIntegration = dynamic(
   () =>
     import('./components/TabSapoIntegration').then((mod) => ({
       default: mod.TabSapoIntegration,
     })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 const AiSettingsPage = dynamic(() => import('./ai/page'), {
   loading: () => <SettingsTabSkeleton />,
-})
+});
 const TabAbout = dynamic(
   () => import('./components/TabAbout').then((mod) => ({ default: mod.TabAbout })),
   { loading: () => <SettingsTabSkeleton /> },
-)
+);
 
 type SettingsTabConfig = PageTabItem & {
-  group: 'primary' | 'system'
-  anyPermissions?: string[]
-  superAdminOnly?: boolean
-}
+  group: 'primary' | 'system';
+  anyPermissions?: string[];
+  superAdminOnly?: boolean;
+};
 
 const THEME_COLORS = [
   { label: 'Xanh rừng (Mặc định)', value: '#196d43' },
@@ -124,7 +124,7 @@ const THEME_COLORS = [
   { label: 'Cam đất', value: '#f97316' },
   { label: 'Đỏ trầm', value: '#ef4444' },
   { label: 'Vàng hổ phách', value: '#eab308' },
-]
+];
 
 const SETTINGS_PAGE_PERMISSIONS = [
   'settings.app.read',
@@ -136,7 +136,7 @@ const SETTINGS_PAGE_PERMISSIONS = [
   'settings.order_flow.manage',
   'settings.return_reason.manage',
   'branch.read',
-]
+];
 
 const SETTINGS_TABS: SettingsTabConfig[] = [
   {
@@ -228,54 +228,54 @@ const SETTINGS_TABS: SettingsTabConfig[] = [
     icon: Info,
     group: 'system',
   },
-]
+];
 
 export default function SettingsPage() {
-  const router = useRouter()
-  const { hasAnyPermission, hasRole, isLoading } = useAuthorization()
-  const [activeTab, setActiveTab] = useState<string>('general')
+  const router = useRouter();
+  const { hasAnyPermission, hasRole, isLoading } = useAuthorization();
+  const [activeTab, setActiveTab] = useState<string>('general');
 
   const canAccessSettings =
-    hasAnyPermission(SETTINGS_PAGE_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN'])
+    hasAnyPermission(SETTINGS_PAGE_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN']);
 
   const visibleTabs = useMemo(
     () =>
       SETTINGS_TABS.filter((tab) => {
-        if (tab.superAdminOnly) return hasRole(['SUPER_ADMIN'])
-        if (!tab.anyPermissions || tab.anyPermissions.length === 0) return true
-        return hasAnyPermission(tab.anyPermissions)
+        if (tab.superAdminOnly) return hasRole(['SUPER_ADMIN']);
+        if (!tab.anyPermissions || tab.anyPermissions.length === 0) return true;
+        return hasAnyPermission(tab.anyPermissions);
       }),
     [hasAnyPermission, hasRole],
-  )
+  );
 
   const { primaryTabs, overflowTabs } = useMemo(() => {
-    const primary = visibleTabs.filter((tab) => tab.group === 'primary')
-    const system = visibleTabs.filter((tab) => tab.group === 'system')
+    const primary = visibleTabs.filter((tab) => tab.group === 'primary');
+    const system = visibleTabs.filter((tab) => tab.group === 'system');
     if (primary.length === 0) {
-      return { primaryTabs: system, overflowTabs: [] as SettingsTabConfig[] }
+      return { primaryTabs: system, overflowTabs: [] as SettingsTabConfig[] };
     }
-    return { primaryTabs: primary, overflowTabs: system }
-  }, [visibleTabs])
+    return { primaryTabs: primary, overflowTabs: system };
+  }, [visibleTabs]);
 
   useEffect(() => {
-    if (isLoading) return
+    if (isLoading) return;
 
     if (!canAccessSettings) {
-      router.replace('/dashboard')
-      return
+      router.replace('/dashboard');
+      return;
     }
 
     if (visibleTabs.length > 0 && !visibleTabs.some((tab) => tab.id === activeTab)) {
-      setActiveTab(visibleTabs[0]!.id)
+      setActiveTab(visibleTabs[0]!.id);
     }
-  }, [activeTab, canAccessSettings, isLoading, router, visibleTabs])
+  }, [activeTab, canAccessSettings, isLoading, router, visibleTabs]);
 
   if (isLoading) {
     return (
       <FormWorkspace>
         <SettingsTabSkeleton />
       </FormWorkspace>
-    )
+    );
   }
 
   if (!canAccessSettings) {
@@ -283,40 +283,40 @@ export default function SettingsPage() {
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   const renderActiveTab = () => {
     switch (activeTab) {
       case 'payments':
-        return <TabPayments />
+        return <TabPayments />;
       case 'general':
-        return <TabGeneral />
+        return <TabGeneral />;
       case 'branches':
-        return <TabBranches />
+        return <TabBranches />;
       case 'print-templates':
-        return <TabPrintTemplates />
+        return <TabPrintTemplates />;
       case 'backup':
-        return <TabBackup />
+        return <TabBackup />;
       case 'storage-assets':
-        return <TabStorageAssets />
+        return <TabStorageAssets />;
       case 'notifications':
-        return <TabNotifications />
+        return <TabNotifications />;
       case 'history':
-        return <TabHistory />
+        return <TabHistory />;
       case 'modules':
-        return <TabModules />
+        return <TabModules />;
       case 'sapo':
-        return <TabSapoIntegration />
+        return <TabSapoIntegration />;
       case 'ai':
-        return <AiSettingsPage />
+        return <AiSettingsPage />;
       case 'about':
-        return <TabAbout />
+        return <TabAbout />;
       case 'theme':
       default:
-        return <ThemeTabComponent />
+        return <ThemeTabComponent />;
     }
-  }
+  };
 
   return (
     <div className="flex min-h-full w-full min-w-0 flex-col">
@@ -340,23 +340,23 @@ export default function SettingsPage() {
         </div>
       </FormWorkspace>
     </div>
-  )
+  );
 }
 
 function ThemeTabComponent() {
-  const { theme } = useTheme()
-  const primaryColor = useThemeStore((state) => state.primaryColor)
-  const setPrimaryColor = useThemeStore((state) => state.setPrimaryColor)
-  const [savedConfig, setSavedConfig] = useState(false)
+  const { theme } = useTheme();
+  const primaryColor = useThemeStore((state) => state.primaryColor);
+  const setPrimaryColor = useThemeStore((state) => state.setPrimaryColor);
+  const [savedConfig, setSavedConfig] = useState(false);
 
   const { pageTransition, modalAnimation, hoverEffect, themeTransition, setAnim } =
-    useAnimationStore()
+    useAnimationStore();
 
   const handleSave = () => {
-    setSavedConfig(true)
-    toast.success('Đã lưu cài đặt giao diện')
-    setTimeout(() => setSavedConfig(false), 2000)
-  }
+    setSavedConfig(true);
+    toast.success('Đã lưu cài đặt giao diện');
+    setTimeout(() => setSavedConfig(false), 2000);
+  };
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -390,7 +390,7 @@ function ThemeTabComponent() {
         >
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {THEME_COLORS.map((color) => {
-              const isSelected = primaryColor === color.value
+              const isSelected = primaryColor === color.value;
               return (
                 <button
                   key={color.value}
@@ -415,7 +415,7 @@ function ThemeTabComponent() {
                     />
                   ) : null}
                 </button>
-              )
+              );
             })}
           </div>
         </FormSection>
@@ -461,7 +461,7 @@ function ThemeTabComponent() {
         saveLabel="Lưu cài đặt"
       />
     </div>
-  )
+  );
 }
 
 function AnimRow({
@@ -470,10 +470,10 @@ function AnimRow({
   config,
   onChange,
 }: {
-  label: string
-  description: string
-  config: AnimConfig
-  onChange: (patch: Partial<AnimConfig>) => void
+  label: string;
+  description: string;
+  config: AnimConfig;
+  onChange: (patch: Partial<AnimConfig>) => void;
 }) {
   return (
     <div className="border-border bg-background-base flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-3">
@@ -508,5 +508,5 @@ function AnimRow({
         </label>
       </div>
     </div>
-  )
+  );
 }

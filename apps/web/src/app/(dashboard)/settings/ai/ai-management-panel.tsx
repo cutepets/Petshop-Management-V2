@@ -1,39 +1,49 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Check, ClipboardList, Pencil, Plus, Power, RotateCcw, Save, Trash2, X } from 'lucide-react'
-import { aiApi, type AiDefinition, type AiTool } from '@/lib/api/ai.api'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  Check,
+  ClipboardList,
+  Pencil,
+  Plus,
+  Power,
+  RotateCcw,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { aiApi, type AiDefinition, type AiTool } from '@/lib/api/ai.api';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 type Props = {
-  canRead: boolean
-  canWrite: boolean
-  definitions: AiDefinition[]
-  onDefinitionsChange: (definitions: AiDefinition[]) => void
-}
+  canRead: boolean;
+  canWrite: boolean;
+  definitions: AiDefinition[];
+  onDefinitionsChange: (definitions: AiDefinition[]) => void;
+};
 
 type DefinitionForm = {
-  name: string
-  description: string
-  systemPrompt: string
-  maxInputChars: number
-  maxOutputTokens: number
-  timeoutMs: number
-  requestsPerMinute: number
-  dailyTokenLimit: number
-  maxToolCalls: number
-  maxConversationMessages: number
-  allowedToolNames: string[]
-  enabled: boolean
-}
+  name: string;
+  description: string;
+  systemPrompt: string;
+  maxInputChars: number;
+  maxOutputTokens: number;
+  timeoutMs: number;
+  requestsPerMinute: number;
+  dailyTokenLimit: number;
+  maxToolCalls: number;
+  maxConversationMessages: number;
+  allowedToolNames: string[];
+  enabled: boolean;
+};
 
 const emptyForm: DefinitionForm = {
   name: '',
@@ -48,7 +58,7 @@ const emptyForm: DefinitionForm = {
   maxConversationMessages: 50,
   allowedToolNames: [],
   enabled: true,
-}
+};
 
 const toForm = (definition: AiDefinition): DefinitionForm => ({
   name: definition.name,
@@ -63,7 +73,7 @@ const toForm = (definition: AiDefinition): DefinitionForm => ({
   maxConversationMessages: definition.maxConversationMessages,
   allowedToolNames: definition.allowedToolNames,
   enabled: definition.enabled,
-})
+});
 
 const toPayload = (form: DefinitionForm) => ({
   name: form.name.trim(),
@@ -78,22 +88,22 @@ const toPayload = (form: DefinitionForm) => ({
   dailyTokenLimit: Number(form.dailyTokenLimit),
   maxToolCalls: Number(form.maxToolCalls),
   maxConversationMessages: Number(form.maxConversationMessages),
-})
+});
 
 const permissionGroup = (permission: string) =>
   permission.includes('.read')
     ? 'Quyen doc'
     : permission.includes('.update')
       ? 'Quyen ghi'
-      : 'Quyen he thong'
+      : 'Quyen he thong';
 
 export function AiManagementPanel({ canRead, canWrite, definitions, onDefinitionsChange }: Props) {
-  const [tools, setTools] = useState<AiTool[]>([])
-  const [form, setForm] = useState<DefinitionForm>({ ...emptyForm })
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [tools, setTools] = useState<AiTool[]>([]);
+  const [form, setForm] = useState<DefinitionForm>({ ...emptyForm });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const groupedTools = useMemo(
     () => ({
       read: tools.filter((tool) => permissionGroup(tool.permission) === 'Quyen doc'),
@@ -101,78 +111,78 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
       system: tools.filter((tool) => permissionGroup(tool.permission) === 'Quyen he thong'),
     }),
     [tools],
-  )
+  );
 
   useEffect(() => {
-    if (!canRead) return
+    if (!canRead) return;
     void aiApi
       .listTools()
       .then(setTools)
-      .catch(() => setNotice('Khong tai duoc danh sach quyen AI.'))
-  }, [canRead])
+      .catch(() => setNotice('Khong tai duoc danh sach quyen AI.'));
+  }, [canRead]);
 
   const openAdd = () => {
-    setEditingId(null)
-    setForm({ ...emptyForm })
-    setIsModalOpen(true)
-    setNotice(null)
-  }
+    setEditingId(null);
+    setForm({ ...emptyForm });
+    setIsModalOpen(true);
+    setNotice(null);
+  };
   const openDetail = (definition: AiDefinition) => {
-    setEditingId(definition.id)
-    setForm(toForm(definition))
-    setIsModalOpen(true)
-    setNotice(null)
-  }
+    setEditingId(definition.id);
+    setForm(toForm(definition));
+    setIsModalOpen(true);
+    setNotice(null);
+  };
   const closeModal = () => {
     if (!busy) {
-      setEditingId(null)
-      setIsModalOpen(false)
-      setForm({ ...emptyForm })
+      setEditingId(null);
+      setIsModalOpen(false);
+      setForm({ ...emptyForm });
     }
-  }
+  };
   const replaceDefinition = (updated: AiDefinition) =>
-    onDefinitionsChange(definitions.map((item) => (item.id === updated.id ? updated : item)))
+    onDefinitionsChange(definitions.map((item) => (item.id === updated.id ? updated : item)));
 
   const saveDefinition = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!canWrite || busy) return
-    setBusy(true)
-    setNotice(null)
+    event.preventDefault();
+    if (!canWrite || busy) return;
+    setBusy(true);
+    setNotice(null);
     try {
-      const payload = toPayload(form)
+      const payload = toPayload(form);
       const result = editingId
         ? await aiApi.updateDefinition(editingId, payload)
-        : await aiApi.createDefinition(payload)
+        : await aiApi.createDefinition(payload);
       onDefinitionsChange(
         editingId
           ? definitions.map((item) => (item.id === result.id ? result : item))
           : [...definitions, result],
-      )
-      setBusy(false)
-      closeModal()
-      setNotice('Da luu dinh nghia AI.')
+      );
+      setBusy(false);
+      closeModal();
+      setNotice('Da luu dinh nghia AI.');
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : 'Khong luu duoc dinh nghia AI.')
+      setNotice(cause instanceof Error ? cause.message : 'Khong luu duoc dinh nghia AI.');
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const toggle = async (definition: AiDefinition) => {
-    if (!canWrite || busy) return
-    setBusy(true)
-    setNotice(null)
+    if (!canWrite || busy) return;
+    setBusy(true);
+    setNotice(null);
     try {
-      const updated = await aiApi.updateDefinition(definition.id, { enabled: !definition.enabled })
-      replaceDefinition(updated)
+      const updated = await aiApi.updateDefinition(definition.id, { enabled: !definition.enabled });
+      replaceDefinition(updated);
       if (editingId === definition.id)
-        setForm((current) => ({ ...current, enabled: updated.enabled }))
+        setForm((current) => ({ ...current, enabled: updated.enabled }));
     } catch {
-      setNotice('Khong cap nhat duoc trang thai dinh nghia.')
+      setNotice('Khong cap nhat duoc trang thai dinh nghia.');
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const restore = async (definition: AiDefinition) => {
     if (
@@ -185,20 +195,20 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
         variant: 'warning',
       }))
     )
-      return
-    setBusy(true)
-    setNotice(null)
+      return;
+    setBusy(true);
+    setNotice(null);
     try {
-      const result = await aiApi.restoreDefinition(definition.id)
-      replaceDefinition(result)
-      setForm(toForm(result))
-      setNotice('Đã khôi phục định nghĩa mặc định.')
+      const result = await aiApi.restoreDefinition(definition.id);
+      replaceDefinition(result);
+      setForm(toForm(result));
+      setNotice('Đã khôi phục định nghĩa mặc định.');
     } catch {
-      setNotice('Không khôi phục được định nghĩa.')
+      setNotice('Không khôi phục được định nghĩa.');
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const restoreAll = async () => {
     if (
@@ -211,18 +221,18 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
         variant: 'warning',
       }))
     )
-      return
-    setBusy(true)
-    setNotice(null)
+      return;
+    setBusy(true);
+    setNotice(null);
     try {
-      onDefinitionsChange(await aiApi.restoreDefinitions())
-      setNotice('Đã khôi phục các định nghĩa mặc định.')
+      onDefinitionsChange(await aiApi.restoreDefinitions());
+      setNotice('Đã khôi phục các định nghĩa mặc định.');
     } catch {
-      setNotice('Không khôi phục được các định nghĩa.')
+      setNotice('Không khôi phục được các định nghĩa.');
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const remove = async (definition: AiDefinition) => {
     if (
@@ -235,21 +245,21 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
         variant: 'danger',
       }))
     )
-      return
-    setBusy(true)
-    setNotice(null)
+      return;
+    setBusy(true);
+    setNotice(null);
     try {
-      await aiApi.deleteDefinition(definition.id)
-      onDefinitionsChange(definitions.filter((item) => item.id !== definition.id))
-      setBusy(false)
-      closeModal()
-      setNotice('Đã xóa định nghĩa.')
+      await aiApi.deleteDefinition(definition.id);
+      onDefinitionsChange(definitions.filter((item) => item.id !== definition.id));
+      setBusy(false);
+      closeModal();
+      setNotice('Đã xóa định nghĩa.');
     } catch {
-      setNotice('Không xóa được định nghĩa.')
+      setNotice('Không xóa được định nghĩa.');
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const toggleTool = (name: string) =>
     setForm((current) => ({
@@ -257,9 +267,9 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
       allowedToolNames: current.allowedToolNames.includes(name)
         ? current.allowedToolNames.filter((item) => item !== name)
         : [...current.allowedToolNames, name],
-    }))
+    }));
 
-  if (!canRead) return null
+  if (!canRead) return null;
 
   return (
     <section className="border-border bg-background-secondary space-y-4 rounded-xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -352,7 +362,7 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
       <AppDialog
         open={isModalOpen}
         onOpenChange={(open) => {
-          if (!open) closeModal()
+          if (!open) closeModal();
         }}
         eyebrow="AI definition"
         title={editingId ? 'Chi tiết và sửa định nghĩa' : 'Thêm định nghĩa mới'}
@@ -500,8 +510,8 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
                   <button
                     type="button"
                     onClick={() => {
-                      const definition = definitions.find((item) => item.id === editingId)
-                      if (definition) void toggle(definition)
+                      const definition = definitions.find((item) => item.id === editingId);
+                      if (definition) void toggle(definition);
                     }}
                     disabled={busy}
                     className={`${uiButtonSecondaryClass} h-8 px-3 text-xs`}
@@ -515,8 +525,8 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
                   <button
                     type="button"
                     onClick={() => {
-                      const definition = definitions.find((item) => item.id === editingId)
-                      if (definition) void restore(definition)
+                      const definition = definitions.find((item) => item.id === editingId);
+                      if (definition) void restore(definition);
                     }}
                     disabled={busy}
                     aria-label="Khôi phục mặc định"
@@ -531,8 +541,8 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
                   <button
                     type="button"
                     onClick={() => {
-                      const definition = definitions.find((item) => item.id === editingId)
-                      if (definition) void remove(definition)
+                      const definition = definitions.find((item) => item.id === editingId);
+                      if (definition) void remove(definition);
                     }}
                     disabled={busy}
                     aria-label="Xóa định nghĩa"
@@ -560,5 +570,5 @@ export function AiManagementPanel({ canRead, canWrite, definitions, onDefinition
         )}
       </AppDialog>
     </section>
-  )
+  );
 }

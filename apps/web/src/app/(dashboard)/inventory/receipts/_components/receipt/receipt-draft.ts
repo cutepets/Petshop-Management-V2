@@ -1,4 +1,4 @@
-import type { SelectedItem } from './receipt.types'
+import type { SelectedItem } from './receipt.types';
 
 export type LocalReceiptDraftItem = Pick<
   SelectedItem,
@@ -29,7 +29,7 @@ export type LocalReceiptDraftItem = Pick<
   | 'receivedQuantity'
   | 'returnedQuantity'
   | 'closedQuantity'
->
+>;
 
 export function compactLocalReceiptDraftItems(items: SelectedItem[]): LocalReceiptDraftItem[] {
   return items.map((item) => ({
@@ -60,5 +60,5 @@ export function compactLocalReceiptDraftItems(items: SelectedItem[]): LocalRecei
     receivedQuantity: Number(item.receivedQuantity ?? 0),
     returnedQuantity: Number(item.returnedQuantity ?? 0),
     closedQuantity: Number(item.closedQuantity ?? 0),
-  }))
+  }));
 }

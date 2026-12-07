@@ -1,18 +1,18 @@
 export type DeclarativeToolField = {
-  name: string
-  label: string
-  type?: 'text' | 'date' | 'select'
-  required?: boolean
-  maxLength?: number
-  options?: string[]
-}
+  name: string;
+  label: string;
+  type?: 'text' | 'date' | 'select';
+  required?: boolean;
+  maxLength?: number;
+  options?: string[];
+};
 
 export type DeclarativeToolDefinition = {
-  name: string
-  description: string
-  route: string
-  fields: DeclarativeToolField[]
-}
+  name: string;
+  description: string;
+  route: string;
+  fields: DeclarativeToolField[];
+};
 
 export const declarativeToolDefinitions: DeclarativeToolDefinition[] = [
   {
@@ -48,4 +48,4 @@ export const declarativeToolDefinitions: DeclarativeToolDefinition[] = [
       { name: 'to', label: 'Đến ngày', type: 'date' },
     ],
   },
-]
+];

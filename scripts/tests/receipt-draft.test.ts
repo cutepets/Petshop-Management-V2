@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict'
+import assert from 'node:assert/strict';
 
-import { compactLocalReceiptDraftItems } from '../../apps/web/src/app/(dashboard)/inventory/receipts/_components/receipt/receipt-draft'
+import { compactLocalReceiptDraftItems } from '../../apps/web/src/app/(dashboard)/inventory/receipts/_components/receipt/receipt-draft';
 
-const largeVariantPayload = 'x'.repeat(1000)
+const largeVariantPayload = 'x'.repeat(1000);
 const compacted = compactLocalReceiptDraftItems([
   {
     lineId: 'line-1',
@@ -51,18 +51,18 @@ const compacted = compactLocalReceiptDraftItems([
     returnedQuantity: 0,
     closedQuantity: 0,
   },
-])
+]);
 
-assert.equal(compacted.length, 1)
-assert.equal(compacted[0]?.productId, 'product-1')
-assert.equal(compacted[0]?.productVariantId, 'variant-1')
-assert.equal(compacted[0]?.quantity, 2)
-assert.equal(compacted[0]?.variantLabel, '1kg')
-const compactedItem = compacted[0] as any
-assert.equal(compactedItem.variants, undefined)
-assert.equal(compactedItem.branchStocks, undefined)
-assert.equal(compactedItem.baseBranchStocks, undefined)
-assert.equal(compactedItem.image, undefined)
+assert.equal(compacted.length, 1);
+assert.equal(compacted[0]?.productId, 'product-1');
+assert.equal(compacted[0]?.productVariantId, 'variant-1');
+assert.equal(compacted[0]?.quantity, 2);
+assert.equal(compacted[0]?.variantLabel, '1kg');
+const compactedItem = compacted[0] as any;
+assert.equal(compactedItem.variants, undefined);
+assert.equal(compactedItem.branchStocks, undefined);
+assert.equal(compactedItem.baseBranchStocks, undefined);
+assert.equal(compactedItem.image, undefined);
 
-const compactJsonSize = JSON.stringify(compacted).length
-assert.ok(compactJsonSize < 800, `Expected compact draft below 800 bytes, got ${compactJsonSize}`)
+const compactJsonSize = JSON.stringify(compacted).length;
+assert.ok(compactJsonSize < 800, `Expected compact draft below 800 bytes, got ${compactJsonSize}`);

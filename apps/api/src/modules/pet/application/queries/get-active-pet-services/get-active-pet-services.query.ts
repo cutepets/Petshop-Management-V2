@@ -1,4 +1,4 @@
-import type { PetActor } from '../../policies/pet-access.policy.js'
+import type { PetActor } from '../../policies/pet-access.policy.js';
 
 export class GetActivePetServicesQuery {
   constructor(

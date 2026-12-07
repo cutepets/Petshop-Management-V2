@@ -51,28 +51,38 @@ export function buildGroupedHotelStayPlan(entries: GroupedHotelEntry[]) {
   const checkOutDate =
     estimatedCheckOutDate ?? parseHotelDateOrThrow(firstDetails.checkOutDate, 'hotel.checkOutDate');
   const totalPrice = sortedGroupItems.reduce(
-    (sum, entry) => sum + entry.item.unitPrice * entry.item.quantity - (entry.item.discountItem ?? 0),
+    (sum, entry) =>
+      sum + entry.item.unitPrice * entry.item.quantity - (entry.item.discountItem ?? 0),
     0,
   );
   const totalDays = mainGroupItems.reduce(
-    (sum, entry) => sum + Number(entry.item.hotelDetails?.chargeQuantityDays ?? entry.item.quantity ?? 0),
+    (sum, entry) =>
+      sum + Number(entry.item.hotelDetails?.chargeQuantityDays ?? entry.item.quantity ?? 0),
     0,
   );
   const chargeLineTypes = mainGroupItems.map((entry) =>
-    normalizeHotelLineType(entry.item.hotelDetails?.chargeDayType ?? entry.item.hotelDetails?.lineType),
+    normalizeHotelLineType(
+      entry.item.hotelDetails?.chargeDayType ?? entry.item.hotelDetails?.lineType,
+    ),
   );
-  const displayLineType = chargeLineTypes.length > 0 && chargeLineTypes.every((lineType) => lineType === 'HOLIDAY')
-    ? 'HOLIDAY'
-    : 'REGULAR';
+  const displayLineType =
+    chargeLineTypes.length > 0 && chargeLineTypes.every((lineType) => lineType === 'HOLIDAY')
+      ? 'HOLIDAY'
+      : 'REGULAR';
   const toPriceLine = (entry: GroupedHotelEntry, index: number) => {
     const details = entry.item.hotelDetails;
     const isExtraLine = isHotelExtraEntry(entry);
-    const quantityDays = Number(isExtraLine ? entry.item.quantity ?? 0 : details.chargeQuantityDays ?? entry.item.quantity ?? 0);
+    const quantityDays = Number(
+      isExtraLine
+        ? (entry.item.quantity ?? 0)
+        : (details.chargeQuantityDays ?? entry.item.quantity ?? 0),
+    );
     const unitPrice = Number(details.chargeUnitPrice ?? entry.item.unitPrice ?? 0);
     const subtotal = Number(
       isExtraLine
         ? entry.item.unitPrice * entry.item.quantity - (entry.item.discountItem ?? 0)
-        : details.chargeSubtotal ?? entry.item.unitPrice * entry.item.quantity - (entry.item.discountItem ?? 0),
+        : (details.chargeSubtotal ??
+            entry.item.unitPrice * entry.item.quantity - (entry.item.discountItem ?? 0)),
     );
 
     return {

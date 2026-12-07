@@ -1,5 +1,5 @@
-import { ComboPriceMode } from '@petshop/database'
-import { Type } from 'class-transformer'
+import { ComboPriceMode } from '@petshop/database';
+import { Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -11,17 +11,17 @@ import {
   IsString,
   Min,
   ValidateNested,
-} from 'class-validator'
+} from 'class-validator';
 
 export class FindCombosDto {
   @IsOptional()
   @IsString()
-  q?: string
+  q?: string;
 
   @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()
-  includeInactive = false
+  includeInactive = false;
 }
 
 export class FindComboSalesHistoryDto {
@@ -29,115 +29,115 @@ export class FindComboSalesHistoryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  page = 1
+  page = 1;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  limit = 20
+  limit = 20;
 }
 
 export class CreateComboDto {
   @IsString()
   @IsNotEmpty()
-  code!: string
+  code!: string;
 
   @IsString()
   @IsNotEmpty()
-  name!: string
+  name!: string;
 
   @IsOptional()
   @IsString()
-  description?: string
+  description?: string;
 
   @IsOptional()
   @IsString()
-  image?: string
+  image?: string;
 
   @IsOptional()
   @IsString()
-  categoryId?: string
+  categoryId?: string;
 
   @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()
-  isActive?: boolean
+  isActive?: boolean;
 }
 
 export class UpdateComboDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  code?: string
+  code?: string;
 
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  name?: string
+  name?: string;
 
   @IsOptional()
   @IsString()
-  description?: string
+  description?: string;
 
   @IsOptional()
   @IsString()
-  image?: string
+  image?: string;
 
   @IsOptional()
   @IsString()
-  categoryId?: string
+  categoryId?: string;
 
   @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()
-  isActive?: boolean
+  isActive?: boolean;
 }
 
 export class ComboComponentDto {
   @IsString()
   @IsNotEmpty()
-  productId!: string
+  productId!: string;
 
   @IsOptional()
   @IsString()
-  productVariantId?: string
+  productVariantId?: string;
 
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  quantity!: number
+  quantity!: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
-  sortOrder = 0
+  sortOrder = 0;
 }
 
 export class CreateComboVersionDto {
   @IsOptional()
   @IsEnum(ComboPriceMode)
-  priceMode: ComboPriceMode = ComboPriceMode.FIXED
+  priceMode: ComboPriceMode = ComboPriceMode.FIXED;
 
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  basePrice!: number
+  basePrice!: number;
 
   @IsOptional()
   @IsString()
-  priceBookPrices?: string
+  priceBookPrices?: string;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  vat = 0
+  vat = 0;
 
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ComboComponentDto)
-  components: ComboComponentDto[] = []
+  components: ComboComponentDto[] = [];
 }

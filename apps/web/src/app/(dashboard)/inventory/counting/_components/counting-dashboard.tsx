@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   Plus,
@@ -12,51 +12,51 @@ import {
   AlertTriangle,
   ArrowRight,
   MapPin,
-} from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { stockCountApi } from '@/lib/api/stock-count.api'
-import { useAuthStore } from '@/stores/auth.store'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
+} from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { stockCountApi } from '@/lib/api/stock-count.api';
+import { useAuthStore } from '@/stores/auth.store';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout';
 import {
   DataListShell,
   DataListToolbar,
   DataListTable,
   DataListPagination,
-} from '@petshop/ui/data-list'
+} from '@petshop/ui/data-list';
 
 function getWeekNumber(date: Date): number {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
-  const dayNum = d.getUTCDay() || 7
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum)
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
 function getWeekDates(date: Date): { start: Date; end: Date } {
-  const day = date.getDay()
-  const diffToMonday = day === 0 ? -6 : 1 - day
-  const monday = new Date(date)
-  monday.setDate(date.getDate() + diffToMonday)
-  monday.setHours(0, 0, 0, 0)
-  const saturday = new Date(monday)
-  saturday.setDate(monday.getDate() + 5)
-  saturday.setHours(0, 0, 0, 0)
-  return { start: monday, end: saturday }
+  const day = date.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(date);
+  monday.setDate(date.getDate() + diffToMonday);
+  monday.setHours(0, 0, 0, 0);
+  const saturday = new Date(monday);
+  saturday.setDate(monday.getDate() + 5);
+  saturday.setHours(0, 0, 0, 0);
+  return { start: monday, end: saturday };
 }
 
 function formatDate(date: Date | string): string {
-  const value = new Date(date)
+  const value = new Date(date);
   return `${value.getDate().toString().padStart(2, '0')}/${(value.getMonth() + 1)
     .toString()
-    .padStart(2, '0')}/${value.getFullYear()}`
+    .padStart(2, '0')}/${value.getFullYear()}`;
 }
 
 function toIsoDate(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -64,32 +64,32 @@ const STATUS_LABELS: Record<string, string> = {
   SUBMITTED: 'Chờ duyệt',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Từ chối',
-}
+};
 
 const STATUS_COLORS: Record<string, string> = {
   DRAFT: 'border border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300',
   SUBMITTED: 'border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
   APPROVED: 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   REJECTED: 'border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300',
-}
+};
 
 export function CountingDashboard() {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const searchParams = useSearchParams()
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const searchParams = useSearchParams();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  const activeBranchId = useAuthStore((state) => state.activeBranchId)
-  const allowedBranches = useAuthStore((state) => state.allowedBranches)
+  const activeBranchId = useAuthStore((state) => state.activeBranchId);
+  const allowedBranches = useAuthStore((state) => state.allowedBranches);
 
-  const scopedBranchId = searchParams.get('branchId')?.trim() || ''
-  const selectedBranchId = scopedBranchId || activeBranchId || ''
+  const scopedBranchId = searchParams.get('branchId')?.trim() || '';
+  const selectedBranchId = scopedBranchId || activeBranchId || '';
 
-  const now = new Date()
-  const currentWeek = getWeekNumber(now)
-  const currentYear = now.getFullYear()
-  const currentWeekRange = getWeekDates(now)
+  const now = new Date();
+  const currentWeek = getWeekNumber(now);
+  const currentYear = now.getFullYear();
+  const currentWeekRange = getWeekDates(now);
 
   const { data: sessionsData, isLoading } = useQuery({
     queryKey: ['stock-count-sessions', selectedBranchId, page, pageSize],
@@ -100,23 +100,23 @@ export function CountingDashboard() {
         limit: pageSize,
       }),
     enabled: !!selectedBranchId,
-  })
+  });
 
   const { data: progressResponse } = useQuery({
     queryKey: ['stock-count-progress', selectedBranchId, currentWeek, currentYear],
     queryFn: async () => {
       try {
-        return await stockCountApi.getWeeklyProgress(selectedBranchId, currentWeek, currentYear)
+        return await stockCountApi.getWeeklyProgress(selectedBranchId, currentWeek, currentYear);
       } catch (error: any) {
         if (error?.response?.status === 404) {
-          return null
+          return null;
         }
-        throw error
+        throw error;
       }
     },
     enabled: !!selectedBranchId,
     retry: false,
-  })
+  });
 
   const createSessionMutation = useMutation({
     mutationFn: () =>
@@ -128,37 +128,37 @@ export function CountingDashboard() {
         endDate: toIsoDate(currentWeekRange.end),
       }),
     onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['stock-count-sessions'] })
-      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] })
-      const sessionId = (response as any)?.data?.id
+      queryClient.invalidateQueries({ queryKey: ['stock-count-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] });
+      const sessionId = (response as any)?.data?.id;
       if (sessionId) {
-        router.push(`/inventory/counting/${sessionId}`)
+        router.push(`/inventory/counting/${sessionId}`);
       }
     },
-  })
+  });
 
-  const sessions = (sessionsData as any)?.data?.data ?? []
-  const total = (sessionsData as any)?.data?.total ?? 0
-  const totalPages = (sessionsData as any)?.data?.totalPages ?? 1
-  const progress = (progressResponse as any)?.data ?? null
+  const sessions = (sessionsData as any)?.data?.data ?? [];
+  const total = (sessionsData as any)?.data?.total ?? 0;
+  const totalPages = (sessionsData as any)?.data?.totalPages ?? 1;
+  const progress = (progressResponse as any)?.data ?? null;
 
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + sessions.length)
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + sessions.length);
 
   const handleCreateSession = async () => {
     if (!selectedBranchId) {
-      toast.error('Vui lòng chọn chi nhánh trước khi tạo phiếu kiểm tuần.')
-      return
+      toast.error('Vui lòng chọn chi nhánh trước khi tạo phiếu kiểm tuần.');
+      return;
     }
 
     try {
-      await createSessionMutation.mutateAsync()
+      await createSessionMutation.mutateAsync();
     } catch (error: any) {
       const message =
-        error?.response?.data?.message ?? 'Không thể tạo phiếu kiểm tuần cho chi nhánh này.'
-      toast.error(Array.isArray(message) ? message.join('\n') : message)
+        error?.response?.data?.message ?? 'Không thể tạo phiếu kiểm tuần cho chi nhánh này.';
+      toast.error(Array.isArray(message) ? message.join('\n') : message);
     }
-  }
+  };
 
   return (
     <DataListShell>
@@ -293,8 +293,8 @@ export function CountingDashboard() {
             rangeEnd={rangeEnd}
             onPageChange={setPage}
             onPageSizeChange={(size) => {
-              setPageSize(size)
-              setPage(1)
+              setPageSize(size);
+              setPage(1);
             }}
             pageSizeOptions={[10, 20, 50]}
             attachedToTable
@@ -311,7 +311,7 @@ export function CountingDashboard() {
           const percent =
             session.totalProducts > 0
               ? Math.round((session.countedProducts / session.totalProducts) * 100)
-              : 0
+              : 0;
 
           return (
             <tr
@@ -375,9 +375,9 @@ export function CountingDashboard() {
                 </button>
               </td>
             </tr>
-          )
+          );
         })}
       </DataListTable>
     </DataListShell>
-  )
+  );
 }

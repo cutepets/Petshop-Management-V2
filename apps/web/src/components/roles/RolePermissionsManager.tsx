@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
-} from 'lucide-react'
+} from 'lucide-react';
 import {
   getReadScopeCodes,
   getSelectedReadScope,
@@ -19,48 +19,48 @@ import {
   READ_SCOPE_LEVELS,
   supportsReadScopeGroup,
   type ReadScopeLevel,
-} from '@petshop/auth'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { rolesApi } from '@/lib/api'
-import { cn } from '@/lib/utils'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from '@petshop/auth';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { rolesApi } from '@/lib/api';
+import { cn } from '@/lib/utils';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
 type PermissionDefinition = {
-  code: string
-  label: string
-  description?: string
-  kind?: 'read' | 'action' | 'settings' | 'sensitive'
-  scopeGroup?: string
-  defaultScope?: ReadScopeLevel
-}
+  code: string;
+  label: string;
+  description?: string;
+  kind?: 'read' | 'action' | 'settings' | 'sensitive';
+  scopeGroup?: string;
+  defaultScope?: ReadScopeLevel;
+};
 
 type PermissionGroup = {
-  key: string
-  label: string
-  description?: string
-  permissions: PermissionDefinition[]
-}
+  key: string;
+  label: string;
+  description?: string;
+  permissions: PermissionDefinition[];
+};
 
 type PermissionCatalog = {
-  groups: PermissionGroup[]
-  legacyAliases: Record<string, string[]>
-}
+  groups: PermissionGroup[];
+  legacyAliases: Record<string, string[]>;
+};
 
 type RoleRecord = {
-  id?: string
-  code: string
-  name: string
-  description?: string | null
-  permissions: string[]
-  isSystem: boolean
+  id?: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  permissions: string[];
+  isSystem: boolean;
   _count?: {
-    users: number
-  }
-  isNew?: boolean
-}
+    users: number;
+  };
+  isNew?: boolean;
+};
 
-const HIDDEN_ROLE_CODES = new Set(['SUPER_ADMIN'])
+const HIDDEN_ROLE_CODES = new Set(['SUPER_ADMIN']);
 
 function createEmptyRole(): RoleRecord {
   return {
@@ -71,28 +71,28 @@ function createEmptyRole(): RoleRecord {
     isSystem: false,
     isNew: true,
     _count: { users: 0 },
-  }
+  };
 }
 
 function expandPermissions(
   permissions: string[] | undefined,
   legacyAliases: Record<string, string[]>,
 ): string[] {
-  const resolved = new Set<string>()
+  const resolved = new Set<string>();
 
   const visit = (code: string) => {
-    if (!code || resolved.has(code)) return
-    resolved.add(code)
+    if (!code || resolved.has(code)) return;
+    resolved.add(code);
     for (const child of legacyAliases[code] ?? []) {
-      visit(child)
+      visit(child);
     }
-  }
+  };
 
   for (const permission of permissions ?? []) {
-    visit(permission)
+    visit(permission);
   }
 
-  return [...resolved]
+  return [...resolved];
 }
 
 function normalizeRole(role: any, legacyAliases: Record<string, string[]>): RoleRecord {
@@ -100,11 +100,11 @@ function normalizeRole(role: any, legacyAliases: Record<string, string[]>): Role
     ...role,
     permissions: expandPermissions(role.permissions, legacyAliases),
     description: role.description ?? '',
-  }
+  };
 }
 
 function isReadScopePermission(permission: PermissionDefinition): boolean {
-  return Boolean(permission.scopeGroup && permission.code.includes('.read.scope.'))
+  return Boolean(permission.scopeGroup && permission.code.includes('.read.scope.'));
 }
 
 function getPrimaryReadPermission(group: PermissionGroup): PermissionDefinition | undefined {
@@ -113,9 +113,9 @@ function getPrimaryReadPermission(group: PermissionGroup): PermissionDefinition 
       !isReadScopePermission(permission) &&
       (permission.kind === 'read' || permission.kind === undefined) &&
       (permission.code === `${group.key}.read` || permission.code.endsWith('.read')),
-  )
+  );
 
-  if (readPermission?.scopeGroup || !supportsReadScopeGroup(group.key)) return readPermission
+  if (readPermission?.scopeGroup || !supportsReadScopeGroup(group.key)) return readPermission;
 
   if (readPermission) {
     return {
@@ -123,7 +123,7 @@ function getPrimaryReadPermission(group: PermissionGroup): PermissionDefinition 
       kind: 'read',
       scopeGroup: group.key,
       defaultScope: readPermission.defaultScope ?? 'all',
-    }
+    };
   }
 
   return {
@@ -132,28 +132,31 @@ function getPrimaryReadPermission(group: PermissionGroup): PermissionDefinition 
     kind: 'read',
     scopeGroup: group.key,
     defaultScope: 'all',
-  }
+  };
 }
 
-function getSelectablePermissions(group: PermissionGroup, includeSettings: boolean): PermissionDefinition[] {
+function getSelectablePermissions(
+  group: PermissionGroup,
+  includeSettings: boolean,
+): PermissionDefinition[] {
   return group.permissions.filter((permission) => {
-    if (isReadScopePermission(permission)) return false
-    if (permission.kind === 'settings') return includeSettings
-    return !includeSettings
-  })
+    if (isReadScopePermission(permission)) return false;
+    if (permission.kind === 'settings') return includeSettings;
+    return !includeSettings;
+  });
 }
 
 function matchesSearch(group: PermissionGroup, query: string): boolean {
-  const normalizedQuery = query.trim().toLowerCase()
-  if (!normalizedQuery) return true
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) return true;
 
-  if (group.label.toLowerCase().includes(normalizedQuery)) return true
+  if (group.label.toLowerCase().includes(normalizedQuery)) return true;
   return group.permissions.some((permission) => {
     return (
       permission.label.toLowerCase().includes(normalizedQuery) ||
       permission.code.toLowerCase().includes(normalizedQuery)
-    )
-  })
+    );
+  });
 }
 
 function applyReadScope(
@@ -161,16 +164,18 @@ function applyReadScope(
   group: PermissionGroup,
   scope: ReadScopeLevel | 'none',
 ): string[] {
-  const readPermission = getPrimaryReadPermission(group)
-  if (!readPermission?.scopeGroup) return currentPermissions
+  const readPermission = getPrimaryReadPermission(group);
+  if (!readPermission?.scopeGroup) return currentPermissions;
 
-  const scopeCodes = getReadScopeCodes(readPermission.scopeGroup)
+  const scopeCodes = getReadScopeCodes(readPermission.scopeGroup);
   const next = currentPermissions.filter(
     (permission) => permission !== readPermission.code && !scopeCodes.includes(permission),
-  )
+  );
 
-  if (scope === 'none') return next
-  return [...new Set([...next, readPermission.code, `${readPermission.scopeGroup}.read.scope.${scope}`])]
+  if (scope === 'none') return next;
+  return [
+    ...new Set([...next, readPermission.code, `${readPermission.scopeGroup}.read.scope.${scope}`]),
+  ];
 }
 
 function PermissionTile({
@@ -179,10 +184,10 @@ function PermissionTile({
   disabled,
   onToggle,
 }: {
-  permission: PermissionDefinition
-  checked: boolean
-  disabled: boolean
-  onToggle: () => void
+  permission: PermissionDefinition;
+  checked: boolean;
+  disabled: boolean;
+  onToggle: () => void;
 }) {
   return (
     <label
@@ -206,11 +211,13 @@ function PermissionTile({
       />
 
       <div className="min-w-0">
-        <p className="text-[13px] font-medium leading-tight text-foreground-base">{permission.label}</p>
+        <p className="text-[13px] font-medium leading-tight text-foreground-base">
+          {permission.label}
+        </p>
         <p className="mt-0.5 break-all text-[10px] text-foreground-muted">{permission.code}</p>
       </div>
     </label>
-  )
+  );
 }
 
 function ReadScopeTile({
@@ -219,10 +226,10 @@ function ReadScopeTile({
   disabled,
   onChange,
 }: {
-  permission: PermissionDefinition
-  value: ReadScopeLevel | 'none'
-  disabled: boolean
-  onChange: (scope: ReadScopeLevel | 'none') => void
+  permission: PermissionDefinition;
+  value: ReadScopeLevel | 'none';
+  disabled: boolean;
+  onChange: (scope: ReadScopeLevel | 'none') => void;
 }) {
   return (
     <label
@@ -253,170 +260,178 @@ function ReadScopeTile({
         ))}
       </select>
     </label>
-  )
+  );
 }
 
 function getReadScopeLabel(scope: ReadScopeLevel | 'none'): string {
-  return scope === 'none' ? 'Không' : READ_SCOPE_LABELS[scope]
+  return scope === 'none' ? 'Không' : READ_SCOPE_LABELS[scope];
 }
 
 export function RolePermissionsManager() {
-  const { hasPermission } = useAuthorization()
-  const canCreateRole = hasPermission('role.create')
-  const canUpdateRole = hasPermission('role.update')
-  const canDeleteRole = hasPermission('role.delete')
+  const { hasPermission } = useAuthorization();
+  const canCreateRole = hasPermission('role.create');
+  const canUpdateRole = hasPermission('role.update');
+  const canDeleteRole = hasPermission('role.delete');
 
-  const [roles, setRoles] = useState<RoleRecord[]>([])
-  const [selectedRole, setSelectedRole] = useState<RoleRecord | null>(null)
-  const [catalog, setCatalog] = useState<PermissionCatalog | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [expandedGroups, setExpandedGroups] = useState<string[]>([])
+  const [roles, setRoles] = useState<RoleRecord[]>([]);
+  const [selectedRole, setSelectedRole] = useState<RoleRecord | null>(null);
+  const [catalog, setCatalog] = useState<PermissionCatalog | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
 
   const canEditRole = (role: RoleRecord | null | undefined) => {
-    if (!role || role.isSystem) return false
-    return role.isNew ? canCreateRole : canUpdateRole
-  }
+    if (!role || role.isSystem) return false;
+    return role.isNew ? canCreateRole : canUpdateRole;
+  };
 
   const editableRoles = useMemo(
     () => roles.filter((role) => !HIDDEN_ROLE_CODES.has(role.code)),
     [roles],
-  )
+  );
 
   const loadData = async (selectedRoleId?: string) => {
-    setLoading(true)
+    setLoading(true);
     try {
-      const [rolesData, catalogData] = await Promise.all([rolesApi.list(), rolesApi.catalog()])
-      const normalizedRoles = (rolesData as any[]).map((role) => normalizeRole(role, catalogData.legacyAliases))
-      const visibleRoles = normalizedRoles.filter((role) => !HIDDEN_ROLE_CODES.has(role.code))
+      const [rolesData, catalogData] = await Promise.all([rolesApi.list(), rolesApi.catalog()]);
+      const normalizedRoles = (rolesData as any[]).map((role) =>
+        normalizeRole(role, catalogData.legacyAliases),
+      );
+      const visibleRoles = normalizedRoles.filter((role) => !HIDDEN_ROLE_CODES.has(role.code));
 
-      setRoles(normalizedRoles)
-      setCatalog(catalogData)
-      setExpandedGroups([])
+      setRoles(normalizedRoles);
+      setCatalog(catalogData);
+      setExpandedGroups([]);
 
       if (selectedRoleId) {
-        const matchedRole = visibleRoles.find((role) => role.id === selectedRoleId)
-        setSelectedRole(matchedRole ? { ...matchedRole } : visibleRoles[0] ? { ...visibleRoles[0] } : null)
-        return
+        const matchedRole = visibleRoles.find((role) => role.id === selectedRoleId);
+        setSelectedRole(
+          matchedRole ? { ...matchedRole } : visibleRoles[0] ? { ...visibleRoles[0] } : null,
+        );
+        return;
       }
 
       setSelectedRole((current) => {
-        if (current?.isNew) return current
+        if (current?.isNew) return current;
         if (current?.id) {
-          const matchedRole = visibleRoles.find((role) => role.id === current.id)
-          if (matchedRole) return { ...matchedRole }
+          const matchedRole = visibleRoles.find((role) => role.id === current.id);
+          if (matchedRole) return { ...matchedRole };
         }
-        return visibleRoles[0] ? { ...visibleRoles[0] } : null
-      })
+        return visibleRoles[0] ? { ...visibleRoles[0] } : null;
+      });
     } catch (error) {
-      console.error(error)
-      toast.error('Lỗi tải danh sách vai trò và catalog quyền')
+      console.error(error);
+      toast.error('Lỗi tải danh sách vai trò và catalog quyền');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    void loadData()
-  }, [])
+    void loadData();
+  }, []);
 
   const filteredGroups = useMemo(
     () => (catalog?.groups ?? []).filter((group) => matchesSearch(group, searchQuery)),
     [catalog?.groups, searchQuery],
-  )
+  );
 
   useEffect(() => {
-    if (!searchQuery.trim()) return
-    setExpandedGroups(filteredGroups.map((group) => group.key))
-  }, [filteredGroups, searchQuery])
+    if (!searchQuery.trim()) return;
+    setExpandedGroups(filteredGroups.map((group) => group.key));
+  }, [filteredGroups, searchQuery]);
 
   const selectRole = (role: RoleRecord) => {
-    setSelectedRole({ ...role, permissions: [...role.permissions] })
-  }
+    setSelectedRole({ ...role, permissions: [...role.permissions] });
+  };
 
   const createRoleDraft = () => {
     if (!canCreateRole) {
-      toast.error('Bạn không có quyền tạo vai trò')
-      return
+      toast.error('Bạn không có quyền tạo vai trò');
+      return;
     }
-    setSelectedRole(createEmptyRole())
-  }
+    setSelectedRole(createEmptyRole());
+  };
 
   const updateSelectedRole = (patch: Partial<RoleRecord>) => {
     setSelectedRole((current) => {
-      if (!current || !canEditRole(current)) return current
-      return { ...current, ...patch }
-    })
-  }
+      if (!current || !canEditRole(current)) return current;
+      return { ...current, ...patch };
+    });
+  };
 
   const togglePermission = (permissionCode: string) => {
-    if (!selectedRole || !canEditRole(selectedRole)) return
+    if (!selectedRole || !canEditRole(selectedRole)) return;
 
-    const hasCurrentPermission = selectedRole.permissions.includes(permissionCode)
+    const hasCurrentPermission = selectedRole.permissions.includes(permissionCode);
     const nextPermissions = hasCurrentPermission
       ? selectedRole.permissions.filter((permission) => permission !== permissionCode)
-      : [...selectedRole.permissions, permissionCode]
+      : [...selectedRole.permissions, permissionCode];
 
-    updateSelectedRole({ permissions: nextPermissions })
-  }
+    updateSelectedRole({ permissions: nextPermissions });
+  };
 
   const setReadScope = (group: PermissionGroup, scope: ReadScopeLevel | 'none') => {
-    if (!selectedRole || !canEditRole(selectedRole)) return
-    updateSelectedRole({ permissions: applyReadScope(selectedRole.permissions, group, scope) })
-  }
+    if (!selectedRole || !canEditRole(selectedRole)) return;
+    updateSelectedRole({ permissions: applyReadScope(selectedRole.permissions, group, scope) });
+  };
 
   const toggleGroupPermissions = (group: PermissionGroup) => {
-    if (!selectedRole || !canEditRole(selectedRole)) return
+    if (!selectedRole || !canEditRole(selectedRole)) return;
 
-    const groupPermissions = getSelectablePermissions(group, false)
-    const groupCodes = groupPermissions.map((permission) => permission.code)
-    const scopeCodes = getReadScopeCodes(group.key)
-    const hasFullGroup = groupCodes.every((code) => selectedRole.permissions.includes(code))
+    const groupPermissions = getSelectablePermissions(group, false);
+    const groupCodes = groupPermissions.map((permission) => permission.code);
+    const scopeCodes = getReadScopeCodes(group.key);
+    const hasFullGroup = groupCodes.every((code) => selectedRole.permissions.includes(code));
 
     if (hasFullGroup) {
       updateSelectedRole({
         permissions: selectedRole.permissions.filter(
           (permission) => !groupCodes.includes(permission) && !scopeCodes.includes(permission),
         ),
-      })
-      return
+      });
+      return;
     }
 
-    const readPermission = getPrimaryReadPermission(group)
-    const next = selectedRole.permissions.filter((permission) => !scopeCodes.includes(permission))
-    const withGroup = [...next, ...groupCodes]
+    const readPermission = getPrimaryReadPermission(group);
+    const next = selectedRole.permissions.filter((permission) => !scopeCodes.includes(permission));
+    const withGroup = [...next, ...groupCodes];
 
     if (readPermission?.scopeGroup && groupCodes.includes(readPermission.code)) {
-      withGroup.push(`${readPermission.scopeGroup}.read.scope.${readPermission.defaultScope ?? 'all'}`)
+      withGroup.push(
+        `${readPermission.scopeGroup}.read.scope.${readPermission.defaultScope ?? 'all'}`,
+      );
     }
 
-    updateSelectedRole({ permissions: [...new Set(withGroup)] })
-  }
+    updateSelectedRole({ permissions: [...new Set(withGroup)] });
+  };
 
   const toggleGroupExpand = (groupKey: string) => {
     setExpandedGroups((current) =>
-      current.includes(groupKey) ? current.filter((key) => key !== groupKey) : [...current, groupKey],
-    )
-  }
+      current.includes(groupKey)
+        ? current.filter((key) => key !== groupKey)
+        : [...current, groupKey],
+    );
+  };
 
   const saveRole = async () => {
-    if (!selectedRole || !canEditRole(selectedRole)) return
+    if (!selectedRole || !canEditRole(selectedRole)) return;
 
-    const code = selectedRole.code.trim().toUpperCase()
-    const name = selectedRole.name.trim()
+    const code = selectedRole.code.trim().toUpperCase();
+    const name = selectedRole.name.trim();
 
     if (!code) {
-      toast.error('Mã vai trò là bắt buộc')
-      return
+      toast.error('Mã vai trò là bắt buộc');
+      return;
     }
 
     if (!name) {
-      toast.error('Tên vai trò là bắt buộc')
-      return
+      toast.error('Tên vai trò là bắt buộc');
+      return;
     }
 
-    setSaving(true)
+    setSaving(true);
 
     try {
       const payload = {
@@ -424,44 +439,49 @@ export function RolePermissionsManager() {
         name,
         description: selectedRole.description?.trim() || undefined,
         permissions: selectedRole.permissions,
-      }
+      };
 
       const savedRole = selectedRole.isNew
         ? await rolesApi.create(payload)
-        : await rolesApi.update(selectedRole.id!, payload)
+        : await rolesApi.update(selectedRole.id!, payload);
 
-      toast.success(selectedRole.isNew ? 'Đã tạo vai trò mới' : 'Đã cập nhật vai trò')
-      await loadData(savedRole.id)
+      toast.success(selectedRole.isNew ? 'Đã tạo vai trò mới' : 'Đã cập nhật vai trò');
+      await loadData(savedRole.id);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Lỗi lưu vai trò')
+      toast.error(error?.response?.data?.message || 'Lỗi lưu vai trò');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const deleteRole = async () => {
-    if (!selectedRole || selectedRole.isSystem || selectedRole.isNew) return
+    if (!selectedRole || selectedRole.isSystem || selectedRole.isNew) return;
     if (!canDeleteRole) {
-      toast.error('Bạn không có quyền xóa vai trò')
-      return
+      toast.error('Bạn không có quyền xóa vai trò');
+      return;
     }
-    if (!(await confirmDialog(`Bạn có chắc muốn xóa vai trò "${selectedRole.name}"?`))) return
+    if (!(await confirmDialog(`Bạn có chắc muốn xóa vai trò "${selectedRole.name}"?`))) return;
 
     try {
-      await rolesApi.delete(selectedRole.id!)
-      toast.success('Đã xóa vai trò thành công')
-      await loadData()
+      await rolesApi.delete(selectedRole.id!);
+      toast.success('Đã xóa vai trò thành công');
+      await loadData();
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Có lỗi xảy ra khi xóa vai trò')
+      toast.error(error?.response?.data?.message || 'Có lỗi xảy ra khi xóa vai trò');
     }
-  }
+  };
 
   if (loading) {
-    return <div className="animate-pulse py-16 text-center text-foreground-muted">Đang tải cấu hình phân quyền...</div>
+    return (
+      <div className="animate-pulse py-16 text-center text-foreground-muted">
+        Đang tải cấu hình phân quyền...
+      </div>
+    );
   }
 
-  const selectedRoleReadOnly = selectedRole ? !canEditRole(selectedRole) : true
-  const canShowDelete = !!selectedRole && !selectedRole.isSystem && !selectedRole.isNew && canDeleteRole
+  const selectedRoleReadOnly = selectedRole ? !canEditRole(selectedRole) : true;
+  const canShowDelete =
+    !!selectedRole && !selectedRole.isSystem && !selectedRole.isNew && canDeleteRole;
 
   return (
     <div className="flex min-h-0 w-full flex-col">
@@ -480,7 +500,10 @@ export function RolePermissionsManager() {
 
         <div className="flex items-center gap-3">
           <div className="relative min-w-[260px]">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+            <Search
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted"
+            />
             <input
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
@@ -504,7 +527,7 @@ export function RolePermissionsManager() {
       <div className="grid min-h-0 grid-cols-1 gap-4 xl:grid-cols-[260px_minmax(0,1fr)]">
         <div className="max-h-[calc(100vh-220px)] min-h-[320px] space-y-2 overflow-y-auto pr-1 custom-scrollbar">
           {editableRoles.map((role) => {
-            const isSelected = selectedRole?.id === role.id && !selectedRole?.isNew
+            const isSelected = selectedRole?.id === role.id && !selectedRole?.isNew;
 
             return (
               <button
@@ -539,12 +562,13 @@ export function RolePermissionsManager() {
                   {role.description || 'Chưa có mô tả'}
                 </p>
               </button>
-            )
+            );
           })}
 
           {editableRoles.length === 0 && !selectedRole?.isNew ? (
             <div className="rounded-2xl border border-dashed border-border/60 bg-background-secondary p-5 text-sm text-foreground-muted">
-              Không có vai trò có thể chỉnh sửa. Super Admin được ẩn khỏi màn phân quyền và mặc định có toàn quyền.
+              Không có vai trò có thể chỉnh sửa. Super Admin được ẩn khỏi màn phân quyền và mặc định
+              có toàn quyền.
             </div>
           ) : null}
 
@@ -594,7 +618,9 @@ export function RolePermissionsManager() {
                     <input
                       value={selectedRole.code}
                       disabled={selectedRoleReadOnly}
-                      onChange={(event) => updateSelectedRole({ code: event.target.value.toUpperCase() })}
+                      onChange={(event) =>
+                        updateSelectedRole({ code: event.target.value.toUpperCase() })
+                      }
                       placeholder="VD: SALES_MANAGER"
                       className="w-full rounded-xl border border-border/60 bg-background-elevated px-3 py-2.5 text-sm outline-none focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
                     />
@@ -627,28 +653,37 @@ export function RolePermissionsManager() {
 
               <div className="mt-5 grid grid-cols-1 gap-3 2xl:grid-cols-2">
                 {filteredGroups.map((group) => {
-                  const mainPermissions = getSelectablePermissions(group, false)
-                  const settingsPermissions = getSelectablePermissions(group, true)
+                  const mainPermissions = getSelectablePermissions(group, false);
+                  const settingsPermissions = getSelectablePermissions(group, true);
                   const selectedMainCount = mainPermissions.filter((permission) =>
                     selectedRole.permissions.includes(permission.code),
-                  ).length
+                  ).length;
                   const selectedSettingsCount = settingsPermissions.filter((permission) =>
                     selectedRole.permissions.includes(permission.code),
-                  ).length
-                  const selectedCount = selectedMainCount + selectedSettingsCount
-                  const totalCount = mainPermissions.length + settingsPermissions.length
-                  const allChecked = selectedMainCount === mainPermissions.length && mainPermissions.length > 0
-                  const indeterminate = selectedMainCount > 0 && selectedMainCount < mainPermissions.length
-                  const isExpanded = expandedGroups.includes(group.key)
-                  const readPermission = getPrimaryReadPermission(group)
+                  ).length;
+                  const selectedCount = selectedMainCount + selectedSettingsCount;
+                  const totalCount = mainPermissions.length + settingsPermissions.length;
+                  const allChecked =
+                    selectedMainCount === mainPermissions.length && mainPermissions.length > 0;
+                  const indeterminate =
+                    selectedMainCount > 0 && selectedMainCount < mainPermissions.length;
+                  const isExpanded = expandedGroups.includes(group.key);
+                  const readPermission = getPrimaryReadPermission(group);
                   const readScope = readPermission?.scopeGroup
                     ? getSelectedReadScope(selectedRole.permissions, readPermission.scopeGroup)
-                    : null
-                  const hasBaseRead = readPermission ? selectedRole.permissions.includes(readPermission.code) : false
-                  const displayedReadScope = hasBaseRead ? readScope ?? readPermission?.defaultScope ?? 'all' : 'none'
+                    : null;
+                  const hasBaseRead = readPermission
+                    ? selectedRole.permissions.includes(readPermission.code)
+                    : false;
+                  const displayedReadScope = hasBaseRead
+                    ? (readScope ?? readPermission?.defaultScope ?? 'all')
+                    : 'none';
 
                   return (
-                    <div key={group.key} className="overflow-hidden rounded-xl border border-border/50">
+                    <div
+                      key={group.key}
+                      className="overflow-hidden rounded-xl border border-border/50"
+                    >
                       <div className="bg-background-elevated/70 px-3 py-2.5">
                         <div className="flex items-center gap-3">
                           <input
@@ -656,7 +691,7 @@ export function RolePermissionsManager() {
                             checked={allChecked}
                             disabled={selectedRoleReadOnly || mainPermissions.length === 0}
                             ref={(node) => {
-                              if (node) node.indeterminate = indeterminate
+                              if (node) node.indeterminate = indeterminate;
                             }}
                             onChange={() => toggleGroupPermissions(group)}
                             className="h-4 w-4 rounded accent-primary-500"
@@ -740,7 +775,7 @@ export function RolePermissionsManager() {
                         </div>
                       ) : null}
                     </div>
-                  )
+                  );
                 })}
 
                 {filteredGroups.length === 0 ? (
@@ -774,5 +809,5 @@ export function RolePermissionsManager() {
         </div>
       </div>
     </div>
-  )
+  );
 }

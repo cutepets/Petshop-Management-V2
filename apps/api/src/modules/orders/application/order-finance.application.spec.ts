@@ -1,4 +1,4 @@
-import { createOrderFinanceTransaction, recordOrderPayments } from './order-finance.application'
+import { createOrderFinanceTransaction, recordOrderPayments } from './order-finance.application';
 
 describe('order-finance.application', () => {
   it('creates a finance transaction payload with generated voucher, tags, and merged notes', async () => {
@@ -6,7 +6,7 @@ describe('order-finance.application', () => {
       transaction: {
         create: jest.fn().mockResolvedValue({ id: 'trx-1' }),
       },
-    }
+    };
 
     const result = await createOrderFinanceTransaction(
       tx as any,
@@ -34,9 +34,9 @@ describe('order-finance.application', () => {
         staffId: 'staff-1',
         traceParts: ['GROOMING_SESSION:1'],
       },
-    )
+    );
 
-    expect(result).toEqual({ id: 'trx-1' })
+    expect(result).toEqual({ id: 'trx-1' });
     expect(tx.transaction.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         voucherNumber: 'PT-001',
@@ -59,15 +59,15 @@ describe('order-finance.application', () => {
         isManual: false,
         staffId: 'staff-1',
       }),
-    })
-  })
+    });
+  });
 
   it('skips transaction creation when amount is not positive', async () => {
     const tx = {
       transaction: {
         create: jest.fn(),
       },
-    }
+    };
 
     const result = await createOrderFinanceTransaction(
       tx as any,
@@ -86,11 +86,11 @@ describe('order-finance.application', () => {
         description: 'ignored',
         source: 'ORDER_PAYMENT',
       },
-    )
+    );
 
-    expect(result).toBeNull()
-    expect(tx.transaction.create).not.toHaveBeenCalled()
-  })
+    expect(result).toBeNull();
+    expect(tx.transaction.create).not.toHaveBeenCalled();
+  });
 
   it('records order payments and mirrors them into finance transactions', async () => {
     const tx = {
@@ -100,7 +100,7 @@ describe('order-finance.application', () => {
       transaction: {
         create: jest.fn().mockResolvedValue(undefined),
       },
-    }
+    };
 
     await recordOrderPayments(
       tx as any,
@@ -131,7 +131,7 @@ describe('order-finance.application', () => {
         traceParts: ['HOTEL_STAY:1'],
         defaultNote: 'ghi chú mặc định',
       },
-    )
+    );
 
     expect(tx.orderPayment.create).toHaveBeenCalledWith({
       data: {
@@ -142,15 +142,15 @@ describe('order-finance.application', () => {
         paymentAccountId: 'cashbox-1',
         paymentAccountLabel: 'Quỹ tiền mặt',
       },
-    })
+    });
     expect(tx.transaction.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         description: 'Thu bổ sung đơn hàng DH001 - Tiền mặt',
         amount: 120_000,
         source: 'ORDER_PAYMENT',
       }),
-    })
-  })
+    });
+  });
   it('records PREPAYMENT order payments without creating duplicate finance transactions', async () => {
     const tx = {
       orderPayment: {
@@ -159,7 +159,7 @@ describe('order-finance.application', () => {
       transaction: {
         create: jest.fn().mockResolvedValue(undefined),
       },
-    }
+    };
 
     await recordOrderPayments(
       tx as any,
@@ -190,7 +190,7 @@ describe('order-finance.application', () => {
         traceParts: ['HOTEL_STAY:1'],
         defaultNote: 'ghi chú mac dinh',
       },
-    )
+    );
 
     expect(tx.orderPayment.create).toHaveBeenCalledWith({
       data: {
@@ -201,7 +201,7 @@ describe('order-finance.application', () => {
         paymentAccountId: 'prepay-1',
         paymentAccountLabel: 'Phieu coc HC001',
       },
-    })
-    expect(tx.transaction.create).not.toHaveBeenCalled()
-  })
-})
+    });
+    expect(tx.transaction.create).not.toHaveBeenCalled();
+  });
+});

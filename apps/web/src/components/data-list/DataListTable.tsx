@@ -1,31 +1,31 @@
-import type { ReactNode } from 'react'
-import { TableCheckbox } from './TableCheckbox'
+import type { ReactNode } from 'react';
+import { TableCheckbox } from './TableCheckbox';
 
 interface ColDef {
-  id: string
-  label: string
-  width?: string       // e.g. 'w-20'
-  minWidth?: string    // e.g. 'min-w-[300px]'
-  align?: 'left' | 'center' | 'right'
+  id: string;
+  label: string;
+  width?: string; // e.g. 'w-20'
+  minWidth?: string; // e.g. 'min-w-[300px]'
+  align?: 'left' | 'center' | 'right';
 }
 
 interface DataListTableProps {
-  columns: ColDef[]
-  isLoading?: boolean
-  isEmpty?: boolean
-  emptyText?: string
-  loadingText?: string
+  columns: ColDef[];
+  isLoading?: boolean;
+  isEmpty?: boolean;
+  emptyText?: string;
+  loadingText?: string;
 
   // Bulk bar (rendered above thead inside the table card)
-  bulkBar?: ReactNode
+  bulkBar?: ReactNode;
 
   // Select-all checkbox in header
-  allSelected?: boolean
-  someSelected?: boolean
-  onSelectAll?: () => void
+  allSelected?: boolean;
+  someSelected?: boolean;
+  onSelectAll?: () => void;
 
-  children: ReactNode
-  className?: string
+  children: ReactNode;
+  className?: string;
 }
 
 export function DataListTable({
@@ -40,10 +40,12 @@ export function DataListTable({
   children,
   className,
 }: DataListTableProps) {
-  const colSpan = columns.length + 1 // +1 for checkbox col
+  const colSpan = columns.length + 1; // +1 for checkbox col
 
   return (
-    <div className={`flex min-h-0 grow-0 flex-col overflow-hidden rounded-2xl border border-border bg-background-secondary shadow-sm ${className ?? ''}`}>
+    <div
+      className={`flex min-h-0 grow-0 flex-col overflow-hidden rounded-2xl border border-border bg-background-secondary shadow-sm ${className ?? ''}`}
+    >
       {/* Scrollable table area */}
       <div className="custom-scrollbar min-h-0 flex-1 overflow-auto bg-background-secondary">
         <table className="w-full min-w-[1040px] border-separate border-spacing-0">
@@ -59,10 +61,7 @@ export function DataListTable({
                 {/* Select-all checkbox */}
                 <th className="w-10 border-b border-border px-4 py-3.5 text-left">
                   {onSelectAll && (
-                    <TableCheckbox
-                      checked={allSelected}
-                      onCheckedChange={onSelectAll}
-                    />
+                    <TableCheckbox checked={allSelected} onCheckedChange={onSelectAll} />
                   )}
                 </th>
 
@@ -70,7 +69,9 @@ export function DataListTable({
                   <th
                     key={col.id}
                     className={`border-b border-border px-3 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-foreground-secondary ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'} ${col.width ?? ''} ${col.minWidth ?? ''} w-[64px]`}
-                  >{col.label}</th>
+                  >
+                    {col.label}
+                  </th>
                 ))}
               </tr>
             )}

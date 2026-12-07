@@ -1,50 +1,50 @@
-'use client'
+'use client';
 
-import { CheckCircle2, Loader2, Package } from 'lucide-react'
-import type { ExportStockPayload } from '@/lib/api/order.api'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
+import { CheckCircle2, Loader2, Package } from 'lucide-react';
+import type { ExportStockPayload } from '@/lib/api/order.api';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 type OrderItemForExport = {
-  id?: string
-  type?: string
-  description?: string
-  productId?: string | null
-  comboId?: string | null
-  isTemp?: boolean
-  stockExportedAt?: string | Date | null
+  id?: string;
+  type?: string;
+  description?: string;
+  productId?: string | null;
+  comboId?: string | null;
+  isTemp?: boolean;
+  stockExportedAt?: string | Date | null;
   groomingSession?: {
-    id?: string
-    sessionCode?: string | null
-    status?: string | null
-  } | null
+    id?: string;
+    sessionCode?: string | null;
+    status?: string | null;
+  } | null;
   hotelStay?: {
-    id?: string
-    stayCode?: string | null
-    status?: string | null
-  } | null
+    id?: string;
+    stayCode?: string | null;
+    status?: string | null;
+  } | null;
   groomingDetails?: {
-    packageCode?: string | null
-  } | null
+    packageCode?: string | null;
+  } | null;
   hotelDetails?: {
-    bookingGroupKey?: string | null
-  } | null
-}
+    bookingGroupKey?: string | null;
+  } | null;
+};
 
 interface ExportStockModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onConfirm: (data: ExportStockPayload) => void
-  orderNumber: string
-  isPending: boolean
-  items?: OrderItemForExport[]
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (data: ExportStockPayload) => void;
+  orderNumber: string;
+  isPending: boolean;
+  items?: OrderItemForExport[];
 }
 
-const RETURNED_GROOMING_STATUSES = new Set(['RETURNED', 'CANCELLED'])
-const CHECKED_OUT_HOTEL_STATUSES = new Set(['CHECKED_OUT', 'CANCELLED'])
+const RETURNED_GROOMING_STATUSES = new Set(['RETURNED', 'CANCELLED']);
+const CHECKED_OUT_HOTEL_STATUSES = new Set(['CHECKED_OUT', 'CANCELLED']);
 
 function getStatusLabel(status?: string | null) {
-  if (!status) return 'Chưa có trạng thái'
+  if (!status) return 'Chưa có trạng thái';
 
   const labels: Record<string, string> = {
     PENDING: 'Chờ làm',
@@ -56,19 +56,19 @@ function getStatusLabel(status?: string | null) {
     CHECKED_IN: 'Đã nhận',
     IN_HOUSE: 'Đang trông',
     CHECKED_OUT: 'Đã trả',
-  }
+  };
 
-  return labels[status] ?? status
+  return labels[status] ?? status;
 }
 
 function buildServiceConfirmations(items: OrderItemForExport[]) {
   return items.flatMap((item) => {
     const confirmations: Array<{
-      id: string
-      type: 'Grooming' | 'Hotel'
-      code: string
-      status?: string | null
-    }> = []
+      id: string;
+      type: 'Grooming' | 'Hotel';
+      code: string;
+      status?: string | null;
+    }> = [];
 
     if (
       item.groomingSession &&
@@ -83,7 +83,7 @@ function buildServiceConfirmations(items: OrderItemForExport[]) {
           item.description ??
           'Grooming',
         status: item.groomingSession.status,
-      })
+      });
     }
 
     if (item.hotelStay && !CHECKED_OUT_HOTEL_STATUSES.has(item.hotelStay.status ?? '')) {
@@ -96,11 +96,11 @@ function buildServiceConfirmations(items: OrderItemForExport[]) {
           item.description ??
           'Hotel',
         status: item.hotelStay.status,
-      })
+      });
     }
 
-    return confirmations
-  })
+    return confirmations;
+  });
 }
 
 export function ExportStockModal({
@@ -118,27 +118,27 @@ export function ExportStockModal({
       item.type === 'hotel' ||
       Boolean(item.groomingSession) ||
       Boolean(item.hotelStay),
-  )
+  );
   const exportableProductItems = items.filter(
     (item) =>
       ((item.type === 'product' && item.productId) || item.comboId) &&
       !item.isTemp &&
       !item.stockExportedAt,
-  )
-  const serviceConfirmations = buildServiceConfirmations(serviceItems)
-  const hasServiceItems = serviceItems.length > 0
-  const hasProductItems = exportableProductItems.length > 0
-  const submitLabel = hasServiceItems ? 'Xác nhận' : 'Xuất kho'
+  );
+  const serviceConfirmations = buildServiceConfirmations(serviceItems);
+  const hasServiceItems = serviceItems.length > 0;
+  const hasProductItems = exportableProductItems.length > 0;
+  const submitLabel = hasServiceItems ? 'Xác nhận' : 'Xuất kho';
 
   const handleSubmit = () => {
-    onConfirm(hasServiceItems ? { confirmServiceReturn: true } : {})
-  }
+    onConfirm(hasServiceItems ? { confirmServiceReturn: true } : {});
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !isPending) onClose()
+        if (!open && !isPending) onClose();
       }}
       title="Xuất kho đơn hàng"
       icon={
@@ -224,5 +224,5 @@ export function ExportStockModal({
         ) : null}
       </div>
     </AppDialog>
-  )
+  );
 }

@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   uiButtonPrimaryClass,
@@ -10,52 +10,52 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { hotelApi, Cage } from '@/lib/api/hotel.api'
+} from '@/components/ui/form-layout';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { hotelApi, Cage } from '@/lib/api/hotel.api';
 
 interface ManageCagesDialogProps {
-  isOpen: boolean
-  onClose: () => void
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 export default function ManageCagesDialog({ isOpen, onClose }: ManageCagesDialogProps) {
-  const queryClient = useQueryClient()
-  const { hasAnyPermission } = useAuthorization()
+  const queryClient = useQueryClient();
+  const { hasAnyPermission } = useAuthorization();
 
-  const [name, setName] = useState('')
-  const [lineType, setLineType] = useState<Cage['type']>('REGULAR')
-  const [description, setDescription] = useState('')
-  const canManageCages = hasAnyPermission(['hotel.create', 'hotel.update', 'hotel.cancel'])
+  const [name, setName] = useState('');
+  const [lineType, setLineType] = useState<Cage['type']>('REGULAR');
+  const [description, setDescription] = useState('');
+  const canManageCages = hasAnyPermission(['hotel.create', 'hotel.update', 'hotel.cancel']);
 
   const createCageMutation = useMutation({
     mutationFn: hotelApi.createCage,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cages'] })
-      setName('')
-      setDescription('')
-      setLineType('REGULAR')
-      onClose()
+      queryClient.invalidateQueries({ queryKey: ['cages'] });
+      setName('');
+      setDescription('');
+      setLineType('REGULAR');
+      onClose();
     },
-  })
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!canManageCages) return
+    e.preventDefault();
+    if (!canManageCages) return;
     createCageMutation.mutate({
       name,
       type: lineType,
       description,
-    })
-  }
+    });
+  };
 
-  if (!isOpen || !canManageCages) return null
+  if (!isOpen || !canManageCages) return null;
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Thêm chuồng mới"
       description="Khởi tạo một chuồng (lồng/phòng) mới để nuôi gửi thú cưng."
@@ -115,5 +115,5 @@ export default function ManageCagesDialog({ isOpen, onClose }: ManageCagesDialog
         </FormField>
       </form>
     </AppDialog>
-  )
+  );
 }

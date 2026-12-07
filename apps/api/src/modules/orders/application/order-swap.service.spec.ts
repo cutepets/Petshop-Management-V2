@@ -14,7 +14,9 @@ describe('OrderSwapService', () => {
     const accessService = { assertOrderScope: jest.fn() };
     const orderItemService = {
       getGroomingOrderItemRole: jest.fn().mockReturnValue('MAIN'),
-      getGroomingOrderItemSnapshot: jest.fn().mockReturnValue({ pricingRuleId: 'rule-1', weightAtBooking: 5 }),
+      getGroomingOrderItemSnapshot: jest
+        .fn()
+        .mockReturnValue({ pricingRuleId: 'rule-1', weightAtBooking: 5 }),
     };
     const paymentHelperService = {
       calculatePaymentStatus: jest.fn().mockReturnValue('PAID'),
@@ -46,10 +48,19 @@ describe('OrderSwapService', () => {
     prisma.order.findUnique.mockResolvedValue({
       id: 'order-1',
       status: 'PENDING',
-      items: [{ id: 'item-1', type: 'product', productId: 'product-1', productVariantId: 'variant-1' }],
+      items: [
+        { id: 'item-1', type: 'product', productId: 'product-1', productVariantId: 'variant-1' },
+      ],
     });
 
-    await expect(service.swapTempItem('order-1', 'item-1', { realProductId: 'p1', realProductVariantId: 'v1' }, 'staff-1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.swapTempItem(
+        'order-1',
+        'item-1',
+        { realProductId: 'p1', realProductVariantId: 'v1' },
+        'staff-1',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('rejects swapping an extra grooming line', async () => {
@@ -66,6 +77,13 @@ describe('OrderSwapService', () => {
       customer: null,
     });
 
-    await expect(service.swapGroomingService('order-1', 'item-1', { targetPricingRuleId: 'rule-2' } as any, 'staff-1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.swapGroomingService(
+        'order-1',
+        'item-1',
+        { targetPricingRuleId: 'rule-2' } as any,
+        'staff-1',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

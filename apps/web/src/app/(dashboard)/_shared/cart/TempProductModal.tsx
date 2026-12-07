@@ -1,15 +1,15 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { Package2 } from 'lucide-react'
-import { formatCurrency } from '@/lib/utils'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonSecondaryClass, uiInputClass } from '@/components/ui/form-layout'
+import { useState } from 'react';
+import { Package2 } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonSecondaryClass, uiInputClass } from '@/components/ui/form-layout';
 
 interface TempProductModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onConfirm: (item: { description: string; quantity: number; unitPrice: number }) => void
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (item: { description: string; quantity: number; unitPrice: number }) => void;
 }
 
 /**
@@ -17,32 +17,32 @@ interface TempProductModalProps {
  * Dùng AppDialog (Radix) + CSS design tokens — tương thích Light/Dark & POS Theme.
  */
 export function TempProductModal({ isOpen, onClose, onConfirm }: TempProductModalProps) {
-  const [description, setDescription] = useState('')
-  const [quantity, setQuantity] = useState('1')
-  const [unitPrice, setUnitPrice] = useState('')
+  const [description, setDescription] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const [unitPrice, setUnitPrice] = useState('');
 
-  const parsedQty = Math.max(1, parseFloat(quantity) || 1)
-  const parsedPrice = parseFloat(unitPrice) || 0
-  const total = parsedQty * parsedPrice
+  const parsedQty = Math.max(1, parseFloat(quantity) || 1);
+  const parsedPrice = parseFloat(unitPrice) || 0;
+  const total = parsedQty * parsedPrice;
 
   const handleSubmit = () => {
-    if (!description.trim() || parsedPrice <= 0) return
-    onConfirm({ description: description.trim(), quantity: parsedQty, unitPrice: parsedPrice })
-    setDescription('')
-    setQuantity('1')
-    setUnitPrice('')
-    onClose()
-  }
+    if (!description.trim() || parsedPrice <= 0) return;
+    onConfirm({ description: description.trim(), quantity: parsedQty, unitPrice: parsedPrice });
+    setDescription('');
+    setQuantity('1');
+    setUnitPrice('');
+    onClose();
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') handleSubmit()
-  }
+    if (e.key === 'Enter') handleSubmit();
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Sản phẩm tạm"
       description="Bán nhanh, chưa có trong kho"
@@ -129,5 +129,5 @@ export function TempProductModal({ isOpen, onClose, onConfirm }: TempProductModa
         ) : null}
       </div>
     </AppDialog>
-  )
+  );
 }

@@ -1,35 +1,35 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient()
-const DEMO_NOW = new Date('2026-04-06T09:00:00+07:00')
+const prisma = new PrismaClient();
+const DEMO_NOW = new Date('2026-04-06T09:00:00+07:00');
 
 function generateSku(name: string): string {
   return name
     .split(' ')
     .map((word) => word.charAt(0).toUpperCase())
     .join('')
-    .replace(/[^A-Z0-9]/g, '')
+    .replace(/[^A-Z0-9]/g, '');
 }
 
 function procurementNumber(prefix: string, date: Date, sequence: number, padLength = 3) {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${prefix}${y}${m}${d}${String(sequence).padStart(padLength, '0')}`
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${prefix}${y}${m}${d}${String(sequence).padStart(padLength, '0')}`;
 }
 
 function voucher(type: 'INCOME' | 'EXPENSE', date: Date, sequence: number) {
-  const prefix = type === 'INCOME' ? 'PT' : 'PC'
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${prefix}${y}${m}${d}${String(sequence).padStart(4, '0')}`
+  const prefix = type === 'INCOME' ? 'PT' : 'PC';
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${prefix}${y}${m}${d}${String(sequence).padStart(4, '0')}`;
 }
 
 async function main() {
-  console.log('Starting updated procurement demo seed...')
+  console.log('Starting updated procurement demo seed...');
 
-  let branch = await prisma.branch.findFirst({ where: { isMain: true } })
+  let branch = await prisma.branch.findFirst({ where: { isMain: true } });
   if (!branch) {
     branch = await prisma.branch.create({
       data: {
@@ -40,7 +40,7 @@ async function main() {
         isMain: true,
         isActive: true,
       } as any,
-    })
+    });
   }
 
   const customer = await prisma.customer.upsert({
@@ -55,8 +55,8 @@ async function main() {
       tier: 'BRONZE',
       points: 0,
     } as any,
-  })
-  console.log(`Customer: ${customer.fullName}`)
+  });
+  console.log(`Customer: ${customer.fullName}`);
 
   const pet = await prisma.pet.upsert({
     where: { petCode: 'PETDEMO01' },
@@ -72,10 +72,10 @@ async function main() {
       customerId: customer.id,
       notes: 'Thu cung demo',
     } as any,
-  })
-  console.log(`Pet: ${pet.name}`)
+  });
+  console.log(`Pet: ${pet.name}`);
 
-  let supplier = await prisma.supplier.findFirst({ where: { name: 'Cong ty TNHH Demo NCC' } })
+  let supplier = await prisma.supplier.findFirst({ where: { name: 'Cong ty TNHH Demo NCC' } });
   if (!supplier) {
     supplier = await prisma.supplier.create({
       data: {
@@ -88,12 +88,12 @@ async function main() {
         yearTarget: 96000000,
         isActive: true,
       } as any,
-    })
+    });
   }
-  console.log(`Supplier: ${supplier.name}`)
+  console.log(`Supplier: ${supplier.name}`);
 
-  const p1Name = 'Thuc an cho meo Me-O 1.2kg'
-  const p1Sku = generateSku(p1Name)
+  const p1Name = 'Thuc an cho meo Me-O 1.2kg';
+  const p1Sku = generateSku(p1Name);
   const product1 = await prisma.product.upsert({
     where: { sku: p1Sku },
     update: {},
@@ -109,10 +109,10 @@ async function main() {
       isActive: true,
       supplierId: supplier.id,
     } as any,
-  })
+  });
 
-  const p2Name = 'Cat ve sinh meo 5L'
-  const p2Sku = generateSku(p2Name)
+  const p2Name = 'Cat ve sinh meo 5L';
+  const p2Sku = generateSku(p2Name);
   const product2 = await prisma.product.upsert({
     where: { sku: p2Sku },
     update: {},
@@ -128,8 +128,8 @@ async function main() {
       isActive: true,
       supplierId: supplier.id,
     } as any,
-  })
-  console.log(`Products: ${product1.name} (${product1.sku}), ${product2.name} (${product2.sku})`)
+  });
+  console.log(`Products: ${product1.name} (${product1.sku}), ${product2.name} (${product2.sku})`);
 
   await prisma.branchStock.upsert({
     where: {
@@ -140,8 +140,15 @@ async function main() {
       },
     } as any,
     update: {},
-    create: { branchId: branch.id, productId: product1.id, productVariantId: null, stock: 0, reservedStock: 0, minStock: 20 } as any,
-  })
+    create: {
+      branchId: branch.id,
+      productId: product1.id,
+      productVariantId: null,
+      stock: 0,
+      reservedStock: 0,
+      minStock: 20,
+    } as any,
+  });
   await prisma.branchStock.upsert({
     where: {
       branchId_productId_productVariantId: {
@@ -151,8 +158,15 @@ async function main() {
       },
     } as any,
     update: {},
-    create: { branchId: branch.id, productId: product2.id, productVariantId: null, stock: 0, reservedStock: 0, minStock: 30 } as any,
-  })
+    create: {
+      branchId: branch.id,
+      productId: product2.id,
+      productVariantId: null,
+      stock: 0,
+      reservedStock: 0,
+      minStock: 30,
+    } as any,
+  });
 
   const draftReceipt = await prisma.stockReceipt.create({
     data: {
@@ -188,7 +202,7 @@ async function main() {
         ],
       },
     } as any,
-  })
+  });
 
   const advancePayment = await prisma.supplierPayment.create({
     data: {
@@ -204,7 +218,7 @@ async function main() {
       notes: `Tam ung truoc cho ${draftReceipt.receiptNumber}`,
       paidAt: DEMO_NOW,
     } as any,
-  })
+  });
   const advanceTransaction = await prisma.transaction.create({
     data: {
       voucherNumber: voucher('EXPENSE', DEMO_NOW, 1),
@@ -226,13 +240,13 @@ async function main() {
       date: DEMO_NOW,
       createdAt: DEMO_NOW,
     } as any,
-  })
+  });
   await prisma.supplierPayment.update({
     where: { id: advancePayment.id },
     data: { transactionId: advanceTransaction.id } as any,
-  })
+  });
 
-  const receivedAt = new Date('2026-04-06T13:00:00+07:00')
+  const receivedAt = new Date('2026-04-06T13:00:00+07:00');
   const receipt = await prisma.stockReceipt.create({
     data: {
       receiptNumber: procurementNumber('PO', DEMO_NOW, 2),
@@ -273,7 +287,7 @@ async function main() {
       },
     } as any,
     include: { items: true },
-  })
+  });
 
   await prisma.stockReceiptReceive.create({
     data: {
@@ -305,7 +319,7 @@ async function main() {
         ],
       },
     } as any,
-  })
+  });
 
   await prisma.branchStock.update({
     where: {
@@ -316,7 +330,7 @@ async function main() {
       },
     } as any,
     data: { stock: { increment: 50 } } as any,
-  })
+  });
   await prisma.branchStock.update({
     where: {
       branchId_productId_productVariantId: {
@@ -326,14 +340,28 @@ async function main() {
       },
     } as any,
     data: { stock: { increment: 20 } } as any,
-  })
+  });
 
   await prisma.stockTransaction.createMany({
     data: [
-      { productId: product1.id, type: 'IN', quantity: 50, reason: `Nhập kho tu ${receipt.receiptNumber}`, referenceId: receipt.id, createdAt: receivedAt },
-      { productId: product2.id, type: 'IN', quantity: 20, reason: `Nhập kho tu ${receipt.receiptNumber}`, referenceId: receipt.id, createdAt: receivedAt },
+      {
+        productId: product1.id,
+        type: 'IN',
+        quantity: 50,
+        reason: `Nhập kho tu ${receipt.receiptNumber}`,
+        referenceId: receipt.id,
+        createdAt: receivedAt,
+      },
+      {
+        productId: product2.id,
+        type: 'IN',
+        quantity: 20,
+        reason: `Nhập kho tu ${receipt.receiptNumber}`,
+        referenceId: receipt.id,
+        createdAt: receivedAt,
+      },
     ] as any[],
-  })
+  });
 
   const receiptPayment = await prisma.supplierPayment.create({
     data: {
@@ -349,14 +377,14 @@ async function main() {
       notes: `Thanh toán một phần cho ${receipt.receiptNumber}`,
       paidAt: new Date('2026-04-06T15:00:00+07:00'),
     } as any,
-  })
+  });
   await prisma.supplierPaymentAllocation.create({
     data: {
       paymentId: receiptPayment.id,
       receiptId: receipt.id,
       amount: 900000,
     } as any,
-  })
+  });
   const receiptPaymentTxn = await prisma.transaction.create({
     data: {
       voucherNumber: voucher('EXPENSE', new Date('2026-04-06T15:00:00+07:00'), 2),
@@ -378,11 +406,11 @@ async function main() {
       date: new Date('2026-04-06T15:00:00+07:00'),
       createdAt: new Date('2026-04-06T15:00:00+07:00'),
     } as any,
-  })
+  });
   await prisma.supplierPayment.update({
     where: { id: receiptPayment.id },
     data: { transactionId: receiptPaymentTxn.id } as any,
-  })
+  });
 
   await prisma.supplier.update({
     where: { id: supplier.id },
@@ -390,17 +418,17 @@ async function main() {
       debt: 500000,
       creditBalance: 300000,
     } as any,
-  })
+  });
 
-  console.log(`Receipts: ${draftReceipt.receiptNumber}, ${receipt.receiptNumber}`)
-  console.log('Inventory updated with latest procurement workflow demo')
+  console.log(`Receipts: ${draftReceipt.receiptNumber}, ${receipt.receiptNumber}`);
+  console.log('Inventory updated with latest procurement workflow demo');
 }
 
 main()
   .catch((error) => {
-    console.error('Seed error:', error)
-    process.exit(1)
+    console.error('Seed error:', error);
+    process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect()
-  })
+    await prisma.$disconnect();
+  });

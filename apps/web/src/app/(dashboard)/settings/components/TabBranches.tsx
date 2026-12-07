@@ -1,13 +1,13 @@
-'use client'
+'use client';
 
-import React, { useEffect, useState } from 'react'
-import { Check, Edit2, Loader2, MapPin, Phone, Plus, RefreshCcw, Trash2 } from 'lucide-react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { api } from '@/lib/api'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+import React, { useEffect, useState } from 'react';
+import { Check, Edit2, Loader2, MapPin, Phone, Plus, RefreshCcw, Trash2 } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { api } from '@/lib/api';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 import {
   FormField,
   FormGrid,
@@ -15,27 +15,27 @@ import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 type Branch = {
-  id: string
-  code: string
-  name: string
-  address: string
-  phone: string
-  isActive: boolean
-  sapoLocationId?: string | null
-}
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  phone: string;
+  isActive: boolean;
+  sapoLocationId?: string | null;
+};
 
 type BranchFormData = {
-  code: string
-  name: string
-  phone: string
-  address: string
-  isActive: boolean
-  sapoLocationId: string
-}
+  code: string;
+  name: string;
+  phone: string;
+  address: string;
+  isActive: boolean;
+  sapoLocationId: string;
+};
 
 const EMPTY_FORM: BranchFormData = {
   code: '',
@@ -44,103 +44,103 @@ const EMPTY_FORM: BranchFormData = {
   address: '',
   isActive: true,
   sapoLocationId: '',
-}
+};
 
 export function TabBranches() {
-  const queryClient = useQueryClient()
-  const { hasPermission } = useAuthorization()
-  const canCreateBranch = hasPermission('branch.create')
-  const canUpdateBranch = hasPermission('branch.update')
-  const canDeleteBranch = hasPermission('branch.delete')
+  const queryClient = useQueryClient();
+  const { hasPermission } = useAuthorization();
+  const canCreateBranch = hasPermission('branch.create');
+  const canUpdateBranch = hasPermission('branch.update');
+  const canDeleteBranch = hasPermission('branch.delete');
 
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [codeTouched, setCodeTouched] = useState(false)
-  const [formData, setFormData] = useState<BranchFormData>(EMPTY_FORM)
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [codeTouched, setCodeTouched] = useState(false);
+  const [formData, setFormData] = useState<BranchFormData>(EMPTY_FORM);
 
   const { data: branches = [], isLoading } = useQuery({
     queryKey: ['settings', 'branches'],
     queryFn: async () => {
-      const response = await api.get('/settings/branches')
-      return response.data.data as Branch[]
+      const response = await api.get('/settings/branches');
+      return response.data.data as Branch[];
     },
-  })
+  });
 
   useEffect(() => {
-    if (!isFormOpen || codeTouched) return
+    if (!isFormOpen || codeTouched) return;
 
     setFormData((current) => ({
       ...current,
       code: current.name ? suggestBranchCodeFromName(current.name) : '',
-    }))
-  }, [codeTouched, isFormOpen, formData.name])
+    }));
+  }, [codeTouched, isFormOpen, formData.name]);
 
   const mutationCreate = useMutation({
     mutationFn: async (payload: BranchFormData) => {
-      const response = await api.post('/settings/branches', payload)
-      return response.data.data
+      const response = await api.post('/settings/branches', payload);
+      return response.data.data;
     },
     onSuccess: () => {
-      toast.success('Đã thêm chi nhánh mới')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'branches'] })
-      closeForm()
+      toast.success('Đã thêm chi nhánh mới');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'branches'] });
+      closeForm();
     },
-  })
+  });
 
   const mutationUpdate = useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: BranchFormData }) => {
-      const response = await api.put(`/settings/branches/${id}`, payload)
-      return response.data.data
+      const response = await api.put(`/settings/branches/${id}`, payload);
+      return response.data.data;
     },
     onSuccess: () => {
-      toast.success('Đã cập nhật chi nhánh')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'branches'] })
-      closeForm()
+      toast.success('Đã cập nhật chi nhánh');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'branches'] });
+      closeForm();
     },
-  })
+  });
 
   const mutationDelete = useMutation({
     mutationFn: async (id: string) => {
-      const response = await api.delete(`/settings/branches/${id}`)
-      return response.data
+      const response = await api.delete(`/settings/branches/${id}`);
+      return response.data;
     },
     onSuccess: () => {
-      toast.success('Đã xóa chi nhánh')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'branches'] })
+      toast.success('Đã xóa chi nhánh');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'branches'] });
     },
-  })
+  });
 
   const closeForm = () => {
-    setIsFormOpen(false)
-    setEditingId(null)
-    setCodeTouched(false)
-    setFormData(EMPTY_FORM)
-  }
+    setIsFormOpen(false);
+    setEditingId(null);
+    setCodeTouched(false);
+    setFormData(EMPTY_FORM);
+  };
 
   const handleCreate = () => {
-    if (!canCreateBranch) return
-    closeForm()
-    setIsFormOpen(true)
-  }
+    if (!canCreateBranch) return;
+    closeForm();
+    setIsFormOpen(true);
+  };
 
   const handleSave = () => {
-    const canSubmit = editingId ? canUpdateBranch : canCreateBranch
+    const canSubmit = editingId ? canUpdateBranch : canCreateBranch;
     if (!canSubmit) {
-      toast.error('Bạn không có quyền lưu chi nhánh')
-      return
+      toast.error('Bạn không có quyền lưu chi nhánh');
+      return;
     }
 
     if (!formData.name.trim()) {
-      toast.error('Vui lòng nhập tên chi nhánh')
-      return
+      toast.error('Vui lòng nhập tên chi nhánh');
+      return;
     }
 
     const normalizedCode = normalizeBranchCode(
       formData.code || suggestBranchCodeFromName(formData.name),
-    )
+    );
     if (normalizedCode.length < 2) {
-      toast.error('ID chi nhánh phải có ít nhất 2 ký tự A-Z hoặc số')
-      return
+      toast.error('ID chi nhánh phải có ít nhất 2 ký tự A-Z hoặc số');
+      return;
     }
 
     const payload = {
@@ -150,20 +150,20 @@ export function TabBranches() {
       address: formData.address.trim(),
       code: normalizedCode,
       sapoLocationId: formData.sapoLocationId.trim(),
-    }
+    };
 
     if (editingId) {
-      mutationUpdate.mutate({ id: editingId, payload })
-      return
+      mutationUpdate.mutate({ id: editingId, payload });
+      return;
     }
 
-    mutationCreate.mutate(payload)
-  }
+    mutationCreate.mutate(payload);
+  };
 
   const handleEdit = (branch: Branch) => {
     if (!canUpdateBranch) {
-      toast.error('Bạn không có quyền sửa chi nhánh')
-      return
+      toast.error('Bạn không có quyền sửa chi nhánh');
+      return;
     }
 
     setFormData({
@@ -173,23 +173,23 @@ export function TabBranches() {
       address: branch.address || '',
       isActive: branch.isActive,
       sapoLocationId: branch.sapoLocationId || '',
-    })
-    setCodeTouched(true)
-    setEditingId(branch.id)
-    setIsFormOpen(true)
-  }
+    });
+    setCodeTouched(true);
+    setEditingId(branch.id);
+    setIsFormOpen(true);
+  };
 
   const handleCodeSuggest = () => {
-    if (!(editingId ? canUpdateBranch : canCreateBranch)) return
+    if (!(editingId ? canUpdateBranch : canCreateBranch)) return;
     setFormData((current) => ({
       ...current,
       code: suggestBranchCodeFromName(current.name),
-    }))
-    setCodeTouched(false)
-  }
+    }));
+    setCodeTouched(false);
+  };
 
-  const isReadOnly = !canCreateBranch && !canUpdateBranch && !canDeleteBranch
-  const canSubmitForm = editingId ? canUpdateBranch : canCreateBranch
+  const isReadOnly = !canCreateBranch && !canUpdateBranch && !canDeleteBranch;
+  const canSubmitForm = editingId ? canUpdateBranch : canCreateBranch;
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -257,11 +257,11 @@ export function TabBranches() {
                     value={formData.code}
                     disabled={!canSubmitForm}
                     onChange={(event) => {
-                      setCodeTouched(true)
+                      setCodeTouched(true);
                       setFormData((current) => ({
                         ...current,
                         code: normalizeBranchCode(event.target.value),
-                      }))
+                      }));
                     }}
                     className={cn(uiInputClass, 'uppercase')}
                     placeholder="VD: MAIN"
@@ -409,7 +409,7 @@ export function TabBranches() {
                         type="button"
                         onClick={async () => {
                           if (await confirmDialog('Bạn có chắc muốn xóa chi nhánh này?')) {
-                            mutationDelete.mutate(branch.id)
+                            mutationDelete.mutate(branch.id);
                           }
                         }}
                         className="border-border bg-background-secondary inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium text-red-600 transition-colors hover:border-red-500/40 hover:bg-red-500/10 dark:text-red-400"
@@ -426,5 +426,5 @@ export function TabBranches() {
         )}
       </FormSection>
     </div>
-  )
+  );
 }

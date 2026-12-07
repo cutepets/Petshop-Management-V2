@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import { toast } from 'sonner'
-import dayjs from 'dayjs'
-import type { GroomingSession } from '@/lib/api/grooming.api'
-import type { PrintTemplate } from '@/lib/api/settings.api'
-import { escapeHtml, sanitizePrintHtml } from '@/lib/sanitize-print-html'
+import { toast } from 'sonner';
+import dayjs from 'dayjs';
+import type { GroomingSession } from '@/lib/api/grooming.api';
+import type { PrintTemplate } from '@/lib/api/settings.api';
+import { escapeHtml, sanitizePrintHtml } from '@/lib/sanitize-print-html';
 
 const STATUS_LABELS: Record<string, string> = {
   BOOKED: 'Da dat lich',
@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<string, string> = {
   IN_PROGRESS: 'Dang thuc hien',
   COMPLETED: 'Hoàn thành',
   CANCELLED: 'Da huy',
-}
+};
 
 const STATUS_COLORS: Record<string, string> = {
   BOOKED: '#7c3aed',
@@ -20,36 +20,36 @@ const STATUS_COLORS: Record<string, string> = {
   IN_PROGRESS: '#2563eb',
   COMPLETED: '#059669',
   CANCELLED: '#dc2626',
-}
+};
 
-type PaperSize = 'k80' | 'a4' | 'a5'
+type PaperSize = 'k80' | 'a4' | 'a5';
 
 export interface GroomingPrintData {
-  session: GroomingSession
-  shopName?: string
-  shopAddress?: string
-  shopPhone?: string
-  branchName?: string
+  session: GroomingSession;
+  shopName?: string;
+  shopAddress?: string;
+  shopPhone?: string;
+  branchName?: string;
 }
 
 function toSafeNumber(value: unknown, fallback = 0) {
-  const next = Number(value)
-  return Number.isFinite(next) ? next : fallback
+  const next = Number(value);
+  return Number.isFinite(next) ? next : fallback;
 }
 
 function vnd(amount: number | null | undefined): string {
-  if (amount == null || Number.isNaN(Number(amount))) return '-'
-  return `${Number(amount).toLocaleString('vi-VN')} đ`
+  if (amount == null || Number.isNaN(Number(amount))) return '-';
+  return `${Number(amount).toLocaleString('vi-VN')} đ`;
 }
 
 function dt(iso: string | null | undefined): string {
-  if (!iso) return '-'
-  return dayjs(iso).format('DD/MM/YYYY HH:mm')
+  if (!iso) return '-';
+  return dayjs(iso).format('DD/MM/YYYY HH:mm');
 }
 
 function formatWeight(value: unknown): string {
-  const weight = Number(value)
-  return Number.isFinite(weight) && weight > 0 ? `${weight.toLocaleString('vi-VN')} kg` : '-'
+  const weight = Number(value);
+  return Number.isFinite(weight) && weight > 0 ? `${weight.toLocaleString('vi-VN')} kg` : '-';
 }
 
 function getStaffNames(session: GroomingSession) {
@@ -58,7 +58,7 @@ function getStaffNames(session: GroomingSession) {
       .map((staff) => staff.fullName)
       .filter(Boolean)
       .join(', ') || '-'
-  )
+  );
 }
 
 function getExtraServices(session: GroomingSession, snapshot: Record<string, any>) {
@@ -66,26 +66,26 @@ function getExtraServices(session: GroomingSession, snapshot: Record<string, any
     ? session.extraServices
     : Array.isArray(snapshot.extraServices)
       ? snapshot.extraServices
-      : []
+      : [];
 }
 
 function buildServicesHtml(session: GroomingSession, snapshot: Record<string, any>) {
   const mainPrice = toSafeNumber(
     snapshot.mainService?.price,
     toSafeNumber(snapshot.mainPrice, session.price ?? 0),
-  )
-  const mainQuantity = Math.max(1, toSafeNumber(snapshot.mainService?.quantity, 1))
-  const mainDiscount = toSafeNumber(snapshot.mainService?.discountItem)
+  );
+  const mainQuantity = Math.max(1, toSafeNumber(snapshot.mainService?.quantity, 1));
+  const mainDiscount = toSafeNumber(snapshot.mainService?.discountItem);
   const mainTotal = toSafeNumber(
     snapshot.mainService?.total,
     mainPrice * mainQuantity - mainDiscount,
-  )
+  );
   const mainName =
     snapshot.mainService?.name ??
     snapshot.mainService?.packageCode ??
     snapshot.packageCode ??
     session.packageCode ??
-    'Dịch vụ Grooming'
+    'Dịch vụ Grooming';
 
   const mainRow = `
     <tr>
@@ -94,16 +94,16 @@ function buildServicesHtml(session: GroomingSession, snapshot: Record<string, an
         ${mainQuantity > 1 ? `<div style="font-size:11px;color:#555">x ${mainQuantity}</div>` : ''}
       </td>
       <td style="padding:4px 0;text-align:right;vertical-align:top">${escapeHtml(vnd(mainTotal))}</td>
-    </tr>`
+    </tr>`;
 
   const extraRows = getExtraServices(session, snapshot)
     .map((service: any) => {
-      const quantity = Math.max(1, toSafeNumber(service.quantity, 1))
-      const unitPrice = toSafeNumber(service.price)
+      const quantity = Math.max(1, toSafeNumber(service.quantity, 1));
+      const unitPrice = toSafeNumber(service.price);
       const lineTotal = toSafeNumber(
         service.total,
         unitPrice * quantity - toSafeNumber(service.discountItem),
-      )
+      );
       return `
     <tr>
       <td style="padding:4px 0;vertical-align:top">
@@ -111,35 +111,35 @@ function buildServicesHtml(session: GroomingSession, snapshot: Record<string, an
         <div style="font-size:11px;color:#555">x ${quantity}</div>
       </td>
       <td style="padding:4px 0;text-align:right;vertical-align:top">${escapeHtml(vnd(lineTotal))}</td>
-    </tr>`
+    </tr>`;
     })
-    .join('')
+    .join('');
 
-  return `${mainRow}${extraRows}`
+  return `${mainRow}${extraRows}`;
 }
 
 function buildExtraItemsHtml(session: GroomingSession, snapshot: Record<string, any>) {
   return getExtraServices(session, snapshot)
     .map((service: any) => {
-      const quantity = Math.max(1, toSafeNumber(service.quantity, 1))
-      const unitPrice = toSafeNumber(service.price)
+      const quantity = Math.max(1, toSafeNumber(service.quantity, 1));
+      const unitPrice = toSafeNumber(service.price);
       const lineTotal = toSafeNumber(
         service.total,
         unitPrice * quantity - toSafeNumber(service.discountItem),
-      )
-      return `<tr><td>${escapeHtml(service.name || 'Dịch vụ phụ')}</td><td style="text-align:center">${quantity}</td><td style="text-align:right">${escapeHtml(vnd(unitPrice))}</td><td style="text-align:right">${escapeHtml(vnd(lineTotal))}</td></tr>`
+      );
+      return `<tr><td>${escapeHtml(service.name || 'Dịch vụ phụ')}</td><td style="text-align:center">${quantity}</td><td style="text-align:right">${escapeHtml(vnd(unitPrice))}</td><td style="text-align:right">${escapeHtml(vnd(lineTotal))}</td></tr>`;
     })
-    .join('')
+    .join('');
 }
 
 function applyTemplateVars(template: string, data: GroomingPrintData): string {
-  const session = data.session
-  const snapshot = (session.pricingSnapshot ?? {}) as Record<string, any>
+  const session = data.session;
+  const snapshot = (session.pricingSnapshot ?? {}) as Record<string, any>;
   const mainPrice = toSafeNumber(
     snapshot.mainService?.price,
     toSafeNumber(snapshot.mainPrice, session.price ?? 0),
-  )
-  const extraServices = getExtraServices(session, snapshot)
+  );
+  const extraServices = getExtraServices(session, snapshot);
   const extraTotal = toSafeNumber(
     snapshot.extraTotal,
     extraServices.reduce(
@@ -151,19 +151,19 @@ function applyTemplateVars(template: string, data: GroomingPrintData): string {
         ),
       0,
     ),
-  )
-  const surcharge = toSafeNumber(session.surcharge)
-  const discount = toSafeNumber(snapshot.discountAmount)
-  const totalAmount = toSafeNumber(snapshot.grossAmount, mainPrice + extraTotal)
+  );
+  const surcharge = toSafeNumber(session.surcharge);
+  const discount = toSafeNumber(snapshot.discountAmount);
+  const totalAmount = toSafeNumber(snapshot.grossAmount, mainPrice + extraTotal);
   const finalAmount = toSafeNumber(
     snapshot.finalAmount,
     toSafeNumber(
       snapshot.totalPrice,
       toSafeNumber(snapshot.totalAmount, totalAmount + surcharge - discount),
     ),
-  )
-  const receiptCode = session.sessionCode ?? session.id.slice(0, 8).toUpperCase()
-  const petWeight = session.weightAtBooking ?? (session.pet as any)?.weight
+  );
+  const receiptCode = session.sessionCode ?? session.id.slice(0, 8).toUpperCase();
+  const petWeight = session.weightAtBooking ?? (session.pet as any)?.weight;
 
   const textReplacements: Record<string, string> = {
     '{{shopName}}': data.shopName ?? '',
@@ -199,28 +199,28 @@ function applyTemplateVars(template: string, data: GroomingPrintData): string {
     '{{finalAmount}}': vnd(finalAmount),
     '{{orderNumber}}': session.order?.orderNumber ?? '-',
     '{{printTime}}': dayjs().format('DD/MM/YYYY HH:mm'),
-  }
+  };
 
   const htmlReplacements: Record<string, string> = {
     '{{services_html}}': buildServicesHtml(session, snapshot),
     '{{items_html}}': buildServicesHtml(session, snapshot),
     '{{extra_items_html}}': buildExtraItemsHtml(session, snapshot),
-  }
+  };
 
-  let result = template
+  let result = template;
   for (const [key, value] of Object.entries(textReplacements)) {
-    result = result.replaceAll(key, escapeHtml(value))
+    result = result.replaceAll(key, escapeHtml(value));
   }
   for (const [key, value] of Object.entries(htmlReplacements)) {
-    result = result.replaceAll(key, value)
+    result = result.replaceAll(key, value);
   }
-  return result
+  return result;
 }
 
 function wrapPrintHtml(content: string, paperSize: PaperSize, title: string) {
-  const pageSize = paperSize === 'k80' ? '80mm auto' : paperSize.toUpperCase()
-  const pageWidth = paperSize === 'k80' ? '80mm' : paperSize === 'a5' ? '148mm' : '210mm'
-  const margin = paperSize === 'k80' ? '2mm 3mm' : '15mm 18mm'
+  const pageSize = paperSize === 'k80' ? '80mm auto' : paperSize.toUpperCase();
+  const pageWidth = paperSize === 'k80' ? '80mm' : paperSize === 'a5' ? '148mm' : '210mm';
+  const margin = paperSize === 'k80' ? '2mm 3mm' : '15mm 18mm';
 
   return `<!DOCTYPE html>
 <html lang="vi">
@@ -266,12 +266,12 @@ function wrapPrintHtml(content: string, paperSize: PaperSize, title: string) {
   </style>
 </head>
 <body>${content}</body>
-</html>`
+</html>`;
 }
 
 function buildFallbackHtml(data: GroomingPrintData, paperSize: PaperSize): string {
-  const session = data.session
-  const snapshot = (session.pricingSnapshot ?? {}) as Record<string, any>
+  const session = data.session;
+  const snapshot = (session.pricingSnapshot ?? {}) as Record<string, any>;
   const content = `<div class="p-4 text-sm font-mono max-w-[80mm] mx-auto text-black">
   <div class="text-center font-bold text-xl mb-1">${escapeHtml(data.shopName || 'PHIEU DICH VU SPA')}</div>
   ${data.shopAddress ? `<div class="text-center mb-1">${escapeHtml(data.shopAddress)}</div>` : ''}
@@ -288,28 +288,28 @@ function buildFallbackHtml(data: GroomingPrintData, paperSize: PaperSize): strin
     <span>Thanh toán:</span>
     <span>${escapeHtml(vnd(toSafeNumber(snapshot.totalPrice, toSafeNumber(snapshot.totalAmount, session.price ?? 0))))}</span>
   </div>
-</div>`
+</div>`;
 
-  return wrapPrintHtml(content, paperSize, `Phieu grooming ${session.sessionCode ?? session.id}`)
+  return wrapPrintHtml(content, paperSize, `Phieu grooming ${session.sessionCode ?? session.id}`);
 }
 
 export function printGroomingSession(data: GroomingPrintData, template?: PrintTemplate | null) {
-  const paperSize = (template?.paperSize ?? 'k80') as PaperSize
-  const title = `Phieu grooming ${data.session.sessionCode ?? data.session.id}`
+  const paperSize = (template?.paperSize ?? 'k80') as PaperSize;
+  const title = `Phieu grooming ${data.session.sessionCode ?? data.session.id}`;
   const html = template?.content
     ? wrapPrintHtml(sanitizePrintHtml(applyTemplateVars(template.content, data)), paperSize, title)
-    : buildFallbackHtml(data, paperSize)
+    : buildFallbackHtml(data, paperSize);
 
-  const printWindow = window.open('', '_blank', 'width=900,height=720')
+  const printWindow = window.open('', '_blank', 'width=900,height=720');
   if (!printWindow) {
-    toast.error('Tr?nh duy?t ch?n popup. Vui l?ng cho ph?p popup ?? in phi?u.')
-    return
+    toast.error('Tr?nh duy?t ch?n popup. Vui l?ng cho ph?p popup ?? in phi?u.');
+    return;
   }
 
-  printWindow.document.write(html)
-  printWindow.document.close()
+  printWindow.document.write(html);
+  printWindow.document.close();
   printWindow.onload = () => {
-    printWindow.focus()
-    printWindow.print()
-  }
+    printWindow.focus();
+    printWindow.print();
+  };
 }

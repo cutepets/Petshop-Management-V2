@@ -1,5 +1,5 @@
-import type { AddVaccinationDto } from '../../../dto/add-vaccination.dto.js'
-import type { PetActor } from '../../policies/pet-access.policy.js'
+import type { AddVaccinationDto } from '../../../dto/add-vaccination.dto.js';
+import type { PetActor } from '../../policies/pet-access.policy.js';
 
 export class AddVaccinationCommand {
   constructor(

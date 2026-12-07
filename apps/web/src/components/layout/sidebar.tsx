@@ -1,22 +1,22 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
-import * as Tooltip from '@radix-ui/react-tooltip'
-import { PawPrint, Settings, X } from 'lucide-react'
-import { api, SKIP_AUTH_REDIRECT_HEADER } from '@/lib/api'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { useModuleConfig } from '@/hooks/useModuleConfig'
-import { useThemeStore } from '@/stores/theme.store'
-import { cn } from '@/lib/utils'
-import { canAccessNavItem, NAV_GROUPS, SETTINGS_PERMISSIONS, type NavItem } from './nav-config'
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import { PawPrint, Settings, X } from 'lucide-react';
+import { api, SKIP_AUTH_REDIRECT_HEADER } from '@/lib/api';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { useModuleConfig } from '@/hooks/useModuleConfig';
+import { useThemeStore } from '@/stores/theme.store';
+import { cn } from '@/lib/utils';
+import { canAccessNavItem, NAV_GROUPS, SETTINGS_PERMISSIONS, type NavItem } from './nav-config';
 
 interface SidebarProps {
   /** Controlled tablet overlay drawer state (768px - 1023px) */
-  tabletDrawerOpen?: boolean
-  onCloseTabletDrawer?: () => void
+  tabletDrawerOpen?: boolean;
+  onCloseTabletDrawer?: () => void;
 }
 
 function RailLink({
@@ -25,12 +25,12 @@ function RailLink({
   expanded,
   onNavigate,
 }: {
-  item: NavItem
-  isActive: boolean
-  expanded: boolean
-  onNavigate?: () => void
+  item: NavItem;
+  isActive: boolean;
+  expanded: boolean;
+  onNavigate?: () => void;
 }) {
-  const Icon = item.icon
+  const Icon = item.icon;
 
   const linkNode = (
     <Link
@@ -65,9 +65,9 @@ function RailLink({
       />
       {expanded ? <span className="truncate">{item.label}</span> : null}
     </Link>
-  )
+  );
 
-  if (expanded) return linkNode
+  if (expanded) return linkNode;
 
   return (
     <Tooltip.Root delayDuration={120}>
@@ -82,14 +82,14 @@ function RailLink({
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
-  )
+  );
 }
 
 export function Sidebar({ tabletDrawerOpen = false, onCloseTabletDrawer }: SidebarProps) {
-  const pathname = usePathname()
-  const { hasRole, hasAnyPermission } = useAuthorization()
-  const { isSidebarOpen } = useThemeStore()
-  const { isModuleActive } = useModuleConfig()
+  const pathname = usePathname();
+  const { hasRole, hasAnyPermission } = useAuthorization();
+  const { isSidebarOpen } = useThemeStore();
+  const { isModuleActive } = useModuleConfig();
 
   const { data: config } = useQuery({
     queryKey: ['settings', 'configs'],
@@ -97,19 +97,19 @@ export function Sidebar({ tabletDrawerOpen = false, onCloseTabletDrawer }: Sideb
       try {
         const res = await api.get('/settings/configs', {
           headers: { [SKIP_AUTH_REDIRECT_HEADER]: 'true' },
-        })
-        return res.data?.data || null
+        });
+        return res.data?.data || null;
       } catch {
-        return null
+        return null;
       }
     },
     staleTime: 30 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
-  })
+  });
 
-  const accessOpts = { hasRole, hasAnyPermission, isModuleActive }
+  const accessOpts = { hasRole, hasAnyPermission, isModuleActive };
   const canViewSettings =
-    hasAnyPermission(SETTINGS_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN'])
+    hasAnyPermission(SETTINGS_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN']);
 
   const renderNavBody = (expanded: boolean, onNavigate?: () => void) => (
     <>
@@ -167,8 +167,8 @@ export function Sidebar({ tabletDrawerOpen = false, onCloseTabletDrawer }: Sideb
         className="no-scrollbar flex flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-2 py-2.5"
       >
         {NAV_GROUPS.map((navGroup, groupIndex) => {
-          const visibleItems = navGroup.items.filter((item) => canAccessNavItem(item, accessOpts))
-          if (visibleItems.length === 0) return null
+          const visibleItems = navGroup.items.filter((item) => canAccessNavItem(item, accessOpts));
+          if (visibleItems.length === 0) return null;
 
           return (
             <div key={groupIndex} className="flex flex-col gap-0.5">
@@ -183,7 +183,7 @@ export function Sidebar({ tabletDrawerOpen = false, onCloseTabletDrawer }: Sideb
               ) : null}
 
               {visibleItems.map((item) => {
-                const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
+                const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <RailLink
                     key={item.href}
@@ -192,10 +192,10 @@ export function Sidebar({ tabletDrawerOpen = false, onCloseTabletDrawer }: Sideb
                     expanded={expanded}
                     onNavigate={onNavigate}
                   />
-                )
+                );
               })}
             </div>
-          )
+          );
         })}
       </nav>
 
@@ -210,7 +210,7 @@ export function Sidebar({ tabletDrawerOpen = false, onCloseTabletDrawer }: Sideb
         </div>
       ) : null}
     </>
-  )
+  );
 
   return (
     <Tooltip.Provider>
@@ -246,5 +246,5 @@ export function Sidebar({ tabletDrawerOpen = false, onCloseTabletDrawer }: Sideb
         </div>
       ) : null}
     </Tooltip.Provider>
-  )
+  );
 }

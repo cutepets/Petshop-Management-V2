@@ -1,12 +1,12 @@
-'use client'
-import Image from 'next/image'
+'use client';
+import Image from 'next/image';
 
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, Download, PackageCheck, Pin, PinOff } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { stockApi } from '@/lib/api/stock.api'
-import { useAuthorization } from '@/hooks/useAuthorization'
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, Download, PackageCheck, Pin, PinOff } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { stockApi } from '@/lib/api/stock.api';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   DataListShell,
   DataListToolbar,
@@ -20,8 +20,8 @@ import {
   filterSelectClass,
   useDataListCore,
   useDataListSelection,
-} from '@petshop/ui/data-list'
-import { uiButtonSecondaryClass } from '@/components/ui/form-layout'
+} from '@petshop/ui/data-list';
+import { uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 // Shift label helper
 const SHIFT_LABELS: Record<string, string> = {
@@ -49,10 +49,10 @@ const SHIFT_LABELS: Record<string, string> = {
   SAT_B: 'T7 | B',
   SAT_C: 'T7 | C',
   SAT_D: 'T7 | D',
-}
+};
 
 function formatShiftLabel(shift: string): string {
-  return SHIFT_LABELS[shift] ?? shift
+  return SHIFT_LABELS[shift] ?? shift;
 }
 
 type DisplayColumnId =
@@ -63,36 +63,36 @@ type DisplayColumnId =
   | 'minStock'
   | 'stock'
   | 'status'
-  | 'countShift'
-type PinFilterId = 'type'
+  | 'countShift';
+type PinFilterId = 'type';
 
 type StockRow = {
-  id: string
-  productId: string
-  productVariantId?: string | null
-  inventoryItemType: 'PRODUCT' | 'VARIANT'
-  name: string
-  variantName?: string | null
-  unitLabel?: string | null
-  displayName: string
-  sku?: string | null
-  image?: string | null
-  unit?: string | null
-  currentStock: number
-  sellableStock: number
-  minStock: number
-  monthlySellThrough?: number | null
-  status: 'NORMAL' | 'LOW_STOCK' | 'OUT_OF_STOCK'
-  completedBatchCount?: number
-  lastCountShift?: string | null
-}
+  id: string;
+  productId: string;
+  productVariantId?: string | null;
+  inventoryItemType: 'PRODUCT' | 'VARIANT';
+  name: string;
+  variantName?: string | null;
+  unitLabel?: string | null;
+  displayName: string;
+  sku?: string | null;
+  image?: string | null;
+  unit?: string | null;
+  currentStock: number;
+  sellableStock: number;
+  minStock: number;
+  monthlySellThrough?: number | null;
+  status: 'NORMAL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
+  completedBatchCount?: number;
+  lastCountShift?: string | null;
+};
 
 const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  sortable?: boolean
-  width?: string
-  minWidth?: string
+  id: DisplayColumnId;
+  label: string;
+  sortable?: boolean;
+  width?: string;
+  minWidth?: string;
 }> = [
   { id: 'code', label: 'Mã SP', sortable: true, width: 'w-28' },
   { id: 'name', label: 'Sản phẩm / phiên bản', sortable: true, minWidth: 'min-w-[260px]' },
@@ -102,11 +102,11 @@ const COLUMN_OPTIONS: Array<{
   { id: 'stock', label: 'Tồn kho hiện tại', sortable: true, width: 'w-32' },
   { id: 'countShift', label: 'Ca làm', sortable: false, width: 'w-32' },
   { id: 'status', label: 'Trạng thái', sortable: true, width: 'w-32' },
-]
+];
 
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
   COLUMN_OPTIONS.filter((column) => column.sortable).map((column) => column.id),
-)
+);
 
 function renderStatusBadge(status: StockRow['status']) {
   if (status === 'OUT_OF_STOCK') {
@@ -114,7 +114,7 @@ function renderStatusBadge(status: StockRow['status']) {
       <span className="badge badge-error">
         <AlertCircle size={11} /> Hết hàng
       </span>
-    )
+    );
   }
 
   if (status === 'LOW_STOCK') {
@@ -122,31 +122,31 @@ function renderStatusBadge(status: StockRow['status']) {
       <span className="badge badge-warning">
         <AlertCircle size={11} /> Sắp hết
       </span>
-    )
+    );
   }
 
-  return <span className="badge badge-success">Bình thường</span>
+  return <span className="badge badge-success">Bình thường</span>;
 }
 
 function buildStockDetailHref(row: StockRow) {
-  if (!row.productVariantId) return `/inventory/stock/${row.productId}`
-  return `/inventory/stock/${row.productId}?${new URLSearchParams({ variantId: row.productVariantId }).toString()}`
+  if (!row.productVariantId) return `/inventory/stock/${row.productId}`;
+  return `/inventory/stock/${row.productId}?${new URLSearchParams({ variantId: row.productVariantId }).toString()}`;
 }
 
 export function StockList() {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { hasPermission } = useAuthorization()
-  const searchParams = useSearchParams()
-  const [search, setSearch] = useState('')
-  const [filterType, setFilterType] = useState('ALL')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { hasPermission } = useAuthorization();
+  const searchParams = useSearchParams();
+  const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
-  const reportSource = searchParams.get('from')
-  const scopedBranchId = searchParams.get('branchId')?.trim() || ''
-  const scopedDateFrom = searchParams.get('dateFrom')?.trim() || ''
-  const scopedDateTo = searchParams.get('dateTo')?.trim() || ''
+  const reportSource = searchParams.get('from');
+  const scopedBranchId = searchParams.get('branchId')?.trim() || '';
+  const scopedDateFrom = searchParams.get('dateFrom')?.trim() || '';
+  const scopedDateTo = searchParams.get('dateTo')?.trim() || '';
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
@@ -160,7 +160,7 @@ export function StockList() {
       'status',
     ],
     initialTopFilterVisibility: { type: true },
-  })
+  });
   const {
     topFilterVisibility,
     columnSort,
@@ -168,16 +168,16 @@ export function StockList() {
     visibleColumns,
     columnOrder,
     draggingColumnId,
-  } = dataListState
+  } = dataListState;
 
   useEffect(() => {
-    const nextSearch = searchParams.get('search') ?? ''
-    const nextFilterType = searchParams.get('filterType') ?? 'ALL'
-    const nextPage = Number(searchParams.get('page') ?? '1')
-    const nextPageSize = Number(searchParams.get('limit') ?? '20')
+    const nextSearch = searchParams.get('search') ?? '';
+    const nextFilterType = searchParams.get('filterType') ?? 'ALL';
+    const nextPage = Number(searchParams.get('page') ?? '1');
+    const nextPageSize = Number(searchParams.get('limit') ?? '20');
 
-    setSearch((current) => (current !== nextSearch ? nextSearch : current))
-    setFilterType((current) => (current !== nextFilterType ? nextFilterType : current))
+    setSearch((current) => (current !== nextSearch ? nextSearch : current));
+    setFilterType((current) => (current !== nextFilterType ? nextFilterType : current));
     setPage((current) =>
       Number.isFinite(nextPage) && nextPage > 0
         ? current !== nextPage
@@ -186,7 +186,7 @@ export function StockList() {
         : current !== 1
           ? 1
           : current,
-    )
+    );
     setPageSize((current) =>
       Number.isFinite(nextPageSize) && nextPageSize > 0
         ? current !== nextPageSize
@@ -195,32 +195,32 @@ export function StockList() {
         : current !== 20
           ? 20
           : current,
-    )
-  }, [searchParams])
+    );
+  }, [searchParams]);
 
   useEffect(() => {
-    const nextParams = new URLSearchParams(searchParams.toString())
+    const nextParams = new URLSearchParams(searchParams.toString());
 
-    if (search.trim()) nextParams.set('search', search.trim())
-    else nextParams.delete('search')
+    if (search.trim()) nextParams.set('search', search.trim());
+    else nextParams.delete('search');
 
-    if (filterType !== 'ALL') nextParams.set('filterType', filterType)
-    else nextParams.delete('filterType')
+    if (filterType !== 'ALL') nextParams.set('filterType', filterType);
+    else nextParams.delete('filterType');
 
-    if (page > 1) nextParams.set('page', String(page))
-    else nextParams.delete('page')
+    if (page > 1) nextParams.set('page', String(page));
+    else nextParams.delete('page');
 
-    if (pageSize !== 20) nextParams.set('limit', String(pageSize))
-    else nextParams.delete('limit')
+    if (pageSize !== 20) nextParams.set('limit', String(pageSize));
+    else nextParams.delete('limit');
 
-    const currentQuery = searchParams.toString()
-    const nextQuery = nextParams.toString()
+    const currentQuery = searchParams.toString();
+    const nextQuery = nextParams.toString();
     if (currentQuery !== nextQuery) {
       router.replace(nextQuery ? `/inventory/stock?${nextQuery}` : '/inventory/stock', {
         scroll: false,
-      })
+      });
     }
-  }, [filterType, page, pageSize, router, search, searchParams])
+  }, [filterType, page, pageSize, router, search, searchParams]);
 
   const { data, isLoading } = useQuery({
     queryKey: [
@@ -243,59 +243,59 @@ export function StockList() {
         sortBy: columnSort.columnId || undefined,
         sortOrder: (columnSort.direction as 'asc' | 'desc') || undefined,
       }),
-  })
+  });
 
   const rows = useMemo(
     () => (Array.isArray((data as any)?.data) ? ((data as any).data as StockRow[]) : []),
     [data],
-  )
-  const totalPages = (data as any)?.totalPages ?? 1
-  const total = (data as any)?.total ?? rows.length
+  );
+  const totalPages = (data as any)?.totalPages ?? 1;
+  const total = (data as any)?.total ?? rows.length;
 
-  const visibleRowIds = useMemo(() => rows.map((row) => `stock:${row.id}`), [rows])
+  const visibleRowIds = useMemo(() => rows.map((row) => `stock:${row.id}`), [rows]);
   const {
     selectedRowIds,
     toggleRowSelection,
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
   const selectedStockIds = useMemo(
     () => Array.from(selectedRowIds).map((rowId) => rowId.replace(/^stock:/, '')),
     [selectedRowIds],
-  )
-  const canUpdateStock = hasPermission('stock_receipt.update')
+  );
+  const canUpdateStock = hasPermission('stock_receipt.update');
   const bulkUpdateMutation = useMutation({
     mutationFn: (payload: { ids: string[]; updates: any }) =>
       stockApi.bulkUpdateProducts(payload.ids, payload.updates),
     onSuccess: () => {
-      clearSelection()
-      queryClient.invalidateQueries({ queryKey: ['inventory-stock-products'] })
+      clearSelection();
+      queryClient.invalidateQueries({ queryKey: ['inventory-stock-products'] });
     },
-  })
+  });
 
   const activeColumns = useMemo(
     () =>
       orderedVisibleColumns.map((id) => {
-        const column = COLUMN_OPTIONS.find((item) => item.id === id)!
-        return { ...column, id: id as DisplayColumnId }
+        const column = COLUMN_OPTIONS.find((item) => item.id === id)!;
+        return { ...column, id: id as DisplayColumnId };
       }),
     [orderedVisibleColumns],
-  )
+  );
 
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rows.length)
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rows.length);
 
   const clearFilters = () => {
-    setFilterType('ALL')
-    setSearch('')
-    setPage(1)
-  }
+    setFilterType('ALL');
+    setSearch('');
+    setPage(1);
+  };
 
   const toggleColumnSort = (columnId: DisplayColumnId) => {
-    if (!SORTABLE_COLUMNS.has(columnId)) return
-    dataListState.toggleColumnSort(columnId)
-  }
+    if (!SORTABLE_COLUMNS.has(columnId)) return;
+    dataListState.toggleColumnSort(columnId);
+  };
 
   return (
     <DataListShell>
@@ -321,8 +321,8 @@ export function StockList() {
       <DataListToolbar
         searchValue={search}
         onSearchChange={(value) => {
-          setSearch(value)
-          setPage(1)
+          setSearch(value);
+          setPage(1);
         }}
         searchPlaceholder="Tìm tên sản phẩm, phiên bản, SKU..."
         showColumnToggle={true}
@@ -332,8 +332,8 @@ export function StockList() {
             <select
               value={filterType}
               onChange={(event) => {
-                setFilterType(event.target.value)
-                setPage(1)
+                setFilterType(event.target.value);
+                setPage(1);
               }}
               className={toolbarSelectClass}
             >
@@ -389,8 +389,8 @@ export function StockList() {
           <select
             value={filterType}
             onChange={(event) => {
-              setFilterType(event.target.value)
-              setPage(1)
+              setFilterType(event.target.value);
+              setPage(1);
             }}
             className={filterSelectClass}
           >
@@ -435,13 +435,13 @@ export function StockList() {
                   defaultValue=""
                   disabled={bulkUpdateMutation.isPending}
                   onChange={(event) => {
-                    const value = event.target.value
-                    event.target.value = ''
+                    const value = event.target.value;
+                    event.target.value = '';
                     if (value)
                       bulkUpdateMutation.mutate({
                         ids: selectedStockIds,
                         updates: { lastCountShift: value },
-                      })
+                      });
                   }}
                 >
                   <option value="" disabled>
@@ -459,16 +459,16 @@ export function StockList() {
         }
       >
         {rows.map((row) => {
-          const rowSelectionId = `stock:${row.id}`
-          const isSelected = selectedRowIds.has(rowSelectionId)
-          const isLowStock = row.status === 'LOW_STOCK' || row.status === 'OUT_OF_STOCK'
+          const rowSelectionId = `stock:${row.id}`;
+          const isSelected = selectedRowIds.has(rowSelectionId);
+          const isLowStock = row.status === 'LOW_STOCK' || row.status === 'OUT_OF_STOCK';
           const stockTone =
             row.status === 'OUT_OF_STOCK'
               ? 'text-error'
               : isLowStock
                 ? 'text-warning'
-                : 'text-emerald-500'
-          const detailHref = buildStockDetailHref(row)
+                : 'text-emerald-500';
+          const detailHref = buildStockDetailHref(row);
 
           return (
             <tr
@@ -495,7 +495,7 @@ export function StockList() {
                           <span className="text-foreground-muted text-xs">-</span>
                         )}
                       </td>
-                    )
+                    );
 
                   case 'name':
                     return (
@@ -548,7 +548,7 @@ export function StockList() {
                           </div>
                         </div>
                       </td>
-                    )
+                    );
 
                   case 'sellable':
                     return (
@@ -558,7 +558,7 @@ export function StockList() {
                       >
                         {row.sellableStock ?? 0}
                       </td>
-                    )
+                    );
 
                   case 'monthlySellThrough':
                     return (
@@ -571,7 +571,7 @@ export function StockList() {
                           <span className="text-foreground-muted">Chưa đủ dữ liệu</span>
                         )}
                       </td>
-                    )
+                    );
 
                   case 'minStock':
                     return (
@@ -581,7 +581,7 @@ export function StockList() {
                       >
                         {row.minStock ?? 0}
                       </td>
-                    )
+                    );
 
                   case 'stock':
                     return (
@@ -591,14 +591,14 @@ export function StockList() {
                       >
                         {row.currentStock ?? 0}
                       </td>
-                    )
+                    );
 
                   case 'status':
                     return (
                       <td key={columnId} className="w-32 px-3 py-1.5">
                         {renderStatusBadge(row.status)}
                       </td>
-                    )
+                    );
 
                   case 'countShift':
                     return (
@@ -611,16 +611,16 @@ export function StockList() {
                           <span className="text-foreground-muted text-xs">—</span>
                         )}
                       </td>
-                    )
+                    );
 
                   default:
-                    return null
+                    return null;
                 }
               })}
             </tr>
-          )
+          );
         })}
       </DataListTable>
     </DataListShell>
-  )
+  );
 }

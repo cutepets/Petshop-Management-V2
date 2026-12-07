@@ -1,45 +1,46 @@
-'use client'
+'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import dynamic from 'next/dynamic'
-import { hotelApi, HotelStay } from '@/lib/api/hotel.api'
-import { useState, useCallback, useMemo } from 'react'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { useAuthStore } from '@/stores/auth.store'
-import { isToday } from 'date-fns'
-import { toast } from 'sonner'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
+import { hotelApi, HotelStay } from '@/lib/api/hotel.api';
+import { useState, useCallback, useMemo } from 'react';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { useAuthStore } from '@/stores/auth.store';
+import { isToday } from 'date-fns';
+import { toast } from 'sonner';
 
-const CheckInDialog = dynamic(() => import('./CheckInDialog'), { ssr: false })
-const StayDetailsDialog = dynamic(() => import('./StayDetailsDialog'), { ssr: false })
+const CheckInDialog = dynamic(() => import('./CheckInDialog'), { ssr: false });
+const StayDetailsDialog = dynamic(() => import('./StayDetailsDialog'), { ssr: false });
 
 // ---- Utility helpers ----
 
 const formatCurrencyShort = (value: number | null | undefined): string => {
-  if (value == null || value === 0) return '—'
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}tr`
-  if (value >= 1_000) return `${Math.round(value / 1_000)}k`
-  return String(value)
-}
+  if (value == null || value === 0) return '—';
+  if (value >= 1_000_000)
+    return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}tr`;
+  if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
+  return String(value);
+};
 
 const getDaysInfo = (stay: HotelStay): { label: string; remaining: number } => {
-  const checkIn = new Date(stay.checkedInAt ?? stay.checkIn)
-  const estimatedOut = stay.estimatedCheckOut ? new Date(stay.estimatedCheckOut) : null
-  const endedAt = stay.checkOutActual ? new Date(stay.checkOutActual) : new Date()
-  const elapsedMs = Math.max(0, endedAt.getTime() - checkIn.getTime())
-  const elapsedDays = Math.max(1, Math.ceil(elapsedMs / (1000 * 60 * 60 * 24)))
+  const checkIn = new Date(stay.checkedInAt ?? stay.checkIn);
+  const estimatedOut = stay.estimatedCheckOut ? new Date(stay.estimatedCheckOut) : null;
+  const endedAt = stay.checkOutActual ? new Date(stay.checkOutActual) : new Date();
+  const elapsedMs = Math.max(0, endedAt.getTime() - checkIn.getTime());
+  const elapsedDays = Math.max(1, Math.ceil(elapsedMs / (1000 * 60 * 60 * 24)));
   const plannedDays = estimatedOut
     ? Math.max(1, (estimatedOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24))
-    : elapsedDays
-  const remaining = Math.max(0, Math.ceil(plannedDays) - Math.ceil(elapsedDays))
+    : elapsedDays;
+  const remaining = Math.max(0, Math.ceil(plannedDays) - Math.ceil(elapsedDays));
 
-  return { label: `${elapsedDays}N`, remaining }
-}
+  return { label: `${elapsedDays}N`, remaining };
+};
 
 const getPetWeightLabel = (stay: HotelStay): string | null => {
-  const weight = stay.pet?.weight ?? stay.weightAtBooking ?? null
-  if (weight == null || Number.isNaN(Number(weight))) return null
-  return `${Number(weight).toString().replace('.', ',')}kg`
-}
+  const weight = stay.pet?.weight ?? stay.weightAtBooking ?? null;
+  if (weight == null || Number.isNaN(Number(weight))) return null;
+  return `${Number(weight).toString().replace('.', ',')}kg`;
+};
 
 const getOwnerPhone = (stay: HotelStay): string => {
   return (
@@ -49,32 +50,32 @@ const getOwnerPhone = (stay: HotelStay): string => {
     stay.pet?.customer?.phone ||
     stay.secondaryPhone ||
     '---'
-  )
-}
+  );
+};
 
 const getStayLabel = (stay: HotelStay): string | null => {
-  return stay.stayCode || null
-}
+  return stay.stayCode || null;
+};
 
 const isStayCheckedOutToday = (stay: HotelStay): boolean => {
-  if (stay.status !== 'CHECKED_OUT') return false
-  if (!stay.checkOutActual) return false
-  return isToday(new Date(stay.checkOutActual))
-}
+  if (stay.status !== 'CHECKED_OUT') return false;
+  if (!stay.checkOutActual) return false;
+  return isToday(new Date(stay.checkOutActual));
+};
 
 // ---- Drag data types ----
 
 interface BookedDragData {
-  type: 'booked'
-  stayId: string
+  type: 'booked';
+  stayId: string;
 }
 
 interface SlotDragData {
-  type: 'slot'
-  slotIndex: number
+  type: 'slot';
+  slotIndex: number;
 }
 
-type DragData = BookedDragData | SlotDragData
+type DragData = BookedDragData | SlotDragData;
 
 // ---- Small pet card for booked / checked-out panels ----
 
@@ -85,17 +86,17 @@ function SmallPetCard({
   onClick,
   variant = 'booked',
 }: {
-  stay: HotelStay
-  draggable?: boolean
-  onDragStart?: (e: React.DragEvent, data: DragData) => void
-  onClick?: () => void
-  variant?: 'booked' | 'checkedout'
+  stay: HotelStay;
+  draggable?: boolean;
+  onDragStart?: (e: React.DragEvent, data: DragData) => void;
+  onClick?: () => void;
+  variant?: 'booked' | 'checkedout';
 }) {
-  const daysInfo = getDaysInfo(stay)
-  const isBooked = variant === 'booked'
-  const ownerPhone = getOwnerPhone(stay)
-  const petWeight = getPetWeightLabel(stay)
-  const stayLabel = getStayLabel(stay)
+  const daysInfo = getDaysInfo(stay);
+  const isBooked = variant === 'booked';
+  const ownerPhone = getOwnerPhone(stay);
+  const petWeight = getPetWeightLabel(stay);
+  const stayLabel = getStayLabel(stay);
 
   return (
     <div
@@ -163,7 +164,7 @@ function SmallPetCard({
         </div>
       )}
     </div>
-  )
+  );
 }
 
 // ---- Cage cell in main grid ----
@@ -179,21 +180,21 @@ function CageCell({
   isDragging,
   onClick,
 }: {
-  slotIndex: number
-  stay?: HotelStay
-  onDragStart?: (e: React.DragEvent, data: DragData) => void
-  onDragOver?: (e: React.DragEvent) => void
-  onDragLeave?: (e: React.DragEvent) => void
-  onDrop?: (e: React.DragEvent) => void
-  isDragTarget?: boolean
-  isDragging?: boolean
-  onClick?: () => void
+  slotIndex: number;
+  stay?: HotelStay;
+  onDragStart?: (e: React.DragEvent, data: DragData) => void;
+  onDragOver?: (e: React.DragEvent) => void;
+  onDragLeave?: (e: React.DragEvent) => void;
+  onDrop?: (e: React.DragEvent) => void;
+  isDragTarget?: boolean;
+  isDragging?: boolean;
+  onClick?: () => void;
 }) {
-  const isOccupied = !!stay
-  const daysInfo = stay ? getDaysInfo(stay) : null
-  const stayLabel = stay ? getStayLabel(stay) : null
-  const ownerPhone = stay ? getOwnerPhone(stay) : '---'
-  const petWeight = stay ? getPetWeightLabel(stay) : null
+  const isOccupied = !!stay;
+  const daysInfo = stay ? getDaysInfo(stay) : null;
+  const stayLabel = stay ? getStayLabel(stay) : null;
+  const ownerPhone = stay ? getOwnerPhone(stay) : '---';
+  const petWeight = stay ? getPetWeightLabel(stay) : null;
 
   return (
     <div
@@ -265,24 +266,24 @@ function CageCell({
         </div>
       )}
     </div>
-  )
+  );
 }
 
-const GRID_SIZE = 50
-const SLOTS = Array.from({ length: GRID_SIZE }, (_, i) => i)
+const GRID_SIZE = 50;
+const SLOTS = Array.from({ length: GRID_SIZE }, (_, i) => i);
 
 // ---- Main component ----
 
 interface CageGridProps {
-  search?: string
-  statusFilter?: string
-  showBookedPanel?: boolean
-  showCheckedOutPanel?: boolean
+  search?: string;
+  statusFilter?: string;
+  showBookedPanel?: boolean;
+  showCheckedOutPanel?: boolean;
 }
 
 function matchesStaySearch(stay: HotelStay, rawSearch: string) {
-  const search = rawSearch.trim().toLowerCase()
-  if (!search) return true
+  const search = rawSearch.trim().toLowerCase();
+  if (!search) return true;
 
   return [
     stay.pet?.name,
@@ -293,7 +294,7 @@ function matchesStaySearch(stay: HotelStay, rawSearch: string) {
     stay.customer?.fullName,
   ]
     .filter(Boolean)
-    .some((value) => String(value).toLowerCase().includes(search))
+    .some((value) => String(value).toLowerCase().includes(search));
 }
 
 export default function CageGrid({
@@ -302,156 +303,156 @@ export default function CageGrid({
   showBookedPanel = true,
   showCheckedOutPanel = true,
 }: CageGridProps) {
-  const queryClient = useQueryClient()
-  const { hasAnyPermission } = useAuthorization()
-  const activeBranchId = useAuthStore((s) => s.activeBranchId)
+  const queryClient = useQueryClient();
+  const { hasAnyPermission } = useAuthorization();
+  const activeBranchId = useAuthStore((s) => s.activeBranchId);
 
-  const [draggedData, setDraggedData] = useState<DragData | null>(null)
-  const [dragOverSlotIndex, setDragOverSlotIndex] = useState<number | null>(null)
-  const [dragOverCenter, setDragOverCenter] = useState(false)
+  const [draggedData, setDraggedData] = useState<DragData | null>(null);
+  const [dragOverSlotIndex, setDragOverSlotIndex] = useState<number | null>(null);
+  const [dragOverCenter, setDragOverCenter] = useState(false);
 
-  const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
-  const [selectedStay, setSelectedStay] = useState<HotelStay | null>(null)
-  const [isStayDetailsOpen, setIsStayDetailsOpen] = useState(false)
-  const [isCheckInDialogOpen, setIsCheckInDialogOpen] = useState(false)
+  const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
+  const [selectedStay, setSelectedStay] = useState<HotelStay | null>(null);
+  const [isStayDetailsOpen, setIsStayDetailsOpen] = useState(false);
+  const [isCheckInDialogOpen, setIsCheckInDialogOpen] = useState(false);
 
-  const canCheckIn = hasAnyPermission(['hotel.create', 'hotel.checkin'])
+  const canCheckIn = hasAnyPermission(['hotel.create', 'hotel.checkin']);
 
   const { data: stays = [], isLoading: staysLoading } = useQuery({
     queryKey: ['stays', activeBranchId],
     queryFn: hotelApi.getStays,
-  })
+  });
 
   const { bookedStays, boardingStays, checkedOutToday } = useMemo(() => {
-    const booked: HotelStay[] = []
-    const boarding: HotelStay[] = []
-    const checkedOut: HotelStay[] = []
+    const booked: HotelStay[] = [];
+    const boarding: HotelStay[] = [];
+    const checkedOut: HotelStay[] = [];
 
     for (const stay of stays) {
-      if (activeBranchId && stay.branchId && stay.branchId !== activeBranchId) continue
-      if (statusFilter && stay.status !== statusFilter) continue
-      if (!matchesStaySearch(stay, search)) continue
+      if (activeBranchId && stay.branchId && stay.branchId !== activeBranchId) continue;
+      if (statusFilter && stay.status !== statusFilter) continue;
+      if (!matchesStaySearch(stay, search)) continue;
 
       if (stay.status === 'BOOKED') {
-        booked.push(stay)
+        booked.push(stay);
       } else if (stay.status === 'CHECKED_IN') {
-        boarding.push(stay)
+        boarding.push(stay);
       } else if (isStayCheckedOutToday(stay)) {
-        checkedOut.push(stay)
+        checkedOut.push(stay);
       }
     }
 
-    return { bookedStays: booked, boardingStays: boarding, checkedOutToday: checkedOut }
-  }, [stays, activeBranchId, search, statusFilter])
+    return { bookedStays: booked, boardingStays: boarding, checkedOutToday: checkedOut };
+  }, [stays, activeBranchId, search, statusFilter]);
 
   const slotStayMap = useMemo(() => {
-    const map = new Map<number, HotelStay>()
-    const unassigned: HotelStay[] = []
+    const map = new Map<number, HotelStay>();
+    const unassigned: HotelStay[] = [];
 
     for (const stay of boardingStays) {
       if (stay.slotIndex != null) {
-        map.set(stay.slotIndex, stay)
+        map.set(stay.slotIndex, stay);
       } else {
-        unassigned.push(stay)
+        unassigned.push(stay);
       }
     }
 
     for (const stay of unassigned) {
-      const emptySlot = SLOTS.find((i) => !map.has(i))
-      if (emptySlot !== undefined) map.set(emptySlot, stay)
+      const emptySlot = SLOTS.find((i) => !map.has(i));
+      if (emptySlot !== undefined) map.set(emptySlot, stay);
     }
 
-    return map
-  }, [boardingStays])
+    return map;
+  }, [boardingStays]);
 
-  const isLoading = staysLoading
+  const isLoading = staysLoading;
 
   const updateStayMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => hotelApi.updateStay(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
     },
-  })
+  });
 
   const handleDragStart = useCallback((e: React.DragEvent, data: DragData) => {
-    setDraggedData(data)
-    e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('application/json', JSON.stringify(data))
-  }, [])
+    setDraggedData(data);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('application/json', JSON.stringify(data));
+  }, []);
 
   const handleSlotDragOver = useCallback((e: React.DragEvent, slotIndex: number) => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-    setDragOverSlotIndex(slotIndex)
-  }, [])
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverSlotIndex(slotIndex);
+  }, []);
 
   const handleSlotDragLeave = useCallback(() => {
-    setDragOverSlotIndex(null)
-  }, [])
+    setDragOverSlotIndex(null);
+  }, []);
 
   const handleCenterDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-    setDragOverCenter(true)
-  }, [])
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverCenter(true);
+  }, []);
 
   const handleCenterDragLeave = useCallback(() => {
-    setDragOverCenter(false)
-  }, [])
+    setDragOverCenter(false);
+  }, []);
 
   const handleSlotDrop = useCallback(
     (e: React.DragEvent, targetSlotIndex: number) => {
-      e.preventDefault()
-      e.stopPropagation()
-      setDragOverSlotIndex(null)
-      setDragOverCenter(false)
+      e.preventDefault();
+      e.stopPropagation();
+      setDragOverSlotIndex(null);
+      setDragOverCenter(false);
 
-      if (!draggedData) return
+      if (!draggedData) return;
 
       if (draggedData.type === 'booked') {
-        const bookedStay = bookedStays.find((s) => s.id === draggedData.stayId)
-        if (!bookedStay) return
+        const bookedStay = bookedStays.find((s) => s.id === draggedData.stayId);
+        if (!bookedStay) return;
         if (slotStayMap.has(targetSlotIndex)) {
-          toast.error('Chuồng đang có lưu trú, không thể check-in vào ô này')
-          setDraggedData(null)
-          return
+          toast.error('Chuồng đang có lưu trú, không thể check-in vào ô này');
+          setDraggedData(null);
+          return;
         }
 
-        setSelectedSlot(targetSlotIndex)
-        setSelectedStay(bookedStay)
-        setIsCheckInDialogOpen(true)
+        setSelectedSlot(targetSlotIndex);
+        setSelectedStay(bookedStay);
+        setIsCheckInDialogOpen(true);
       } else if (draggedData.type === 'slot') {
-        const sourceStay = slotStayMap.get(draggedData.slotIndex)
+        const sourceStay = slotStayMap.get(draggedData.slotIndex);
         if (sourceStay && !slotStayMap.has(targetSlotIndex)) {
-          updateStayMutation.mutate({ id: sourceStay.id, data: { slotIndex: targetSlotIndex } })
+          updateStayMutation.mutate({ id: sourceStay.id, data: { slotIndex: targetSlotIndex } });
         } else if (sourceStay) {
-          toast.error('Chuồng đang có lưu trú, không thể chuyển vào ô này')
+          toast.error('Chuồng đang có lưu trú, không thể chuyển vào ô này');
         }
       }
 
-      setDraggedData(null)
+      setDraggedData(null);
     },
     [draggedData, bookedStays, slotStayMap, updateStayMutation],
-  )
+  );
 
   const handleSlotClick = useCallback(
     (slotIndex: number) => {
-      setSelectedSlot(slotIndex)
-      const stay = slotStayMap.get(slotIndex)
+      setSelectedSlot(slotIndex);
+      const stay = slotStayMap.get(slotIndex);
       if (stay) {
-        setSelectedStay(stay)
-        setIsStayDetailsOpen(true)
+        setSelectedStay(stay);
+        setIsStayDetailsOpen(true);
       }
     },
     [slotStayMap],
-  )
+  );
 
   if (isLoading) {
     return (
       <div className="text-foreground-muted flex h-full items-center justify-center">
         Đang tải dữ liệu...
       </div>
-    )
+    );
   }
 
   return (
@@ -475,9 +476,9 @@ export default function CageGrid({
                 draggable={canCheckIn}
                 onDragStart={handleDragStart}
                 onClick={() => {
-                  setSelectedSlot(null)
-                  setSelectedStay(stay)
-                  setIsStayDetailsOpen(true)
+                  setSelectedSlot(null);
+                  setSelectedStay(stay);
+                  setIsStayDetailsOpen(true);
                 }}
                 variant="booked"
               />
@@ -496,20 +497,20 @@ export default function CageGrid({
         onDragOver={handleCenterDragOver}
         onDragLeave={handleCenterDragLeave}
         onDrop={(e) => {
-          e.preventDefault()
-          setDragOverCenter(false)
+          e.preventDefault();
+          setDragOverCenter(false);
           if (draggedData?.type === 'booked') {
-            const emptySlot = SLOTS.find((i) => !slotStayMap.has(i))
+            const emptySlot = SLOTS.find((i) => !slotStayMap.has(i));
             if (emptySlot !== undefined) {
-              setSelectedSlot(emptySlot)
-              const bookedStay = bookedStays.find((s) => s.id === draggedData.stayId)
-              if (bookedStay) setSelectedStay(bookedStay)
-              setIsCheckInDialogOpen(true)
+              setSelectedSlot(emptySlot);
+              const bookedStay = bookedStays.find((s) => s.id === draggedData.stayId);
+              if (bookedStay) setSelectedStay(bookedStay);
+              setIsCheckInDialogOpen(true);
             } else {
-              toast.error('Không còn chuồng trống để check-in')
+              toast.error('Không còn chuồng trống để check-in');
             }
           }
-          setDraggedData(null)
+          setDraggedData(null);
         }}
       >
         <div className="mb-3 flex items-center justify-between">
@@ -524,12 +525,13 @@ export default function CageGrid({
         <div className="custom-scrollbar w-full max-w-full flex-1 overflow-y-auto">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 2xl:grid-cols-10">
             {SLOTS.map((slotIndex) => {
-              const stay = slotStayMap.get(slotIndex)
+              const stay = slotStayMap.get(slotIndex);
               const isDragTarget =
                 dragOverSlotIndex === slotIndex &&
                 draggedData?.type === 'slot' &&
-                draggedData.slotIndex !== slotIndex
-              const isDragging = draggedData?.type === 'slot' && draggedData.slotIndex === slotIndex
+                draggedData.slotIndex !== slotIndex;
+              const isDragging =
+                draggedData?.type === 'slot' && draggedData.slotIndex === slotIndex;
 
               return (
                 <CageCell
@@ -544,7 +546,7 @@ export default function CageGrid({
                   isDragging={isDragging}
                   onClick={() => handleSlotClick(slotIndex)}
                 />
-              )
+              );
             })}
           </div>
         </div>
@@ -553,16 +555,16 @@ export default function CageGrid({
       <aside
         className={`${showCheckedOutPanel ? 'flex' : 'hidden'} w-full shrink-0 flex-col rounded-xl border border-emerald-500/20 bg-emerald-500/10 md:w-36`}
         onDragOver={(e) => {
-          e.preventDefault()
-          e.dataTransfer.dropEffect = 'move'
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
         }}
         onDrop={(e) => {
-          e.preventDefault()
+          e.preventDefault();
           if (draggedData?.type === 'slot') {
-            const stay = boardingStays.find((s) => s.slotIndex === draggedData.slotIndex)
+            const stay = boardingStays.find((s) => s.slotIndex === draggedData.slotIndex);
             if (stay) {
-              setSelectedStay(stay)
-              setIsStayDetailsOpen(true)
+              setSelectedStay(stay);
+              setIsStayDetailsOpen(true);
             }
           }
         }}
@@ -596,9 +598,9 @@ export default function CageGrid({
           actionSlotIndex={selectedSlot}
           isOpen={isStayDetailsOpen}
           onClose={() => {
-            setIsStayDetailsOpen(false)
-            setSelectedSlot(null)
-            setSelectedStay(null)
+            setIsStayDetailsOpen(false);
+            setSelectedSlot(null);
+            setSelectedStay(null);
           }}
         />
       ) : null}
@@ -608,12 +610,12 @@ export default function CageGrid({
           bookedStay={selectedStay?.status === 'BOOKED' ? selectedStay : null}
           isOpen={isCheckInDialogOpen}
           onClose={() => {
-            setIsCheckInDialogOpen(false)
-            setSelectedSlot(null)
-            setSelectedStay(null)
+            setIsCheckInDialogOpen(false);
+            setSelectedSlot(null);
+            setSelectedStay(null);
           }}
         />
       ) : null}
     </div>
-  )
+  );
 }

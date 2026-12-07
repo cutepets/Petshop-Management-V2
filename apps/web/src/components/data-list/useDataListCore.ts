@@ -1,16 +1,16 @@
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect } from 'react';
 
-export type SortDirection = 'asc' | 'desc'
+export type SortDirection = 'asc' | 'desc';
 export type ColumnSortState<TColumnId extends string> = {
-  columnId: TColumnId | null
-  direction: SortDirection | null
-}
+  columnId: TColumnId | null;
+  direction: SortDirection | null;
+};
 
 export interface UseDataListCoreOptions<TColumnId extends string, TFilterId extends string> {
-  initialColumnOrder: TColumnId[]
-  initialVisibleColumns?: TColumnId[]
-  initialTopFilterVisibility?: Record<TFilterId, boolean>
-  storageKey?: string
+  initialColumnOrder: TColumnId[];
+  initialVisibleColumns?: TColumnId[];
+  initialTopFilterVisibility?: Record<TFilterId, boolean>;
+  storageKey?: string;
 }
 
 export function useDataListCore<TColumnId extends string, TFilterId extends string = string>({
@@ -20,50 +20,57 @@ export function useDataListCore<TColumnId extends string, TFilterId extends stri
   storageKey,
 }: UseDataListCoreOptions<TColumnId, TFilterId>) {
   const getStoredState = () => {
-    if (typeof window === 'undefined' || !storageKey) return null
+    if (typeof window === 'undefined' || !storageKey) return null;
     try {
-      const stored = localStorage.getItem(storageKey)
-      return stored ? JSON.parse(stored) : null
+      const stored = localStorage.getItem(storageKey);
+      return stored ? JSON.parse(stored) : null;
     } catch {
-      return null
+      return null;
     }
-  }
+  };
 
-  const [columnOrder, setColumnOrder] = useState<TColumnId[]>(initialColumnOrder)
-  const [visibleColumns, setVisibleColumns] = useState<Set<TColumnId>>(new Set(initialVisibleColumns))
-  const [draggingColumnId, setDraggingColumnId] = useState<TColumnId | null>(null)
+  const [columnOrder, setColumnOrder] = useState<TColumnId[]>(initialColumnOrder);
+  const [visibleColumns, setVisibleColumns] = useState<Set<TColumnId>>(
+    new Set(initialVisibleColumns),
+  );
+  const [draggingColumnId, setDraggingColumnId] = useState<TColumnId | null>(null);
 
   // Sort
-  const [columnSort, setColumnSort] = useState<ColumnSortState<TColumnId>>({ columnId: null, direction: null })
+  const [columnSort, setColumnSort] = useState<ColumnSortState<TColumnId>>({
+    columnId: null,
+    direction: null,
+  });
 
   // Filters
-  const [topFilterVisibility, setTopFilterVisibility] = useState<Record<TFilterId, boolean>>(initialTopFilterVisibility)
+  const [topFilterVisibility, setTopFilterVisibility] = useState<Record<TFilterId, boolean>>(
+    initialTopFilterVisibility,
+  );
 
-  const [isInitialized, setIsInitialized] = useState(false)
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Load state on mount
   useEffect(() => {
-    const stored = getStoredState()
+    const stored = getStoredState();
     if (stored) {
       if (stored.columnOrder) {
-        const rawOrder = stored.columnOrder
-        const existing = new Set(rawOrder)
-        const missing = initialColumnOrder.filter((id) => !existing.has(id as TColumnId))
-        setColumnOrder([...rawOrder, ...missing] as TColumnId[])
+        const rawOrder = stored.columnOrder;
+        const existing = new Set(rawOrder);
+        const missing = initialColumnOrder.filter((id) => !existing.has(id as TColumnId));
+        setColumnOrder([...rawOrder, ...missing] as TColumnId[]);
       }
       if (stored.visibleColumns) {
         // Ensure standard columns are respected if missing
-        setVisibleColumns(new Set(stored.visibleColumns))
+        setVisibleColumns(new Set(stored.visibleColumns));
       }
-      if (stored.columnSort) setColumnSort(stored.columnSort)
-      if (stored.topFilterVisibility) setTopFilterVisibility(stored.topFilterVisibility)
+      if (stored.columnSort) setColumnSort(stored.columnSort);
+      if (stored.topFilterVisibility) setTopFilterVisibility(stored.topFilterVisibility);
     }
-    setIsInitialized(true)
+    setIsInitialized(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey])
+  }, [storageKey]);
 
   useEffect(() => {
-    if (!storageKey || !isInitialized) return
+    if (!storageKey || !isInitialized) return;
     localStorage.setItem(
       storageKey,
       JSON.stringify({
@@ -71,55 +78,55 @@ export function useDataListCore<TColumnId extends string, TFilterId extends stri
         visibleColumns: Array.from(visibleColumns),
         columnSort,
         topFilterVisibility,
-      })
-    )
-  }, [storageKey, isInitialized, columnOrder, visibleColumns, columnSort, topFilterVisibility])
+      }),
+    );
+  }, [storageKey, isInitialized, columnOrder, visibleColumns, columnSort, topFilterVisibility]);
 
   const toggleColumn = useCallback((id: TColumnId) => {
     setVisibleColumns((current) => {
-      const next = new Set(current)
+      const next = new Set(current);
       if (next.has(id)) {
-        if (current.size > 1) next.delete(id)
+        if (current.size > 1) next.delete(id);
       } else {
-        next.add(id)
+        next.add(id);
       }
-      return next
-    })
-  }, [])
+      return next;
+    });
+  }, []);
 
   const reorderColumn = useCallback((sourceId: TColumnId, targetId: TColumnId) => {
     setColumnOrder((current) => {
-      const sourceIndex = current.indexOf(sourceId)
-      const targetIndex = current.indexOf(targetId)
-      if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return current
-      const next = [...current]
-      next.splice(sourceIndex, 1)
-      next.splice(targetIndex, 0, sourceId)
-      return next
-    })
-  }, [])
+      const sourceIndex = current.indexOf(sourceId);
+      const targetIndex = current.indexOf(targetId);
+      if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return current;
+      const next = [...current];
+      next.splice(sourceIndex, 1);
+      next.splice(targetIndex, 0, sourceId);
+      return next;
+    });
+  }, []);
 
   const toggleColumnSort = useCallback((id: TColumnId) => {
     setColumnSort((current) => {
       if (current.columnId === id) {
-        if (current.direction === 'asc') return { columnId: id, direction: 'desc' }
-        if (current.direction === 'desc') return { columnId: null, direction: null }
+        if (current.direction === 'asc') return { columnId: id, direction: 'desc' };
+        if (current.direction === 'desc') return { columnId: null, direction: null };
       }
-      return { columnId: id, direction: 'asc' }
-    })
-  }, [])
+      return { columnId: id, direction: 'asc' };
+    });
+  }, []);
 
   const toggleTopFilterVisibility = useCallback((id: TFilterId) => {
     setTopFilterVisibility((current) => ({
       ...current,
       [id]: !current[id],
-    }))
-  }, [])
+    }));
+  }, []);
 
   const orderedVisibleColumns = useMemo(
     () => columnOrder.filter((id) => visibleColumns.has(id)),
-    [columnOrder, visibleColumns]
-  )
+    [columnOrder, visibleColumns],
+  );
 
   return {
     // State
@@ -139,5 +146,5 @@ export function useDataListCore<TColumnId extends string, TFilterId extends stri
     setColumnOrder,
     setVisibleColumns,
     setColumnSort,
-  }
+  };
 }

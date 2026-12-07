@@ -37,7 +37,8 @@ export function buildCancelledServiceOrderMutation(params: CancelledServiceOrder
   }
 
   const subtotal = remainingItems.reduce((sum, item) => sum + Number(item.subtotal ?? 0), 0);
-  const total = subtotal + Number(params.order.shippingFee ?? 0) - Number(params.order.discount ?? 0);
+  const total =
+    subtotal + Number(params.order.shippingFee ?? 0) - Number(params.order.discount ?? 0);
   const remainingAmount = Math.max(0, total - Number(params.order.paidAmount ?? 0));
   const paymentStatus =
     Number(params.order.paidAmount ?? 0) <= 0

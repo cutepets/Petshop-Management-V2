@@ -1,21 +1,17 @@
-import { ReactNode } from 'react'
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsRight,
-} from 'lucide-react'
+import { ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsRight } from 'lucide-react';
 
 interface DataListPaginationProps {
-  page: number
-  totalPages: number
-  pageSize: number
-  total: number
-  rangeStart: number
-  rangeEnd: number
-  onPageChange: (page: number) => void
-  onPageSizeChange: (size: number) => void
-  pageSizeOptions?: number[]
-  totalItemText?: ReactNode
+  page: number;
+  totalPages: number;
+  pageSize: number;
+  total: number;
+  rangeStart: number;
+  rangeEnd: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  pageSizeOptions?: number[];
+  totalItemText?: ReactNode;
 }
 
 export function DataListPagination({
@@ -33,9 +29,7 @@ export function DataListPagination({
   return (
     <div className="-mt-3 flex h-[50px] shrink-0 items-center justify-between gap-5 border-t border-border px-4 py-0 text-sm">
       {/* Left side: Total Info */}
-      <div className="flex items-center text-foreground-muted">
-        {totalItemText}
-      </div>
+      <div className="flex items-center text-foreground-muted">{totalItemText}</div>
 
       <div className="flex items-center justify-center gap-5">
         {/* Page size */}
@@ -104,5 +98,5 @@ export function DataListPagination({
         </div>
       </div>
     </div>
-  )
+  );
 }

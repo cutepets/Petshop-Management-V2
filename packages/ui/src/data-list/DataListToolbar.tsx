@@ -1,33 +1,33 @@
-'use client'
+'use client';
 
-import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Columns3, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useDataList } from './DataListShell'
+import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Columns3, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useDataList } from './DataListShell';
 
 interface DataListToolbarProps {
   // Search
-  searchValue?: string
-  onSearchChange?: (value: string) => void
-  searchPlaceholder?: string
-  searchClassName?: string
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
+  searchClassName?: string;
 
   // Total count slot (shown below search bar)
-  totalSlot?: ReactNode
+  totalSlot?: ReactNode;
 
   // Inline filter pills (pinnable selects)
-  filterSlot?: ReactNode
+  filterSlot?: ReactNode;
 
   // Column panel content (rendered inside the dropdown)
-  columnPanelContent?: ReactNode
+  columnPanelContent?: ReactNode;
 
   // Extra action buttons (e.g. "Thêm sản phẩm")
-  extraActions?: ReactNode
+  extraActions?: ReactNode;
 
   // Toggle visibility of toolbar buttons
-  showFilterToggle?: boolean
-  showColumnToggle?: boolean
+  showFilterToggle?: boolean;
+  showColumnToggle?: boolean;
 }
 
 export function DataListToolbar({
@@ -42,40 +42,40 @@ export function DataListToolbar({
   showFilterToggle = true,
   showColumnToggle = true,
 }: DataListToolbarProps) {
-  const { activePanel, togglePanel } = useDataList()
-  const columnButtonRef = useRef<HTMLButtonElement | null>(null)
+  const { activePanel, togglePanel } = useDataList();
+  const columnButtonRef = useRef<HTMLButtonElement | null>(null);
   const [columnPanelPosition, setColumnPanelPosition] = useState<{
-    top: number
-    right: number
-  } | null>(null)
+    top: number;
+    right: number;
+  } | null>(null);
 
   useEffect(() => {
     if (activePanel !== 'column') {
-      setColumnPanelPosition(null)
-      return
+      setColumnPanelPosition(null);
+      return;
     }
 
     const updatePosition = () => {
-      const rect = columnButtonRef.current?.getBoundingClientRect()
-      if (!rect) return
+      const rect = columnButtonRef.current?.getBoundingClientRect();
+      if (!rect) return;
 
       setColumnPanelPosition({
         top: rect.bottom + 8,
         right: Math.max(12, window.innerWidth - rect.right),
-      })
-    }
+      });
+    };
 
-    updatePosition()
-    window.addEventListener('resize', updatePosition)
-    window.addEventListener('scroll', updatePosition, true)
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
 
     return () => {
-      window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
-    }
-  }, [activePanel])
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [activePanel]);
 
-  const hasRightControls = showFilterToggle || showColumnToggle || Boolean(extraActions)
+  const hasRightControls = showFilterToggle || showColumnToggle || Boolean(extraActions);
 
   return (
     <div className="w-full min-w-0 shrink-0">
@@ -168,11 +168,11 @@ export function DataListToolbar({
       </div>
       {totalSlot}
     </div>
-  )
+  );
 }
 
 // ─── Toolbar Select Helper ────────────────────────────────────────────────────
 // Aligned 1:1 with FilterSelectChip in DenseDataTable
 
 export const toolbarSelectClass =
-  'h-9 min-w-0 max-w-full sm:max-w-[185px] cursor-pointer rounded-lg border border-input-border bg-input px-2.5 text-[12.5px] font-medium text-foreground-secondary outline-none transition-colors hover:border-foreground-muted/45 hover:text-foreground-base focus:border-primary-600 focus:ring-2 focus:ring-primary-500/15'
+  'h-9 min-w-0 max-w-full sm:max-w-[185px] cursor-pointer rounded-lg border border-input-border bg-input px-2.5 text-[12.5px] font-medium text-foreground-secondary outline-none transition-colors hover:border-foreground-muted/45 hover:text-foreground-base focus:border-primary-600 focus:ring-2 focus:ring-primary-500/15';

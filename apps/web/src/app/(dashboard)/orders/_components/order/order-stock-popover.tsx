@@ -1,34 +1,34 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import Link from 'next/link'
-import { BarChart2 } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
-import { inventoryApi } from '@/lib/api/inventory.api'
+import { useState } from 'react';
+import Link from 'next/link';
+import { BarChart2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { inventoryApi } from '@/lib/api/inventory.api';
 
 interface StockPopoverProps {
-  productId: string
-  productName: string
-  sku?: string
-  branchStocks?: any[]
-  totalStock?: number | null
-  totalTrading?: number | null
+  productId: string;
+  productName: string;
+  sku?: string;
+  branchStocks?: any[];
+  totalStock?: number | null;
+  totalTrading?: number | null;
 }
 
 function computeBranchRow(bs: any) {
-  const stock = Number(bs.stock ?? 0)
-  const trading = Number(bs.trading ?? bs.tradingStock ?? 0)
-  const reserved = Number(bs.reservedStock ?? bs.reserved ?? 0)
+  const stock = Number(bs.stock ?? 0);
+  const trading = Number(bs.trading ?? bs.tradingStock ?? 0);
+  const reserved = Number(bs.reservedStock ?? bs.reserved ?? 0);
   const available =
     bs.availableStock !== undefined && bs.availableStock !== null
       ? Number(bs.availableStock)
-      : stock - reserved - trading
+      : stock - reserved - trading;
   return {
     branchName: bs.branchName ?? bs.branch?.name ?? 'Chi nhánh',
     stock,
     available: Math.max(0, available),
     trading: trading > 0 ? trading : null,
-  }
+  };
 }
 
 function NumCell({
@@ -36,14 +36,14 @@ function NumCell({
   highlight = false,
   dimZero = false,
 }: {
-  value: number | null
-  highlight?: boolean
-  dimZero?: boolean
+  value: number | null;
+  highlight?: boolean;
+  dimZero?: boolean;
 }) {
   if (value === null || value === undefined) {
-    return <span className="text-foreground-muted/50 text-right text-[12px]">—</span>
+    return <span className="text-foreground-muted/50 text-right text-[12px]">—</span>;
   }
-  const isZero = value === 0
+  const isZero = value === 0;
   return (
     <span
       className={`text-right text-[12px] font-semibold tabular-nums ${
@@ -58,7 +58,7 @@ function NumCell({
     >
       {value}
     </span>
-  )
+  );
 }
 
 export function StockBranchPopover({
@@ -68,17 +68,17 @@ export function StockBranchPopover({
   branchStocks = [],
   totalStock = null,
 }: StockPopoverProps) {
-  const rows = branchStocks.map(computeBranchRow)
-  const hasTrading = rows.some((r) => r.trading !== null)
+  const rows = branchStocks.map(computeBranchRow);
+  const hasTrading = rows.some((r) => r.trading !== null);
 
   const computedTotalStock =
-    totalStock ?? (rows.length > 0 ? rows.reduce((s, r) => s + r.stock, 0) : null)
-  const computedTotalAvailable = rows.length > 0 ? rows.reduce((s, r) => s + r.available, 0) : null
-  const computedTotalTrading = hasTrading ? rows.reduce((s, r) => s + (r.trading ?? 0), 0) : null
+    totalStock ?? (rows.length > 0 ? rows.reduce((s, r) => s + r.stock, 0) : null);
+  const computedTotalAvailable = rows.length > 0 ? rows.reduce((s, r) => s + r.available, 0) : null;
+  const computedTotalTrading = hasTrading ? rows.reduce((s, r) => s + (r.trading ?? 0), 0) : null;
 
   const gridClass = hasTrading
     ? 'grid grid-cols-[minmax(0,1fr)_48px_64px_56px] items-center gap-2'
-    : 'grid grid-cols-[minmax(0,1fr)_52px_68px] items-center gap-2'
+    : 'grid grid-cols-[minmax(0,1fr)_52px_68px] items-center gap-2';
 
   return (
     <div className="border-border bg-background-secondary overflow-hidden rounded-xl border shadow-xl">
@@ -142,31 +142,31 @@ export function StockBranchPopover({
         )}
       </div>
     </div>
-  )
+  );
 }
 
 interface OrderStockPopoverProps {
-  item: any
+  item: any;
 }
 
 function OrderStockPopoverInner({ item }: OrderStockPopoverProps) {
-  const [isVisible, setIsVisible] = useState(false)
+  const [isVisible, setIsVisible] = useState(false);
 
-  const productId = item.productId as string
+  const productId = item.productId as string;
   const { data: productDetail } = useQuery({
     queryKey: ['inventory-product-stock', productId],
     queryFn: () => inventoryApi.getProduct(productId),
     enabled: isVisible,
     staleTime: 60_000,
-  })
+  });
 
   const branchStocks: any[] = Array.isArray(productDetail?.branchStocks)
     ? productDetail.branchStocks
     : Array.isArray(item.branchStocks)
       ? item.branchStocks
-      : []
+      : [];
   const totalStock =
-    productDetail?.totalStock ?? productDetail?.stock ?? item.totalStock ?? item.stock ?? null
+    productDetail?.totalStock ?? productDetail?.stock ?? item.totalStock ?? item.stock ?? null;
 
   return (
     <div
@@ -187,10 +187,10 @@ function OrderStockPopoverInner({ item }: OrderStockPopoverProps) {
         />
       </div>
     </div>
-  )
+  );
 }
 
 export function OrderStockPopover({ item }: OrderStockPopoverProps) {
-  if (!item.productId || item.type === 'hotel' || item.type === 'grooming') return null
-  return <OrderStockPopoverInner item={item} />
+  if (!item.productId || item.type === 'hotel' || item.type === 'grooming') return null;
+  return <OrderStockPopoverInner item={item} />;
 }

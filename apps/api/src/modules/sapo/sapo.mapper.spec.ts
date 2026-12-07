@@ -1,4 +1,4 @@
-import { SapoToCanonicalMapper } from './sapo.mapper.js'
+import { SapoToCanonicalMapper } from './sapo.mapper.js';
 
 describe('SapoToCanonicalMapper', () => {
   it('maps a single-variant Sapo product to canonical product, variant, and inventory positions', () => {
@@ -35,7 +35,7 @@ describe('SapoToCanonicalMapper', () => {
           ],
         },
       ],
-    })
+    });
 
     expect(canonical.product).toEqual({
       externalId: '1001',
@@ -48,7 +48,7 @@ describe('SapoToCanonicalMapper', () => {
       imageUrl: 'https://cdn.example/pate.jpg',
       isActive: true,
       metadata: expect.objectContaining({ source: 'sapo' }),
-    })
+    });
     expect(canonical.variants).toEqual([
       expect.objectContaining({
         externalId: '2001',
@@ -60,7 +60,7 @@ describe('SapoToCanonicalMapper', () => {
         costPrice: 18000,
         unit: 'cai',
       }),
-    ])
+    ]);
     expect(canonical.inventoryPositions).toEqual([
       {
         externalVariantId: '2001',
@@ -71,8 +71,8 @@ describe('SapoToCanonicalMapper', () => {
         incoming: 3,
         metadata: expect.objectContaining({ source: 'sapo' }),
       },
-    ])
-  })
+    ]);
+  });
 
   it('maps multi-variant product names without losing variant identity', () => {
     const canonical = SapoToCanonicalMapper.productToCatalog({
@@ -83,12 +83,17 @@ describe('SapoToCanonicalMapper', () => {
         { id: 2101, product_id: 1002, name: '1kg', option1: '1kg', price: 120000 },
         { id: 2102, product_id: 1002, name: '3kg', option1: '3kg', price: 320000 },
       ],
-    })
+    });
 
-    expect(canonical.product.name).toBe('Hat cho meo')
-    expect(canonical.variants.map((variant: { name: string }) => variant.name)).toEqual(['1kg', '3kg'])
-    expect(canonical.variants.map((variant: { variantLabel: string | null }) => variant.variantLabel)).toEqual(['1kg', '3kg'])
-  })
+    expect(canonical.product.name).toBe('Hat cho meo');
+    expect(canonical.variants.map((variant: { name: string }) => variant.name)).toEqual([
+      '1kg',
+      '3kg',
+    ]);
+    expect(
+      canonical.variants.map((variant: { variantLabel: string | null }) => variant.variantLabel),
+    ).toEqual(['1kg', '3kg']);
+  });
 
   it('keeps products without SKU importable by external IDs', () => {
     const canonical = SapoToCanonicalMapper.productToCatalog({
@@ -96,15 +101,15 @@ describe('SapoToCanonicalMapper', () => {
       name: 'Sua tam',
       status: 'active',
       variants: [{ id: 2201, product_id: 1003, price: 90000 }],
-    })
+    });
 
-    expect(canonical.product.externalId).toBe('1003')
+    expect(canonical.product.externalId).toBe('1003');
     expect(canonical.variants[0]).toMatchObject({
       externalId: '2201',
       sku: null,
       barcode: null,
-    })
-  })
+    });
+  });
 
   it('maps a Sapo order to canonical order and product lines', () => {
     const order = SapoToCanonicalMapper.orderToCommerce({
@@ -135,7 +140,7 @@ describe('SapoToCanonicalMapper', () => {
           tax_lines: [{ rate: 0.08 }],
         },
       ],
-    })
+    });
 
     expect(order.order).toMatchObject({
       externalId: '3001',
@@ -145,7 +150,7 @@ describe('SapoToCanonicalMapper', () => {
       fulfillmentStatus: 'FULFILLED',
       status: 'COMPLETED',
       total: 190000,
-    })
+    });
     expect(order.lines).toEqual([
       expect.objectContaining({
         externalId: '5001',
@@ -157,8 +162,8 @@ describe('SapoToCanonicalMapper', () => {
         discount: 10000,
         vatRate: 8,
       }),
-    ])
-  })
+    ]);
+  });
 
   it('keeps Sapo order location id for branch mapping', () => {
     const mapped = SapoToCanonicalMapper.orderToCommerce({
@@ -168,9 +173,9 @@ describe('SapoToCanonicalMapper', () => {
       financial_status: 'paid',
       total_price: 120000,
       order_line_items: [],
-    })
+    });
 
-    expect(mapped.order.externalLocationId).toBe('54943')
-    expect(mapped.order.metadata).toEqual(expect.objectContaining({ locationId: 54943 }))
-  })
-})
+    expect(mapped.order.externalLocationId).toBe('54943');
+    expect(mapped.order.metadata).toEqual(expect.objectContaining({ locationId: 54943 }));
+  });
+});

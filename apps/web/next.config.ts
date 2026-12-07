@@ -1,8 +1,8 @@
-import type { NextConfig } from 'next'
-import { join } from 'path'
+import type { NextConfig } from 'next';
+import { join } from 'path';
 
 const output: NextConfig['output'] =
-  process.platform === 'win32' && process.env['NEXT_STANDALONE'] !== '1' ? undefined : 'standalone'
+  process.platform === 'win32' && process.env['NEXT_STANDALONE'] !== '1' ? undefined : 'standalone';
 
 const nextConfig: NextConfig = {
   output,
@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
       process.env['INTERNAL_API_URL'] ||
       process.env['NEXT_PUBLIC_API_URL'] ||
       'http://localhost:3001'
-    ).replace(/\/+$/, '')
+    ).replace(/\/+$/, '');
     return [
       {
         source: '/api/:path*',
@@ -34,8 +34,8 @@ const nextConfig: NextConfig = {
         source: '/uploads/:path*',
         destination: `${apiUrl}/uploads/:path*`, // proxy to API server
       },
-    ]
+    ];
   },
-}
+};
 
-export default nextConfig
+export default nextConfig;

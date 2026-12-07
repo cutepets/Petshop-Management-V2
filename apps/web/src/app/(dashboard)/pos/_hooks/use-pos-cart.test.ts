@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {
-  buildPosProductCartItem,
-  findReplaceableMainSpaCartItem,
-} from './use-pos-cart';
+import { buildPosProductCartItem, findReplaceableMainSpaCartItem } from './use-pos-cart';
 
 test('keeps product base unit when adding a conversion search result to POS cart', () => {
   const cartItem = buildPosProductCartItem({
@@ -33,7 +30,7 @@ test('keeps product base unit when adding a conversion search result to POS cart
   assert.equal(cartItem.baseUnit, 'cái');
   assert.equal(cartItem.baseUnitPrice, 10_000);
   assert.equal(cartItem.productVariantId, 'variant-box');
-})
+});
 
 test('adds product root unit as a base variant when catalog only has conversion variants', () => {
   const cartItem = buildPosProductCartItem({
@@ -62,7 +59,7 @@ test('adds product root unit as a base variant when catalog only has conversion 
   assert.equal(cartItem.variants?.[0]?.id, 'base');
   assert.equal(cartItem.variants?.[0]?.unit, 'cái');
   assert.equal(cartItem.variants?.[1]?.id, 'variant-box');
-})
+});
 
 test('finds the existing main spa cart item for the same pet so selecting another main spa service can replace it', () => {
   const existingMainSpa = {
@@ -107,4 +104,4 @@ test('finds the existing main spa cart item for the same pet so selecting anothe
   );
 
   assert.equal(replacementTarget?.id, existingMainSpa.id);
-})
+});

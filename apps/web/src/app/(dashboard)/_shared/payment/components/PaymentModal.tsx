@@ -1,62 +1,62 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { CreditCard, Plus, Trash2 } from 'lucide-react'
-import { POINTS_REDEMPTION_RATE } from '@petshop/shared'
-import type { PaymentMethod } from '@/lib/api/settings.api'
-import { moneyAmountToInputString, normalizeMoneyAmount } from './payment-modal.utils'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { useEffect, useMemo, useState } from 'react';
+import { CreditCard, Plus, Trash2 } from 'lucide-react';
+import { POINTS_REDEMPTION_RATE } from '@petshop/shared';
+import type { PaymentMethod } from '@/lib/api/settings.api';
+import { moneyAmountToInputString, normalizeMoneyAmount } from './payment-modal.utils';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 type MultiPaymentDraft = {
-  method: string
-  amount: number
-  paymentAccountId?: string
-  paymentAccountLabel?: string
-}
+  method: string;
+  amount: number;
+  paymentAccountId?: string;
+  paymentAccountLabel?: string;
+};
 
 interface MultiPaymentRowState {
-  key: string
-  paymentMethodId: string
-  amount: string
+  key: string;
+  paymentMethodId: string;
+  amount: string;
 }
 
 export interface PaymentModalProps {
-  isOpen: boolean
-  onClose: () => void
-  cartTotal: number
-  customerPoints?: number
-  paymentMethods: PaymentMethod[]
-  initialPayments: MultiPaymentDraft[]
-  minimumMethods?: number
-  title?: string
-  description?: string
-  onConfirm: (payload: { payments: MultiPaymentDraft[] }) => void
+  isOpen: boolean;
+  onClose: () => void;
+  cartTotal: number;
+  customerPoints?: number;
+  paymentMethods: PaymentMethod[];
+  initialPayments: MultiPaymentDraft[];
+  minimumMethods?: number;
+  title?: string;
+  description?: string;
+  onConfirm: (payload: { payments: MultiPaymentDraft[] }) => void;
   /** Gọi khi hình thức đầu tiên là BANK/EWALLET — để trigger QR modal */
-  onRequestQr?: (paymentAccountId: string, amount: number) => void
+  onRequestQr?: (paymentAccountId: string, amount: number) => void;
   /** Tỷ lệ quy đổi: 1 điểm = N VND */
-  loyaltyPointValue?: number
+  loyaltyPointValue?: number;
 }
 
-const ROW_LIMIT = 3
+const ROW_LIMIT = 3;
 
 function formatMoney(value: number) {
-  return `${new Intl.NumberFormat('vi-VN').format(value)}đ`
+  return `${new Intl.NumberFormat('vi-VN').format(value)}đ`;
 }
 
 function parseMoney(value: string) {
-  const digits = value.replace(/\D/g, '')
-  return digits ? Number(digits) : 0
+  const digits = value.replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
 }
 
 function formatMoneyInput(value: string) {
-  const parsed = parseMoney(value)
-  return parsed > 0 ? new Intl.NumberFormat('vi-VN').format(parsed) : ''
+  const parsed = parseMoney(value);
+  return parsed > 0 ? new Intl.NumberFormat('vi-VN').format(parsed) : '';
 }
 
 function createRow(methodId = '', amount = ''): MultiPaymentRowState {
@@ -64,7 +64,7 @@ function createRow(methodId = '', amount = ''): MultiPaymentRowState {
     key: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     paymentMethodId: methodId,
     amount,
-  }
+  };
 }
 
 export function PaymentModal({
@@ -81,29 +81,29 @@ export function PaymentModal({
   onRequestQr,
   loyaltyPointValue = POINTS_REDEMPTION_RATE,
 }: PaymentModalProps) {
-  const [rows, setRows] = useState<MultiPaymentRowState[]>([])
-  const [isPrimaryManual, setIsPrimaryManual] = useState(false)
-  const normalizedCartTotal = normalizeMoneyAmount(cartTotal)
+  const [rows, setRows] = useState<MultiPaymentRowState[]>([]);
+  const [isPrimaryManual, setIsPrimaryManual] = useState(false);
+  const normalizedCartTotal = normalizeMoneyAmount(cartTotal);
 
   const paymentMethodMap = useMemo(
     () => new Map(paymentMethods.map((method) => [method.id, method])),
     [paymentMethods],
-  )
+  );
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     if (initialPayments.length > 1) {
       setRows(
         initialPayments.map((payment) =>
           createRow(payment.paymentAccountId ?? '', moneyAmountToInputString(payment.amount)),
         ),
-      )
-      setIsPrimaryManual(true)
-      return
+      );
+      setIsPrimaryManual(true);
+      return;
     }
 
-    const initialMethodId = initialPayments[0]?.paymentAccountId ?? paymentMethods[0]?.id ?? ''
+    const initialMethodId = initialPayments[0]?.paymentAccountId ?? paymentMethods[0]?.id ?? '';
     setRows(
       minimumMethods > 1
         ? [
@@ -111,9 +111,9 @@ export function PaymentModal({
             createRow('', ''),
           ]
         : [createRow(initialMethodId, moneyAmountToInputString(normalizedCartTotal))],
-    )
-    setIsPrimaryManual(false)
-  }, [initialPayments, isOpen, minimumMethods, normalizedCartTotal, paymentMethods])
+    );
+    setIsPrimaryManual(false);
+  }, [initialPayments, isOpen, minimumMethods, normalizedCartTotal, paymentMethods]);
 
   const rowsWithMethods = useMemo(
     () =>
@@ -123,24 +123,24 @@ export function PaymentModal({
         parsedAmount: parseMoney(row.amount),
       })),
     [paymentMethodMap, rows],
-  )
+  );
 
-  const allocatedAmount = rowsWithMethods.reduce((sum, row) => sum + row.parsedAmount, 0)
-  const remainingAmount = Math.max(0, normalizedCartTotal - allocatedAmount)
-  const isOverAllocated = allocatedAmount > normalizedCartTotal
-  const usableRows = rowsWithMethods.filter((row) => row.method && row.parsedAmount > 0)
+  const allocatedAmount = rowsWithMethods.reduce((sum, row) => sum + row.parsedAmount, 0);
+  const remainingAmount = Math.max(0, normalizedCartTotal - allocatedAmount);
+  const isOverAllocated = allocatedAmount > normalizedCartTotal;
+  const usableRows = rowsWithMethods.filter((row) => row.method && row.parsedAmount > 0);
   const hasDuplicateMethods =
-    new Set(usableRows.map((row) => row.paymentMethodId)).size !== usableRows.length
+    new Set(usableRows.map((row) => row.paymentMethodId)).size !== usableRows.length;
 
   const syncPrimaryAmount = (draftRows: MultiPaymentRowState[]) => {
-    if (isPrimaryManual || draftRows.length === 0) return draftRows
+    if (isPrimaryManual || draftRows.length === 0) return draftRows;
 
-    const restAmount = draftRows.slice(1).reduce((sum, row) => sum + parseMoney(row.amount), 0)
-    const nextPrimaryAmount = Math.max(0, normalizedCartTotal - restAmount)
+    const restAmount = draftRows.slice(1).reduce((sum, row) => sum + parseMoney(row.amount), 0);
+    const nextPrimaryAmount = Math.max(0, normalizedCartTotal - restAmount);
     return draftRows.map((row, index) =>
       index === 0 ? { ...row, amount: moneyAmountToInputString(nextPrimaryAmount) } : row,
-    )
-  }
+    );
+  };
 
   const updateRow = (
     targetKey: string,
@@ -148,60 +148,61 @@ export function PaymentModal({
     manualPrimary = false,
   ) => {
     setRows((current) => {
-      const nextRows = current.map((row) => (row.key === targetKey ? { ...row, ...patch } : row))
-      return syncPrimaryAmount(nextRows)
-    })
+      const nextRows = current.map((row) => (row.key === targetKey ? { ...row, ...patch } : row));
+      return syncPrimaryAmount(nextRows);
+    });
 
     if (manualPrimary) {
-      setIsPrimaryManual(true)
+      setIsPrimaryManual(true);
     }
-  }
+  };
 
   const removeRow = (targetKey: string) => {
     setRows((current) => {
-      const nextRows = current.filter((row) => row.key !== targetKey)
-      return syncPrimaryAmount(nextRows)
-    })
-  }
+      const nextRows = current.filter((row) => row.key !== targetKey);
+      return syncPrimaryAmount(nextRows);
+    });
+  };
 
   const addRow = () => {
-    if (rows.length >= ROW_LIMIT) return
+    if (rows.length >= ROW_LIMIT) return;
 
-    const usedIds = new Set(rows.map((row) => row.paymentMethodId).filter(Boolean))
-    const nextMethod = paymentMethods.find((method) => !usedIds.has(method.id))
-    setRows((current) => [...syncPrimaryAmount(current), createRow(nextMethod?.id ?? '', '')])
-  }
+    const usedIds = new Set(rows.map((row) => row.paymentMethodId).filter(Boolean));
+    const nextMethod = paymentMethods.find((method) => !usedIds.has(method.id));
+    setRows((current) => [...syncPrimaryAmount(current), createRow(nextMethod?.id ?? '', '')]);
+  };
 
-  const canConfirm = usableRows.length >= minimumMethods && !isOverAllocated && !hasDuplicateMethods
+  const canConfirm =
+    usableRows.length >= minimumMethods && !isOverAllocated && !hasDuplicateMethods;
 
   const handleConfirm = () => {
-    if (!canConfirm) return
+    if (!canConfirm) return;
     const payments = usableRows.map((row) => ({
       method: row.method!.type,
       amount: row.parsedAmount,
       paymentAccountId: row.method!.id,
       paymentAccountLabel: row.method!.name,
-    }))
+    }));
 
-    const primaryMethod = usableRows[0]?.method
+    const primaryMethod = usableRows[0]?.method;
     if (
       onRequestQr &&
       primaryMethod &&
       (primaryMethod.type === 'BANK' || primaryMethod.type === 'EWALLET') &&
       usableRows.length === 1
     ) {
-      onRequestQr(primaryMethod.id, usableRows[0].parsedAmount)
-      return
+      onRequestQr(primaryMethod.id, usableRows[0].parsedAmount);
+      return;
     }
 
-    onConfirm({ payments })
-  }
+    onConfirm({ payments });
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={title}
       description={description}
@@ -274,7 +275,7 @@ export function PaymentModal({
             const availableMethods = paymentMethods.filter(
               (pm) =>
                 pm.id === row.paymentMethodId || !rows.some((r) => r.paymentMethodId === pm.id),
-            )
+            );
 
             return (
               <div
@@ -304,13 +305,13 @@ export function PaymentModal({
                     inputMode="numeric"
                     value={formatMoneyInput(row.amount)}
                     onChange={(event) => {
-                      let valStr = event.target.value.replace(/\D/g, '')
+                      let valStr = event.target.value.replace(/\D/g, '');
                       if (row.method?.type === 'POINTS') {
-                        const maxPointsAmount = customerPoints * loyaltyPointValue
-                        const val = Math.min(Number(valStr), maxPointsAmount)
-                        valStr = val > 0 ? val.toString() : ''
+                        const maxPointsAmount = customerPoints * loyaltyPointValue;
+                        const val = Math.min(Number(valStr), maxPointsAmount);
+                        valStr = val > 0 ? val.toString() : '';
                       }
-                      updateRow(row.key, { amount: valStr }, index === 0)
+                      updateRow(row.key, { amount: valStr }, index === 0);
                     }}
                     placeholder={
                       index === 0
@@ -323,8 +324,8 @@ export function PaymentModal({
                     <button
                       type="button"
                       onClick={() => {
-                        const maxAmount = customerPoints * loyaltyPointValue
-                        updateRow(row.key, { amount: maxAmount.toString() }, index === 0)
+                        const maxAmount = customerPoints * loyaltyPointValue;
+                        updateRow(row.key, { amount: maxAmount.toString() }, index === 0);
                       }}
                       className="text-primary-600 dark:text-primary-400 mt-1 w-full text-right text-[11.5px] hover:underline"
                     >
@@ -346,7 +347,7 @@ export function PaymentModal({
                   </button>
                 </div>
               </div>
-            )
+            );
           })}
         </div>
 
@@ -378,5 +379,5 @@ export function PaymentModal({
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

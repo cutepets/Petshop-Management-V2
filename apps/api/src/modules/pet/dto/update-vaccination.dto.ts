@@ -1,19 +1,19 @@
-import { IsDateString, IsNotEmpty, IsOptional, IsString } from 'class-validator'
+import { IsDateString, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class UpdateVaccinationDto {
   @IsString()
   @IsNotEmpty()
-  vaccineName!: string
+  vaccineName!: string;
 
   @IsDateString()
   @IsNotEmpty()
-  date!: string
+  date!: string;
 
   @IsDateString()
   @IsOptional()
-  nextDueDate?: string
+  nextDueDate?: string;
 
   @IsString()
   @IsOptional()
-  notes?: string
+  notes?: string;
 }

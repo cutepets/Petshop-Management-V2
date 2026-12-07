@@ -1,17 +1,17 @@
-import { createHash } from 'crypto'
-import { AiOAuthService } from './ai-oauth.service'
-import { GeminiOAuthAdapter } from './providers/gemini-oauth.adapter'
-import { encryptSecret } from '../../common/utils/secret-box.util'
+import { createHash } from 'crypto';
+import { AiOAuthService } from './ai-oauth.service';
+import { GeminiOAuthAdapter } from './providers/gemini-oauth.adapter';
+import { encryptSecret } from '../../common/utils/secret-box.util';
 
 const actor = {
   userId: 'user-1',
   workspaceId: null,
   role: 'ADMIN',
   permissions: ['settings.app.update'],
-}
+};
 
 function hash(value: string) {
-  return createHash('sha256').update(value).digest('base64url')
+  return createHash('sha256').update(value).digest('base64url');
 }
 
 function makeDb() {
@@ -20,37 +20,37 @@ function makeDb() {
     aiOAuthSession: { updateMany: jest.fn(), create: jest.fn(), findUnique: jest.fn() },
     activityLog: { create: jest.fn().mockResolvedValue({}) },
     systemConfig: { findFirst: jest.fn().mockResolvedValue(null) },
-  } as any
+  } as any;
 }
 
 describe('AiOAuthService', () => {
-  const originalClientId = process.env['AI_GEMINI_OAUTH_CLIENT_ID']
-  const originalClientSecret = process.env['AI_GEMINI_OAUTH_CLIENT_SECRET']
-  const originalGoogleClientId = process.env['GOOGLE_AUTH_CLIENT_ID']
-  const originalGoogleClientSecret = process.env['GOOGLE_AUTH_CLIENT_SECRET']
+  const originalClientId = process.env['AI_GEMINI_OAUTH_CLIENT_ID'];
+  const originalClientSecret = process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'];
+  const originalGoogleClientId = process.env['GOOGLE_AUTH_CLIENT_ID'];
+  const originalGoogleClientSecret = process.env['GOOGLE_AUTH_CLIENT_SECRET'];
 
   afterEach(() => {
-    jest.clearAllMocks()
-    if (originalClientId === undefined) delete process.env['AI_GEMINI_OAUTH_CLIENT_ID']
-    else process.env['AI_GEMINI_OAUTH_CLIENT_ID'] = originalClientId
-    if (originalClientSecret === undefined) delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET']
-    else process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'] = originalClientSecret
-    if (originalGoogleClientId === undefined) delete process.env['GOOGLE_AUTH_CLIENT_ID']
-    else process.env['GOOGLE_AUTH_CLIENT_ID'] = originalGoogleClientId
-    if (originalGoogleClientSecret === undefined) delete process.env['GOOGLE_AUTH_CLIENT_SECRET']
-    else process.env['GOOGLE_AUTH_CLIENT_SECRET'] = originalGoogleClientSecret
-  })
+    jest.clearAllMocks();
+    if (originalClientId === undefined) delete process.env['AI_GEMINI_OAUTH_CLIENT_ID'];
+    else process.env['AI_GEMINI_OAUTH_CLIENT_ID'] = originalClientId;
+    if (originalClientSecret === undefined) delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'];
+    else process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'] = originalClientSecret;
+    if (originalGoogleClientId === undefined) delete process.env['GOOGLE_AUTH_CLIENT_ID'];
+    else process.env['GOOGLE_AUTH_CLIENT_ID'] = originalGoogleClientId;
+    if (originalGoogleClientSecret === undefined) delete process.env['GOOGLE_AUTH_CLIENT_SECRET'];
+    else process.env['GOOGLE_AUTH_CLIENT_SECRET'] = originalGoogleClientSecret;
+  });
 
   it('reports account-login capability without treating API-key providers as OAuth providers', async () => {
-    delete process.env['AI_GEMINI_OAUTH_CLIENT_ID']
-    delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET']
-    delete process.env['GOOGLE_AUTH_CLIENT_ID']
-    delete process.env['GOOGLE_AUTH_CLIENT_SECRET']
+    delete process.env['AI_GEMINI_OAUTH_CLIENT_ID'];
+    delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'];
+    delete process.env['GOOGLE_AUTH_CLIENT_ID'];
+    delete process.env['GOOGLE_AUTH_CLIENT_SECRET'];
     const service = new AiOAuthService(
       makeDb(),
       { get: jest.fn() } as any,
       new GeminiOAuthAdapter(),
-    )
+    );
 
     await expect(service.listCapabilities()).resolves.toEqual(
       expect.arrayContaining([
@@ -66,20 +66,20 @@ describe('AiOAuthService', () => {
           message: expect.stringContaining('API key'),
         }),
       ]),
-    )
-  })
+    );
+  });
 
   it('reuses the existing Google OAuth client env for Gemini when AI-specific values are absent', async () => {
-    delete process.env['AI_GEMINI_OAUTH_CLIENT_ID']
-    delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET']
-    process.env['GOOGLE_AUTH_CLIENT_ID'] = 'google-client-id'
-    process.env['GOOGLE_AUTH_CLIENT_SECRET'] = 'google-client-secret'
+    delete process.env['AI_GEMINI_OAUTH_CLIENT_ID'];
+    delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'];
+    process.env['GOOGLE_AUTH_CLIENT_ID'] = 'google-client-id';
+    process.env['GOOGLE_AUTH_CLIENT_SECRET'] = 'google-client-secret';
 
     const service = new AiOAuthService(
       makeDb(),
       { get: jest.fn() } as any,
       new GeminiOAuthAdapter(),
-    )
+    );
 
     await expect(service.listCapabilities()).resolves.toEqual(
       expect.arrayContaining([
@@ -90,21 +90,21 @@ describe('AiOAuthService', () => {
           message: 'OAuth san sang',
         }),
       ]),
-    )
-  })
+    );
+  });
 
   it('reads the encrypted Google OAuth client configured in system settings', async () => {
-    delete process.env['AI_GEMINI_OAUTH_CLIENT_ID']
-    delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET']
-    delete process.env['GOOGLE_AUTH_CLIENT_ID']
-    delete process.env['GOOGLE_AUTH_CLIENT_SECRET']
-    process.env['APP_SECRET_ENCRYPTION_KEY'] = 'oauth-test-secret'
-    const db = makeDb()
+    delete process.env['AI_GEMINI_OAUTH_CLIENT_ID'];
+    delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'];
+    delete process.env['GOOGLE_AUTH_CLIENT_ID'];
+    delete process.env['GOOGLE_AUTH_CLIENT_SECRET'];
+    process.env['APP_SECRET_ENCRYPTION_KEY'] = 'oauth-test-secret';
+    const db = makeDb();
     db.systemConfig.findFirst.mockResolvedValue({
       googleAuthClientId: 'stored-google-client-id',
       googleAuthClientSecretEnc: encryptSecret('stored-google-client-secret'),
-    })
-    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter())
+    });
+    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter());
 
     await expect(service.listCapabilities()).resolves.toEqual(
       expect.arrayContaining([
@@ -114,14 +114,14 @@ describe('AiOAuthService', () => {
           configured: true,
         }),
       ]),
-    )
-  })
+    );
+  });
 
   it('creates a short-lived server-side PKCE session without returning secrets', async () => {
-    process.env['AI_GEMINI_OAUTH_CLIENT_ID'] = 'client-id'
-    process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'] = 'client-secret'
-    process.env['APP_SECRET_ENCRYPTION_KEY'] = 'oauth-test-secret'
-    const db = makeDb()
+    process.env['AI_GEMINI_OAUTH_CLIENT_ID'] = 'client-id';
+    process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'] = 'client-secret';
+    process.env['APP_SECRET_ENCRYPTION_KEY'] = 'oauth-test-secret';
+    const db = makeDb();
     db.aiProviderCredential.findFirst.mockResolvedValue({
       id: 'credential-1',
       provider: 'gemini',
@@ -129,30 +129,30 @@ describe('AiOAuthService', () => {
       scope: 'USER',
       workspaceId: null,
       accountEmail: 'user@example.com',
-    })
-    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter())
+    });
+    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter());
 
-    const result = await service.start(actor, 'credential-1')
+    const result = await service.start(actor, 'credential-1');
 
-    expect(result.status).toBe('AUTHORIZATION_REQUIRED')
-    expect(result.authorizationUrl).toContain('code_challenge=')
-    expect(result.authorizationUrl).toContain('state=')
-    expect(result.authorizationUrl).not.toContain('client-secret')
+    expect(result.status).toBe('AUTHORIZATION_REQUIRED');
+    expect(result.authorizationUrl).toContain('code_challenge=');
+    expect(result.authorizationUrl).toContain('state=');
+    expect(result.authorizationUrl).not.toContain('client-secret');
     expect(db.aiOAuthSession.create.mock.calls[0][0].data).toMatchObject({
       credentialId: 'credential-1',
       provider: 'gemini',
-    })
+    });
     expect(db.aiOAuthSession.create.mock.calls[0][0].data.stateHash).not.toBe(
       result.authorizationUrl,
-    )
+    );
     expect(db.aiOAuthSession.create.mock.calls[0][0].data.codeVerifierEnc).not.toContain(
       'client-secret',
-    )
-  })
+    );
+  });
 
   it('exchanges a valid callback once and stores only encrypted OAuth tokens', async () => {
-    process.env['APP_SECRET_ENCRYPTION_KEY'] = 'oauth-test-secret'
-    const db = makeDb()
+    process.env['APP_SECRET_ENCRYPTION_KEY'] = 'oauth-test-secret';
+    const db = makeDb();
     const adapter = {
       provider: 'gemini',
       isConfigured: jest.fn().mockReturnValue(true),
@@ -166,7 +166,7 @@ describe('AiOAuthService', () => {
       }),
       refresh: jest.fn(),
       revoke: jest.fn(),
-    }
+    };
     const credential = {
       id: 'credential-1',
       provider: 'gemini',
@@ -176,7 +176,7 @@ describe('AiOAuthService', () => {
       model: 'gemini-2.5-flash',
       baseUrl: null,
       accountEmail: null,
-    }
+    };
     db.aiOAuthSession.findUnique.mockResolvedValue({
       id: 'session-1',
       credentialId: 'credential-1',
@@ -189,9 +189,9 @@ describe('AiOAuthService', () => {
       expiresAt: new Date(Date.now() + 600000),
       consumedAt: null,
       credential,
-    })
-    db.aiOAuthSession.updateMany.mockResolvedValue({ count: 1 })
-    db.aiProviderCredential.update.mockResolvedValue(credential)
+    });
+    db.aiOAuthSession.updateMany.mockResolvedValue({ count: 1 });
+    db.aiProviderCredential.update.mockResolvedValue(credential);
     const service = new AiOAuthService(
       db,
       {
@@ -200,39 +200,39 @@ describe('AiOAuthService', () => {
           .mockReturnValue({ validateConnection: jest.fn().mockResolvedValue(undefined) }),
       } as any,
       adapter as any,
-    )
+    );
 
     const result = await service.handleCallback('gemini', {
       code: 'authorization-code',
       state: 'state-value',
-    })
+    });
 
-    expect(result.redirectUrl).toContain('oauth=success')
+    expect(result.redirectUrl).toContain('oauth=success');
     expect(adapter.exchangeCode).toHaveBeenCalledWith(
       expect.objectContaining({
         code: 'authorization-code',
         codeVerifier: 'code-verifier',
         nonceHash: hash('nonce-value'),
       }),
-    )
-    const update = db.aiProviderCredential.update.mock.calls[0][0]
+    );
+    const update = db.aiProviderCredential.update.mock.calls[0][0];
     expect(update.data).toMatchObject({
       authStatus: 'CONNECTED',
       accountSubject: 'google-subject',
       accountEmail: 'user@example.com',
-    })
-    expect(update.data.encryptedAccessToken).not.toBe('access-token-secret')
-    expect(update.data.encryptedRefreshToken).not.toBe('refresh-token-secret')
-  })
+    });
+    expect(update.data.encryptedAccessToken).not.toBe('access-token-secret');
+    expect(update.data.encryptedRefreshToken).not.toBe('refresh-token-secret');
+  });
 
   it('rejects an unknown callback state without touching credentials', async () => {
-    const db = makeDb()
-    db.aiOAuthSession.findUnique.mockResolvedValue(null)
-    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter())
+    const db = makeDb();
+    db.aiOAuthSession.findUnique.mockResolvedValue(null);
+    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter());
 
-    const result = await service.handleCallback('gemini', { code: 'code', state: 'unknown-state' })
+    const result = await service.handleCallback('gemini', { code: 'code', state: 'unknown-state' });
 
-    expect(result.redirectUrl).toContain('OAUTH_STATE_INVALID')
-    expect(db.aiProviderCredential.update).not.toHaveBeenCalled()
-  })
-})
+    expect(result.redirectUrl).toContain('OAUTH_STATE_INVALID');
+    expect(db.aiProviderCredential.update).not.toHaveBeenCalled();
+  });
+});

@@ -1,60 +1,65 @@
-'use client'
+'use client';
 
-import React, { useState, useCallback } from 'react'
-import { Upload, X, Check, Loader2 } from 'lucide-react'
-import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPE_ICONS, DocumentType } from '@/lib/api/staff.api'
+import React, { useState, useCallback } from 'react';
+import { Upload, X, Check, Loader2 } from 'lucide-react';
+import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPE_ICONS, DocumentType } from '@/lib/api/staff.api';
 
 interface DocumentUploadZoneProps {
-  documentType: DocumentType
-  onUpload: (file: File, type: DocumentType) => Promise<void>
-  isUploading?: boolean
+  documentType: DocumentType;
+  onUpload: (file: File, type: DocumentType) => Promise<void>;
+  isUploading?: boolean;
 }
 
-export function DocumentUploadZone({ documentType, onUpload, isUploading = false }: DocumentUploadZoneProps) {
-  const [isDragOver, setIsDragOver] = useState(false)
+export function DocumentUploadZone({
+  documentType,
+  onUpload,
+  isUploading = false,
+}: DocumentUploadZoneProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragOver(true)
-  }, [])
+    e.preventDefault();
+    setIsDragOver(true);
+  }, []);
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragOver(false)
-  }, [])
+    e.preventDefault();
+    setIsDragOver(false);
+  }, []);
 
   const handleDrop = useCallback(
     async (e: React.DragEvent) => {
-      e.preventDefault()
-      setIsDragOver(false)
+      e.preventDefault();
+      setIsDragOver(false);
 
-      const file = e.dataTransfer.files[0]
+      const file = e.dataTransfer.files[0];
       if (file) {
-        await onUpload(file, documentType)
+        await onUpload(file, documentType);
       }
     },
     [documentType, onUpload],
-  )
+  );
 
   const handleFileSelect = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0]
+      const file = e.target.files?.[0];
       if (file) {
-        await onUpload(file, documentType)
+        await onUpload(file, documentType);
       }
     },
     [documentType, onUpload],
-  )
+  );
 
   return (
     <div
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative rounded-xl border-2 border-dashed p-6 text-center transition-all ${isDragOver
-        ? 'border-primary-500 bg-primary-500/5'
-        : 'border-border bg-background-tertiary/30 hover:border-border/80 hover:bg-background-tertiary/50'
-        }`}
+      className={`relative rounded-xl border-2 border-dashed p-6 text-center transition-all ${
+        isDragOver
+          ? 'border-primary-500 bg-primary-500/5'
+          : 'border-border bg-background-tertiary/30 hover:border-border/80 hover:bg-background-tertiary/50'
+      }`}
     >
       {isUploading ? (
         <div className="flex flex-col items-center gap-3">
@@ -76,18 +81,20 @@ export function DocumentUploadZone({ documentType, onUpload, isUploading = false
             className="flex cursor-pointer flex-col items-center"
           >
             <span className="mb-3 text-3xl">{DOCUMENT_TYPE_ICONS[documentType]}</span>
-            <p className="mb-1 text-sm font-semibold text-foreground">{DOCUMENT_TYPE_LABELS[documentType]}</p>
+            <p className="mb-1 text-sm font-semibold text-foreground">
+              {DOCUMENT_TYPE_LABELS[documentType]}
+            </p>
             <p className="text-xs text-foreground-muted">Bấm để tải lên</p>
           </label>
         </>
       )}
     </div>
-  )
+  );
 }
 
 interface QuickUploadGridProps {
-  onUpload: (file: File, type: DocumentType) => Promise<void>
-  uploadingTypes?: Set<DocumentType>
+  onUpload: (file: File, type: DocumentType) => Promise<void>;
+  uploadingTypes?: Set<DocumentType>;
 }
 
 const QUICK_UPLOAD_TYPES: DocumentType[] = [
@@ -97,7 +104,7 @@ const QUICK_UPLOAD_TYPES: DocumentType[] = [
   'CERTIFICATE',
   'CONTRACT',
   'OTHER',
-]
+];
 
 export function QuickUploadGrid({ onUpload, uploadingTypes = new Set() }: QuickUploadGridProps) {
   return (
@@ -118,5 +125,5 @@ export function QuickUploadGrid({ onUpload, uploadingTypes = new Set() }: QuickU
         ))}
       </div>
     </div>
-  )
+  );
 }

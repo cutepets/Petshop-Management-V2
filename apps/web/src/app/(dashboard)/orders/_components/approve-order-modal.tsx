@@ -1,16 +1,16 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { CheckSquare, Loader2 } from 'lucide-react'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonSecondaryClass, uiTextareaClass } from '@/components/ui/form-layout'
+import { useState } from 'react';
+import { CheckSquare, Loader2 } from 'lucide-react';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonSecondaryClass, uiTextareaClass } from '@/components/ui/form-layout';
 
 interface ApproveOrderModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onConfirm: (data: { note?: string }) => void
-  orderNumber: string
-  isPending: boolean
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (data: { note?: string }) => void;
+  orderNumber: string;
+  isPending: boolean;
 }
 
 export function ApproveOrderModal({
@@ -20,17 +20,17 @@ export function ApproveOrderModal({
   orderNumber,
   isPending,
 }: ApproveOrderModalProps) {
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState('');
 
   const handleSubmit = () => {
-    onConfirm({ note: note.trim() || undefined })
-  }
+    onConfirm({ note: note.trim() || undefined });
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !isPending) onClose()
+        if (!open && !isPending) onClose();
       }}
       title="Duyệt đơn hàng"
       icon={
@@ -83,5 +83,5 @@ export function ApproveOrderModal({
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

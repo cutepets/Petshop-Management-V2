@@ -1,5 +1,5 @@
-import { Module, OnModuleInit } from '@nestjs/common'
-import { DatabaseService } from './database.service.js'
+import { Module, OnModuleInit } from '@nestjs/common';
+import { DatabaseService } from './database.service.js';
 
 @Module({
   providers: [DatabaseService],

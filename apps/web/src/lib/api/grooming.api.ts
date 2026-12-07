@@ -1,15 +1,14 @@
-import { api } from "@/lib/api";
-import type { ApiResponse } from "@petshop/shared";
-import { buildGroomingSessionsRequestConfig } from './grooming-request.utils'
+import { api } from '@/lib/api';
+import type { ApiResponse } from '@petshop/shared';
+import { buildGroomingSessionsRequestConfig } from './grooming-request.utils';
 
 export type GroomingStatus =
-  | "BOOKED"
-  | "PENDING"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "RETURNED"
-  | "CANCELLED";
-
+  | 'BOOKED'
+  | 'PENDING'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'RETURNED'
+  | 'CANCELLED';
 
 export interface GroomingCustomer {
   id?: string;
@@ -192,7 +191,10 @@ export interface BulkDeleteResult {
 
 export const groomingApi = {
   getSessions: async (params?: GetGroomingSessionsParams) => {
-    const res = await api.get<ApiResponse<GroomingSession[]>>("/grooming", buildGroomingSessionsRequestConfig(params));
+    const res = await api.get<ApiResponse<GroomingSession[]>>(
+      '/grooming',
+      buildGroomingSessionsRequestConfig(params),
+    );
     return res.data.data;
   },
 
@@ -202,47 +204,47 @@ export const groomingApi = {
   },
 
   createSession: async (data: CreateGroomingPayload) => {
-    const res = await api.post<ApiResponse<GroomingSession>>("/grooming", data);
+    const res = await api.post<ApiResponse<GroomingSession>>('/grooming', data);
     return res.data.data;
   },
 
-  calculatePrice: async (data: { petId: string; packageCode: string; weight?: number; species?: string }) => {
-    const res = await api.post<ApiResponse<SpaPricePreview>>("/grooming/calculate", data);
+  calculatePrice: async (data: {
+    petId: string;
+    packageCode: string;
+    weight?: number;
+    species?: string;
+  }) => {
+    const res = await api.post<ApiResponse<SpaPricePreview>>('/grooming/calculate', data);
     return res.data.data;
   },
 
   updateSession: async (data: UpdateGroomingPayload) => {
     const { id, ...payload } = data;
-    const res = await api.patch<ApiResponse<GroomingSession>>(
-      `/grooming/${id}`,
-      payload,
-    );
+    const res = await api.patch<ApiResponse<GroomingSession>>(`/grooming/${id}`, payload);
     return res.data.data;
   },
 
   bulkUpdateSessions: async (ids: string[], updates: Partial<UpdateGroomingPayload>) => {
-    const res = await api.patch<BulkDeleteResult>("/grooming/bulk-update", { ids, updates });
+    const res = await api.patch<BulkDeleteResult>('/grooming/bulk-update', { ids, updates });
     return res.data;
   },
 
   getPackages: async (species?: string) => {
     const params = species ? { species } : {};
     const res = await api.get<ApiResponse<{ code: string; label: string }[]>>(
-      "/grooming/packages",
+      '/grooming/packages',
       { params },
     );
     return res.data.data;
   },
 
   deleteSession: async (id: string) => {
-    const res = await api.delete<ApiResponse<{ success: boolean }>>(
-      `/grooming/${id}`,
-    );
+    const res = await api.delete<ApiResponse<{ success: boolean }>>(`/grooming/${id}`);
     return res.data.data;
   },
 
   bulkDeleteSessions: async (ids: string[]) => {
-    const res = await api.post<BulkDeleteResult>("/grooming/bulk-delete", { ids });
+    const res = await api.post<BulkDeleteResult>('/grooming/bulk-delete', { ids });
     return res.data;
   },
 };

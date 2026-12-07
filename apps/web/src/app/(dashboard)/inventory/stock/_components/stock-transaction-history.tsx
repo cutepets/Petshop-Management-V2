@@ -1,27 +1,27 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowUpRight, ArrowDownRight, RefreshCcw, Package } from 'lucide-react'
-import Link from 'next/link'
-import dayjs from 'dayjs'
-import { useRouter } from 'next/navigation'
-import { resolveProductVariantLabels } from '@petshop/shared'
-import { stockApi } from '@/lib/api/stock.api'
-import { inventoryApi } from '@/lib/api/inventory.api'
-import { getDisplayBranchStocks, sumBranchStockRows } from '@/lib/inventory-conversion-stock'
-import { uiButtonSecondaryClass } from '@/components/ui/form-layout'
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, ArrowUpRight, ArrowDownRight, RefreshCcw, Package } from 'lucide-react';
+import Link from 'next/link';
+import dayjs from 'dayjs';
+import { useRouter } from 'next/navigation';
+import { resolveProductVariantLabels } from '@petshop/shared';
+import { stockApi } from '@/lib/api/stock.api';
+import { inventoryApi } from '@/lib/api/inventory.api';
+import { getDisplayBranchStocks, sumBranchStockRows } from '@/lib/inventory-conversion-stock';
+import { uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 function getCurrentStock(product: any, productVariantId?: string | null) {
   return sumBranchStockRows(
     getDisplayBranchStocks(product, productVariantId ?? null) as any[],
     'stock',
-  )
+  );
 }
 
 function getVariant(product: any, productVariantId?: string | null) {
-  if (!productVariantId || !Array.isArray(product?.variants)) return null
-  return product.variants.find((item: any) => item?.id === productVariantId) ?? null
+  if (!productVariantId || !Array.isArray(product?.variants)) return null;
+  return product.variants.find((item: any) => item?.id === productVariantId) ?? null;
 }
 
 export function StockTransactionHistory({
@@ -30,17 +30,17 @@ export function StockTransactionHistory({
   branchId,
   variantScope,
 }: {
-  productId: string
-  productVariantId?: string | null
-  branchId?: string | null
-  variantScope?: 'base'
+  productId: string;
+  productVariantId?: string | null;
+  branchId?: string | null;
+  variantScope?: 'base';
 }) {
-  const router = useRouter()
+  const router = useRouter();
 
   const { data: productResponse, isLoading: isLoadingProduct } = useQuery({
     queryKey: ['product', productId],
     queryFn: () => inventoryApi.getProduct(productId),
-  })
+  });
 
   const { data: transactionResponse, isLoading: isLoadingTransactions } = useQuery({
     queryKey: [
@@ -55,27 +55,27 @@ export function StockTransactionHistory({
         variantScope,
         branchId: branchId || undefined,
       }),
-  })
+  });
 
-  const product = (productResponse as any)?.data
+  const product = (productResponse as any)?.data;
   const transactions = Array.isArray((transactionResponse as any)?.data)
     ? (transactionResponse as any).data
-    : []
-  const variant = useMemo(() => getVariant(product, productVariantId), [product, productVariantId])
-  const currentStock = product ? getCurrentStock(product, productVariantId) : 0
+    : [];
+  const variant = useMemo(() => getVariant(product, productVariantId), [product, productVariantId]);
+  const currentStock = product ? getCurrentStock(product, productVariantId) : 0;
   const displayName = product
     ? variant
       ? resolveProductVariantLabels(product.name, variant).displayName ||
         `${product.name} - ${variant.sku || 'Phiên bản'}`
       : product.name
-    : ''
+    : '';
 
   if (isLoadingProduct || isLoadingTransactions) {
     return (
       <div className="text-foreground-muted animate-pulse p-8 text-center text-sm">
         Đang tải lịch sử...
       </div>
-    )
+    );
   }
 
   if (!product) {
@@ -83,7 +83,7 @@ export function StockTransactionHistory({
       <div className="border-error/20 bg-error/5 text-error rounded-xl border p-8 text-center text-sm">
         Không tìm thấy mặt hàng này.
       </div>
-    )
+    );
   }
 
   const getTransactionIcon = (type: string) => {
@@ -93,55 +93,55 @@ export function StockTransactionHistory({
           <div className="bg-success/10 text-success flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
             <ArrowUpRight size={13} />
           </div>
-        )
+        );
       case 'OUT':
         return (
           <div className="bg-error/10 text-error flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
             <ArrowDownRight size={13} />
           </div>
-        )
+        );
       case 'ADJUST':
         return (
           <div className="bg-warning/10 text-warning flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
             <RefreshCcw size={13} />
           </div>
-        )
+        );
       default:
         return (
           <div className="bg-background-tertiary text-foreground-muted flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
             <Package size={13} />
           </div>
-        )
+        );
     }
-  }
+  };
 
   const getTransactionLabel = (type: string) => {
     switch (type) {
       case 'IN':
-        return <span className="text-success font-semibold">Nhập kho</span>
+        return <span className="text-success font-semibold">Nhập kho</span>;
       case 'OUT':
-        return <span className="text-error font-semibold">Xuất / Bán hàng</span>
+        return <span className="text-error font-semibold">Xuất / Bán hàng</span>;
       case 'ADJUST':
-        return <span className="text-warning font-semibold">Điều chỉnh kho</span>
+        return <span className="text-warning font-semibold">Điều chỉnh kho</span>;
       default:
-        return <span>{type}</span>
+        return <span>{type}</span>;
     }
-  }
+  };
 
   const getDisplayQuantity = (transaction: any, signed = false) => {
-    const actionQuantity = Number(transaction.actionQuantity ?? transaction.quantity ?? 0)
-    const sourceQuantity = Number(transaction.sourceQuantity ?? transaction.quantity ?? 0)
-    const formattedAction = Number.isFinite(actionQuantity) ? actionQuantity : 0
-    const formattedSource = Number.isFinite(sourceQuantity) ? sourceQuantity : 0
-    const displayAction = signed ? formattedAction : Math.abs(formattedAction)
-    const displaySource = signed ? formattedSource : Math.abs(formattedSource)
+    const actionQuantity = Number(transaction.actionQuantity ?? transaction.quantity ?? 0);
+    const sourceQuantity = Number(transaction.sourceQuantity ?? transaction.quantity ?? 0);
+    const formattedAction = Number.isFinite(actionQuantity) ? actionQuantity : 0;
+    const formattedSource = Number.isFinite(sourceQuantity) ? sourceQuantity : 0;
+    const displayAction = signed ? formattedAction : Math.abs(formattedAction);
+    const displaySource = signed ? formattedSource : Math.abs(formattedSource);
 
     if (transaction.conversionRate && displayAction !== displaySource) {
-      return `${displayAction} = ${displaySource}`
+      return `${displayAction} = ${displaySource}`;
     }
 
-    return `${displayAction}`
-  }
+    return `${displayAction}`;
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -245,5 +245,5 @@ export function StockTransactionHistory({
         </div>
       </div>
     </div>
-  )
+  );
 }

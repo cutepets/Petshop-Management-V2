@@ -1,6 +1,6 @@
-import { toast } from 'sonner'
-import { formatCurrency } from './utils'
-import { escapeHtml } from './sanitize-print-html'
+import { toast } from 'sonner';
+import { formatCurrency } from './utils';
+import { escapeHtml } from './sanitize-print-html';
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: 'Tiền mặt',
@@ -11,42 +11,42 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   ZALOPAY: 'ZaloPay',
   MIXED: 'Nhiều phương thức',
   POINTS: 'Điểm',
-}
+};
 
 export interface PrintOrderK80Data {
-  shopName?: string
-  shopAddress?: string
-  shopPhone?: string
-  orderNumber: string
-  createdAt: string
-  customerName: string
-  customerPhone?: string
-  branchName?: string
-  staffName?: string
+  shopName?: string;
+  shopAddress?: string;
+  shopPhone?: string;
+  orderNumber: string;
+  createdAt: string;
+  customerName: string;
+  customerPhone?: string;
+  branchName?: string;
+  staffName?: string;
   items: Array<{
-    description: string
-    quantity: number
-    unitPrice: number
-    subtotal: number
-  }>
-  subtotal: number
-  discount: number
-  shippingFee?: number
-  total: number
-  paidAmount: number
-  remainingAmount: number
-  notes?: string
+    description: string;
+    quantity: number;
+    unitPrice: number;
+    subtotal: number;
+  }>;
+  subtotal: number;
+  discount: number;
+  shippingFee?: number;
+  total: number;
+  paidAmount: number;
+  remainingAmount: number;
+  notes?: string;
   payments?: Array<{
-    method: string
-    amount: number
-  }>
+    method: string;
+    amount: number;
+  }>;
 }
 
 export function printOrderK80(order: PrintOrderK80Data) {
-  const printWindow = window.open('', '_blank')
+  const printWindow = window.open('', '_blank');
   if (!printWindow) {
-    toast.error('Vui lòng cho phép mở cửa sổ mới để in hóa đơn.')
-    return
+    toast.error('Vui lòng cho phép mở cửa sổ mới để in hóa đơn.');
+    return;
   }
 
   const itemsHtml = order.items
@@ -60,7 +60,7 @@ export function printOrderK80(order: PrintOrderK80Data) {
       <td class="item-price">${escapeHtml(formatCurrency(item.subtotal))}</td>
     </tr>`,
     )
-    .join('')
+    .join('');
 
   const paymentsHtml =
     order.payments
@@ -71,7 +71,7 @@ export function printOrderK80(order: PrintOrderK80Data) {
       <td class="payment-amount">${escapeHtml(formatCurrency(p.amount))}</td>
     </tr>`,
       )
-      .join('') || ''
+      .join('') || '';
 
   const html = `<!DOCTYPE html>
 <html>
@@ -176,12 +176,12 @@ export function printOrderK80(order: PrintOrderK80Data) {
     <p>Hẹn gặp lại</p>
   </div>
 </body>
-</html>`
+</html>`;
 
-  printWindow.document.write(html)
-  printWindow.document.close()
+  printWindow.document.write(html);
+  printWindow.document.close();
   printWindow.onload = () => {
-    printWindow.focus()
-    printWindow.print()
-  }
+    printWindow.focus();
+    printWindow.print();
+  };
 }

@@ -41,15 +41,18 @@ export async function exportCompletedOrderItems(
     exportedAt: Date;
   },
   dependencies: {
-    deductProductBranchStock: (tx: any, params: {
-      branchId?: string | null;
-      productId: string;
-      productVariantId?: string | null;
-      quantity: number;
-      orderId: string;
-      staffId: string;
-      reason: string;
-    }) => Promise<void>;
+    deductProductBranchStock: (
+      tx: any,
+      params: {
+        branchId?: string | null;
+        productId: string;
+        productVariantId?: string | null;
+        quantity: number;
+        orderId: string;
+        staffId: string;
+        reason: string;
+      },
+    ) => Promise<void>;
   },
 ) {
   const exportedProductItems: any[] = [];
@@ -60,7 +63,9 @@ export async function exportCompletedOrderItems(
         ? item.comboComponents
         : await tx.orderItemComponent.findMany({ where: { orderItemId: item.id } });
       if (components.length === 0) {
-        throw new BadRequestException(`Combo ${item.description ?? item.comboId} chua co snapshot thanh phan`);
+        throw new BadRequestException(
+          `Combo ${item.description ?? item.comboId} chua co snapshot thanh phan`,
+        );
       }
 
       for (const component of components) {

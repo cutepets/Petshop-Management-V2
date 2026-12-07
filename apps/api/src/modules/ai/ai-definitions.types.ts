@@ -1,90 +1,101 @@
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator'
-import { PartialType } from '@nestjs/mapped-types'
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+import { PartialType } from '@nestjs/mapped-types';
 
 export class CreateAiDefinitionDto {
   @IsOptional()
   @IsString()
   @MinLength(3)
   @MaxLength(80)
-  key?: string
+  key?: string;
 
   @IsString()
   @MinLength(1)
   @MaxLength(120)
-  name!: string
+  name!: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  description?: string
+  description?: string;
 
   @IsString()
   @MinLength(1)
   @MaxLength(50000)
-  systemPrompt!: string
+  systemPrompt!: string;
 
   @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(80)
-  provider!: string
+  provider!: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(160)
-  model?: string
+  model?: string;
 
   @IsOptional()
   @IsBoolean()
-  enabled?: boolean
+  enabled?: boolean;
 
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(50)
   @IsString({ each: true })
-  allowedToolNames?: string[]
+  allowedToolNames?: string[];
 
   @IsOptional()
   @IsInt()
   @Min(1000)
   @Max(200000)
-  maxInputChars?: number
+  maxInputChars?: number;
 
   @IsOptional()
   @IsInt()
   @Min(128)
   @Max(200000)
-  maxOutputTokens?: number
+  maxOutputTokens?: number;
 
   @IsOptional()
   @IsInt()
   @Min(1000)
   @Max(120000)
-  timeoutMs?: number
+  timeoutMs?: number;
 
   @IsOptional()
   @IsInt()
   @Min(1)
   @Max(1000)
-  requestsPerMinute?: number
+  requestsPerMinute?: number;
 
   @IsOptional()
   @IsInt()
   @Min(1000)
   @Max(10000000)
-  dailyTokenLimit?: number
+  dailyTokenLimit?: number;
 
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(100)
-  maxToolCalls?: number
+  maxToolCalls?: number;
 
   @IsOptional()
   @IsInt()
   @Min(1)
   @Max(200)
-  maxConversationMessages?: number
+  maxConversationMessages?: number;
 }
 
 export class UpdateAiDefinitionDto extends PartialType(CreateAiDefinitionDto) {}
@@ -92,13 +103,13 @@ export class UpdateAiDefinitionDto extends PartialType(CreateAiDefinitionDto) {}
 export class AttachAiCredentialDto {
   @IsString()
   @MinLength(1)
-  credentialId!: string
+  credentialId!: string;
 }
 
 export type AiDefinitionActor = {
-  userId: string
-  workspaceId?: string | null
-  branchId?: string | null
-  requestId?: string | null
-  sessionId?: string | null
-}
+  userId: string;
+  workspaceId?: string | null;
+  branchId?: string | null;
+  requestId?: string | null;
+  sessionId?: string | null;
+};

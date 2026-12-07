@@ -1,9 +1,9 @@
-'use client'
-import Image from 'next/image'
+'use client';
+import Image from 'next/image';
 
-import { use, useEffect, useMemo, useState, useRef, KeyboardEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared'
+import { use, useEffect, useMemo, useState, useRef, KeyboardEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -15,151 +15,152 @@ import {
   MapPin,
   Minus,
   Plus,
-} from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { stockCountApi } from '@/lib/api/stock-count.api'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { stockCountApi } from '@/lib/api/stock-count.api';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 function formatDate(value: string | Date) {
-  return new Date(value).toLocaleDateString('vi-VN')
+  return new Date(value).toLocaleDateString('vi-VN');
 }
 
 function getVariantLabel(productName?: string | null, variant?: any) {
-  if (!variant) return ''
-  const labels = resolveProductVariantLabels(productName, variant)
-  return buildProductVariantName(null, labels.variantLabel, labels.unitLabel) || variant.name || ''
+  if (!variant) return '';
+  const labels = resolveProductVariantLabels(productName, variant);
+  return buildProductVariantName(null, labels.variantLabel, labels.unitLabel) || variant.name || '';
 }
 
 function safeCalc(expr: unknown): number | null {
-  if (!expr || typeof expr !== 'string') return null
-  const normalized = expr.replace(/[xX×]/g, '*').replace(/[^0-9+\-*/().]/g, '')
-  if (!normalized) return null
+  if (!expr || typeof expr !== 'string') return null;
+  const normalized = expr.replace(/[xX×]/g, '*').replace(/[^0-9+\-*/().]/g, '');
+  if (!normalized) return null;
   try {
-    const result = Function('"use strict"; return (' + normalized + ')')()
-    return typeof result === 'number' && isFinite(result) ? Math.round(result * 1000) / 1000 : null
+    const result = Function('"use strict"; return (' + normalized + ')')();
+    return typeof result === 'number' && isFinite(result) ? Math.round(result * 1000) / 1000 : null;
   } catch {
-    return null
+    return null;
   }
 }
 
 export default function ShiftCountingPage({ params }: { params: Promise<{ shiftId: string }> }) {
-  const { shiftId } = use(params)
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const [variances, setVariances] = useState<Record<string, string>>({})
-  const [notes, setNotes] = useState<Record<string, string>>({})
-  const [savedVariances, setSavedVariances] = useState<Record<string, string>>({})
-  const [showQuickCalc, setShowQuickCalc] = useState(false)
-  const [quickCalc, setQuickCalc] = useState<Record<string, string>>({})
+  const { shiftId } = use(params);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [variances, setVariances] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [savedVariances, setSavedVariances] = useState<Record<string, string>>({});
+  const [showQuickCalc, setShowQuickCalc] = useState(false);
+  const [quickCalc, setQuickCalc] = useState<Record<string, string>>({});
 
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const { data: shiftResponse, isLoading } = useQuery({
     queryKey: ['stock-count-shift', shiftId],
     queryFn: () => stockCountApi.getShiftSession(shiftId),
-  })
+  });
 
-  const shift = (shiftResponse as any)?.data ?? null
-  const items = useMemo(() => shift?.items ?? [], [shift?.items])
-  const branch = shift?.session?.branch ?? null
+  const shift = (shiftResponse as any)?.data ?? null;
+  const items = useMemo(() => shift?.items ?? [], [shift?.items]);
+  const branch = shift?.session?.branch ?? null;
 
   useEffect(() => {
-    const saved = localStorage.getItem(`quick-calc-${shiftId}`)
+    const saved = localStorage.getItem(`quick-calc-${shiftId}`);
     if (saved) {
       try {
-        setQuickCalc(JSON.parse(saved))
+        setQuickCalc(JSON.parse(saved));
       } catch {
         /* ignore */
       }
     }
-  }, [shiftId])
+  }, [shiftId]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
-      localStorage.setItem(`quick-calc-${shiftId}`, JSON.stringify(quickCalc))
-    }, 500)
-    return () => clearTimeout(timeout)
-  }, [quickCalc, shiftId])
+      localStorage.setItem(`quick-calc-${shiftId}`, JSON.stringify(quickCalc));
+    }, 500);
+    return () => clearTimeout(timeout);
+  }, [quickCalc, shiftId]);
 
   useEffect(() => {
-    if (!items.length) return
-    const nextVariances: Record<string, string> = {}
-    const nextSaved: Record<string, string> = {}
-    const nextNotes: Record<string, string> = {}
+    if (!items.length) return;
+    const nextVariances: Record<string, string> = {};
+    const nextSaved: Record<string, string> = {};
+    const nextNotes: Record<string, string> = {};
     for (const item of items) {
-      const val = item.variance === null || item.variance === undefined ? '' : String(item.variance)
-      nextVariances[item.id] = val
-      nextSaved[item.id] = val
-      nextNotes[item.id] = item.notes ?? ''
+      const val =
+        item.variance === null || item.variance === undefined ? '' : String(item.variance);
+      nextVariances[item.id] = val;
+      nextSaved[item.id] = val;
+      nextNotes[item.id] = item.notes ?? '';
     }
-    setVariances(nextVariances)
-    setSavedVariances(nextSaved)
-    setNotes(nextNotes)
-  }, [items])
+    setVariances(nextVariances);
+    setSavedVariances(nextSaved);
+    setNotes(nextNotes);
+  }, [items]);
 
   const submitCountMutation = useMutation({
     mutationFn: ({
       itemId,
       data,
     }: {
-      itemId: string
-      data: { variance: number; notes?: string }
+      itemId: string;
+      data: { variance: number; notes?: string };
     }) => stockCountApi.submitCountItem(itemId, data),
     onSuccess: (_, variables) => {
       setSavedVariances((prev) => ({
         ...prev,
         [variables.itemId]: String(variables.data.variance),
-      }))
-      queryClient.invalidateQueries({ queryKey: ['stock-count-session'] })
-      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] })
+      }));
+      queryClient.invalidateQueries({ queryKey: ['stock-count-session'] });
+      queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] });
     },
-  })
+  });
 
   const completeMutation = useMutation({
     mutationFn: () => stockCountApi.completeShiftSession(shiftId),
     onSuccess: () => {
-      toast.success('Ca kiểm đã được gửi quản lý duyệt.')
-      router.push('/inventory/counting')
+      toast.success('Ca kiểm đã được gửi quản lý duyệt.');
+      router.push('/inventory/counting');
     },
-  })
+  });
 
   const handleVarianceChange = (itemId: string, value: string) => {
     if (value === '' || /^-?\d+$/.test(value)) {
-      setVariances((cur) => ({ ...cur, [itemId]: value }))
+      setVariances((cur) => ({ ...cur, [itemId]: value }));
     }
-  }
+  };
 
   const adjustVariance = (itemId: string, delta: 1 | -1) => {
-    const cur = variances[itemId]
-    const num = cur === '' || cur === undefined ? 0 : Number(cur)
-    handleVarianceChange(itemId, String(num + delta))
-  }
+    const cur = variances[itemId];
+    const num = cur === '' || cur === undefined ? 0 : Number(cur);
+    handleVarianceChange(itemId, String(num + delta));
+  };
 
   const saveItem = async (itemId: string) => {
-    const raw = variances[itemId]
-    if (raw === '' || raw === undefined) return
-    if (savedVariances[itemId] === raw) return
+    const raw = variances[itemId];
+    if (raw === '' || raw === undefined) return;
+    if (savedVariances[itemId] === raw) return;
     try {
       await submitCountMutation.mutateAsync({
         itemId,
         data: { variance: Number(raw), notes: notes[itemId] },
-      })
+      });
     } catch (err) {
-      console.error('Failed to save item', itemId, err)
+      console.error('Failed to save item', itemId, err);
     }
-  }
+  };
 
   const handleSaveAll = async () => {
     const dirty = items.filter(
       (item: any) => variances[item.id] !== '' && variances[item.id] !== savedVariances[item.id],
-    )
-    if (dirty.length === 0) return
+    );
+    if (dirty.length === 0) return;
     try {
       await Promise.all(
         dirty.map((item: any) =>
@@ -168,67 +169,67 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
             data: { variance: Number(variances[item.id]), notes: notes[item.id] },
           }),
         ),
-      )
+      );
     } catch (err: any) {
-      const msg = err?.response?.data?.message ?? 'Có lỗi khi lưu các thay đổi.'
-      toast.error(Array.isArray(msg) ? msg.join('\n') : msg)
+      const msg = err?.response?.data?.message ?? 'Có lỗi khi lưu các thay đổi.';
+      toast.error(Array.isArray(msg) ? msg.join('\n') : msg);
     }
-  }
+  };
 
   const handleComplete = async () => {
     if (!items.every((item: any) => variances[item.id] !== '')) {
-      toast.error('Vui lòng nhập chênh lệch cho toàn bộ sản phẩm trước khi hoàn thành ca.')
-      return
+      toast.error('Vui lòng nhập chênh lệch cho toàn bộ sản phẩm trước khi hoàn thành ca.');
+      return;
     }
     if (
       items.some(
         (item: any) => variances[item.id] !== '' && variances[item.id] !== savedVariances[item.id],
       )
     ) {
-      toast.error('Bạn đang có dữ liệu chưa lưu! Vui lòng nhấn "Lưu tất cả" trước khi hoàn thành.')
-      return
+      toast.error('Bạn đang có dữ liệu chưa lưu! Vui lòng nhấn "Lưu tất cả" trước khi hoàn thành.');
+      return;
     }
-    if (!(await confirmDialog('Xác nhận hoàn thành ca kiểm này?'))) return
+    if (!(await confirmDialog('Xác nhận hoàn thành ca kiểm này?'))) return;
     try {
-      await completeMutation.mutateAsync()
+      await completeMutation.mutateAsync();
     } catch (err: any) {
-      const msg = err?.response?.data?.message ?? 'Không thể hoàn thành ca kiểm này.'
-      toast.error(Array.isArray(msg) ? msg.join('\n') : msg)
+      const msg = err?.response?.data?.message ?? 'Không thể hoàn thành ca kiểm này.';
+      toast.error(Array.isArray(msg) ? msg.join('\n') : msg);
     }
-  }
+  };
 
   const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>, idx: number, itemId: string) => {
     if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      inputRefs.current[idx + 1]?.focus()
-      inputRefs.current[idx + 1]?.select()
+      e.preventDefault();
+      inputRefs.current[idx + 1]?.focus();
+      inputRefs.current[idx + 1]?.select();
     } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      inputRefs.current[idx - 1]?.focus()
-      inputRefs.current[idx - 1]?.select()
+      e.preventDefault();
+      inputRefs.current[idx - 1]?.focus();
+      inputRefs.current[idx - 1]?.select();
     } else if (e.key === 'ArrowRight') {
-      e.preventDefault()
-      adjustVariance(itemId, 1)
+      e.preventDefault();
+      adjustVariance(itemId, 1);
     } else if (e.key === 'ArrowLeft') {
-      e.preventDefault()
-      adjustVariance(itemId, -1)
+      e.preventDefault();
+      adjustVariance(itemId, -1);
     } else if (e.key === 'Enter') {
-      e.preventDefault()
-      saveItem(itemId)
-      inputRefs.current[idx + 1]?.focus()
-      inputRefs.current[idx + 1]?.select()
+      e.preventDefault();
+      saveItem(itemId);
+      inputRefs.current[idx + 1]?.focus();
+      inputRefs.current[idx + 1]?.select();
     }
-  }
+  };
 
   if (isLoading)
-    return <div className="text-foreground-muted p-8 text-center text-sm">Đang tải ca kiểm...</div>
+    return <div className="text-foreground-muted p-8 text-center text-sm">Đang tải ca kiểm...</div>;
   if (!shift)
-    return <div className="text-error p-8 text-center text-sm">Không tìm thấy ca kiểm</div>
+    return <div className="text-error p-8 text-center text-sm">Không tìm thấy ca kiểm</div>;
 
-  const completedCount = items.filter((item: any) => variances[item.id] !== '').length
+  const completedCount = items.filter((item: any) => variances[item.id] !== '').length;
   const dirtyCount = items.filter(
     (item: any) => variances[item.id] !== '' && variances[item.id] !== savedVariances[item.id],
-  ).length
+  ).length;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -344,32 +345,34 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
             </thead>
             <tbody className="divide-border/60 bg-background-secondary divide-y">
               {items.map((item: any, idx: number) => {
-                const varianceValue = variances[item.id]
-                const isDirty = varianceValue !== '' && varianceValue !== savedVariances[item.id]
+                const varianceValue = variances[item.id];
+                const isDirty = varianceValue !== '' && varianceValue !== savedVariances[item.id];
                 const parsedVariance =
-                  varianceValue === '' || varianceValue === undefined ? null : Number(varianceValue)
+                  varianceValue === '' || varianceValue === undefined
+                    ? null
+                    : Number(varianceValue);
                 const actualQuantity =
                   parsedVariance === null
                     ? null
-                    : Math.max(0, (item.systemQuantity ?? 0) + parsedVariance)
-                const sysQty = item.systemQuantity ?? 0
+                    : Math.max(0, (item.systemQuantity ?? 0) + parsedVariance);
+                const sysQty = item.systemQuantity ?? 0;
                 const isLargeVariance =
-                  sysQty > 0 && parsedVariance !== null && Math.abs(parsedVariance) / sysQty > 0.1
+                  sysQty > 0 && parsedVariance !== null && Math.abs(parsedVariance) / sysQty > 0.1;
 
-                let varianceTone = 'text-foreground-muted'
+                let varianceTone = 'text-foreground-muted';
                 if (parsedVariance !== null) {
                   varianceTone =
                     parsedVariance === 0
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : parsedVariance > 0
                         ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-red-600 dark:text-red-400'
+                        : 'text-red-600 dark:text-red-400';
                 }
 
-                const productImgUrl = item.variant?.image ?? item.product?.image
-                const expr = quickCalc[item.id] ?? ''
-                const calcResult = safeCalc(expr)
-                const canEdit = shift.status === 'DRAFT'
+                const productImgUrl = item.variant?.image ?? item.product?.image;
+                const expr = quickCalc[item.id] ?? '';
+                const calcResult = safeCalc(expr);
+                const canEdit = shift.status === 'DRAFT';
 
                 return (
                   <tr
@@ -473,7 +476,7 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
                         </button>
                         <input
                           ref={(el) => {
-                            inputRefs.current[idx] = el
+                            inputRefs.current[idx] = el;
                           }}
                           type="text"
                           inputMode="numeric"
@@ -530,7 +533,7 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
                       />
                     </td>
                   </tr>
-                )
+                );
               })}
             </tbody>
           </table>
@@ -542,5 +545,5 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
         <strong>Enter</strong> lưu &amp; xuống dòng
       </div>
     </div>
-  )
+  );
 }

@@ -1,37 +1,37 @@
-'use client'
+'use client';
 
-import React, { useCallback, useState } from 'react'
-import { useThemeStore } from '@/stores/theme.store'
-import { Sidebar } from './sidebar'
-import { CompactHeader } from './header'
-import { MobileBottomNav } from './mobile-bottom-nav'
-import { PageTransition } from './page-transition'
-import { GlobalKeyboardShortcuts } from './global-keyboard-shortcuts'
-import { AiChatWidget } from '@/components/ai-chat-widget'
+import React, { useCallback, useState } from 'react';
+import { useThemeStore } from '@/stores/theme.store';
+import { Sidebar } from './sidebar';
+import { CompactHeader } from './header';
+import { MobileBottomNav } from './mobile-bottom-nav';
+import { PageTransition } from './page-transition';
+import { GlobalKeyboardShortcuts } from './global-keyboard-shortcuts';
+import { AiChatWidget } from '@/components/ai-chat-widget';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { toggleSidebar } = useThemeStore()
-  const [tabletDrawerOpen, setTabletDrawerOpen] = useState(false)
-  const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
+  const { toggleSidebar } = useThemeStore();
+  const [tabletDrawerOpen, setTabletDrawerOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
-  const handleCloseTabletDrawer = useCallback(() => setTabletDrawerOpen(false), [])
-  const handleOpenMobileMore = useCallback(() => setMobileMoreOpen(true), [])
-  const handleCloseMobileMore = useCallback(() => setMobileMoreOpen(false), [])
+  const handleCloseTabletDrawer = useCallback(() => setTabletDrawerOpen(false), []);
+  const handleOpenMobileMore = useCallback(() => setMobileMoreOpen(true), []);
+  const handleCloseMobileMore = useCallback(() => setMobileMoreOpen(false), []);
 
   const handleMenuClick = useCallback(() => {
     if (typeof window === 'undefined') {
-      toggleSidebar()
-      return
+      toggleSidebar();
+      return;
     }
-    const width = window.innerWidth
+    const width = window.innerWidth;
     if (width < 768) {
-      setMobileMoreOpen((prev) => !prev)
+      setMobileMoreOpen((prev) => !prev);
     } else if (width < 1024) {
-      setTabletDrawerOpen((prev) => !prev)
+      setTabletDrawerOpen((prev) => !prev);
     } else {
-      toggleSidebar()
+      toggleSidebar();
     }
-  }, [toggleSidebar])
+  }, [toggleSidebar]);
 
   return (
     <div className="bg-background-base text-foreground-base flex h-[100dvh] h-screen w-full overflow-hidden">
@@ -54,5 +54,5 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <AiChatWidget />
       </div>
     </div>
-  )
+  );
 }

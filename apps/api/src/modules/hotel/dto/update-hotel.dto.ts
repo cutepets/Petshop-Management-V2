@@ -1,7 +1,20 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { CreateHotelRateTableDto, CreateHotelStayDto, CreateCageDto, HotelStayAdjustmentDto } from './create-hotel.dto.js';
+import {
+  CreateHotelRateTableDto,
+  CreateHotelStayDto,
+  CreateCageDto,
+  HotelStayAdjustmentDto,
+} from './create-hotel.dto.js';
 import { Type } from 'class-transformer';
-import { IsArray, IsDateString, IsEnum, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsDateString,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
 import { HotelLineType, HotelStatus, PaymentStatus } from '@petshop/database';
 
 export class UpdateHotelStayDto extends PartialType(CreateHotelStayDto) {

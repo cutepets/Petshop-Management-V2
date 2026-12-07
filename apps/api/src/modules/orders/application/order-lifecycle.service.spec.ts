@@ -61,7 +61,9 @@ describe('OrderLifecycleService', () => {
       customer: null,
     });
 
-    await expect(service.completeOrder('order-1', {} as any, 'staff-1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.completeOrder('order-1', {} as any, 'staff-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('approves pending orders and reloads the enriched view', async () => {
@@ -73,9 +75,11 @@ describe('OrderLifecycleService', () => {
       branchId: 'branch-1',
       items: [],
     });
-    prisma.$transaction.mockImplementation(async (callback: any) => callback({
-      order: { update: jest.fn() },
-    }));
+    prisma.$transaction.mockImplementation(async (callback: any) =>
+      callback({
+        order: { update: jest.fn() },
+      }),
+    );
 
     await service.approveOrder('order-1', { note: 'ok' }, 'staff-1', { userId: 'u1' } as any);
 
@@ -305,7 +309,9 @@ describe('OrderLifecycleService', () => {
       }),
     );
 
-    await service.exportStock('DH260428007', { confirmServiceReturn: true }, 'staff-1', { userId: 'u1' } as any);
+    await service.exportStock('DH260428007', { confirmServiceReturn: true }, 'staff-1', {
+      userId: 'u1',
+    } as any);
 
     expect(groomingUpdate).toHaveBeenCalledWith({
       where: { id: 'session-1' },
@@ -385,7 +391,9 @@ describe('OrderLifecycleService', () => {
       }),
     );
 
-    await service.exportStock('DH260428008', { confirmServiceReturn: true }, 'staff-1', { userId: 'u1' } as any);
+    await service.exportStock('DH260428008', { confirmServiceReturn: true }, 'staff-1', {
+      userId: 'u1',
+    } as any);
 
     expect(groomingUpdate).not.toHaveBeenCalled();
     expect(hotelUpdate).not.toHaveBeenCalled();
@@ -446,12 +454,9 @@ describe('OrderLifecycleService', () => {
       }),
     );
 
-    await service.exportStock(
-      'DH260428005',
-      { confirmServiceReturn: true } as any,
-      'staff-1',
-      { userId: 'u1' } as any,
-    );
+    await service.exportStock('DH260428005', { confirmServiceReturn: true } as any, 'staff-1', {
+      userId: 'u1',
+    } as any);
 
     expect(groomingUpdate).toHaveBeenCalledWith({
       where: { id: 'session-1' },

@@ -1,9 +1,9 @@
-'use client'
-import Image from 'next/image'
+'use client';
+import Image from 'next/image';
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { useRouter } from 'next/navigation'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   BadgeCheck,
@@ -23,9 +23,9 @@ import {
   Upload,
   UserCircle2,
   Wallet,
-} from 'lucide-react'
-import { stockApi } from '@/lib/api/stock.api'
-import { uploadApi } from '@/lib/api'
+} from 'lucide-react';
+import { stockApi } from '@/lib/api/stock.api';
+import { uploadApi } from '@/lib/api';
 import {
   DataListBulkBar,
   DataListShell,
@@ -33,12 +33,12 @@ import {
   DataListToolbar,
   TableCheckbox,
   useDataListSelection,
-} from '@petshop/ui/data-list'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { useAuthStore } from '@/stores/auth.store'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+} from '@petshop/ui/data-list';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { useAuthStore } from '@/stores/auth.store';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   FormField,
   FormGrid,
@@ -48,79 +48,79 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 import {
   getWorkspaceReceiptDraftKey,
   SUPPLIER_RECEIPT_DRAFT_KEY,
-} from '../../receipts/_components/receipt/receipt.constants'
+} from '../../receipts/_components/receipt/receipt.constants';
 
 interface SupplierDetailDrawerProps {
-  isOpen: boolean
-  supplierId: string | null
-  supplierPreview?: any | null
-  canUpdateSupplier: boolean
-  onClose: () => void
-  onEdit: (supplier: any) => void
+  isOpen: boolean;
+  supplierId: string | null;
+  supplierPreview?: any | null;
+  canUpdateSupplier: boolean;
+  onClose: () => void;
+  onEdit: (supplier: any) => void;
 }
 
-type SupplierTab = 'overview' | 'history' | 'products'
+type SupplierTab = 'overview' | 'history' | 'products';
 
 type SupplierDocument = {
-  name: string
-  type: string
-  url: string
-  uploadedAt?: string
-  expiresAt?: string | null
-  notes?: string | null
-  remindBeforeDays?: number | null
-}
+  name: string;
+  type: string;
+  url: string;
+  uploadedAt?: string;
+  expiresAt?: string | null;
+  notes?: string | null;
+  remindBeforeDays?: number | null;
+};
 
 type DocumentDraft = {
-  type: string
-  expiresAt: string
-  notes: string
-  remindBeforeDays: string
-}
+  type: string;
+  expiresAt: string;
+  notes: string;
+  remindBeforeDays: string;
+};
 
-const DOCUMENT_TYPES = ['Hợp đồng', 'Phiếu nhập', 'Báo giá', 'Biên bản', 'Hồ sơ pháp lý', 'Khác']
+const DOCUMENT_TYPES = ['Hợp đồng', 'Phiếu nhập', 'Báo giá', 'Biên bản', 'Hồ sơ pháp lý', 'Khác'];
 
 const DEFAULT_DOCUMENT_DRAFT: DocumentDraft = {
   type: 'Hợp đồng',
   expiresAt: '',
   notes: '',
   remindBeforeDays: '30',
-}
+};
 
 type QuickReceiptDraftItem = {
-  productId: string
-  productVariantId?: string | null
-  name: string
-  sku?: string | null
-  unit?: string | null
-  quantity: number
-  unitCost: number
-}
+  productId: string;
+  productVariantId?: string | null;
+  name: string;
+  sku?: string | null;
+  unit?: string | null;
+  quantity: number;
+  unitCost: number;
+};
 
 const SUPPLIER_TABS: PageTabItem[] = [
   { id: 'overview', label: 'Tổng quan', icon: BarChart3 },
   { id: 'history', label: 'Lịch sử nhập', icon: CalendarClock },
   { id: 'products', label: 'Mặt hàng nhập', icon: Package },
-]
+];
 
 function formatCurrency(value: number | null | undefined) {
-  const amount = Number(value ?? 0)
-  return Math.round(amount).toLocaleString('vi-VN')
+  const amount = Number(value ?? 0);
+  return Math.round(amount).toLocaleString('vi-VN');
 }
 
 function formatDate(value: string | Date | null | undefined) {
-  if (!value) return 'Chưa có'
-  return new Date(value).toLocaleDateString('vi-VN')
+  if (!value) return 'Chưa có';
+  return new Date(value).toLocaleDateString('vi-VN');
 }
 
 function parseOptionalNumber(value?: string) {
-  const normalized = String(value ?? '').replace(/[^\d]/g, '')
-  if (!normalized) return null
-  return Number(normalized)
+  const normalized = String(value ?? '').replace(/[^\d]/g, '');
+  if (!normalized) return null;
+  return Number(normalized);
 }
 
 function normalizeText(value?: string | null) {
@@ -129,15 +129,15 @@ function normalizeText(value?: string | null) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[đĐ]/g, (char) => (char === 'đ' ? 'd' : 'D'))
     .toLowerCase()
-    .trim()
+    .trim();
 }
 
 function getScoreTone(score: number) {
   if (score >= 85)
-    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-  if (score >= 70) return 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400'
-  if (score >= 55) return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-  return 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400'
+    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+  if (score >= 70) return 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400';
+  if (score >= 55) return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400';
+  return 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400';
 }
 
 function formatReceiptStatus(status?: string | null) {
@@ -146,26 +146,26 @@ function formatReceiptStatus(status?: string | null) {
       return {
         label: 'Đã nhập',
         tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-      }
+      };
     case 'CANCELLED':
       return {
         label: 'Đã hủy',
         tone: 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
-      }
+      };
     default:
       return {
         label: 'Nháp',
         tone: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-      }
+      };
   }
 }
 
 function normalizeSupplierDocument(document: any): SupplierDocument | null {
-  const name = String(document?.name ?? '').trim()
-  const url = String(document?.url ?? '').trim()
-  if (!name || !url) return null
+  const name = String(document?.name ?? '').trim();
+  const url = String(document?.url ?? '').trim();
+  if (!name || !url) return null;
 
-  const remindBeforeDaysValue = Number(document?.remindBeforeDays)
+  const remindBeforeDaysValue = Number(document?.remindBeforeDays);
 
   return {
     name,
@@ -178,7 +178,7 @@ function normalizeSupplierDocument(document: any): SupplierDocument | null {
       Number.isFinite(remindBeforeDaysValue) && remindBeforeDaysValue >= 0
         ? Math.round(remindBeforeDaysValue)
         : null,
-  }
+  };
 }
 
 function getRenewalStatus(document: SupplierDocument) {
@@ -187,24 +187,24 @@ function getRenewalStatus(document: SupplierDocument) {
       label: 'Không có hạn',
       hint: 'Chưa đặt ngày hết hạn.',
       tone: 'border-border bg-background-tertiary text-foreground-muted',
-    }
+    };
   }
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-  const expiresAt = new Date(document.expiresAt)
-  expiresAt.setHours(0, 0, 0, 0)
+  const expiresAt = new Date(document.expiresAt);
+  expiresAt.setHours(0, 0, 0, 0);
 
-  const diffDays = Math.ceil((expiresAt.getTime() - today.getTime()) / (24 * 60 * 60 * 1000))
-  const remindBeforeDays = Number(document.remindBeforeDays ?? 0)
+  const diffDays = Math.ceil((expiresAt.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
+  const remindBeforeDays = Number(document.remindBeforeDays ?? 0);
 
   if (diffDays < 0) {
     return {
       label: 'Đã hết hạn',
       hint: `Quá hạn ${Math.abs(diffDays)} ngày.`,
       tone: 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
-    }
+    };
   }
 
   if (diffDays === 0) {
@@ -212,7 +212,7 @@ function getRenewalStatus(document: SupplierDocument) {
       label: 'Hết hạn hôm nay',
       hint: 'Cần rà soát gia hạn ngay.',
       tone: 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
-    }
+    };
   }
 
   if (remindBeforeDays > 0 && diffDays <= remindBeforeDays) {
@@ -220,14 +220,14 @@ function getRenewalStatus(document: SupplierDocument) {
       label: 'Đến hạn nhắc',
       hint: `Còn ${diffDays} ngày tới hạn. Nhắc trước ${remindBeforeDays} ngày.`,
       tone: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-    }
+    };
   }
 
   return {
     label: 'Còn hiệu lực',
     hint: `Còn ${diffDays} ngày tới hạn.`,
     tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  }
+  };
 }
 
 function MetricCard({
@@ -235,9 +235,9 @@ function MetricCard({
   value,
   icon: Icon,
 }: {
-  label: string
-  value: string
-  icon: typeof Wallet
+  label: string;
+  value: string;
+  icon: typeof Wallet;
 }) {
   return (
     <div className="border-border bg-background-tertiary/50 min-w-0 rounded-xl border p-3">
@@ -247,7 +247,7 @@ function MetricCard({
       </div>
       <p className="text-foreground-base text-base font-bold tabular-nums">{value}</p>
     </div>
-  )
+  );
 }
 
 export function SupplierDetailDrawer({
@@ -258,53 +258,53 @@ export function SupplierDetailDrawer({
   onClose,
   onEdit,
 }: SupplierDetailDrawerProps) {
-  const workspaceId = useAuthStore((state) => state.user?.workspaceId)
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const addDocumentInputRef = useRef<HTMLInputElement | null>(null)
-  const replaceDocumentInputRef = useRef<HTMLInputElement | null>(null)
-  const [activeTab, setActiveTab] = useState<SupplierTab>('overview')
-  const [documents, setDocuments] = useState<SupplierDocument[]>([])
-  const [documentDraft, setDocumentDraft] = useState<DocumentDraft>(DEFAULT_DOCUMENT_DRAFT)
-  const [uploadingDocument, setUploadingDocument] = useState(false)
-  const [savingDocuments, setSavingDocuments] = useState(false)
-  const [replacementIndex, setReplacementIndex] = useState<number | null>(null)
-  const [productSearch, setProductSearch] = useState('')
-  const [quickQuantities, setQuickQuantities] = useState<Record<string, string>>({})
+  const workspaceId = useAuthStore((state) => state.user?.workspaceId);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const addDocumentInputRef = useRef<HTMLInputElement | null>(null);
+  const replaceDocumentInputRef = useRef<HTMLInputElement | null>(null);
+  const [activeTab, setActiveTab] = useState<SupplierTab>('overview');
+  const [documents, setDocuments] = useState<SupplierDocument[]>([]);
+  const [documentDraft, setDocumentDraft] = useState<DocumentDraft>(DEFAULT_DOCUMENT_DRAFT);
+  const [uploadingDocument, setUploadingDocument] = useState(false);
+  const [savingDocuments, setSavingDocuments] = useState(false);
+  const [replacementIndex, setReplacementIndex] = useState<number | null>(null);
+  const [productSearch, setProductSearch] = useState('');
+  const [quickQuantities, setQuickQuantities] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (isOpen) setActiveTab('overview')
-  }, [isOpen, supplierId])
+    if (isOpen) setActiveTab('overview');
+  }, [isOpen, supplierId]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['supplier-detail', supplierId],
     queryFn: () => stockApi.getSupplier(supplierId as string),
     enabled: isOpen && Boolean(supplierId),
-  })
+  });
 
   const supplier = useMemo(
     () => (data as any)?.data?.data ?? supplierPreview ?? null,
     [data, supplierPreview],
-  )
+  );
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     const nextDocuments = Array.isArray(supplier?.documents)
       ? supplier.documents
           .map((document: any) => normalizeSupplierDocument(document))
           .filter(Boolean)
-      : []
+      : [];
 
-    setDocuments(nextDocuments)
-    setDocumentDraft(DEFAULT_DOCUMENT_DRAFT)
-    setReplacementIndex(null)
-    setProductSearch('')
-    setQuickQuantities({})
-  }, [isOpen, supplierId, supplier?.documents])
+    setDocuments(nextDocuments);
+    setDocumentDraft(DEFAULT_DOCUMENT_DRAFT);
+    setReplacementIndex(null);
+    setProductSearch('');
+    setQuickQuantities({});
+  }, [isOpen, supplierId, supplier?.documents]);
 
-  const score = Number(supplier?.evaluation?.score ?? supplierPreview?.evaluation?.score ?? 0)
-  const stats = supplier?.stats ?? {}
+  const score = Number(supplier?.evaluation?.score ?? supplierPreview?.evaluation?.score ?? 0);
+  const stats = supplier?.stats ?? {};
   const supplierDebt = Math.max(
     0,
     Number(
@@ -314,46 +314,46 @@ export function SupplierDetailDrawer({
         supplierPreview?.debt ??
         0,
     ),
-  )
-  const evaluation = supplier?.evaluation ?? {}
-  const receipts = Array.isArray(supplier?.recentReceipts) ? supplier.recentReceipts : []
+  );
+  const evaluation = supplier?.evaluation ?? {};
+  const receipts = Array.isArray(supplier?.recentReceipts) ? supplier.recentReceipts : [];
   const products = useMemo(
     () => (Array.isArray(supplier?.products) ? supplier.products : []),
     [supplier?.products],
-  )
+  );
   const filteredProducts = useMemo(() => {
-    const query = normalizeText(productSearch)
-    if (!query) return products
+    const query = normalizeText(productSearch);
+    if (!query) return products;
     return products.filter((product: any) =>
       [product?.name, product?.sku, product?.lastReceiptNumber]
         .filter(Boolean)
         .some((value) => normalizeText(String(value)).includes(query)),
-    )
-  }, [productSearch, products])
+    );
+  }, [productSearch, products]);
   const visibleProductRowIds = useMemo(
     () => filteredProducts.map((product: any) => `supplier-product:${product.key}`),
     [filteredProducts],
-  )
+  );
   const {
     selectedRowIds,
     toggleRowSelection,
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleProductRowIds)
+  } = useDataListSelection(visibleProductRowIds);
 
   const refreshSupplierQueries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['suppliers'] }),
       queryClient.invalidateQueries({ queryKey: ['supplier-detail', supplierId] }),
-    ])
-  }
+    ]);
+  };
 
   const selectedDraftItems = useMemo(() => {
     return filteredProducts
       .filter((product: any) => selectedRowIds.has(`supplier-product:${product.key}`))
       .map((product: any) => {
-        const quantity = Math.max(1, parseOptionalNumber(quickQuantities[product.key]) ?? 1)
+        const quantity = Math.max(1, parseOptionalNumber(quickQuantities[product.key]) ?? 1);
         return {
           productId: String(product.productId),
           productVariantId: product.productVariantId ? String(product.productVariantId) : null,
@@ -362,27 +362,27 @@ export function SupplierDetailDrawer({
           unit: product.unit ? String(product.unit) : null,
           quantity,
           unitCost: Number(product.lastUnitPrice ?? 0),
-        } satisfies QuickReceiptDraftItem
-      })
-  }, [filteredProducts, quickQuantities, selectedRowIds])
+        } satisfies QuickReceiptDraftItem;
+      });
+  }, [filteredProducts, quickQuantities, selectedRowIds]);
 
   const handleQuickQuantityChange = (productKey: string, rawValue: string) => {
-    const normalized = rawValue.replace(/[^\d]/g, '')
+    const normalized = rawValue.replace(/[^\d]/g, '');
     setQuickQuantities((current) => ({
       ...current,
       [productKey]: normalized,
-    }))
-  }
+    }));
+  };
 
   const handleCreateDraftReceipt = () => {
     if (!supplier?.id) {
-      toast.error('Không tìm thấy nhà cung cấp để tạo phiếu nhập.')
-      return
+      toast.error('Không tìm thấy nhà cung cấp để tạo phiếu nhập.');
+      return;
     }
 
     if (selectedDraftItems.length === 0) {
-      toast.error('Hãy chọn ít nhất một mặt hàng để tạo phiếu nhập nháp.')
-      return
+      toast.error('Hãy chọn ít nhất một mặt hàng để tạo phiếu nhập nháp.');
+      return;
     }
 
     const draftPayload = {
@@ -391,56 +391,56 @@ export function SupplierDetailDrawer({
       supplierId: String(supplier.id),
       notes: `Tạo nhanh từ hồ sơ NCC ${supplier.name ?? ''}`.trim(),
       items: selectedDraftItems,
-    }
+    };
 
     window.localStorage.setItem(
       getWorkspaceReceiptDraftKey(SUPPLIER_RECEIPT_DRAFT_KEY, workspaceId),
       JSON.stringify({ ...draftPayload, workspaceId: workspaceId ?? null }),
-    )
-    onClose()
-    router.push('/inventory/receipts/new')
-  }
+    );
+    onClose();
+    router.push('/inventory/receipts/new');
+  };
 
   const safeDeleteUploadedFile = async (url: string | null | undefined) => {
-    if (!url) return
+    if (!url) return;
 
     try {
-      await uploadApi.deleteFile(url)
+      await uploadApi.deleteFile(url);
     } catch (error) {
-      console.error('Failed to remove uploaded file:', error)
+      console.error('Failed to remove uploaded file:', error);
     }
-  }
+  };
 
   const persistDocuments = async (
     nextDocuments: SupplierDocument[],
     successMessage: string,
     options?: {
-      cleanupUrlsOnSuccess?: string[]
-      cleanupUrlsOnError?: string[]
+      cleanupUrlsOnSuccess?: string[];
+      cleanupUrlsOnError?: string[];
     },
   ) => {
-    if (!supplierId) return
-    setSavingDocuments(true)
+    if (!supplierId) return;
+    setSavingDocuments(true);
     try {
-      await stockApi.updateSupplier(supplierId, { documents: nextDocuments })
-      setDocuments(nextDocuments)
-      await refreshSupplierQueries()
+      await stockApi.updateSupplier(supplierId, { documents: nextDocuments });
+      setDocuments(nextDocuments);
+      await refreshSupplierQueries();
 
       for (const url of options?.cleanupUrlsOnSuccess ?? []) {
-        await safeDeleteUploadedFile(url)
+        await safeDeleteUploadedFile(url);
       }
 
-      toast.success(successMessage)
+      toast.success(successMessage);
     } catch (error: any) {
       for (const url of options?.cleanupUrlsOnError ?? []) {
-        await safeDeleteUploadedFile(url)
+        await safeDeleteUploadedFile(url);
       }
 
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật tài liệu NCC')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật tài liệu NCC');
     } finally {
-      setSavingDocuments(false)
+      setSavingDocuments(false);
     }
-  }
+  };
 
   const updateDocumentField = <K extends keyof SupplierDocument>(
     index: number,
@@ -449,17 +449,17 @@ export function SupplierDetailDrawer({
   ) => {
     setDocuments((current) =>
       current.map((document, currentIndex) => {
-        if (currentIndex !== index) return document
-        return { ...document, [key]: value }
+        if (currentIndex !== index) return document;
+        return { ...document, [key]: value };
       }),
-    )
-  }
+    );
+  };
 
   const handleAddDocument = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file || !supplier) return
+    const file = event.target.files?.[0];
+    if (!file || !supplier) return;
 
-    setUploadingDocument(true)
+    setUploadingDocument(true);
     try {
       const uploaded = await uploadApi.uploadFile(file, {
         scope: 'supplier-documents',
@@ -467,7 +467,7 @@ export function SupplierDetailDrawer({
         ownerId: String(supplier.id),
         fieldName: 'documents',
         displayName: supplier.name || documentDraft.type || 'supplier-document',
-      })
+      });
       const nextDocument: SupplierDocument = {
         name: uploaded.name || file.name,
         type: documentDraft.type,
@@ -476,49 +476,49 @@ export function SupplierDetailDrawer({
         expiresAt: documentDraft.expiresAt || null,
         notes: documentDraft.notes.trim() || null,
         remindBeforeDays: parseOptionalNumber(documentDraft.remindBeforeDays),
-      }
+      };
 
       await persistDocuments([...documents, nextDocument], 'Đã thêm tài liệu NCC', {
         cleanupUrlsOnError: [uploaded.url],
-      })
-      setDocumentDraft(DEFAULT_DOCUMENT_DRAFT)
+      });
+      setDocumentDraft(DEFAULT_DOCUMENT_DRAFT);
     } catch (error: any) {
-      toast.error(error?.message || 'Không thể tải tài liệu')
+      toast.error(error?.message || 'Không thể tải tài liệu');
     } finally {
-      setUploadingDocument(false)
-      event.target.value = ''
+      setUploadingDocument(false);
+      event.target.value = '';
     }
-  }
+  };
 
   const handleDeleteDocument = async (index: number) => {
-    const target = documents[index]
-    if (!target) return
-    if (!(await confirmDialog(`Xóa tài liệu "${target.name}" khỏi hồ sơ NCC?`))) return
+    const target = documents[index];
+    if (!target) return;
+    if (!(await confirmDialog(`Xóa tài liệu "${target.name}" khỏi hồ sơ NCC?`))) return;
 
     await persistDocuments(
       documents.filter((_, currentIndex) => currentIndex !== index),
       'Đã xóa tài liệu NCC',
       { cleanupUrlsOnSuccess: [target.url] },
-    )
-  }
+    );
+  };
 
   const handleReplaceDocumentClick = (index: number) => {
-    setReplacementIndex(index)
-    replaceDocumentInputRef.current?.click()
-  }
+    setReplacementIndex(index);
+    replaceDocumentInputRef.current?.click();
+  };
 
   const handleReplaceDocument = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    const currentIndex = replacementIndex
-    event.target.value = ''
-    setReplacementIndex(null)
+    const file = event.target.files?.[0];
+    const currentIndex = replacementIndex;
+    event.target.value = '';
+    setReplacementIndex(null);
 
-    if (!file || currentIndex == null || !supplier) return
+    if (!file || currentIndex == null || !supplier) return;
 
-    const target = documents[currentIndex]
-    if (!target) return
+    const target = documents[currentIndex];
+    if (!target) return;
 
-    setUploadingDocument(true)
+    setUploadingDocument(true);
     try {
       const uploaded = await uploadApi.uploadFile(file, {
         scope: 'supplier-documents',
@@ -526,7 +526,7 @@ export function SupplierDetailDrawer({
         ownerId: String(supplier.id),
         fieldName: 'documents',
         displayName: supplier.name || target.name || 'supplier-document',
-      })
+      });
       const nextDocuments = documents.map((document, index) =>
         index === currentIndex
           ? {
@@ -536,22 +536,22 @@ export function SupplierDetailDrawer({
               uploadedAt: new Date().toISOString(),
             }
           : document,
-      )
+      );
 
       await persistDocuments(nextDocuments, 'Đã thay thế tài liệu', {
         cleanupUrlsOnSuccess: [target.url],
         cleanupUrlsOnError: [uploaded.url],
-      })
+      });
     } catch (error: any) {
-      toast.error(error?.message || 'Không thể thay thế tài liệu')
+      toast.error(error?.message || 'Không thể thay thế tài liệu');
     } finally {
-      setUploadingDocument(false)
+      setUploadingDocument(false);
     }
-  }
+  };
 
   const handleSaveDocumentMeta = async (index: number) => {
-    const target = documents[index]
-    if (!target) return
+    const target = documents[index];
+    if (!target) return;
 
     const nextDocuments = documents.map((document, currentIndex) =>
       currentIndex === index
@@ -566,20 +566,20 @@ export function SupplierDetailDrawer({
                 : null,
           }
         : document,
-    )
+    );
 
-    await persistDocuments(nextDocuments, `Đã cập nhật metadata cho ${target.name}`)
-  }
+    await persistDocuments(nextDocuments, `Đã cập nhật metadata cho ${target.name}`);
+  };
 
   const handlePreviewDocument = (document: SupplierDocument) => {
-    window.open(document.url, '_blank', 'noopener,noreferrer')
-  }
+    window.open(document.url, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <AppDialog
       open={isOpen && Boolean(supplierId)}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       maxWidth="3xl"
       contentClassName="max-w-[1360px]"
@@ -711,7 +711,7 @@ export function SupplierDetailDrawer({
                     ['Độ đa dạng mặt hàng', Number(evaluation?.factors?.assortmentScore ?? 0)],
                   ] as Array<[string, number]>
                 ).map(([label, rawValue]) => {
-                  const value = Number(rawValue)
+                  const value = Number(rawValue);
                   return (
                     <div key={label}>
                       <div className="mb-1 flex items-center justify-between text-xs">
@@ -735,7 +735,7 @@ export function SupplierDetailDrawer({
                         />
                       </div>
                     </div>
-                  )
+                  );
                 })}
               </div>
             </div>
@@ -898,7 +898,7 @@ export function SupplierDetailDrawer({
               ) : (
                 <div className="space-y-3">
                   {documents.map((document, index) => {
-                    const renewalStatus = getRenewalStatus(document)
+                    const renewalStatus = getRenewalStatus(document);
 
                     return (
                       <div
@@ -1060,7 +1060,7 @@ export function SupplierDetailDrawer({
                           </div>
                         ) : null}
                       </div>
-                    )
+                    );
                   })}
                 </div>
               )}
@@ -1104,7 +1104,7 @@ export function SupplierDetailDrawer({
                   </thead>
                   <tbody className="divide-border/60 bg-background-secondary divide-y">
                     {receipts.map((receipt: any) => {
-                      const status = formatReceiptStatus(receipt.status)
+                      const status = formatReceiptStatus(receipt.status);
 
                       return (
                         <tr
@@ -1148,7 +1148,7 @@ export function SupplierDetailDrawer({
                             <span className="line-clamp-1">{receipt.notes || '—'}</span>
                           </td>
                         </tr>
-                      )
+                      );
                     })}
                   </tbody>
                 </table>
@@ -1212,9 +1212,12 @@ export function SupplierDetailDrawer({
               }
             >
               {filteredProducts.map((product: any) => {
-                const rowId = `supplier-product:${product.key}`
-                const isSelected = selectedRowIds.has(rowId)
-                const quickQty = Math.max(1, parseOptionalNumber(quickQuantities[product.key]) ?? 1)
+                const rowId = `supplier-product:${product.key}`;
+                const isSelected = selectedRowIds.has(rowId);
+                const quickQty = Math.max(
+                  1,
+                  parseOptionalNumber(quickQuantities[product.key]) ?? 1,
+                );
 
                 return (
                   <tr
@@ -1267,12 +1270,12 @@ export function SupplierDetailDrawer({
                       {formatCurrency(Number(product.lastUnitPrice ?? 0) * quickQty)}
                     </td>
                   </tr>
-                )
+                );
               })}
             </DataListTable>
           </DataListShell>
         </section>
       )}
     </AppDialog>
-  )
+  );
 }

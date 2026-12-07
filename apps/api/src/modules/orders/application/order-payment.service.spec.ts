@@ -72,7 +72,9 @@ describe('OrderPaymentService', () => {
     );
     const normalizedPayments = [{ method: 'CARD', amount: 1_490_000 }];
     jest.spyOn(service, 'normalizePayments').mockResolvedValue(normalizedPayments as any);
-    jest.spyOn(service, 'applyPaymentsToOrder').mockResolvedValue({ id: 'order-1', paymentStatus: 'PAID' } as any);
+    jest
+      .spyOn(service, 'applyPaymentsToOrder')
+      .mockResolvedValue({ id: 'order-1', paymentStatus: 'PAID' } as any);
 
     await service.payOrder(
       'DH260428003',

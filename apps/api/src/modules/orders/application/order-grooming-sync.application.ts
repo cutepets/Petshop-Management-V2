@@ -20,10 +20,14 @@ export function buildGroomingSessionRefreshData(
   items: RefreshGroomingSessionItem[],
   orderItemService: GroomingOrderItemSnapshotReader,
 ) {
-  const mainItem = items.find((item) => orderItemService.getGroomingOrderItemRole(item) !== 'EXTRA') ?? null;
+  const mainItem =
+    items.find((item) => orderItemService.getGroomingOrderItemRole(item) !== 'EXTRA') ?? null;
   const sourceItem = mainItem ?? items[0];
   const sourceSnapshot = orderItemService.getGroomingOrderItemSnapshot(sourceItem);
-  const grossAmount = items.reduce((sum, item) => sum + Number(item.unitPrice ?? 0) * Number(item.quantity ?? 0), 0);
+  const grossAmount = items.reduce(
+    (sum, item) => sum + Number(item.unitPrice ?? 0) * Number(item.quantity ?? 0),
+    0,
+  );
   const discountAmount = items.reduce((sum, item) => sum + Number(item.discountItem ?? 0), 0);
   const extraServices = items
     .filter((item) => orderItemService.getGroomingOrderItemRole(item) === 'EXTRA')
@@ -38,7 +42,8 @@ export function buildGroomingSessionRefreshData(
         name: item.description ?? snapshot.serviceName ?? null,
         price,
         quantity,
-        durationMinutes: snapshot.durationMinutes ?? snapshot.pricingSnapshot?.durationMinutes ?? null,
+        durationMinutes:
+          snapshot.durationMinutes ?? snapshot.pricingSnapshot?.durationMinutes ?? null,
         discountItem: Number(item.discountItem ?? 0),
         total: price * quantity - Number(item.discountItem ?? 0),
       };
@@ -47,9 +52,9 @@ export function buildGroomingSessionRefreshData(
   return {
     serviceId: mainItem?.serviceId ?? null,
     price: grossAmount,
-    packageCode: mainItem ? sourceSnapshot.packageCode ?? null : null,
-    weightAtBooking: mainItem ? sourceSnapshot.weightAtBooking ?? null : null,
-    weightBandId: mainItem ? sourceSnapshot.weightBandId ?? null : null,
+    packageCode: mainItem ? (sourceSnapshot.packageCode ?? null) : null,
+    weightAtBooking: mainItem ? (sourceSnapshot.weightAtBooking ?? null) : null,
+    weightBandId: mainItem ? (sourceSnapshot.weightBandId ?? null) : null,
     pricingSnapshot: {
       ...sourceSnapshot,
       source: 'POS_GROOMING_GROUP',

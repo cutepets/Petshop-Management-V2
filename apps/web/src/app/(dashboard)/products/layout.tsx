@@ -1,24 +1,24 @@
-'use client'
+'use client';
 
-import { usePathname, useRouter } from 'next/navigation'
-import { Boxes, Clock3, Package } from 'lucide-react'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import { usePathname, useRouter } from 'next/navigation';
+import { Boxes, Clock3, Package } from 'lucide-react';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 
 const PRODUCT_TABS: PageTabItem[] = [
   { id: '/products', label: 'Sản phẩm', icon: Package },
   { id: '/products/services', label: 'Dịch vụ', icon: Clock3 },
   { id: '/products/combos', label: 'Combo', icon: Boxes },
-]
+];
 
 export default function ProductsLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() ?? ''
-  const router = useRouter()
+  const pathname = usePathname() ?? '';
+  const router = useRouter();
 
   const activeTab = pathname.startsWith('/products/services')
     ? '/products/services'
     : pathname.startsWith('/products/combos')
       ? '/products/combos'
-      : '/products'
+      : '/products';
 
   return (
     <div
@@ -35,5 +35,5 @@ export default function ProductsLayout({ children }: { children: React.ReactNode
         {children}
       </div>
     </div>
-  )
+  );
 }

@@ -1,11 +1,11 @@
-'use client'
-import { useEffect, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
-import Image from 'next/image'
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
 
-import Link from 'next/link'
-import dayjs from 'dayjs'
-import { escapeHtml } from '@/lib/sanitize-print-html'
+import Link from 'next/link';
+import dayjs from 'dayjs';
+import { escapeHtml } from '@/lib/sanitize-print-html';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -28,20 +28,20 @@ import {
   UserPlus,
   X,
   FileUp,
-} from 'lucide-react'
+} from 'lucide-react';
 
-import { exportReceiptToExcel } from './receipt/receipt-excel'
-import { ReceiptWorkspace } from './receipt-workspace'
-import { NumericFormat } from 'react-number-format'
-import { normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
+import { exportReceiptToExcel } from './receipt/receipt-excel';
+import { ReceiptWorkspace } from './receipt-workspace';
+import { NumericFormat } from 'react-number-format';
+import { normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
 
 // ─── Modular imports ──────────────────────────────────────────────────────────
-import type { CreateReceiptFormProps, SupplierQuickDraftPayload } from './receipt/receipt.types'
+import type { CreateReceiptFormProps, SupplierQuickDraftPayload } from './receipt/receipt.types';
 import {
   getWorkspaceReceiptDraftKey,
   SUPPLIER_RECEIPT_DRAFT_KEY,
-} from './receipt/receipt.constants'
+} from './receipt/receipt.constants';
 import {
   fmt,
   getItemIdentity,
@@ -52,28 +52,28 @@ import {
   findParentTrueVariant,
   getConversionVariants,
   getVariantSnapshot,
-} from './receipt/receipt.utils'
-import { StockPopover } from './receipt/stock-popover'
-import { SelectedItem } from './receipt/receipt.types'
-import { useReceiptForm } from './receipt/use-receipt-form'
-import { RECEIPT_ITEM_GRID_COLUMNS } from './receipt/receipt-layout'
+} from './receipt/receipt.utils';
+import { StockPopover } from './receipt/stock-popover';
+import { SelectedItem } from './receipt/receipt.types';
+import { useReceiptForm } from './receipt/use-receipt-form';
+import { RECEIPT_ITEM_GRID_COLUMNS } from './receipt/receipt-layout';
 
 const QuickSupplierModal = dynamic(
   () => import('./receipt/quick-supplier-modal').then((mod) => mod.QuickSupplierModal),
   { ssr: false },
-)
+);
 const ReceiptPaymentModal = dynamic(
   () => import('./receipt/receipt-payment-modal').then((mod) => mod.ReceiptPaymentModal),
   { ssr: false },
-)
+);
 const ReceiptReturnModal = dynamic(
   () => import('./receipt/receipt-return-modal').then((mod) => mod.ReceiptReturnModal),
   { ssr: false },
-)
+);
 const ReceiptExcelModal = dynamic(
   () => import('./receipt/receipt-excel-modal').then((mod) => mod.ReceiptExcelModal),
   { ssr: false },
-)
+);
 
 export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptFormProps = {}) {
   const {
@@ -236,74 +236,74 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
     cancelMutation,
     returnMutation,
     createSupplierMutation,
-  } = useReceiptForm({ mode, receiptId })
+  } = useReceiptForm({ mode, receiptId });
 
-  const [discountEditingReceiptId, setDiscountEditingReceiptId] = useState<string | null>(null)
-  const [multiSelectMode, setMultiSelectMode] = useState(false)
-  const discountPopoverRef = useRef<HTMLDivElement | null>(null)
+  const [discountEditingReceiptId, setDiscountEditingReceiptId] = useState<string | null>(null);
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
+  const discountPopoverRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!discountEditingReceiptId) return
+    if (!discountEditingReceiptId) return;
     const handlePointerDown = (event: MouseEvent) => {
       if (
         discountPopoverRef.current &&
         !discountPopoverRef.current.contains(event.target as Node)
       ) {
-        setDiscountEditingReceiptId(null)
+        setDiscountEditingReceiptId(null);
       }
-    }
+    };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDiscountEditingReceiptId(null)
-    }
-    document.addEventListener('mousedown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
+      if (event.key === 'Escape') setDiscountEditingReceiptId(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [discountEditingReceiptId])
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [discountEditingReceiptId]);
 
   if (isAuthLoading || (isExistingReceipt && isReceiptLoading)) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
   if (!canAccessScreen) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
   const handleExcelImport = (importedItems: SelectedItem[]) => {
     setItems((prev) => {
       if (splitDuplicateLines) {
-        return [...prev, ...importedItems]
+        return [...prev, ...importedItems];
       }
 
-      const newItemsList = [...prev]
+      const newItemsList = [...prev];
 
       importedItems.forEach((imported) => {
-        const importedIdentity = getItemIdentity(imported.productId, imported.productVariantId)
+        const importedIdentity = getItemIdentity(imported.productId, imported.productVariantId);
         const existingIdx = newItemsList.findIndex(
           (item) => getItemIdentity(item.productId, item.productVariantId) === importedIdentity,
-        )
+        );
         if (existingIdx !== -1) {
-          const existing = newItemsList[existingIdx]
+          const existing = newItemsList[existingIdx];
           newItemsList[existingIdx] = {
             ...existing,
             quantity: Number(existing.quantity ?? 0) + Number(imported.quantity ?? 0),
-          }
+          };
         } else {
-          newItemsList.push(imported)
+          newItemsList.push(imported);
         }
-      })
+      });
 
-      return newItemsList
-    })
-  }
+      return newItemsList;
+    });
+  };
 
   // Column layout:  del | stt | img | mã  | tên+ghi-chú | đvt | tồn | sl | đgiá | giảm | tiền
   if (isExistingReceipt && !receipt) {
@@ -313,16 +313,16 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
           Không tìm thấy phiếu nhập.
         </div>
       </ReceiptWorkspace>
-    )
+    );
   }
 
-  const cols = RECEIPT_ITEM_GRID_COLUMNS
+  const cols = RECEIPT_ITEM_GRID_COLUMNS;
 
   // ── Print / Export handlers ───────────────────────────────────────────────────
   const handleDuplicateReceipt = () => {
     if (!supplierId || items.length === 0) {
-      toast.error('Đơn nhập cần có nhà cung cấp và ít nhất một sản phẩm để sao chép.')
-      return
+      toast.error('Đơn nhập cần có nhà cung cấp và ít nhất một sản phẩm để sao chép.');
+      return;
     }
 
     const draftPayload: SupplierQuickDraftPayload = {
@@ -338,31 +338,33 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
         quantity: Math.max(1, Number(item.quantity ?? 1)),
         unitCost: Math.max(0, Number(item.unitCost ?? 0)),
       })),
-    }
+    };
 
     window.localStorage.setItem(
       getWorkspaceReceiptDraftKey(SUPPLIER_RECEIPT_DRAFT_KEY, user?.workspaceId),
       JSON.stringify(draftPayload),
-    )
-    window.open('/inventory/receipts/new', '_blank', 'noopener,noreferrer')
-  }
+    );
+    window.open('/inventory/receipts/new', '_blank', 'noopener,noreferrer');
+  };
 
   const handlePrintReceipt = (type: 'a4' | 'k80' | 'pdf') => {
-    const isK80 = type === 'k80'
-    const pageWidth = isK80 ? '80mm' : '210mm'
-    const supplierName = displaySupplier?.name ?? '—'
-    const supplierPhone = displaySupplier?.phone ?? '—'
-    const receiptCode = receipt?.receiptNumber ?? receipt?.id ?? resolvedReceiptId ?? '—'
-    const createdAt = receipt?.createdAt ? dayjs(receipt.createdAt).format('DD/MM/YYYY HH:mm') : '—'
-    const branchName = currentBranch?.name ?? '—'
-    const statusLabel = statusView.label
+    const isK80 = type === 'k80';
+    const pageWidth = isK80 ? '80mm' : '210mm';
+    const supplierName = displaySupplier?.name ?? '—';
+    const supplierPhone = displaySupplier?.phone ?? '—';
+    const receiptCode = receipt?.receiptNumber ?? receipt?.id ?? resolvedReceiptId ?? '—';
+    const createdAt = receipt?.createdAt
+      ? dayjs(receipt.createdAt).format('DD/MM/YYYY HH:mm')
+      : '—';
+    const branchName = currentBranch?.name ?? '—';
+    const statusLabel = statusView.label;
 
     const amountHeaderHtml = canViewImportCost
       ? `
         <th>Đơn giá</th>
         <th>Giảm giá</th>
         <th>Thành tiền</th>`
-      : ''
+      : '';
     const totalsHtml = canViewImportCost
       ? `
     <tr><td>Tổng hàng hóa</td><td>${merchandiseTotal.toLocaleString('vi-VN')} đ</td></tr>
@@ -370,7 +372,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
     ${receiptTax > 0 ? `<tr><td>Thuế</td><td>+${taxAmount.toLocaleString('vi-VN')} đ</td></tr>` : ''}
     <tr class="grand"><td>Cần trả NCC</td><td>${grandTotal.toLocaleString('vi-VN')} đ</td></tr>
     ${currentDebt > 0 ? `<tr><td>Còn nợ</td><td style="color:#e11d48">${currentDebt.toLocaleString('vi-VN')} đ</td></tr>` : ''}`
-      : ''
+      : '';
 
     const rowsHtml = items
       .map(
@@ -385,7 +387,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
           ${canViewImportCost ? `<td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${(item.quantity * item.unitCost).toLocaleString('vi-VN')}</td>` : ''}
         </tr>`,
       )
-      .join('')
+      .join('');
 
     const html = `<!DOCTYPE html>
 <html lang="vi">
@@ -448,23 +450,23 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
   ${notes ? `<div style="margin-top:8px;font-size:${isK80 ? '9px' : '11px'};color:#555;">Ghi chú: ${escapeHtml(notes)}</div>` : ''}
   <div class="footer">In lúc ${dayjs().format('DD/MM/YYYY HH:mm')} • Phần mềm Petshop</div>
 </body>
-</html>`
+</html>`;
 
-    const win = window.open('', '_blank', `width=800,height=700`)
+    const win = window.open('', '_blank', `width=800,height=700`);
     if (!win) {
-      toast.error('Trình duyệt chặn popup. Vui lòng cho phép popup để in/xuất.')
-      return
+      toast.error('Trình duyệt chặn popup. Vui lòng cho phép popup để in/xuất.');
+      return;
     }
-    win.document.write(html)
-    win.document.close()
+    win.document.write(html);
+    win.document.close();
     win.onload = () => {
-      win.focus()
-      win.print()
-    }
-  }
+      win.focus();
+      win.print();
+    };
+  };
 
   const handleExportExcel = async () => {
-    const receiptCode = receipt?.receiptNumber ?? receipt?.id ?? resolvedReceiptId ?? 'phieu-nhap'
+    const receiptCode = receipt?.receiptNumber ?? receipt?.id ?? resolvedReceiptId ?? 'phieu-nhap';
     const fileName = await exportReceiptToExcel({
       receiptCode,
       supplierName: displaySupplier?.name ?? '',
@@ -480,9 +482,9 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
       grandTotal,
       currentDebt,
       includeCosts: canViewImportCost,
-    })
-    toast.success(`Đã xuất file ${fileName}`)
-  }
+    });
+    toast.success(`Đã xuất file ${fileName}`);
+  };
 
   // ── Render ───────────────────────────────────────────────────────────────────
 
@@ -493,8 +495,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
         form={supplierForm}
         isSaving={createSupplierMutation.isPending}
         onClose={() => {
-          setShowSupplierModal(false)
-          setSupplierCodeTouched(false)
+          setShowSupplierModal(false);
+          setSupplierCodeTouched(false);
         }}
         onChange={(field, value) =>
           setSupplierForm((current) => {
@@ -503,18 +505,18 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                 ...current,
                 name: value,
                 code: supplierCodeTouched ? current.code : suggestBranchCodeFromName(value),
-              }
+              };
             }
 
             if (field === 'code') {
-              setSupplierCodeTouched(true)
+              setSupplierCodeTouched(true);
               return {
                 ...current,
                 code: normalizeBranchCode(value),
-              }
+              };
             }
 
-            return { ...current, [field]: value }
+            return { ...current, [field]: value };
           })
         }
         onSave={handleSaveQuickSupplier}
@@ -527,8 +529,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
         orderAmount={currentReceiptOutstandingAmount}
         isPending={payMutation.isPending}
         onClose={() => {
-          if (payMutation.isPending) return
-          setShowPaymentModal(false)
+          if (payMutation.isPending) return;
+          setShowPaymentModal(false);
         }}
         onChange={(field, value) =>
           setPaymentForm((current) => ({
@@ -544,8 +546,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
         estimatedRefundAmount={estimatedRefundAmount}
         isPending={returnMutation.isPending}
         onClose={() => {
-          if (returnMutation.isPending) return
-          setShowReturnModal(false)
+          if (returnMutation.isPending) return;
+          setShowReturnModal(false);
         }}
         onChangeNotes={(value) =>
           setReturnForm((current) => ({
@@ -601,7 +603,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                         rel="noreferrer"
                         className="group min-w-0 cursor-pointer transition-opacity hover:opacity-80"
                         onClick={(e) => {
-                          if (!displaySupplier.code) e.preventDefault()
+                          if (!displaySupplier.code) e.preventDefault();
                         }}
                       >
                         <div className="text-foreground group-hover:text-primary-500 truncate text-sm font-semibold transition-colors">
@@ -612,8 +614,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                         <button
                           type="button"
                           onClick={() => {
-                            setSupplierId('')
-                            setSupplierQuery('')
+                            setSupplierId('');
+                            setSupplierQuery('');
                           }}
                           className="text-foreground-muted hover:bg-error/10 hover:text-error ml-3 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors"
                         >
@@ -633,8 +635,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                         placeholder="Tìm nhà cung cấp"
                         value={supplierQuery}
                         onChange={(e) => {
-                          setSupplierQuery(e.target.value)
-                          setShowSupplierSearch(true)
+                          setSupplierQuery(e.target.value);
+                          setShowSupplierSearch(true);
                         }}
                         onFocus={() => setShowSupplierSearch(true)}
                         disabled={isReadOnly}
@@ -902,7 +904,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               onFocus={() => {
-                if (productResults.length > 0) setIsSuggestionOpen(true)
+                if (productResults.length > 0) setIsSuggestionOpen(true);
               }}
               disabled={manualSearching || isReadOnly}
             />
@@ -929,11 +931,11 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                 <div className="custom-scrollbar max-h-72 overflow-y-auto">
                   {productResults.map((product: any, index: number) => {
                     const selectableVariants = (() => {
-                      const trueVariants = getTrueVariants(product.variants)
-                      if (trueVariants.length > 0) return trueVariants
-                      return Array.isArray(product.variants) ? product.variants : []
-                    })()
-                    const isProductInItems = items.some((item) => item.productId === product.id)
+                      const trueVariants = getTrueVariants(product.variants);
+                      if (trueVariants.length > 0) return trueVariants;
+                      return Array.isArray(product.variants) ? product.variants : [];
+                    })();
+                    const isProductInItems = items.some((item) => item.productId === product.id);
 
                     return (
                       <div
@@ -952,14 +954,14 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
                             if (multiSelectMode) {
-                              const savedSearch = search
-                              addProductToReceipt(product)
+                              const savedSearch = search;
+                              addProductToReceipt(product);
                               window.setTimeout(() => {
-                                setSearch(savedSearch)
-                                setIsSuggestionOpen(true)
-                              }, 0)
+                                setSearch(savedSearch);
+                                setIsSuggestionOpen(true);
+                              }, 0);
                             } else {
-                              addProductToReceipt(product)
+                              addProductToReceipt(product);
                             }
                           }}
                         >
@@ -1022,7 +1024,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                 (item) =>
                                   item.productId === product.id &&
                                   item.productVariantId === variant.id,
-                              )
+                              );
                               return (
                                 <button
                                   key={variant.id}
@@ -1035,14 +1037,18 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                   onMouseDown={(e) => e.preventDefault()}
                                   onClick={() => {
                                     if (multiSelectMode) {
-                                      const savedSearch = search
-                                      addProductToReceipt(product, { productVariantId: variant.id })
+                                      const savedSearch = search;
+                                      addProductToReceipt(product, {
+                                        productVariantId: variant.id,
+                                      });
                                       window.setTimeout(() => {
-                                        setSearch(savedSearch)
-                                        setIsSuggestionOpen(true)
-                                      }, 0)
+                                        setSearch(savedSearch);
+                                        setIsSuggestionOpen(true);
+                                      }, 0);
                                     } else {
-                                      addProductToReceipt(product, { productVariantId: variant.id })
+                                      addProductToReceipt(product, {
+                                        productVariantId: variant.id,
+                                      });
                                     }
                                   }}
                                 >
@@ -1056,12 +1062,12 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                       variant.name}
                                   </span>
                                 </button>
-                              )
+                              );
                             })}
                           </div>
                         )}
                       </div>
-                    )
+                    );
                   })}
                 </div>
               </div>
@@ -1072,8 +1078,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
             <button
               type="button"
               onClick={() => {
-                setMultiSelectMode((v) => !v)
-                window.setTimeout(() => searchInputRef.current?.focus(), 10)
+                setMultiSelectMode((v) => !v);
+                window.setTimeout(() => searchInputRef.current?.focus(), 10);
               }}
               aria-pressed={multiSelectMode}
               aria-label="Chọn nhiều sản phẩm cùng lúc"
@@ -1095,8 +1101,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
           <button
             type="button"
             onClick={() => {
-              setSplitDuplicateLines((current) => !current)
-              window.setTimeout(() => searchInputRef.current?.focus(), 10)
+              setSplitDuplicateLines((current) => !current);
+              window.setTimeout(() => searchInputRef.current?.focus(), 10);
             }}
             aria-pressed={splitDuplicateLines}
             aria-label="Tách dòng sản phẩm trùng"
@@ -1161,8 +1167,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                   <button
                     type="button"
                     onClick={() => {
-                      setShowExportMenu(false)
-                      handlePrintReceipt('a4')
+                      setShowExportMenu(false);
+                      handlePrintReceipt('a4');
                     }}
                     className="text-foreground hover:bg-background-secondary flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors"
                   >
@@ -1172,8 +1178,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                   <button
                     type="button"
                     onClick={() => {
-                      setShowExportMenu(false)
-                      handlePrintReceipt('k80')
+                      setShowExportMenu(false);
+                      handlePrintReceipt('k80');
                     }}
                     className="text-foreground hover:bg-background-secondary flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors"
                   >
@@ -1189,8 +1195,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                   <button
                     type="button"
                     onClick={() => {
-                      setShowExportMenu(false)
-                      handlePrintReceipt('pdf')
+                      setShowExportMenu(false);
+                      handlePrintReceipt('pdf');
                     }}
                     className="text-foreground hover:bg-background-secondary flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors"
                   >
@@ -1200,8 +1206,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                   <button
                     type="button"
                     onClick={() => {
-                      setShowExportMenu(false)
-                      handleExportExcel()
+                      setShowExportMenu(false);
+                      handleExportExcel();
                     }}
                     className="text-foreground hover:bg-background-secondary flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors"
                   >
@@ -1218,10 +1224,10 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
               type="button"
               onClick={() => {
                 if (isEditingSession) {
-                  handleSubmit('draft')
-                  return
+                  handleSubmit('draft');
+                  return;
                 }
-                handleStartEditing()
+                handleStartEditing();
               }}
               disabled={
                 isEditingSession
@@ -1292,54 +1298,54 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
               ) : (
                 <div className="divide-border divide-y">
                   {items.map((item, idx) => {
-                    const lineAmount = item.quantity * item.unitCost - item.discount
-                    const isEditingNote = editingNoteForId === item.lineId
-                    const variants = item.variants ?? []
-                    const trueVariants = getTrueVariants(variants)
-                    const snapshot = getVariantSnapshot(item)
-                    const currentVariant = snapshot.selectedVariant
-                    const isCurrentConversion = isConversionVariant(currentVariant)
+                    const lineAmount = item.quantity * item.unitCost - item.discount;
+                    const isEditingNote = editingNoteForId === item.lineId;
+                    const variants = item.variants ?? [];
+                    const trueVariants = getTrueVariants(variants);
+                    const snapshot = getVariantSnapshot(item);
+                    const currentVariant = snapshot.selectedVariant;
+                    const isCurrentConversion = isConversionVariant(currentVariant);
                     const currentTrueVariant = currentVariant
                       ? findParentTrueVariant(variants, currentVariant, item.name)
-                      : (trueVariants[0] ?? null)
+                      : (trueVariants[0] ?? null);
                     const conversionVariants = getConversionVariants(
                       variants,
                       currentTrueVariant,
                       item.name,
-                    )
-                    const itemCode = snapshot.displaySku || snapshot.displayBarcode || '—'
-                    const itemBarcode = snapshot.displayBarcode || '—'
+                    );
+                    const itemCode = snapshot.displaySku || snapshot.displayBarcode || '—';
+                    const itemBarcode = snapshot.displayBarcode || '—';
                     const currentMonthlySellThrough =
                       snapshot.selectedVariant?.monthlySellThrough ??
                       item.baseMonthlySellThrough ??
                       item.monthlySellThrough ??
-                      null
+                      null;
                     const unitLabel =
                       currentVariant && isConversionVariant(currentVariant)
                         ? getConversionUnitLabel(currentVariant, item.name, currentTrueVariant) ||
                           item.baseUnit ||
                           item.unit ||
                           '—'
-                        : item.baseUnit || item.unit || '—'
+                        : item.baseUnit || item.unit || '—';
 
-                    const itemIdentity = getItemIdentity(item.productId, item.productVariantId)
+                    const itemIdentity = getItemIdentity(item.productId, item.productVariantId);
                     const duplicateCount = items.filter(
                       (candidate) =>
                         candidate.lineId !== item.lineId &&
                         getItemIdentity(candidate.productId, candidate.productVariantId) ===
                           itemIdentity,
-                    ).length
+                    ).length;
                     // Stock for current branch
                     const currentBranchStock = (() => {
-                      if (!branchId || !snapshot.branchStocks?.length) return snapshot.totalStock
+                      if (!branchId || !snapshot.branchStocks?.length) return snapshot.totalStock;
                       const bs = snapshot.branchStocks.find(
                         (s) => s.branchId === branchId || s.branch?.id === branchId,
-                      )
-                      if (!bs) return null
+                      );
+                      if (!bs) return null;
                       return bs.availableStock !== undefined && bs.availableStock !== null
                         ? bs.availableStock
-                        : (bs.stock ?? 0) - (bs.reservedStock ?? 0)
-                    })()
+                        : (bs.stock ?? 0) - (bs.reservedStock ?? 0);
+                    })();
 
                     return (
                       <div
@@ -1459,8 +1465,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                   className={`shrink-0 transition-colors ${item.note ? 'text-amber-400 hover:text-amber-500' : 'text-foreground-muted/40 hover:text-foreground-muted'}`}
                                   title={item.note || 'Thêm ghi chú'}
                                   onClick={() => {
-                                    setTempNote(item.note)
-                                    setEditingNoteForId(item.lineId)
+                                    setTempNote(item.note);
+                                    setEditingNoteForId(item.lineId);
                                   }}
                                 >
                                   <MessageSquare size={12} />
@@ -1470,8 +1476,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                 <span
                                   className="cursor-pointer truncate text-amber-400 transition-colors hover:text-amber-500"
                                   onClick={() => {
-                                    setTempNote(item.note)
-                                    setEditingNoteForId(item.lineId)
+                                    setTempNote(item.note);
+                                    setEditingNoteForId(item.lineId);
                                   }}
                                 >
                                   {item.note}
@@ -1489,15 +1495,15 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                   value={tempNote}
                                   onChange={(e) => setTempNote(e.target.value)}
                                   onBlur={() => {
-                                    updateItemNote(item.lineId, tempNote)
-                                    setEditingNoteForId(null)
+                                    updateItemNote(item.lineId, tempNote);
+                                    setEditingNoteForId(null);
                                   }}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
-                                      updateItemNote(item.lineId, tempNote)
-                                      setEditingNoteForId(null)
+                                      updateItemNote(item.lineId, tempNote);
+                                      setEditingNoteForId(null);
                                     } else if (e.key === 'Escape') {
-                                      setEditingNoteForId(null)
+                                      setEditingNoteForId(null);
                                     }
                                   }}
                                   autoFocus
@@ -1506,8 +1512,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                   type="button"
                                   className="text-foreground-muted hover:text-error"
                                   onMouseDown={() => {
-                                    setTempNote('')
-                                    setEditingNoteForId(null)
+                                    setTempNote('');
+                                    setEditingNoteForId(null);
                                   }}
                                 >
                                   <X size={10} />
@@ -1611,29 +1617,29 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                 }
                                 onKeyDown={(e) => {
                                   if (e.key === 'ArrowUp') {
-                                    e.preventDefault()
+                                    e.preventDefault();
                                     if (idx > 0) {
                                       const prev = document.querySelector(
                                         `[data-quantity-input="${idx - 1}"]`,
-                                      ) as HTMLInputElement
-                                      prev?.focus()
+                                      ) as HTMLInputElement;
+                                      prev?.focus();
                                     }
                                   } else if (e.key === 'ArrowDown') {
-                                    e.preventDefault()
+                                    e.preventDefault();
                                     if (idx < items.length - 1) {
                                       const next = document.querySelector(
                                         `[data-quantity-input="${idx + 1}"]`,
-                                      ) as HTMLInputElement
-                                      next?.focus()
+                                      ) as HTMLInputElement;
+                                      next?.focus();
                                     }
                                   } else if (e.key === 'ArrowLeft') {
-                                    e.preventDefault()
+                                    e.preventDefault();
                                     if (item.quantity > 1) {
-                                      updateItem(item.lineId, 'quantity', item.quantity - 1)
+                                      updateItem(item.lineId, 'quantity', item.quantity - 1);
                                     }
                                   } else if (e.key === 'ArrowRight') {
-                                    e.preventDefault()
-                                    updateItem(item.lineId, 'quantity', item.quantity + 1)
+                                    e.preventDefault();
+                                    updateItem(item.lineId, 'quantity', item.quantity + 1);
                                   }
                                 }}
                               />
@@ -1728,15 +1734,15 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                                           onChange={(e) => {
                                             const pct = parseFloat(
                                               e.target.value.replace(/[^\d.]/g, ''),
-                                            )
+                                            );
                                             const val = isNaN(pct)
                                               ? 0
                                               : Math.round(
                                                   (item.unitCost *
                                                     Math.min(100, Math.max(0, pct))) /
                                                     100,
-                                                )
-                                            updateItem(item.lineId, 'discount', val)
+                                                );
+                                            updateItem(item.lineId, 'discount', val);
                                           }}
                                         />
                                         <span className="absolute right-2 top-1/2 -translate-y-1/2 select-none text-[11px] font-medium text-amber-600 dark:text-amber-400">
@@ -1789,7 +1795,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                           </div>
                         </div>
                       </div>
-                    )
+                    );
                   })}
                 </div>
               )}
@@ -1892,9 +1898,9 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                 placeholder="Ghi chú cho đơn hàng..."
                 value={notes}
                 onChange={(e) => {
-                  setNotes(e.target.value)
-                  e.target.style.height = 'auto'
-                  e.target.style.height = `${e.target.scrollHeight}px`
+                  setNotes(e.target.value);
+                  e.target.style.height = 'auto';
+                  e.target.style.height = `${e.target.scrollHeight}px`;
                 }}
               />
             </div>
@@ -1981,5 +1987,5 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
         </div>
       </div>
     </ReceiptWorkspace>
-  )
+  );
 }

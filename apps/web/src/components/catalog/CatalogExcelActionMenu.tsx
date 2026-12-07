@@ -1,14 +1,14 @@
-'use client'
+'use client';
 
-import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Download, FileSpreadsheet, UploadCloud } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Download, FileSpreadsheet, UploadCloud } from 'lucide-react';
 
 type CatalogExcelActionMenuProps = {
-  onExport: () => void | Promise<void>
-  onTemplate: () => void | Promise<void>
-  onImport?: () => void
-  canImport?: boolean
-}
+  onExport: () => void | Promise<void>;
+  onTemplate: () => void | Promise<void>;
+  onImport?: () => void;
+  canImport?: boolean;
+};
 
 export function CatalogExcelActionMenu({
   onExport,
@@ -16,22 +16,22 @@ export function CatalogExcelActionMenu({
   onImport,
   canImport = true,
 }: CatalogExcelActionMenuProps) {
-  const [isOpen, setIsOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setIsOpen(false)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    return () => document.removeEventListener('pointerdown', handlePointerDown)
-  }, [isOpen])
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setIsOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [isOpen]);
 
   const run = (action: () => void | Promise<void>) => {
-    setIsOpen(false)
-    void action()
-  }
+    setIsOpen(false);
+    void action();
+  };
 
   return (
     <div ref={menuRef} className="relative">
@@ -74,8 +74,8 @@ export function CatalogExcelActionMenu({
             <button
               type="button"
               onClick={() => {
-                setIsOpen(false)
-                onImport()
+                setIsOpen(false);
+                onImport();
               }}
               className="hover:bg-background-secondary flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm"
               role="menuitem"
@@ -86,5 +86,5 @@ export function CatalogExcelActionMenu({
         </div>
       )}
     </div>
-  )
+  );
 }

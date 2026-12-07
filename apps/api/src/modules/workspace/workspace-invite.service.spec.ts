@@ -1,7 +1,7 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common'
-import { WorkspaceInviteService } from './workspace-invite.service.js'
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { WorkspaceInviteService } from './workspace-invite.service.js';
 
-const actor = { userId: 'owner-1', workspaceId: 'workspace-a', workspaceRole: 'ADMIN' }
+const actor = { userId: 'owner-1', workspaceId: 'workspace-a', workspaceRole: 'ADMIN' };
 
 function buildDb() {
   const invite: any = {
@@ -14,7 +14,7 @@ function buildDb() {
     acceptedAt: null,
     revokedAt: null,
     workspace: { id: 'workspace-a', slug: 'workspace-a', name: 'Workspace A', status: 'ACTIVE' },
-  }
+  };
 
   const tx = {
     workspaceInvite: {
@@ -30,7 +30,7 @@ function buildDb() {
       }),
     },
     activityLog: { create: jest.fn().mockResolvedValue({ id: 'activity-1' }) },
-  }
+  };
 
   const db: any = {
     workspace: {
@@ -65,20 +65,20 @@ function buildDb() {
       update: jest.fn().mockResolvedValue({ id: invite.id, revokedAt: new Date() }),
     },
     $transaction: jest.fn(async (callback: any) => callback(tx)),
-  }
+  };
 
-  return { db, invite, tx }
+  return { db, invite, tx };
 }
 
 describe('WorkspaceInviteService', () => {
   it('creates a one-time invite and never persists the raw token', async () => {
-    const { db } = buildDb()
+    const { db } = buildDb();
     const result = await new WorkspaceInviteService(db).create(actor, {
       email: 'Member@Example.com',
       roleId: 'role-staff',
-    })
+    });
 
-    expect(result.data.token).toMatch(/^[A-Za-z0-9_-]{32,}$/)
+    expect(result.data.token).toMatch(/^[A-Za-z0-9_-]{32,}$/);
     expect(db.workspaceInvite.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -88,17 +88,17 @@ describe('WorkspaceInviteService', () => {
           tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
         }),
       }),
-    )
-    expect(db.workspaceInvite.create.mock.calls[0][0].data.tokenHash).not.toBe(result.data.token)
-  })
+    );
+    expect(db.workspaceInvite.create.mock.calls[0][0].data.tokenHash).not.toBe(result.data.token);
+  });
 
   it('accepts an invite once and activates a membership in the invited workspace', async () => {
-    const { db, tx } = buildDb()
-    const service = new WorkspaceInviteService(db)
-    const created = await service.create(actor, { email: 'member@example.com' })
-    const result = await service.accept('member-1', { token: created.data.token })
+    const { db, tx } = buildDb();
+    const service = new WorkspaceInviteService(db);
+    const created = await service.create(actor, { email: 'member@example.com' });
+    const result = await service.accept('member-1', { token: created.data.token });
 
-    expect(result.data.membership.status).toBe('ACTIVE')
+    expect(result.data.membership.status).toBe('ACTIVE');
     expect(tx.workspaceMembership.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { workspaceId_userId: { workspaceId: 'workspace-a', userId: 'member-1' } },
@@ -108,34 +108,34 @@ describe('WorkspaceInviteService', () => {
           status: 'ACTIVE',
         }),
       }),
-    )
+    );
     expect(tx.workspaceInvite.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'invite-1' },
         data: { acceptedAt: expect.any(Date) },
       }),
-    )
-  })
+    );
+  });
 
   it('rejects an invite when the signed-in email does not match', async () => {
-    const { db } = buildDb()
-    db.user.findUnique.mockResolvedValue({ id: 'member-1', email: 'other@example.com' })
-    const service = new WorkspaceInviteService(db)
-    const created = await service.create(actor, { email: 'member@example.com' })
+    const { db } = buildDb();
+    db.user.findUnique.mockResolvedValue({ id: 'member-1', email: 'other@example.com' });
+    const service = new WorkspaceInviteService(db);
+    const created = await service.create(actor, { email: 'member@example.com' });
 
     await expect(service.accept('member-1', { token: created.data.token })).rejects.toBeInstanceOf(
       ForbiddenException,
-    )
-  })
+    );
+  });
 
   it('rejects a previously accepted invite', async () => {
-    const { db, invite } = buildDb()
-    invite.acceptedAt = new Date()
-    const service = new WorkspaceInviteService(db)
-    const created = await service.create(actor, { email: 'member@example.com' })
+    const { db, invite } = buildDb();
+    invite.acceptedAt = new Date();
+    const service = new WorkspaceInviteService(db);
+    const created = await service.create(actor, { email: 'member@example.com' });
 
     await expect(service.accept('member-1', { token: created.data.token })).rejects.toBeInstanceOf(
       ConflictException,
-    )
-  })
-})
+    );
+  });
+});

@@ -28,7 +28,9 @@ export function getSpaSkuInitials(value?: string | null) {
 }
 
 export function getSpaSkuPrefix(packageCode?: string | null, label?: string | null) {
-  const code = normalizeSpaSkuText(packageCode).replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const code = normalizeSpaSkuText(packageCode)
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
   const prefixByCode: Record<string, string> = {
     BATH: 'T',
     TAM: 'T',
@@ -50,7 +52,11 @@ export function getSpaSkuPrefix(packageCode?: string | null, label?: string | nu
   return prefixByCode[code] ?? (getSpaSkuInitials(label) || 'SPA');
 }
 
-export function getSpaPricingSku(packageCode?: string | null, label?: string | null, weightBandLabel?: string | null) {
+export function getSpaPricingSku(
+  packageCode?: string | null,
+  label?: string | null,
+  weightBandLabel?: string | null,
+) {
   return `${getSpaSkuPrefix(packageCode, label)}${getSpaWeightBandSkuSuffix(weightBandLabel)}`;
 }
 
@@ -73,9 +79,14 @@ export function isSpaRuleSpeciesMatch(petSpecies?: string | null, ruleSpecies?: 
   return normalizeSpeciesKey(petSpecies) === normalizeSpeciesKey(ruleSpecies);
 }
 
-export function isWeightInRange(weight: number, minWeight?: number | null, maxWeight?: number | null) {
+export function isWeightInRange(
+  weight: number,
+  minWeight?: number | null,
+  maxWeight?: number | null,
+) {
   if (!Number.isFinite(weight)) return false;
   const safeMin = Number(minWeight ?? 0);
-  const safeMax = maxWeight === null || maxWeight === undefined ? Number.POSITIVE_INFINITY : Number(maxWeight);
+  const safeMax =
+    maxWeight === null || maxWeight === undefined ? Number.POSITIVE_INFINITY : Number(maxWeight);
   return weight >= safeMin && weight < safeMax;
 }

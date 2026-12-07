@@ -17,7 +17,8 @@ function buildHotelOrderItemPricingSnapshot(item: {
   if (!item.hotelDetails) return undefined;
 
   const details = item.hotelDetails;
-  const subtotal = details.chargeSubtotal ?? item.unitPrice * item.quantity - (item.discountItem ?? 0);
+  const subtotal =
+    details.chargeSubtotal ?? item.unitPrice * item.quantity - (item.discountItem ?? 0);
 
   return {
     source: 'POS_HOTEL_CHARGE_LINE',
@@ -44,7 +45,12 @@ function buildGroomingOrderItemPricingSnapshot(item: {
   sku?: string | null;
   groomingDetails?: any;
 }) {
-  if (!item.groomingDetails?.packageCode && !item.groomingDetails?.pricingSnapshot && !item.groomingDetails?.serviceRole) return undefined;
+  if (
+    !item.groomingDetails?.packageCode &&
+    !item.groomingDetails?.pricingSnapshot &&
+    !item.groomingDetails?.serviceRole
+  )
+    return undefined;
 
   const details = item.groomingDetails;
   const pricingSnapshot = details.pricingSnapshot ?? {};
@@ -101,8 +107,13 @@ export class OrderItemService {
     return details?.serviceRole === 'EXTRA' || snapshot?.serviceRole === 'EXTRA' ? 'EXTRA' : 'MAIN';
   }
 
-  calculateOrderSubtotal(items: Array<{ unitPrice: number; quantity: number; discountItem?: number }>) {
-    return items.reduce((sum, item) => sum + item.unitPrice * item.quantity - (item.discountItem ?? 0), 0);
+  calculateOrderSubtotal(
+    items: Array<{ unitPrice: number; quantity: number; discountItem?: number }>,
+  ) {
+    return items.reduce(
+      (sum, item) => sum + item.unitPrice * item.quantity - (item.discountItem ?? 0),
+      0,
+    );
   }
 
   async validateAndNormalizeCreateItems<
@@ -119,63 +130,137 @@ export class OrderItemService {
       isTemp?: boolean;
     },
   >(
-    tx: Pick<DatabaseService, 'product' | 'productVariant' | 'service' | 'serviceVariant' | 'combo' | 'comboVersion'>,
+    tx: Pick<
+      DatabaseService,
+      'product' | 'productVariant' | 'service' | 'serviceVariant' | 'combo' | 'comboVersion'
+    >,
     items: T[],
     workspaceId?: string | null,
   ): Promise<T[]> {
-    const productIds = [...new Set(items.map((item) => item.productId).filter((value): value is string => Boolean(value)))];
+    const productIds = [
+      ...new Set(
+        items.map((item) => item.productId).filter((value): value is string => Boolean(value)),
+      ),
+    ];
     const productVariantIds = [
-      ...new Set(items.map((item) => item.productVariantId).filter((value): value is string => Boolean(value))),
+      ...new Set(
+        items
+          .map((item) => item.productVariantId)
+          .filter((value): value is string => Boolean(value)),
+      ),
     ];
-    const serviceIds = [...new Set(items.map((item) => item.serviceId).filter((value): value is string => Boolean(value)))];
+    const serviceIds = [
+      ...new Set(
+        items.map((item) => item.serviceId).filter((value): value is string => Boolean(value)),
+      ),
+    ];
     const serviceVariantIds = [
-      ...new Set(items.map((item) => item.serviceVariantId).filter((value): value is string => Boolean(value))),
+      ...new Set(
+        items
+          .map((item) => item.serviceVariantId)
+          .filter((value): value is string => Boolean(value)),
+      ),
     ];
-    const comboIds = [...new Set(items.map((item) => item.comboId).filter((value): value is string => Boolean(value)))];
-    const comboVersionIds = [...new Set(items.map((item) => item.comboVersionId).filter((value): value is string => Boolean(value)))];
+    const comboIds = [
+      ...new Set(
+        items.map((item) => item.comboId).filter((value): value is string => Boolean(value)),
+      ),
+    ];
+    const comboVersionIds = [
+      ...new Set(
+        items.map((item) => item.comboVersionId).filter((value): value is string => Boolean(value)),
+      ),
+    ];
 
-    const [directProducts, productVariants, directServices, serviceVariants, combos, comboVersions] = await Promise.all([
-      productIds.length > 0 ? tx.product.findMany({ where: { id: { in: productIds }, ...(workspaceId ? { workspaceId } : {}) }, select: { id: true } }) : [],
-      productVariantIds.length > 0
-        ? tx.productVariant.findMany({ where: { id: { in: productVariantIds }, ...(workspaceId ? { product: { workspaceId } } : {}) }, select: { id: true, productId: true } })
+    const [
+      directProducts,
+      productVariants,
+      directServices,
+      serviceVariants,
+      combos,
+      comboVersions,
+    ] = await Promise.all([
+      productIds.length > 0
+        ? tx.product.findMany({
+            where: { id: { in: productIds }, ...(workspaceId ? { workspaceId } : {}) },
+            select: { id: true },
+          })
         : [],
-      serviceIds.length > 0 ? tx.service.findMany({ where: { id: { in: serviceIds }, ...(workspaceId ? { workspaceId } : {}) }, select: { id: true } }) : [],
+      productVariantIds.length > 0
+        ? tx.productVariant.findMany({
+            where: {
+              id: { in: productVariantIds },
+              ...(workspaceId ? { product: { workspaceId } } : {}),
+            },
+            select: { id: true, productId: true },
+          })
+        : [],
+      serviceIds.length > 0
+        ? tx.service.findMany({
+            where: { id: { in: serviceIds }, ...(workspaceId ? { workspaceId } : {}) },
+            select: { id: true },
+          })
+        : [],
       serviceVariantIds.length > 0
-        ? tx.serviceVariant.findMany({ where: { id: { in: serviceVariantIds }, ...(workspaceId ? { service: { workspaceId } } : {}) }, select: { id: true, serviceId: true } })
+        ? tx.serviceVariant.findMany({
+            where: {
+              id: { in: serviceVariantIds },
+              ...(workspaceId ? { service: { workspaceId } } : {}),
+            },
+            select: { id: true, serviceId: true },
+          })
         : [],
       comboIds.length > 0
-        ? tx.combo.findMany({ where: { id: { in: comboIds }, ...(workspaceId ? { workspaceId } : {}), isActive: true, deletedAt: null }, select: { id: true } })
+        ? tx.combo.findMany({
+            where: {
+              id: { in: comboIds },
+              ...(workspaceId ? { workspaceId } : {}),
+              isActive: true,
+              deletedAt: null,
+            },
+            select: { id: true },
+          })
         : [],
       comboIds.length > 0 || comboVersionIds.length > 0
         ? tx.comboVersion.findMany({
-          where: {
-            status: 'PUBLISHED',
-            ...(workspaceId ? { combo: { workspaceId } } : {}),
-            OR: [
-              ...(comboIds.length > 0 ? [{ comboId: { in: comboIds } }] : []),
-              ...(comboVersionIds.length > 0 ? [{ id: { in: comboVersionIds } }] : []),
-            ],
-          },
-          include: {
-            components: true,
-          },
-        })
+            where: {
+              status: 'PUBLISHED',
+              ...(workspaceId ? { combo: { workspaceId } } : {}),
+              OR: [
+                ...(comboIds.length > 0 ? [{ comboId: { in: comboIds } }] : []),
+                ...(comboVersionIds.length > 0 ? [{ id: { in: comboVersionIds } }] : []),
+              ],
+            },
+            include: {
+              components: true,
+            },
+          })
         : [],
     ]);
 
     const inferredProductIds = [
-      ...new Set(productVariants.map((item) => item.productId).filter((id) => !productIds.includes(id))),
+      ...new Set(
+        productVariants.map((item) => item.productId).filter((id) => !productIds.includes(id)),
+      ),
     ];
     const inferredServiceIds = [
-      ...new Set(serviceVariants.map((item) => item.serviceId).filter((id) => !serviceIds.includes(id))),
+      ...new Set(
+        serviceVariants.map((item) => item.serviceId).filter((id) => !serviceIds.includes(id)),
+      ),
     ];
 
     const [inferredProducts, inferredServices] = await Promise.all([
       inferredProductIds.length > 0
-        ? tx.product.findMany({ where: { id: { in: inferredProductIds }, ...(workspaceId ? { workspaceId } : {}) }, select: { id: true } })
+        ? tx.product.findMany({
+            where: { id: { in: inferredProductIds }, ...(workspaceId ? { workspaceId } : {}) },
+            select: { id: true },
+          })
         : [],
       inferredServiceIds.length > 0
-        ? tx.service.findMany({ where: { id: { in: inferredServiceIds }, ...(workspaceId ? { workspaceId } : {}) }, select: { id: true } })
+        ? tx.service.findMany({
+            where: { id: { in: inferredServiceIds }, ...(workspaceId ? { workspaceId } : {}) },
+            select: { id: true },
+          })
         : [],
     ]);
 
@@ -309,11 +394,12 @@ export class OrderItemService {
       isPromotionGift: (item as any).isPromotionGift ?? false,
       vatRate: item.vatRate ?? 0,
       subtotal: item.unitPrice * item.quantity - (item.discountItem ?? 0),
-      pricingSnapshot: (this.buildHotelOrderItemPricingSnapshot(item) ?? this.buildGroomingOrderItemPricingSnapshot(item)) as any,
+      pricingSnapshot: (this.buildHotelOrderItemPricingSnapshot(item) ??
+        this.buildGroomingOrderItemPricingSnapshot(item)) as any,
       type: item.type,
       productId: item.productId ?? null,
       productVariantId: item.productVariantId ?? null,
-      sku: 'sku' in item ? item.sku ?? null : null,
+      sku: 'sku' in item ? (item.sku ?? null) : null,
       serviceId: item.serviceId ?? null,
       serviceVariantId: item.serviceVariantId ?? null,
       comboId: (item as any).comboId ?? null,
@@ -331,7 +417,10 @@ export class OrderItemService {
   ) {
     const comboItems = normalizedItems
       .map((item, index) => ({ item, orderItem: orderItems[index] }))
-      .filter(({ item, orderItem }) => item.type === 'combo' && item.comboId && item.comboVersionId && orderItem?.id);
+      .filter(
+        ({ item, orderItem }) =>
+          item.type === 'combo' && item.comboId && item.comboVersionId && orderItem?.id,
+      );
     if (comboItems.length === 0) return;
 
     const versionIds = [...new Set(comboItems.map(({ item }) => item.comboVersionId as string))];
@@ -366,12 +455,13 @@ export class OrderItemService {
           productNameSnapshot: component.product.name,
           variantNameSnapshot: component.productVariant?.name ?? null,
           skuSnapshot: component.productVariant?.sku ?? null,
-          unitSnapshot: component.productVariant?.unit ?? component.productVariant?.unitLabel ?? null,
-          unitCostSnapshot: component.productVariant?.costPrice ?? component.product.costPrice ?? null,
+          unitSnapshot:
+            component.productVariant?.unit ?? component.productVariant?.unitLabel ?? null,
+          unitCostSnapshot:
+            component.productVariant?.costPrice ?? component.product.costPrice ?? null,
           selectionSnapshot: null,
         });
       }
-
     }
 
     if (snapshotRows.length > 0) {

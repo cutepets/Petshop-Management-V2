@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 
 // @ts-expect-error Node's strip-types runner needs the explicit .ts extension for this local test.
-import { canCancelGroomingSessionInDialog } from './grooming-session-dialog.utils.ts'
+import { canCancelGroomingSessionInDialog } from './grooming-session-dialog.utils.ts';
 
 test('allows cancelling an active grooming session with update permission', () => {
   assert.equal(
@@ -12,8 +12,8 @@ test('allows cancelling an active grooming session with update permission', () =
       permissions: ['grooming.update'],
     }),
     true,
-  )
-})
+  );
+});
 
 test('hides cancel action for an already cancelled grooming session', () => {
   assert.equal(
@@ -23,5 +23,5 @@ test('hides cancel action for an already cancelled grooming session', () => {
       permissions: ['grooming.update', 'grooming.cancel'],
     }),
     false,
-  )
-})
+  );
+});

@@ -1,31 +1,31 @@
-import Image from 'next/image'
-import { useEffect, useMemo, useState } from 'react'
-import { ImagePlus, Package } from 'lucide-react'
-import { uiInputClass, uiSelectClass } from '@/components/ui/form-layout'
-import { PriceInput } from './product-form-modal'
-import type React from 'react'
-import type { ChangeEvent } from 'react'
+import Image from 'next/image';
+import { useEffect, useMemo, useState } from 'react';
+import { ImagePlus, Package } from 'lucide-react';
+import { uiInputClass, uiSelectClass } from '@/components/ui/form-layout';
+import { PriceInput } from './product-form-modal';
+import type React from 'react';
+import type { ChangeEvent } from 'react';
 
 export interface VariantTableProps {
-  generatedVariants: any[]
-  priceBooks: any[]
-  formData: { unit: string }
-  productImage: string | null | undefined
+  generatedVariants: any[];
+  priceBooks: any[];
+  formData: { unit: string };
+  productImage: string | null | undefined;
   handleImageChange: (
     e: ChangeEvent<HTMLInputElement>,
     cb: (image: string) => void,
     displayName?: string,
-  ) => void
-  setVariantImages: React.Dispatch<React.SetStateAction<Record<string, string | null>>>
-  clearVariantImage: (imageKey: string) => void
-  handleVariantSkuChange: (key: string, value: string) => void
-  handleVariantBarcodeChange: (key: string, value: string) => void
-  handleVariantUnitChange: (key: string, value: string) => void
-  handleVariantWeightChange: (key: string, value: number) => void
-  handleVariantMinStockChange: (key: string, value: number) => void
-  handleVariantShiftChange: (key: string, value: string) => void
-  handleVariantCostPriceChange: (key: string, value: number) => void
-  handleVariantPriceBookChange: (key: string, pbId: string, value: number) => void
+  ) => void;
+  setVariantImages: React.Dispatch<React.SetStateAction<Record<string, string | null>>>;
+  clearVariantImage: (imageKey: string) => void;
+  handleVariantSkuChange: (key: string, value: string) => void;
+  handleVariantBarcodeChange: (key: string, value: string) => void;
+  handleVariantUnitChange: (key: string, value: string) => void;
+  handleVariantWeightChange: (key: string, value: number) => void;
+  handleVariantMinStockChange: (key: string, value: number) => void;
+  handleVariantShiftChange: (key: string, value: string) => void;
+  handleVariantCostPriceChange: (key: string, value: number) => void;
+  handleVariantPriceBookChange: (key: string, pbId: string, value: number) => void;
 }
 
 const SHIFTS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].flatMap((day) =>
@@ -33,7 +33,7 @@ const SHIFTS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].flatMap((day) =>
     value: `${day}_${shift}`,
     label: `${day} - Ca ${shift}`,
   })),
-)
+);
 
 export function VariantTable({
   generatedVariants,
@@ -52,22 +52,22 @@ export function VariantTable({
   handleVariantCostPriceChange,
   handleVariantPriceBookChange,
 }: VariantTableProps) {
-  const [selectedKey, setSelectedKey] = useState<string | null>(generatedVariants[0]?.key ?? null)
+  const [selectedKey, setSelectedKey] = useState<string | null>(generatedVariants[0]?.key ?? null);
   const selectedVariant = useMemo(
     () => generatedVariants.find((variant) => variant.key === selectedKey) ?? generatedVariants[0],
     [generatedVariants, selectedKey],
-  )
+  );
 
   useEffect(() => {
-    if (!selectedVariant && generatedVariants[0]) setSelectedKey(generatedVariants[0].key)
-  }, [generatedVariants, selectedVariant])
+    if (!selectedVariant && generatedVariants[0]) setSelectedKey(generatedVariants[0].key);
+  }, [generatedVariants, selectedVariant]);
 
   if (!selectedVariant) {
     return (
       <div className="border-border bg-background-secondary text-foreground-muted rounded-xl border p-8 text-center text-sm">
         Chưa có phiên bản nào được tạo
       </div>
-    )
+    );
   }
 
   return (
@@ -148,8 +148,8 @@ export function VariantTable({
                 <button
                   type="button"
                   onClick={(event) => {
-                    event.stopPropagation()
-                    clearVariantImage(variant.imageKey)
+                    event.stopPropagation();
+                    clearVariantImage(variant.imageKey);
                   }}
                   className="text-error shrink-0 px-1 text-[10px] font-medium"
                   title="Clear variant image"
@@ -264,7 +264,7 @@ export function VariantTable({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -273,5 +273,5 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <label className="text-foreground-secondary mb-1 block text-xs font-semibold">{label}</label>
       {children}
     </div>
-  )
+  );
 }

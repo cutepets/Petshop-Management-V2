@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Banknote,
   CheckCircle2,
@@ -10,42 +10,42 @@ import {
   RotateCcw,
   Smartphone,
   Star,
-} from 'lucide-react'
-import type { CompleteOrderPayload } from '@/lib/api/order.api'
-import { settingsApi, type PaymentMethod } from '@/lib/api/settings.api'
-import { filterVisiblePaymentMethods, PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods'
-import { cn, formatCurrency } from '@/lib/utils'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import type { CompleteOrderPayload } from '@/lib/api/order.api';
+import { settingsApi, type PaymentMethod } from '@/lib/api/settings.api';
+import { filterVisiblePaymentMethods, PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods';
+import { cn, formatCurrency } from '@/lib/utils';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 interface OrderSettlementModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onConfirm: (payload: CompleteOrderPayload) => void
-  orderNumber?: string
-  total: number
-  amountPaid: number
-  canKeepCredit: boolean
-  isPending?: boolean
-  branchId?: string | null
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (payload: CompleteOrderPayload) => void;
+  orderNumber?: string;
+  total: number;
+  amountPaid: number;
+  canKeepCredit: boolean;
+  isPending?: boolean;
+  branchId?: string | null;
 }
 
 function parseMoneyInput(value: string) {
-  const digits = value.replace(/\D/g, '')
-  return digits ? Number(digits) : 0
+  const digits = value.replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
 }
 
 function getTypeIcon(type: PaymentMethod['type']) {
-  if (type === 'CASH') return Banknote
-  if (type === 'BANK') return Landmark
-  if (type === 'EWALLET') return Smartphone
-  if (type === 'CARD') return CreditCard
-  return Star
+  if (type === 'CASH') return Banknote;
+  if (type === 'BANK') return Landmark;
+  if (type === 'EWALLET') return Smartphone;
+  if (type === 'CARD') return CreditCard;
+  return Star;
 }
 
 export function OrderSettlementModal({
@@ -59,17 +59,17 @@ export function OrderSettlementModal({
   isPending = false,
   branchId,
 }: OrderSettlementModalProps) {
-  const outstandingAmount = Math.max(0, total - amountPaid)
-  const existingOverpaidAmount = Math.max(0, amountPaid - total)
-  const settlementAmount = outstandingAmount > 0 ? outstandingAmount : total
+  const outstandingAmount = Math.max(0, total - amountPaid);
+  const existingOverpaidAmount = Math.max(0, amountPaid - total);
+  const settlementAmount = outstandingAmount > 0 ? outstandingAmount : total;
 
-  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState('')
-  const [cashReceived, setCashReceived] = useState('')
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState('');
+  const [cashReceived, setCashReceived] = useState('');
   const [overpaymentAction, setOverpaymentAction] = useState<
     NonNullable<CompleteOrderPayload['overpaymentAction']> | undefined
-  >(undefined)
-  const [refundMethodId, setRefundMethodId] = useState('')
-  const [settlementNote, setSettlementNote] = useState('')
+  >(undefined);
+  const [refundMethodId, setRefundMethodId] = useState('');
+  const [settlementNote, setSettlementNote] = useState('');
 
   const {
     data: paymentMethods = [],
@@ -80,7 +80,7 @@ export function OrderSettlementModal({
     queryFn: () => settingsApi.getPaymentMethods(),
     enabled: isOpen,
     staleTime: 30_000,
-  })
+  });
 
   const visiblePaymentMethods = useMemo(
     () =>
@@ -90,61 +90,62 @@ export function OrderSettlementModal({
         selectedId: selectedPaymentMethodId || refundMethodId || undefined,
       }),
     [branchId, paymentMethods, refundMethodId, selectedPaymentMethodId, settlementAmount],
-  )
+  );
 
-  const paymentOptions = useMemo(() => visiblePaymentMethods, [visiblePaymentMethods])
+  const paymentOptions = useMemo(() => visiblePaymentMethods, [visiblePaymentMethods]);
 
   const selectedPaymentMethod =
-    paymentOptions.find((method) => method.id === selectedPaymentMethodId) ?? null
-  const selectedRefundMethod = paymentOptions.find((method) => method.id === refundMethodId) ?? null
+    paymentOptions.find((method) => method.id === selectedPaymentMethodId) ?? null;
+  const selectedRefundMethod =
+    paymentOptions.find((method) => method.id === refundMethodId) ?? null;
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     const preferredMethod =
       paymentOptions.find((method) => method.isDefault) ??
       paymentOptions.find((method) => method.type === 'CASH') ??
       paymentOptions[0] ??
-      null
+      null;
 
-    setSelectedPaymentMethodId(preferredMethod?.id ?? '')
-    setRefundMethodId(preferredMethod?.id ?? '')
-    setCashReceived(outstandingAmount > 0 ? String(outstandingAmount) : '')
-    setSettlementNote('')
+    setSelectedPaymentMethodId(preferredMethod?.id ?? '');
+    setRefundMethodId(preferredMethod?.id ?? '');
+    setCashReceived(outstandingAmount > 0 ? String(outstandingAmount) : '');
+    setSettlementNote('');
     setOverpaymentAction(
       existingOverpaidAmount > 0 ? (canKeepCredit ? 'KEEP_CREDIT' : 'REFUND') : undefined,
-    )
-  }, [canKeepCredit, existingOverpaidAmount, isOpen, outstandingAmount, paymentOptions])
+    );
+  }, [canKeepCredit, existingOverpaidAmount, isOpen, outstandingAmount, paymentOptions]);
 
   useEffect(() => {
-    if (!isOpen || outstandingAmount <= 0 || selectedPaymentMethod?.type === 'CASH') return
-    setCashReceived(String(outstandingAmount))
-  }, [isOpen, outstandingAmount, selectedPaymentMethod?.type])
+    if (!isOpen || outstandingAmount <= 0 || selectedPaymentMethod?.type === 'CASH') return;
+    setCashReceived(String(outstandingAmount));
+  }, [isOpen, outstandingAmount, selectedPaymentMethod?.type]);
 
   const extraPaymentAmount =
     outstandingAmount > 0
       ? selectedPaymentMethod?.type === 'CASH'
         ? parseMoneyInput(cashReceived)
         : outstandingAmount
-      : 0
-  const projectedPaidAmount = amountPaid + extraPaymentAmount
-  const projectedOverpaidAmount = Math.max(0, projectedPaidAmount - total)
+      : 0;
+  const projectedPaidAmount = amountPaid + extraPaymentAmount;
+  const projectedOverpaidAmount = Math.max(0, projectedPaidAmount - total);
   const overpaidAmount =
-    existingOverpaidAmount > 0 ? existingOverpaidAmount : projectedOverpaidAmount
-  const isUnderpaid = outstandingAmount > 0 && extraPaymentAmount < outstandingAmount
-  const needsOverpaymentAction = overpaidAmount > 0
+    existingOverpaidAmount > 0 ? existingOverpaidAmount : projectedOverpaidAmount;
+  const isUnderpaid = outstandingAmount > 0 && extraPaymentAmount < outstandingAmount;
+  const needsOverpaymentAction = overpaidAmount > 0;
   const disableConfirm =
     isPending ||
     isUnderpaid ||
     !selectedPaymentMethod ||
     (needsOverpaymentAction && !overpaymentAction) ||
     (overpaymentAction === 'KEEP_CREDIT' && !canKeepCredit) ||
-    (overpaymentAction === 'REFUND' && !selectedRefundMethod)
+    (overpaymentAction === 'REFUND' && !selectedRefundMethod);
 
   const handleConfirm = () => {
-    if (disableConfirm || !selectedPaymentMethod) return
+    if (disableConfirm || !selectedPaymentMethod) return;
 
-    const payload: CompleteOrderPayload = {}
+    const payload: CompleteOrderPayload = {};
 
     if (extraPaymentAmount > 0) {
       payload.payments = [
@@ -154,24 +155,24 @@ export function OrderSettlementModal({
           paymentAccountId: selectedPaymentMethod.id,
           paymentAccountLabel: selectedPaymentMethod.name,
         },
-      ]
+      ];
     }
 
     if (needsOverpaymentAction && overpaymentAction) {
-      payload.overpaymentAction = overpaymentAction
+      payload.overpaymentAction = overpaymentAction;
       if (overpaymentAction === 'REFUND' && selectedRefundMethod) {
-        payload.refundMethod = selectedRefundMethod.type
-        payload.refundPaymentAccountId = selectedRefundMethod.id
-        payload.refundPaymentAccountLabel = selectedRefundMethod.name
+        payload.refundMethod = selectedRefundMethod.type;
+        payload.refundPaymentAccountId = selectedRefundMethod.id;
+        payload.refundPaymentAccountLabel = selectedRefundMethod.name;
       }
     }
 
     if (settlementNote.trim()) {
-      payload.settlementNote = settlementNote.trim()
+      payload.settlementNote = settlementNote.trim();
     }
 
-    onConfirm(payload)
-  }
+    onConfirm(payload);
+  };
 
   const confirmLabel =
     needsOverpaymentAction && overpaymentAction === 'REFUND'
@@ -180,18 +181,18 @@ export function OrderSettlementModal({
         ? 'Hoàn tất và giữ credit'
         : outstandingAmount > 0
           ? 'Thu thêm và hoàn tất'
-          : 'Hoàn tất đơn'
+          : 'Hoàn tất đơn';
 
   const networkErrorMessage =
     (error as any)?.response?.data?.message ??
     (error as any)?.message ??
-    'Không tải được cấu hình thanh toán'
+    'Không tải được cấu hình thanh toán';
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !isPending) onClose()
+        if (!open && !isPending) onClose();
       }}
       eyebrow="Quyết toán cuối"
       title={orderNumber ? `Đơn ${orderNumber}` : 'Hoàn tất đơn hàng'}
@@ -274,8 +275,8 @@ export function OrderSettlementModal({
 
               <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                 {paymentOptions.map((method) => {
-                  const Icon = getTypeIcon(method.type)
-                  const isSelected = selectedPaymentMethodId === method.id
+                  const Icon = getTypeIcon(method.type);
+                  const isSelected = selectedPaymentMethodId === method.id;
 
                   return (
                     <button
@@ -295,7 +296,7 @@ export function OrderSettlementModal({
                         {PAYMENT_METHOD_TYPE_LABELS[method.type]}
                       </div>
                     </button>
-                  )
+                  );
                 })}
               </div>
 
@@ -441,8 +442,8 @@ export function OrderSettlementModal({
                   </span>
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                     {paymentOptions.map((method) => {
-                      const Icon = getTypeIcon(method.type)
-                      const isSelected = refundMethodId === method.id
+                      const Icon = getTypeIcon(method.type);
+                      const isSelected = refundMethodId === method.id;
 
                       return (
                         <button
@@ -462,7 +463,7 @@ export function OrderSettlementModal({
                             {PAYMENT_METHOD_TYPE_LABELS[method.type]}
                           </div>
                         </button>
-                      )
+                      );
                     })}
                   </div>
                 </div>
@@ -486,5 +487,5 @@ export function OrderSettlementModal({
         </section>
       </div>
     </AppDialog>
-  )
+  );
 }

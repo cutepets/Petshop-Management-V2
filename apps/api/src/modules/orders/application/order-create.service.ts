@@ -19,7 +19,10 @@ import { PromotionApplicationService } from '../../promotions/promotion-applicat
 import { ServicePrepaymentsService } from '../../service-prepayments/service-prepayments.service.js';
 import { resolveTenantBranch } from '../../../common/security/tenant-scope.util.js';
 
-type AccessUser = Pick<JwtPayload, 'workspaceId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds' | 'userId'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'workspaceId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds' | 'userId'
+>;
 
 @Injectable()
 export class OrderCreateService {
@@ -65,7 +68,7 @@ export class OrderCreateService {
   ): Promise<any> {
     const scopedBranchId = user?.workspaceId
       ? resolveTenantBranch(user, data.branchId ?? user.branchId)
-      : data.branchId ?? null;
+      : (data.branchId ?? null);
     if (user?.workspaceId && !scopedBranchId) {
       throw new BadRequestException('Đơn hàng phải thuộc một chi nhánh trong workspace hiện tại');
     }
@@ -85,38 +88,49 @@ export class OrderCreateService {
       throw new BadRequestException('Đơn hàng phải có ít nhất 1 sản phẩm');
     }
 
-    const hotelConfirmedItems = applyHotelCheckInConfirmationToItems(items as any[], data.hotelCheckInConfirmation as any);
-    const normalizedPayments = await this.paymentService.normalizePayments(this.prisma as any, payments);
+    const hotelConfirmedItems = applyHotelCheckInConfirmationToItems(
+      items as any[],
+      data.hotelCheckInConfirmation as any,
+    );
+    const normalizedPayments = await this.paymentService.normalizePayments(
+      this.prisma as any,
+      payments,
+    );
     const promotionDraft = this.promotionApplication
       ? await this.promotionApplication.applyToOrderDraft({
-      branchId: scopedBranchId,
-      customerId: data.customerId ?? null,
-      items: hotelConfirmedItems as any,
+          branchId: scopedBranchId,
+          customerId: data.customerId ?? null,
+          items: hotelConfirmedItems as any,
           manualDiscount: data.manualDiscount ?? discount,
           voucherCode: data.voucherCode ?? null,
           actor: user,
-    })
+        })
       : {
-        result: { enabled: false, previewToken: '', promotionDiscount: 0 } as any,
-        discount,
-        promotionDiscount: 0,
-        manualDiscount: discount,
-        items: hotelConfirmedItems,
-      };
+          result: { enabled: false, previewToken: '', promotionDiscount: 0 } as any,
+          discount,
+          promotionDiscount: 0,
+          manualDiscount: discount,
+          items: hotelConfirmedItems,
+        };
     const orderItems = promotionDraft.items as CreateOrderDto['items'];
 
-    const { orderType, orderStatus, paymentStatus, subtotal, total, totalPaid, remainingAmount } = buildCreateOrderDraft({
-      items: orderItems,
-      payments: normalizedPayments,
-      discount: promotionDraft.discount,
-      shippingFee,
-    });
+    const { orderType, orderStatus, paymentStatus, subtotal, total, totalPaid, remainingAmount } =
+      buildCreateOrderDraft({
+        items: orderItems,
+        payments: normalizedPayments,
+        discount: promotionDraft.discount,
+        shippingFee,
+      });
 
     for (let attempt = 1; attempt <= OrderCreateService.ORDER_NUMBER_RETRY_LIMIT; attempt += 1) {
       try {
         return await this.prisma.$transaction(async (tx) => {
           const normalizedItems = user?.workspaceId
-            ? await this.orderItemService.validateAndNormalizeCreateItems(tx as any, orderItems, user.workspaceId)
+            ? await this.orderItemService.validateAndNormalizeCreateItems(
+                tx as any,
+                orderItems,
+                user.workspaceId,
+              )
             : await this.orderItemService.validateAndNormalizeCreateItems(tx as any, orderItems);
           const orderNumber = await this.generateOrderNumberFor(tx as any);
 
@@ -145,7 +159,9 @@ export class OrderCreateService {
               remainingAmount,
               notes: data.notes ?? null,
               items: {
-                create: normalizedItems.map((item) => this.orderItemService.buildOrderItemData(item)),
+                create: normalizedItems.map((item) =>
+                  this.orderItemService.buildOrderItemData(item),
+                ),
               },
               payments: {
                 create: normalizedPayments.map((payment) => ({
@@ -207,9 +223,18 @@ export class OrderCreateService {
               staffId,
             },
             {
-              handleQuickProductItem: async ({ item, orderItem, order, branchId, orderStatus, staffId }) => {
+              handleQuickProductItem: async ({
+                item,
+                orderItem,
+                order,
+                branchId,
+                orderStatus,
+                staffId,
+              }) => {
                 if (item.comboId) {
-                  const components = await (tx as any).orderItemComponent.findMany({ where: { orderItemId: orderItem.id } });
+                  const components = await (tx as any).orderItemComponent.findMany({
+                    where: { orderItemId: orderItem.id },
+                  });
                   for (const component of components) {
                     await this.inventoryService.deductProductBranchStock(tx as any, {
                       branchId,
@@ -238,7 +263,8 @@ export class OrderCreateService {
                 const product = await tx.product.findUnique({
                   where: { id: item.productId },
                 });
-                if (!product) throw new BadRequestException(`Sản phẩm ${item.productId} không tồn tại`);
+                if (!product)
+                  throw new BadRequestException(`Sản phẩm ${item.productId} không tồn tại`);
 
                 if (orderStatus === 'COMPLETED') {
                   await this.inventoryService.deductProductBranchStock(tx as any, {
@@ -287,11 +313,21 @@ export class OrderCreateService {
                   customerId,
                   branchId,
                 }),
-              recordInitialPayments: async ({ order, normalizedPayments, notes, staffId, serviceTraceParts }) => {
-                const pointPaymentTotal = normalizedPayments.filter((payment) => payment.method === 'POINTS').reduce((sum, payment) => sum + payment.amount, 0);
+              recordInitialPayments: async ({
+                order,
+                normalizedPayments,
+                notes,
+                staffId,
+                serviceTraceParts,
+              }) => {
+                const pointPaymentTotal = normalizedPayments
+                  .filter((payment) => payment.method === 'POINTS')
+                  .reduce((sum, payment) => sum + payment.amount, 0);
                 if (pointPaymentTotal > 0) {
                   if (!data.customerId) {
-                    throw new BadRequestException('Phải thiet lap khách hàng de thanh toán bang diem');
+                    throw new BadRequestException(
+                      'Phải thiet lap khách hàng de thanh toán bang diem',
+                    );
                   }
                   const customer = await (tx as any).customer.findUnique({
                     where: { id: data.customerId },
@@ -322,9 +358,12 @@ export class OrderCreateService {
                       tx as any,
                       {
                         getPaymentLabel: (method) => this.paymentService.getPaymentLabel(method),
-                        buildServiceTraceTags: (parts) => this.paymentService.buildServiceTraceTags(parts),
-                        mergeTransactionNotes: (note, parts) => this.paymentService.mergeTransactionNotes(note, parts),
-                        generateVoucherNumber: () => this.paymentService.generateVoucherNumberFor(tx as any, 'INCOME'),
+                        buildServiceTraceTags: (parts) =>
+                          this.paymentService.buildServiceTraceTags(parts),
+                        mergeTransactionNotes: (note, parts) =>
+                          this.paymentService.mergeTransactionNotes(note, parts),
+                        generateVoucherNumber: () =>
+                          this.paymentService.generateVoucherNumberFor(tx as any, 'INCOME'),
                       },
                       {
                         order: {
@@ -403,8 +442,15 @@ export class OrderCreateService {
             preview: promotionDraft.result,
           });
 
-          if (this.prepaymentService && data.hotelCheckInConfirmation && Number(data.hotelCheckInConfirmation.depositAmount) > 0) {
-            const hotelPetId = getPrimaryHotelPetId(normalizedItems as any[], data.hotelCheckInConfirmation as any);
+          if (
+            this.prepaymentService &&
+            data.hotelCheckInConfirmation &&
+            Number(data.hotelCheckInConfirmation.depositAmount) > 0
+          ) {
+            const hotelPetId = getPrimaryHotelPetId(
+              normalizedItems as any[],
+              data.hotelCheckInConfirmation as any,
+            );
             const paymentMethod = data.hotelCheckInConfirmation.paymentMethod?.trim();
 
             if (data.customerId && scopedBranchId && hotelPetId) {
@@ -447,7 +493,9 @@ export class OrderCreateService {
                   where: {
                     orderId: order.id,
                     petId: {
-                      in: (data.hotelCheckInConfirmation.petAssignments ?? []).map((assignment) => assignment.petId),
+                      in: (data.hotelCheckInConfirmation.petAssignments ?? []).map(
+                        (assignment) => assignment.petId,
+                      ),
                     },
                   },
                   select: { id: true },
@@ -470,14 +518,24 @@ export class OrderCreateService {
                 );
               }
 
-              const nextPaidAmount = Number(order.paidAmount ?? 0) + Number(data.hotelCheckInConfirmation.depositAmount)
+              const nextPaidAmount =
+                Number(order.paidAmount ?? 0) + Number(data.hotelCheckInConfirmation.depositAmount);
               Object.assign(order, {
                 paidAmount: nextPaidAmount,
                 remainingAmount: Math.max(0, Number(order.total ?? total) - nextPaidAmount),
-                paymentStatus: nextPaidAmount >= Number(order.total ?? total) ? 'PAID' : nextPaidAmount > 0 ? 'PARTIAL' : 'UNPAID',
-              })
+                paymentStatus:
+                  nextPaidAmount >= Number(order.total ?? total)
+                    ? 'PAID'
+                    : nextPaidAmount > 0
+                      ? 'PARTIAL'
+                      : 'UNPAID',
+              });
             }
-          } else if (this.prepaymentService && Array.isArray(data.prepaymentApplications) && data.prepaymentApplications.length > 0) {
+          } else if (
+            this.prepaymentService &&
+            Array.isArray(data.prepaymentApplications) &&
+            data.prepaymentApplications.length > 0
+          ) {
             const hotelPetId = getPrimaryHotelPetId(normalizedItems as any[]);
 
             for (const application of data.prepaymentApplications) {
@@ -508,7 +566,10 @@ export class OrderCreateService {
           if (existing) return existing;
           throw new ConflictException('Idempotency key is already bound to another order');
         }
-        if (!this.isOrderNumberUniqueError(error) || attempt === OrderCreateService.ORDER_NUMBER_RETRY_LIMIT) {
+        if (
+          !this.isOrderNumberUniqueError(error) ||
+          attempt === OrderCreateService.ORDER_NUMBER_RETRY_LIMIT
+        ) {
           throw error;
         }
       }

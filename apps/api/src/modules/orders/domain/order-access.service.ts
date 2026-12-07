@@ -2,7 +2,10 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { resolvePermissions } from '@petshop/auth';
 import type { JwtPayload } from '@petshop/shared';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'> & {
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'
+> & {
   workspaceId?: string | null;
 };
 
@@ -13,7 +16,12 @@ export class OrderAccessService {
   }
 
   getAuthorizedBranchIds(user?: AccessUser): string[] {
-    return [...new Set([...(user?.authorizedBranchIds ?? []), ...(user?.branchId ? [user.branchId] : [])])];
+    return [
+      ...new Set([
+        ...(user?.authorizedBranchIds ?? []),
+        ...(user?.branchId ? [user.branchId] : []),
+      ]),
+    ];
   }
 
   shouldRestrictToOrderBranches(user?: AccessUser): boolean {
@@ -38,7 +46,9 @@ export class OrderAccessService {
 
     const branchIds = this.getAuthorizedBranchIds(user);
     if (!order.branchId || !branchIds.includes(order.branchId)) {
-      throw new ForbiddenException('Ban không được truy cap dữ liệu thuoc chi nhánh được phan quyen');
+      throw new ForbiddenException(
+        'Ban không được truy cap dữ liệu thuoc chi nhánh được phan quyen',
+      );
     }
   }
 }

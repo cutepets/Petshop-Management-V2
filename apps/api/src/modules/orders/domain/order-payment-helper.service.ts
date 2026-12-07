@@ -49,7 +49,8 @@ export class OrderPaymentHelperService {
     let branchCode = this.sanitizeTransferContentPart(params.branchCode, 4) || 'CN';
     const orderToken =
       this.sanitizeTransferContentPart(params.orderNumber ?? params.fallbackId, 14) || 'MADON';
-    const paymentAccountName = this.sanitizeTransferContentPart(params.paymentAccountName, 6) || 'TK';
+    const paymentAccountName =
+      this.sanitizeTransferContentPart(params.paymentAccountName, 6) || 'TK';
 
     let base = `${prefix}${branchCode}${orderToken}`;
     if (base.length > 23 && prefix.length > 3) {

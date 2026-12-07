@@ -1,9 +1,6 @@
 import { IsOptional, IsString, ValidateNested, IsArray, IsNumber, Min } from 'class-validator';
 import { Type } from 'class-transformer';
-import {
-  CreateOrderDto,
-  CreateOrderItemDto,
-} from './create-order.dto.js';
+import { CreateOrderDto, CreateOrderItemDto } from './create-order.dto.js';
 
 export class UpdateOrderItemDto extends CreateOrderItemDto {
   @IsString()

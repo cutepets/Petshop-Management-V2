@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
   Camera,
@@ -13,20 +13,20 @@ import {
   RefreshCw,
   Settings2,
   ShieldAlert,
-} from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
-import { settingsApi } from '@/lib/api'
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { settingsApi } from '@/lib/api';
 import {
   equipmentApi,
   type EquipmentItem,
   type EquipmentPayload,
   type EquipmentStatus,
-} from '@/lib/equipment'
-import { useEquipmentAccess } from './use-equipment-access'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+} from '@/lib/equipment';
+import { useEquipmentAccess } from './use-equipment-access';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   FormField,
   FormGrid,
@@ -38,7 +38,7 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 import {
   DataListColumnPanel,
   DataListFilterPanel,
@@ -50,31 +50,31 @@ import {
   filterSelectClass,
   toolbarSelectClass,
   useDataListCore,
-} from '@petshop/ui/data-list'
+} from '@petshop/ui/data-list';
 
 type BranchOption = {
-  id: string
-  code: string
-  name: string
-}
+  id: string;
+  code: string;
+  name: string;
+};
 
 type EquipmentFormState = {
-  code: string
-  name: string
-  model: string
-  categoryId: string
-  status: EquipmentStatus
-  imageUrl: string
-  serialNumber: string
-  purchaseDate: string
-  inServiceDate: string
-  warrantyUntil: string
-  purchaseValue: string
-  branchId: string
-  locationPresetId: string
-  holderName: string
-  note: string
-}
+  code: string;
+  name: string;
+  model: string;
+  categoryId: string;
+  status: EquipmentStatus;
+  imageUrl: string;
+  serialNumber: string;
+  purchaseDate: string;
+  inServiceDate: string;
+  warrantyUntil: string;
+  purchaseValue: string;
+  branchId: string;
+  locationPresetId: string;
+  holderName: string;
+  note: string;
+};
 
 type DisplayColumnId =
   | 'code'
@@ -86,17 +86,17 @@ type DisplayColumnId =
   | 'warrantyUntil'
   | 'purchaseValue'
   | 'status'
-  | 'actions'
+  | 'actions';
 
-type PinFilterId = 'status' | 'branch' | 'category'
+type PinFilterId = 'status' | 'branch' | 'category';
 
 const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  sortable?: boolean
-  width?: string
-  minWidth?: string
-  align?: 'left' | 'center' | 'right'
+  id: DisplayColumnId;
+  label: string;
+  sortable?: boolean;
+  width?: string;
+  minWidth?: string;
+  align?: 'left' | 'center' | 'right';
 }> = [
   { id: 'code', label: 'Mã', sortable: true, width: 'w-28' },
   { id: 'name', label: 'Thiết bị', sortable: true, minWidth: 'min-w-[220px]' },
@@ -108,11 +108,11 @@ const COLUMN_OPTIONS: Array<{
   { id: 'purchaseValue', label: 'Giá trị', sortable: true, width: 'w-32', align: 'right' },
   { id: 'status', label: 'Trạng thái', sortable: true, width: 'w-32' },
   { id: 'actions', label: 'Thao tác', width: 'w-32', align: 'right' },
-]
+];
 
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
   COLUMN_OPTIONS.filter((col) => col.sortable).map((col) => col.id),
-)
+);
 
 const STATUS_OPTIONS: Array<{ value: EquipmentStatus; label: string }> = [
   { value: 'IN_USE', label: 'Đang dùng' },
@@ -120,7 +120,7 @@ const STATUS_OPTIONS: Array<{ value: EquipmentStatus; label: string }> = [
   { value: 'MAINTENANCE', label: 'Bảo trì' },
   { value: 'BROKEN', label: 'Hỏng' },
   { value: 'LIQUIDATED', label: 'Thanh lý' },
-]
+];
 
 function getEmptyForm(branchId = ''): EquipmentFormState {
   return {
@@ -139,7 +139,7 @@ function getEmptyForm(branchId = ''): EquipmentFormState {
     locationPresetId: '',
     holderName: '',
     note: '',
-  }
+  };
 }
 
 function toPayload(form: EquipmentFormState): EquipmentPayload {
@@ -159,49 +159,49 @@ function toPayload(form: EquipmentFormState): EquipmentPayload {
     locationPresetId: form.locationPresetId || null,
     holderName: form.holderName.trim() || null,
     note: form.note.trim() || null,
-  }
+  };
 }
 
 function formatCurrency(value?: number | null) {
-  if (!value) return '—'
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value)
+  if (!value) return '—';
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return '—'
-  return new Date(value).toLocaleDateString('vi-VN')
+  if (!value) return '—';
+  return new Date(value).toLocaleDateString('vi-VN');
 }
 
 function statusBadgeClass(status: EquipmentStatus) {
   switch (status) {
     case 'IN_USE':
-      return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+      return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
     case 'STANDBY':
-      return 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+      return 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300';
     case 'MAINTENANCE':
-      return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+      return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300';
     case 'BROKEN':
-      return 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
+      return 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300';
     case 'LIQUIDATED':
-      return 'border-border bg-background-tertiary text-foreground-muted'
+      return 'border-border bg-background-tertiary text-foreground-muted';
   }
 }
 
 export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: string }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const [activeTab, setActiveTab] = useState<'equipment' | 'config'>('equipment')
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<EquipmentStatus | ''>('')
-  const [branchFilter, setBranchFilter] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('')
-  const [warrantyOnly, setWarrantyOnly] = useState(false)
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [isCreateOpen, setIsCreateOpen] = useState(Boolean(initialDraftCode))
-  const [form, setForm] = useState<EquipmentFormState>(getEmptyForm())
-  const [categoryForm, setCategoryForm] = useState({ name: '', description: '' })
-  const [locationForm, setLocationForm] = useState({ branchId: '', name: '', description: '' })
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<'equipment' | 'config'>('equipment');
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<EquipmentStatus | ''>('');
+  const [branchFilter, setBranchFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [warrantyOnly, setWarrantyOnly] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [isCreateOpen, setIsCreateOpen] = useState(Boolean(initialDraftCode));
+  const [form, setForm] = useState<EquipmentFormState>(getEmptyForm());
+  const [categoryForm, setCategoryForm] = useState({ name: '', description: '' });
+  const [locationForm, setLocationForm] = useState({ branchId: '', name: '', description: '' });
 
   const {
     allowedBranches,
@@ -213,8 +213,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
     canConfig,
     canReadBranches,
     canAccessWorkspace,
-  } = useEquipmentAccess()
-  const canViewEquipmentTab = canRead || canCreate
+  } = useEquipmentAccess();
+  const canViewEquipmentTab = canRead || canCreate;
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((col) => col.id),
@@ -230,7 +230,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
     ],
     initialTopFilterVisibility: { status: true, branch: true, category: false },
     storageKey: 'equipment-list-columns-v1',
-  })
+  });
   const {
     topFilterVisibility,
     columnSort,
@@ -238,7 +238,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
     visibleColumns,
     columnOrder,
     draggingColumnId,
-  } = dataListState
+  } = dataListState;
 
   const branchesQuery = useQuery({
     queryKey: ['branches', canReadBranches ? 'settings' : 'auth'],
@@ -251,19 +251,19 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
             name: branch.name,
           })) as BranchOption[]),
     enabled: canAccessWorkspace,
-  })
+  });
 
   const categoriesQuery = useQuery({
     queryKey: ['equipment-categories'],
     queryFn: equipmentApi.getCategories,
     enabled: canRead || canCreate || canConfig,
-  })
+  });
 
   const locationsQuery = useQuery({
     queryKey: ['equipment-locations', form.branchId || branchFilter || 'all'],
     queryFn: () => equipmentApi.getLocations(form.branchId || branchFilter || undefined),
     enabled: canRead || canCreate || canConfig,
-  })
+  });
 
   const equipmentsQuery = useQuery({
     queryKey: ['equipments', search, status, branchFilter, categoryFilter, warrantyOnly],
@@ -276,31 +276,31 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
         warrantyWindowDays: warrantyOnly ? 30 : undefined,
       }),
     enabled: canRead,
-  })
+  });
 
   const createMutation = useMutation({
     mutationFn: (payload: EquipmentPayload) => equipmentApi.create(payload),
     onSuccess: () => {
-      toast.success('Đã tạo thiết bị')
-      queryClient.invalidateQueries({ queryKey: ['equipments'] })
-      setForm(getEmptyForm(branchFilter))
-      setIsCreateOpen(false)
+      toast.success('Đã tạo thiết bị');
+      queryClient.invalidateQueries({ queryKey: ['equipments'] });
+      setForm(getEmptyForm(branchFilter));
+      setIsCreateOpen(false);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể tạo thiết bị')
+      toast.error(error?.response?.data?.message || 'Không thể tạo thiết bị');
     },
-  })
+  });
 
   const archiveMutation = useMutation({
     mutationFn: (id: string) => equipmentApi.archive(id),
     onSuccess: () => {
-      toast.success('Đã lưu trữ thiết bị')
-      queryClient.invalidateQueries({ queryKey: ['equipments'] })
+      toast.success('Đã lưu trữ thiết bị');
+      queryClient.invalidateQueries({ queryKey: ['equipments'] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể lưu trữ thiết bị')
+      toast.error(error?.response?.data?.message || 'Không thể lưu trữ thiết bị');
     },
-  })
+  });
 
   const createCategoryMutation = useMutation({
     mutationFn: () =>
@@ -309,14 +309,14 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
         description: categoryForm.description.trim() || null,
       }),
     onSuccess: () => {
-      toast.success('Đã thêm loại thiết bị')
-      setCategoryForm({ name: '', description: '' })
-      queryClient.invalidateQueries({ queryKey: ['equipment-categories'] })
+      toast.success('Đã thêm loại thiết bị');
+      setCategoryForm({ name: '', description: '' });
+      queryClient.invalidateQueries({ queryKey: ['equipment-categories'] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể thêm loại thiết bị')
+      toast.error(error?.response?.data?.message || 'Không thể thêm loại thiết bị');
     },
-  })
+  });
 
   const createLocationMutation = useMutation({
     mutationFn: () =>
@@ -326,128 +326,128 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
         description: locationForm.description.trim() || null,
       }),
     onSuccess: () => {
-      toast.success('Đã thêm preset vị trí')
-      setLocationForm({ branchId: locationForm.branchId, name: '', description: '' })
-      queryClient.invalidateQueries({ queryKey: ['equipment-locations'] })
+      toast.success('Đã thêm preset vị trí');
+      setLocationForm({ branchId: locationForm.branchId, name: '', description: '' });
+      queryClient.invalidateQueries({ queryKey: ['equipment-locations'] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể thêm preset vị trí')
+      toast.error(error?.response?.data?.message || 'Không thể thêm preset vị trí');
     },
-  })
+  });
 
   const handlePrepareCreate = async () => {
-    setIsCreateOpen(true)
+    setIsCreateOpen(true);
     try {
-      const code = await equipmentApi.suggestNextCode()
+      const code = await equipmentApi.suggestNextCode();
       setForm((current) => ({
         ...getEmptyForm(current.branchId || branchFilter),
         code,
         branchId: current.branchId || branchFilter,
-      }))
+      }));
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không thể lấy mã tiếp theo')
+      toast.error(error?.response?.data?.message || 'Không thể lấy mã tiếp theo');
     }
-  }
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+    event.preventDefault();
     if (!form.name.trim()) {
-      toast.error('Tên thiết bị là bắt buộc')
-      return
+      toast.error('Tên thiết bị là bắt buộc');
+      return;
     }
     if (!form.branchId) {
-      toast.error('Chi nhánh là bắt buộc')
-      return
+      toast.error('Chi nhánh là bắt buộc');
+      return;
     }
-    await createMutation.mutateAsync(toPayload(form))
-  }
+    await createMutation.mutateAsync(toPayload(form));
+  };
 
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+    const file = event.target.files?.[0];
+    if (!file) return;
     try {
-      const url = await equipmentApi.uploadImage(file, form.name || form.code || 'equipment')
-      setForm((current) => ({ ...current, imageUrl: url }))
-      toast.success('Đã upload ảnh thiết bị')
+      const url = await equipmentApi.uploadImage(file, form.name || form.code || 'equipment');
+      setForm((current) => ({ ...current, imageUrl: url }));
+      toast.success('Đã upload ảnh thiết bị');
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không thể upload ảnh')
+      toast.error(error?.response?.data?.message || 'Không thể upload ảnh');
     } finally {
-      event.target.value = ''
+      event.target.value = '';
     }
-  }
+  };
 
-  const items = useMemo(() => equipmentsQuery.data?.data ?? [], [equipmentsQuery.data?.data])
-  const categories = categoriesQuery.data ?? []
-  const branches = branchesQuery.data ?? []
-  const locations = locationsQuery.data ?? []
+  const items = useMemo(() => equipmentsQuery.data?.data ?? [], [equipmentsQuery.data?.data]);
+  const categories = categoriesQuery.data ?? [];
+  const branches = branchesQuery.data ?? [];
+  const locations = locationsQuery.data ?? [];
 
   const sortedItems = useMemo(() => {
-    if (!columnSort.columnId || !columnSort.direction) return items
-    const factor = columnSort.direction === 'asc' ? 1 : -1
+    if (!columnSort.columnId || !columnSort.direction) return items;
+    const factor = columnSort.direction === 'asc' ? 1 : -1;
     return [...items].sort((a: EquipmentItem, b: EquipmentItem) => {
       switch (columnSort.columnId) {
         case 'code':
-          return a.code.localeCompare(b.code) * factor
+          return a.code.localeCompare(b.code) * factor;
         case 'name':
-          return a.name.localeCompare(b.name) * factor
+          return a.name.localeCompare(b.name) * factor;
         case 'category':
-          return (a.category?.name ?? '').localeCompare(b.category?.name ?? '') * factor
+          return (a.category?.name ?? '').localeCompare(b.category?.name ?? '') * factor;
         case 'branch':
-          return (a.branch?.name ?? '').localeCompare(b.branch?.name ?? '') * factor
+          return (a.branch?.name ?? '').localeCompare(b.branch?.name ?? '') * factor;
         case 'warrantyUntil':
           return (
             ((a.warrantyUntil ? new Date(a.warrantyUntil).getTime() : 0) -
               (b.warrantyUntil ? new Date(b.warrantyUntil).getTime() : 0)) *
             factor
-          )
+          );
         case 'purchaseValue':
-          return (Number(a.purchaseValue ?? 0) - Number(b.purchaseValue ?? 0)) * factor
+          return (Number(a.purchaseValue ?? 0) - Number(b.purchaseValue ?? 0)) * factor;
         case 'status':
-          return a.status.localeCompare(b.status) * factor
+          return a.status.localeCompare(b.status) * factor;
         default:
-          return 0
+          return 0;
       }
-    })
-  }, [items, columnSort])
+    });
+  }, [items, columnSort]);
 
-  const total = sortedItems.length
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const total = sortedItems.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const paginatedItems = useMemo(
     () => sortedItems.slice((page - 1) * pageSize, page * pageSize),
     [sortedItems, page, pageSize],
-  )
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, page * pageSize)
+  );
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, page * pageSize);
 
   useEffect(() => {
-    if (page > totalPages) setPage(totalPages)
-  }, [page, totalPages])
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   useEffect(() => {
-    if (!initialDraftCode) return
+    if (!initialDraftCode) return;
     setForm((current) => ({
       ...current,
       code: initialDraftCode,
-    }))
-    setIsCreateOpen(true)
-  }, [initialDraftCode])
+    }));
+    setIsCreateOpen(true);
+  }, [initialDraftCode]);
 
   useEffect(() => {
-    if (isAuthLoading) return
-    if (canAccessWorkspace) return
-    router.replace('/dashboard')
-  }, [canAccessWorkspace, isAuthLoading, router])
+    if (isAuthLoading) return;
+    if (canAccessWorkspace) return;
+    router.replace('/dashboard');
+  }, [canAccessWorkspace, isAuthLoading, router]);
 
   useEffect(() => {
     if (!canViewEquipmentTab && canConfig) {
-      setActiveTab('config')
-      return
+      setActiveTab('config');
+      return;
     }
 
     if (activeTab === 'config' && !canConfig) {
-      setActiveTab('equipment')
+      setActiveTab('equipment');
     }
-  }, [activeTab, canConfig, canViewEquipmentTab])
+  }, [activeTab, canConfig, canViewEquipmentTab]);
 
   const activeColumns = useMemo(
     () =>
@@ -456,43 +456,43 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
         id,
       })),
     [orderedVisibleColumns],
-  )
+  );
 
   const pageTabs = useMemo<PageTabItem[]>(() => {
-    const nextTabs: PageTabItem[] = []
+    const nextTabs: PageTabItem[] = [];
     if (canViewEquipmentTab) {
       nextTabs.push({
         id: 'equipment',
         label: canRead ? 'Danh sách thiết bị' : 'Tạo thiết bị',
         icon: List,
         badge: canRead ? items.length : undefined,
-      })
+      });
     }
     if (canConfig) {
       nextTabs.push({
         id: 'config',
         label: 'Cấu hình',
         icon: Settings2,
-      })
+      });
     }
-    return nextTabs
-  }, [canConfig, canRead, canViewEquipmentTab, items.length])
+    return nextTabs;
+  }, [canConfig, canRead, canViewEquipmentTab, items.length]);
 
   const clearFilters = () => {
-    setSearch('')
-    setStatus('')
-    setBranchFilter('')
-    setCategoryFilter('')
-    setWarrantyOnly(false)
-    setPage(1)
-  }
+    setSearch('');
+    setStatus('');
+    setBranchFilter('');
+    setCategoryFilter('');
+    setWarrantyOnly(false);
+    setPage(1);
+  };
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canAccessWorkspace) {
@@ -500,7 +500,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   const renderCreateFormFields = (
@@ -688,7 +688,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
         </FormField>
       </FormGrid>
     </form>
-  )
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -724,8 +724,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
               <DataListToolbar
                 searchValue={search}
                 onSearchChange={(value) => {
-                  setSearch(value)
-                  setPage(1)
+                  setSearch(value);
+                  setPage(1);
                 }}
                 searchPlaceholder="Tìm theo mã, tên, model..."
                 showFilterToggle={true}
@@ -736,8 +736,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                       <select
                         value={status}
                         onChange={(event) => {
-                          setStatus(event.target.value as EquipmentStatus | '')
-                          setPage(1)
+                          setStatus(event.target.value as EquipmentStatus | '');
+                          setPage(1);
                         }}
                         className={toolbarSelectClass}
                       >
@@ -753,12 +753,12 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                       <select
                         value={branchFilter}
                         onChange={(event) => {
-                          setBranchFilter(event.target.value)
+                          setBranchFilter(event.target.value);
                           setForm((current) => ({
                             ...current,
                             branchId: current.branchId || event.target.value,
-                          }))
-                          setPage(1)
+                          }));
+                          setPage(1);
                         }}
                         className={toolbarSelectClass}
                       >
@@ -774,8 +774,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                       <select
                         value={categoryFilter}
                         onChange={(event) => {
-                          setCategoryFilter(event.target.value)
-                          setPage(1)
+                          setCategoryFilter(event.target.value);
+                          setPage(1);
                         }}
                         className={toolbarSelectClass}
                       >
@@ -857,8 +857,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                   <select
                     value={status}
                     onChange={(event) => {
-                      setStatus(event.target.value as EquipmentStatus | '')
-                      setPage(1)
+                      setStatus(event.target.value as EquipmentStatus | '');
+                      setPage(1);
                     }}
                     className={filterSelectClass}
                   >
@@ -888,8 +888,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                   <select
                     value={branchFilter}
                     onChange={(event) => {
-                      setBranchFilter(event.target.value)
-                      setPage(1)
+                      setBranchFilter(event.target.value);
+                      setPage(1);
                     }}
                     className={filterSelectClass}
                   >
@@ -919,8 +919,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                   <select
                     value={categoryFilter}
                     onChange={(event) => {
-                      setCategoryFilter(event.target.value)
-                      setPage(1)
+                      setCategoryFilter(event.target.value);
+                      setPage(1);
                     }}
                     className={filterSelectClass}
                   >
@@ -946,8 +946,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                       type="checkbox"
                       checked={warrantyOnly}
                       onChange={(event) => {
-                        setWarrantyOnly(event.target.checked)
-                        setPage(1)
+                        setWarrantyOnly(event.target.checked);
+                        setPage(1);
                       }}
                     />
                     <span className="truncate">Sắp hết BH (30 ngày)</span>
@@ -970,8 +970,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                     rangeEnd={rangeEnd}
                     onPageChange={setPage}
                     onPageSizeChange={(size) => {
-                      setPageSize(size)
-                      setPage(1)
+                      setPageSize(size);
+                      setPage(1);
                     }}
                     pageSizeOptions={[20, 50, 100]}
                     attachedToTable
@@ -1001,7 +1001,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                             >
                               {item.code}
                             </td>
-                          )
+                          );
                         case 'name':
                           return (
                             <td key={columnId} className="min-w-[220px] px-3 py-1.5">
@@ -1014,7 +1014,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                                 </div>
                               ) : null}
                             </td>
-                          )
+                          );
                         case 'category':
                           return (
                             <td
@@ -1023,7 +1023,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                             >
                               {item.category?.name || '—'}
                             </td>
-                          )
+                          );
                         case 'branch':
                           return (
                             <td
@@ -1032,7 +1032,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                             >
                               {item.branch?.name || '—'}
                             </td>
-                          )
+                          );
                         case 'location':
                           return (
                             <td
@@ -1041,7 +1041,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                             >
                               {item.locationPreset?.name || '—'}
                             </td>
-                          )
+                          );
                         case 'holder':
                           return (
                             <td
@@ -1050,7 +1050,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                             >
                               {item.holderName || '—'}
                             </td>
-                          )
+                          );
                         case 'warrantyUntil':
                           return (
                             <td
@@ -1059,7 +1059,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                             >
                               {formatDate(item.warrantyUntil)}
                             </td>
-                          )
+                          );
                         case 'purchaseValue':
                           return (
                             <td
@@ -1068,7 +1068,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                             >
                               {formatCurrency(item.purchaseValue)}
                             </td>
-                          )
+                          );
                         case 'status':
                           return (
                             <td key={columnId} className="w-32 px-3 py-1.5">
@@ -1079,7 +1079,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                                   ?.label || item.status}
                               </span>
                             </td>
-                          )
+                          );
                         case 'actions':
                           return (
                             <td
@@ -1100,8 +1100,8 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                                     aria-label={`Lưu trữ ${item.code}`}
                                     onClick={async () => {
                                       if (!(await confirmDialog(`Lưu trữ thiết bị ${item.code}?`)))
-                                        return
-                                      archiveMutation.mutate(item.id)
+                                        return;
+                                      archiveMutation.mutate(item.id);
                                     }}
                                     className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-500/30 text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
                                   >
@@ -1110,7 +1110,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                                 ) : null}
                               </div>
                             </td>
-                          )
+                          );
                       }
                     })}
                   </tr>
@@ -1172,12 +1172,12 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                 >
                   <form
                     onSubmit={(event) => {
-                      event.preventDefault()
+                      event.preventDefault();
                       if (!categoryForm.name.trim()) {
-                        toast.error('Tên loại thiết bị là bắt buộc')
-                        return
+                        toast.error('Tên loại thiết bị là bắt buộc');
+                        return;
                       }
-                      createCategoryMutation.mutate()
+                      createCategoryMutation.mutate();
                     }}
                     className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
                   >
@@ -1230,12 +1230,12 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
                 >
                   <form
                     onSubmit={(event) => {
-                      event.preventDefault()
+                      event.preventDefault();
                       if (!locationForm.branchId || !locationForm.name.trim()) {
-                        toast.error('Chi nhánh và tên vị trí là bắt buộc')
-                        return
+                        toast.error('Chi nhánh và tên vị trí là bắt buộc');
+                        return;
                       }
-                      createLocationMutation.mutate()
+                      createLocationMutation.mutate();
                     }}
                     className="space-y-2.5"
                   >
@@ -1341,7 +1341,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
         </AppDialog>
       ) : null}
     </div>
-  )
+  );
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
@@ -1352,7 +1352,7 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
       </div>
       <div className="text-foreground-base mt-1 text-lg font-bold tabular-nums">{value}</div>
     </div>
-  )
+  );
 }
 
 function ConfigRow({ title, subtitle }: { title: string; subtitle: string }) {
@@ -1361,5 +1361,5 @@ function ConfigRow({ title, subtitle }: { title: string; subtitle: string }) {
       <div className="text-foreground-base text-[13.5px] font-semibold">{title}</div>
       <div className="text-foreground-muted mt-0.5 text-xs">{subtitle}</div>
     </div>
-  )
+  );
 }

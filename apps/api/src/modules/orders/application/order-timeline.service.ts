@@ -7,7 +7,10 @@ import {
   createStockExportTimelineEntry as createStockExportTimelineEntryRecord,
 } from './order-timeline.application.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'
+>;
 
 @Injectable()
 export class OrderTimelineService {

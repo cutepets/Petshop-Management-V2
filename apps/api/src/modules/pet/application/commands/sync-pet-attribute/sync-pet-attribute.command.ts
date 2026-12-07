@@ -1,5 +1,5 @@
-import type { SyncAttributeDto } from '../../../dto/sync-attribute.dto.js'
-import type { PetActor } from '../../policies/pet-access.policy.js'
+import type { SyncAttributeDto } from '../../../dto/sync-attribute.dto.js';
+import type { PetActor } from '../../policies/pet-access.policy.js';
 
 export class SyncPetAttributeCommand {
   constructor(

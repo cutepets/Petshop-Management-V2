@@ -1,31 +1,31 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import { useState } from 'react'
-import { Eye, EyeOff, ListChecks, Package2, Tag } from 'lucide-react'
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import { Eye, EyeOff, ListChecks, Package2, Tag } from 'lucide-react';
 import {
   PosProductSearch,
   type PosProductSearchProps,
-} from '@/app/(dashboard)/pos/components/PosProductSearch'
+} from '@/app/(dashboard)/pos/components/PosProductSearch';
 
 const TempProductModal = dynamic(
   () =>
     import('@/app/(dashboard)/_shared/cart/TempProductModal').then((mod) => mod.TempProductModal),
   { ssr: false },
-)
+);
 
 type OrderProductSearchProps = Omit<
   PosProductSearchProps,
   'inputClassName' | 'containerClassName' | 'panelClassName' | 'resultsVariant'
 > & {
-  onAddTempProduct?: (item: { description: string; quantity: number; unitPrice: number }) => void
-  isEditing?: boolean
-}
+  onAddTempProduct?: (item: { description: string; quantity: number; unitPrice: number }) => void;
+  isEditing?: boolean;
+};
 
 export function OrderProductSearch(props: OrderProductSearchProps) {
-  const { onAddTempProduct, isEditing, ...searchProps } = props
-  const [outOfStockHidden, setOutOfStockHidden] = useState(false)
-  const [showTempModal, setShowTempModal] = useState(false)
+  const { onAddTempProduct, isEditing, ...searchProps } = props;
+  const [outOfStockHidden, setOutOfStockHidden] = useState(false);
+  const [showTempModal, setShowTempModal] = useState(false);
 
   return (
     <>
@@ -98,11 +98,11 @@ export function OrderProductSearch(props: OrderProductSearchProps) {
           isOpen={showTempModal}
           onClose={() => setShowTempModal(false)}
           onConfirm={(item) => {
-            onAddTempProduct?.(item)
-            setShowTempModal(false)
+            onAddTempProduct?.(item);
+            setShowTempModal(false);
           }}
         />
       ) : null}
     </>
-  )
+  );
 }

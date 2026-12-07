@@ -1,23 +1,23 @@
-'use client'
+'use client';
 
-import { useMemo, useRef, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
-import { AlertCircle, FileSpreadsheet, Loader2, UploadCloud } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { AlertCircle, FileSpreadsheet, Loader2, UploadCloud } from 'lucide-react';
 import {
   inventoryApi,
   type ProductImportMode,
   type ProductImportPreviewResult,
   type ProductImportRequest,
-} from '@/lib/api/inventory.api'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
-import { parseProductExcel, type ParsedProductExcelFile } from './product-excel'
-import { toast } from 'sonner'
+} from '@/lib/api/inventory.api';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout';
+import { parseProductExcel, type ParsedProductExcelFile } from './product-excel';
+import { toast } from 'sonner';
 
 interface ProductExcelModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onSuccess: () => void
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
 }
 
 const MODE_OPTIONS: Array<{ value: ProductImportMode; label: string; description: string }> = [
@@ -31,64 +31,64 @@ const MODE_OPTIONS: Array<{ value: ProductImportMode; label: string; description
     label: 'Thêm mới',
     description: 'Tạo mới theo Mã chính và SKU dòng. SKU đã tồn tại sẽ bị báo lỗi và bỏ qua.',
   },
-]
+];
 
 export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelModalProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [mode, setMode] = useState<ProductImportMode>('update')
-  const [isDragOver, setIsDragOver] = useState(false)
-  const [fileName, setFileName] = useState<string | null>(null)
-  const [parsedFile, setParsedFile] = useState<ParsedProductExcelFile | null>(null)
-  const [preview, setPreview] = useState<ProductImportPreviewResult | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<ProductImportMode>('update');
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [parsedFile, setParsedFile] = useState<ParsedProductExcelFile | null>(null);
+  const [preview, setPreview] = useState<ProductImportPreviewResult | null>(null);
 
   const previewMutation = useMutation({
     mutationFn: async (payload: ProductImportRequest) => inventoryApi.previewProductImport(payload),
     onSuccess: (result) => {
-      setPreview(result?.data ?? null)
+      setPreview(result?.data ?? null);
     },
     onError: (error: any) => {
-      setPreview(null)
-      toast.error(error?.response?.data?.message || 'Không thể preview file Excel.')
+      setPreview(null);
+      toast.error(error?.response?.data?.message || 'Không thể preview file Excel.');
     },
-  })
+  });
 
   const commitMutation = useMutation({
     mutationFn: async () => {
-      if (!parsedFile) throw new Error('Chua co dữ liệu de nhap.')
+      if (!parsedFile) throw new Error('Chua co dữ liệu de nhap.');
       return inventoryApi.commitProductImport({
         mode,
         rows: parsedFile.rows,
         includedColumns: parsedFile.includedColumns,
         priceBookHeaders: parsedFile.priceBookHeaders,
-      })
+      });
     },
     onSuccess: (result) => {
-      toast.success(result?.message || 'Đã nhập Excel sản phẩm thành công.')
-      resetState()
-      onSuccess()
-      onClose()
+      toast.success(result?.message || 'Đã nhập Excel sản phẩm thành công.');
+      resetState();
+      onSuccess();
+      onClose();
     },
     onError: (error: any) => {
       toast.error(
         error?.response?.data?.message || error?.message || 'Không thể nhập Excel sản phẩm.',
-      )
+      );
     },
-  })
+  });
 
-  const previewItems = useMemo(() => preview?.items.slice(0, 12) ?? [], [preview])
+  const previewItems = useMemo(() => preview?.items.slice(0, 12) ?? [], [preview]);
 
   const resetState = () => {
-    setFileName(null)
-    setParsedFile(null)
-    setPreview(null)
-    setIsDragOver(false)
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }
+    setFileName(null);
+    setParsedFile(null);
+    setPreview(null);
+    setIsDragOver(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
   const handleClose = () => {
-    resetState()
-    onClose()
-  }
+    resetState();
+    onClose();
+  };
 
   const requestPreview = async (nextMode: ProductImportMode, nextFile: ParsedProductExcelFile) => {
     await previewMutation.mutateAsync({
@@ -96,36 +96,36 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
       rows: nextFile.rows,
       includedColumns: nextFile.includedColumns,
       priceBookHeaders: nextFile.priceBookHeaders,
-    })
-  }
+    });
+  };
 
   const processFile = async (file: File) => {
-    setFileName(file.name)
-    const nextFile = await parseProductExcel(file)
+    setFileName(file.name);
+    const nextFile = await parseProductExcel(file);
     if (nextFile.rows.length === 0) {
-      setParsedFile(null)
-      setPreview(null)
-      throw new Error('File Excel không có dữ liệu hợp lệ.')
+      setParsedFile(null);
+      setPreview(null);
+      throw new Error('File Excel không có dữ liệu hợp lệ.');
     }
 
-    setParsedFile(nextFile)
-    await requestPreview(mode, nextFile)
-  }
+    setParsedFile(nextFile);
+    await requestPreview(mode, nextFile);
+  };
 
   const handleFileSelect = async (file?: File | null) => {
-    if (!file) return
+    if (!file) return;
     try {
-      await processFile(file)
+      await processFile(file);
     } catch (error: any) {
-      toast.error(error?.message || 'Không thể đọc file Excel.')
+      toast.error(error?.message || 'Không thể đọc file Excel.');
     }
-  }
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) handleClose()
+        if (!open) handleClose();
       }}
       title="Nhập sản phẩm từ Excel"
       description="Import nhận diện theo tên cột. Có thể giữ lại cột bắt buộc và cột cần cập nhật để file gọn hơn."
@@ -174,9 +174,9 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                   key={option.value}
                   type="button"
                   onClick={async () => {
-                    setMode(option.value)
+                    setMode(option.value);
                     if (parsedFile) {
-                      await requestPreview(option.value, parsedFile)
+                      await requestPreview(option.value, parsedFile);
                     }
                   }}
                   className={`w-full rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
@@ -202,17 +202,17 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
             </div>
             <div
               onDragOver={(event) => {
-                event.preventDefault()
-                setIsDragOver(true)
+                event.preventDefault();
+                setIsDragOver(true);
               }}
               onDragLeave={(event) => {
-                event.preventDefault()
-                setIsDragOver(false)
+                event.preventDefault();
+                setIsDragOver(false);
               }}
               onDrop={async (event) => {
-                event.preventDefault()
-                setIsDragOver(false)
-                await handleFileSelect(event.dataTransfer.files?.[0])
+                event.preventDefault();
+                setIsDragOver(false);
+                await handleFileSelect(event.dataTransfer.files?.[0]);
               }}
               className={`mt-3 rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
                 isDragOver
@@ -226,7 +226,7 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
                 accept=".xlsx"
                 className="hidden"
                 onChange={async (event) => {
-                  await handleFileSelect(event.target.files?.[0])
+                  await handleFileSelect(event.target.files?.[0]);
                 }}
               />
               <div className="border-border bg-background-tertiary text-foreground-muted mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
@@ -385,5 +385,5 @@ export function ProductExcelModal({ isOpen, onClose, onSuccess }: ProductExcelMo
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

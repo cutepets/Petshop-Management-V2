@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
   Loader2,
@@ -13,13 +13,13 @@ import {
   Trash2,
   Trophy,
   X,
-} from 'lucide-react'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { api } from '@/lib/api'
-import { PRICE_BOOK_QUERY_KEY, extractPriceBooks, type PriceBookOption } from '@/lib/price-books'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+} from 'lucide-react';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { api } from '@/lib/api';
+import { PRICE_BOOK_QUERY_KEY, extractPriceBooks, type PriceBookOption } from '@/lib/price-books';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   FormField,
   FormGrid,
@@ -28,38 +28,38 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
-import { DenseDataTable, EmptyState, type DenseColumnDef } from '@/components/ui/dense-data-table'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { DenseDataTable, EmptyState, type DenseColumnDef } from '@/components/ui/dense-data-table';
+import { cn } from '@/lib/utils';
 
 type LoyaltyTierRule = {
-  tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND'
-  minSpent: number
-  discount: number
-  benefit: string
-}
+  tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND';
+  minSpent: number;
+  discount: number;
+  benefit: string;
+};
 
 type LoyaltyConfigState = {
-  loyaltySpendPerPoint: number
-  loyaltyPointValue: number
-  loyaltyPointExpiryMonths: number
-  loyaltyTierRetentionMonths: number
-  loyaltyTierRules: LoyaltyTierRule[]
-  loyaltyExcludeDiscountedItems: boolean
-}
+  loyaltySpendPerPoint: number;
+  loyaltyPointValue: number;
+  loyaltyPointExpiryMonths: number;
+  loyaltyTierRetentionMonths: number;
+  loyaltyTierRules: LoyaltyTierRule[];
+  loyaltyExcludeDiscountedItems: boolean;
+};
 
 type CustomerGroup = {
-  id: string
-  name: string
-  color: string
-  pricePolicy: string
-  priceBookId?: string | null
-  priceBook?: { id: string; name: string } | null
-  discount: number
-  description?: string | null
-  isDefault: boolean
-  isActive: boolean
-}
+  id: string;
+  name: string;
+  color: string;
+  pricePolicy: string;
+  priceBookId?: string | null;
+  priceBook?: { id: string; name: string } | null;
+  discount: number;
+  description?: string | null;
+  isDefault: boolean;
+  isActive: boolean;
+};
 
 const DEFAULT_LOYALTY_CONFIG: LoyaltyConfigState = {
   loyaltySpendPerPoint: 10000,
@@ -88,35 +88,35 @@ const DEFAULT_LOYALTY_CONFIG: LoyaltyConfigState = {
       benefit: 'Giảm 8%, dịch vụ miễn phí 1 lần/tháng',
     },
   ],
-}
+};
 
-const GROUP_COLOR_OPTIONS = ['#6366f1', '#f59e0b', '#8b5cf6', '#10b981', '#06b6d4', '#ec4899']
+const GROUP_COLOR_OPTIONS = ['#6366f1', '#f59e0b', '#8b5cf6', '#10b981', '#06b6d4', '#ec4899'];
 
 const TIER_BADGE_LABEL: Record<LoyaltyTierRule['tier'], string> = {
   BRONZE: 'Đồng',
   SILVER: 'Bạc',
   GOLD: 'Vàng',
   DIAMOND: 'Bạch Kim',
-}
+};
 
 const TIER_BADGE_CLASS: Record<LoyaltyTierRule['tier'], string> = {
   BRONZE: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
   SILVER: 'border-slate-400/30 bg-slate-500/10 text-slate-700 dark:text-slate-300',
   GOLD: 'border-yellow-500/35 bg-yellow-500/12 text-yellow-700 dark:text-yellow-300',
   DIAMOND: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
-}
+};
 
 const SETTINGS_TABS: PageTabItem[] = [
   { id: 'groups', label: 'Nhóm khách hàng', icon: Tag },
   { id: 'loyalty', label: 'Tích điểm & Hạng thẻ', icon: Trophy },
-]
+];
 
 const TIER_COLUMNS: DenseColumnDef[] = [
   { id: 'tier', label: 'Hạng', width: 'w-[116px]' },
   { id: 'minSpent', label: 'Ngưỡng chi tiêu (VND)', width: 'w-[180px]', align: 'right' },
   { id: 'discount', label: 'Chiết khấu (%)', width: 'w-[120px]', align: 'right' },
   { id: 'benefit', label: 'Ưu đãi', minWidth: 'min-w-[200px]' },
-]
+];
 
 function TierChip({ tier }: { tier: LoyaltyTierRule['tier'] }) {
   return (
@@ -128,21 +128,21 @@ function TierChip({ tier }: { tier: LoyaltyTierRule['tier'] }) {
     >
       {TIER_BADGE_LABEL[tier]}
     </span>
-  )
+  );
 }
 
 function toNonNegativeInteger(value: unknown) {
-  const normalized = Number(value)
-  return Number.isFinite(normalized) ? Math.max(0, Math.floor(normalized)) : 0
+  const normalized = Number(value);
+  return Number.isFinite(normalized) ? Math.max(0, Math.floor(normalized)) : 0;
 }
 
 function parseMoneyInput(value: string) {
-  const digits = value.replace(/\D/g, '')
-  return digits ? Number(digits) : 0
+  const digits = value.replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
 }
 
 function formatMoneyInput(value: number) {
-  return toNonNegativeInteger(value).toLocaleString('vi-VN')
+  return toNonNegativeInteger(value).toLocaleString('vi-VN');
 }
 
 function sanitizeLoyaltyConfig(config: LoyaltyConfigState): LoyaltyConfigState {
@@ -158,17 +158,17 @@ function sanitizeLoyaltyConfig(config: LoyaltyConfigState): LoyaltyConfigState {
       minSpent: toNonNegativeInteger(rule.minSpent),
       discount: toNonNegativeInteger(rule.discount),
     })),
-  }
+  };
 }
 
 function parseLoyaltyConfig(configs: Record<string, any> | undefined): LoyaltyConfigState {
-  if (!configs) return DEFAULT_LOYALTY_CONFIG
+  if (!configs) return DEFAULT_LOYALTY_CONFIG;
 
-  let parsedRules = DEFAULT_LOYALTY_CONFIG.loyaltyTierRules
+  let parsedRules = DEFAULT_LOYALTY_CONFIG.loyaltyTierRules;
   try {
     if (configs.loyaltyTierRules) {
-      const json = JSON.parse(configs.loyaltyTierRules)
-      if (Array.isArray(json) && json.length > 0) parsedRules = json
+      const json = JSON.parse(configs.loyaltyTierRules);
+      if (Array.isArray(json) && json.length > 0) parsedRules = json;
     }
   } catch {
     // ignore parsing errors
@@ -191,18 +191,18 @@ function parseLoyaltyConfig(configs: Record<string, any> | undefined): LoyaltyCo
       configs.loyaltyExcludeDiscountedItems ?? DEFAULT_LOYALTY_CONFIG.loyaltyExcludeDiscountedItems,
     ),
     loyaltyTierRules: parsedRules,
-  }
+  };
 }
 
 interface CustomerSettingsDrawerProps {
-  isOpen: boolean
-  onClose: () => void
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDrawerProps) {
-  const queryClient = useQueryClient()
-  const [activeTab, setActiveTab] = useState('groups')
-  const [form, setForm] = useState<LoyaltyConfigState>(DEFAULT_LOYALTY_CONFIG)
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState('groups');
+  const [form, setForm] = useState<LoyaltyConfigState>(DEFAULT_LOYALTY_CONFIG);
   const emptyGroupForm = {
     id: '',
     name: '',
@@ -211,43 +211,43 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
     discount: 0,
     description: '',
     isDefault: false,
-  }
-  const [groupForm, setGroupForm] = useState(emptyGroupForm)
-  const [editGroupMode, setEditGroupMode] = useState(false)
-  const [editLoyaltyMode, setEditLoyaltyMode] = useState(false)
+  };
+  const [groupForm, setGroupForm] = useState(emptyGroupForm);
+  const [editGroupMode, setEditGroupMode] = useState(false);
+  const [editLoyaltyMode, setEditLoyaltyMode] = useState(false);
 
   const { data: configs, isLoading: isLoadingConfigs } = useQuery({
     queryKey: ['settings', 'configs', 'loyalty'],
     queryFn: async () => {
-      const res = await api.get('/settings/configs')
-      return (res.data.data ?? {}) as Record<string, any>
+      const res = await api.get('/settings/configs');
+      return (res.data.data ?? {}) as Record<string, any>;
     },
     enabled: isOpen,
-  })
+  });
 
   const { data: customerGroups = [], isLoading: isLoadingGroups } = useQuery({
     queryKey: ['settings', 'customer-groups'],
     queryFn: async () => {
-      const res = await api.get('/customer-groups')
-      return (res.data.data ?? []) as CustomerGroup[]
+      const res = await api.get('/customer-groups');
+      return (res.data.data ?? []) as CustomerGroup[];
     },
     enabled: isOpen,
-  })
+  });
 
   const { data: priceBooks = [] } = useQuery({
     queryKey: PRICE_BOOK_QUERY_KEY,
     queryFn: async () => {
-      const res = await api.get('/inventory/price-books')
-      return extractPriceBooks(res) as PriceBookOption[]
+      const res = await api.get('/inventory/price-books');
+      return extractPriceBooks(res) as PriceBookOption[];
     },
     enabled: isOpen,
-  })
+  });
 
   useEffect(() => {
     if (configs) {
-      setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs)))
+      setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs)));
     }
-  }, [configs])
+  }, [configs]);
 
   const saveConfigMutation = useMutation({
     mutationFn: async (payload: LoyaltyConfigState) => {
@@ -258,23 +258,23 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
         loyaltyTierRetentionMonths: payload.loyaltyTierRetentionMonths,
         loyaltyExcludeDiscountedItems: payload.loyaltyExcludeDiscountedItems,
         loyaltyTierRules: JSON.stringify(payload.loyaltyTierRules),
-      })
-      return res.data
+      });
+      return res.data;
     },
     onSuccess: () => {
-      toast.success('Đã lưu cấu hình tích điểm')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'configs', 'loyalty'] })
-      setEditLoyaltyMode(false)
+      toast.success('Đã lưu cấu hình tích điểm');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'configs', 'loyalty'] });
+      setEditLoyaltyMode(false);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể lưu cấu hình tích điểm')
+      toast.error(error?.response?.data?.message || 'Không thể lưu cấu hình tích điểm');
     },
-  })
+  });
 
   const groupMutation = useMutation({
     mutationFn: async (payload: typeof groupForm) => {
-      const selectedBook = priceBooks.find((pb) => pb.id === payload.priceBookId)
-      const pricePolicy = selectedBook ? selectedBook.name : 'Giá lẻ'
+      const selectedBook = priceBooks.find((pb) => pb.id === payload.priceBookId);
+      const pricePolicy = selectedBook ? selectedBook.name : 'Giá lẻ';
       const body = {
         name: payload.name,
         color: payload.color,
@@ -283,37 +283,37 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
         discount: payload.discount,
         description: payload.description,
         isDefault: payload.isDefault,
-      }
+      };
       if (payload.id) {
-        const res = await api.put(`/customer-groups/${payload.id}`, body)
-        return res.data
+        const res = await api.put(`/customer-groups/${payload.id}`, body);
+        return res.data;
       }
-      const res = await api.post('/customer-groups', body)
-      return res.data
+      const res = await api.post('/customer-groups', body);
+      return res.data;
     },
     onSuccess: () => {
-      toast.success(groupForm.id ? 'Cập nhật nhóm thành công' : 'Đã thêm nhóm khách hàng')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'customer-groups'] })
-      setGroupForm(emptyGroupForm)
+      toast.success(groupForm.id ? 'Cập nhật nhóm thành công' : 'Đã thêm nhóm khách hàng');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'customer-groups'] });
+      setGroupForm(emptyGroupForm);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể lưu nhóm khách hàng')
+      toast.error(error?.response?.data?.message || 'Không thể lưu nhóm khách hàng');
     },
-  })
+  });
 
   const deleteGroupMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await api.delete(`/customer-groups/${id}`)
-      return res.data
+      const res = await api.delete(`/customer-groups/${id}`);
+      return res.data;
     },
     onSuccess: () => {
-      toast.success('Đã xóa nhóm khách hàng')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'customer-groups'] })
+      toast.success('Đã xóa nhóm khách hàng');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'customer-groups'] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể xóa nhóm khách hàng')
+      toast.error(error?.response?.data?.message || 'Không thể xóa nhóm khách hàng');
     },
-  })
+  });
 
   const setDefaultGroupMutation = useMutation({
     mutationFn: async (targetId: string) => {
@@ -325,21 +325,21 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
             isDefault: group.id === targetId,
           }),
         ),
-      )
+      );
     },
     onSuccess: () => {
-      toast.success('Đã cập nhật nhóm mặc định')
-      queryClient.invalidateQueries({ queryKey: ['settings', 'customer-groups'] })
+      toast.success('Đã cập nhật nhóm mặc định');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'customer-groups'] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể cập nhật nhóm mặc định')
+      toast.error(error?.response?.data?.message || 'Không thể cập nhật nhóm mặc định');
     },
-  })
+  });
 
   const hasUnsavedConfig = useMemo(() => {
-    const original = sanitizeLoyaltyConfig(parseLoyaltyConfig(configs))
-    return JSON.stringify(original) !== JSON.stringify(sanitizeLoyaltyConfig(form))
-  }, [configs, form])
+    const original = sanitizeLoyaltyConfig(parseLoyaltyConfig(configs));
+    return JSON.stringify(original) !== JSON.stringify(sanitizeLoyaltyConfig(form));
+  }, [configs, form]);
 
   const groupColumns = useMemo<DenseColumnDef[]>(() => {
     const cols: DenseColumnDef[] = [
@@ -347,12 +347,12 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
       { id: 'policy', label: 'Chính sách giá', minWidth: 'min-w-[140px]' },
       { id: 'discount', label: 'Chiết khấu', width: 'w-[104px]', align: 'right' },
       { id: 'default', label: 'Mặc định', width: 'w-[86px]', align: 'center' },
-    ]
+    ];
     if (editGroupMode) {
-      cols.push({ id: 'actions', label: 'Thao tác', width: 'w-[96px]', align: 'right' })
+      cols.push({ id: 'actions', label: 'Thao tác', width: 'w-[96px]', align: 'right' });
     }
-    return cols
-  }, [editGroupMode])
+    return cols;
+  }, [editGroupMode]);
 
   const handleTierRuleChange = (
     tier: LoyaltyTierRule['tier'],
@@ -366,14 +366,14 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
           ? { ...rule, [key]: key === 'benefit' ? value : toNonNegativeInteger(value) }
           : rule,
       ),
-    }))
-  }
+    }));
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Cài đặt khách hàng"
       description="Quản lý nhóm khách hàng, bảng giá áp dụng và quy tắc tích điểm / hạng thẻ."
@@ -404,8 +404,8 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
             <button
               type="button"
               onClick={() => {
-                setEditGroupMode((v) => !v)
-                if (editGroupMode) setGroupForm(emptyGroupForm)
+                setEditGroupMode((v) => !v);
+                if (editGroupMode) setGroupForm(emptyGroupForm);
               }}
               className={editGroupMode ? uiButtonPrimaryClass : uiButtonSecondaryClass}
             >
@@ -607,7 +607,7 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
                           type="button"
                           onClick={async () => {
                             if (await confirmDialog(`Xóa nhóm "${group.name}"?`)) {
-                              deleteGroupMutation.mutate(group.id)
+                              deleteGroupMutation.mutate(group.id);
                             }
                           }}
                           className="text-foreground-muted inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-rose-500/10 hover:text-rose-600"
@@ -635,8 +635,8 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
                 <button
                   type="button"
                   onClick={() => {
-                    setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs)))
-                    setEditLoyaltyMode(false)
+                    setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs)));
+                    setEditLoyaltyMode(false);
                   }}
                   data-hotkey-esc
                   className={uiButtonSecondaryClass}
@@ -838,5 +838,5 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
         </FormSection>
       ) : null}
     </AppDialog>
-  )
+  );
 }

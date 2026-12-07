@@ -1,25 +1,25 @@
-import type { Cage, CreateHotelStayDto, HotelStay, UpdateHotelStayDto } from '@/lib/api/hotel.api'
+import type { Cage, CreateHotelStayDto, HotelStay, UpdateHotelStayDto } from '@/lib/api/hotel.api';
 
 type CheckInFormValues = {
-  slotIndex?: number | null
-  notes: string
-  accessories: string
-  estimatedCheckOut: string
-}
+  slotIndex?: number | null;
+  notes: string;
+  accessories: string;
+  estimatedCheckOut: string;
+};
 
 type NewStayCheckInValues = CheckInFormValues & {
-  petId: string
-  petName: string
-  now?: Date
-}
+  petId: string;
+  petName: string;
+  now?: Date;
+};
 
 type CheckInDialogDefaults = {
-  petName: string
-  lineType: Cage['type']
-  notes: string
-  accessories: string
-  estimatedCheckOut: string
-}
+  petName: string;
+  lineType: Cage['type'];
+  notes: string;
+  accessories: string;
+  estimatedCheckOut: string;
+};
 
 export function deriveCheckInDialogDefaults(bookedStay?: HotelStay | null): CheckInDialogDefaults {
   if (!bookedStay) {
@@ -29,7 +29,7 @@ export function deriveCheckInDialogDefaults(bookedStay?: HotelStay | null): Chec
       notes: '',
       accessories: '',
       estimatedCheckOut: '',
-    }
+    };
   }
 
   return {
@@ -38,11 +38,11 @@ export function deriveCheckInDialogDefaults(bookedStay?: HotelStay | null): Chec
     notes: bookedStay.notes || '',
     accessories: bookedStay.accessories || '',
     estimatedCheckOut: '',
-  }
+  };
 }
 
 function toOptionalIsoDate(value: string) {
-  return value ? new Date(value).toISOString() : undefined
+  return value ? new Date(value).toISOString() : undefined;
 }
 
 export function buildBookedStayCheckInPayload(values: CheckInFormValues): UpdateHotelStayDto {
@@ -52,7 +52,7 @@ export function buildBookedStayCheckInPayload(values: CheckInFormValues): Update
     notes: values.notes,
     accessories: values.accessories,
     estimatedCheckOut: toOptionalIsoDate(values.estimatedCheckOut),
-  }
+  };
 }
 
 export function buildNewStayCheckInPayload(values: NewStayCheckInValues): CreateHotelStayDto {
@@ -65,5 +65,5 @@ export function buildNewStayCheckInPayload(values: NewStayCheckInValues): Create
     estimatedCheckOut: toOptionalIsoDate(values.estimatedCheckOut),
     notes: values.notes,
     accessories: values.accessories,
-  }
+  };
 }

@@ -147,32 +147,34 @@ describe('OrderServiceSyncService', () => {
       },
     };
 
-    await expect(service.syncGroupedHotelStay(tx as any, {
-      order: { id: 'order-1', createdAt: new Date('2026-04-28T04:10:37.683Z') },
-      customerId: 'customer-1',
-      branchId: 'branch-1',
-      entries: [
-        {
-          orderItem: { id: 'item-extra' },
-          item: {
-            description: 'Dịch vụ phụ',
-            quantity: 1,
-            unitPrice: 20_000,
-            discountItem: 0,
-            hotelDetails: {
-              petId: 'pet-1',
-              serviceRole: 'EXTRA',
-              checkInDate: '2026-04-28T04:10:37.683Z',
-              checkOutDate: '2026-04-29T04:10:37.683Z',
-              lineType: 'REGULAR',
-              chargeQuantityDays: 1,
-              chargeUnitPrice: 20_000,
-              chargeSubtotal: 20_000,
+    await expect(
+      service.syncGroupedHotelStay(tx as any, {
+        order: { id: 'order-1', createdAt: new Date('2026-04-28T04:10:37.683Z') },
+        customerId: 'customer-1',
+        branchId: 'branch-1',
+        entries: [
+          {
+            orderItem: { id: 'item-extra' },
+            item: {
+              description: 'Dịch vụ phụ',
+              quantity: 1,
+              unitPrice: 20_000,
+              discountItem: 0,
+              hotelDetails: {
+                petId: 'pet-1',
+                serviceRole: 'EXTRA',
+                checkInDate: '2026-04-28T04:10:37.683Z',
+                checkOutDate: '2026-04-29T04:10:37.683Z',
+                lineType: 'REGULAR',
+                chargeQuantityDays: 1,
+                chargeUnitPrice: 20_000,
+                chargeSubtotal: 20_000,
+              },
             },
           },
-        },
-      ],
-    })).rejects.toThrow('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
+        ],
+      }),
+    ).rejects.toThrow('Dịch vụ phụ hotel phải đi kèm dịch vụ lưu trú chính.');
     expect(tx.hotelStay.create).not.toHaveBeenCalled();
   });
 
@@ -250,7 +252,11 @@ describe('OrderServiceSyncService', () => {
             expect.objectContaining({ label: 'Hotel lưu trú - Meo', subtotal: 140_000 }),
           ],
           extraServices: [
-            expect.objectContaining({ label: 'Don ve sinh dem', quantityDays: 3, subtotal: 60_000 }),
+            expect.objectContaining({
+              label: 'Don ve sinh dem',
+              quantityDays: 3,
+              subtotal: 60_000,
+            }),
           ],
         }),
         breakdownSnapshot: expect.objectContaining({
@@ -259,7 +265,11 @@ describe('OrderServiceSyncService', () => {
             expect.objectContaining({ label: 'Hotel lưu trú - Meo', subtotal: 140_000 }),
           ],
           extraServices: [
-            expect.objectContaining({ label: 'Don ve sinh dem', quantityDays: 3, subtotal: 60_000 }),
+            expect.objectContaining({
+              label: 'Don ve sinh dem',
+              quantityDays: 3,
+              subtotal: 60_000,
+            }),
           ],
         }),
       }),
@@ -391,18 +401,45 @@ describe('OrderServiceSyncService', () => {
   it('refreshes grooming sessions from grouped order items', async () => {
     const numberingService = {};
     const orderItemService = {
-      getGroomingOrderItemRole: jest.fn().mockImplementation((item: any) => item.id === 'item-2' ? 'EXTRA' : 'MAIN'),
-      getGroomingOrderItemSnapshot: jest.fn().mockImplementation((item: any) => (
+      getGroomingOrderItemRole: jest
+        .fn()
+        .mockImplementation((item: any) => (item.id === 'item-2' ? 'EXTRA' : 'MAIN')),
+      getGroomingOrderItemSnapshot: jest.fn().mockImplementation((item: any) =>
         item.id === 'item-2'
-          ? { pricingRuleId: 'rule-extra', pricingSnapshot: {}, serviceName: 'Nail', price: 20_000 }
-          : { packageCode: 'BATH', weightAtBooking: 5, weightBandId: 'wb-1', pricingSnapshot: {} }
-      )),
+          ? {
+              pricingRuleId: 'rule-extra',
+              pricingSnapshot: {},
+              serviceName: 'Nail',
+              price: 20_000,
+            }
+          : {
+              packageCode: 'BATH',
+              weightAtBooking: 5,
+              weightBandId: 'wb-1',
+              pricingSnapshot: {},
+            },
+      ),
     };
     const tx = {
       orderItem: {
         findMany: jest.fn().mockResolvedValue([
-          { id: 'item-1', serviceId: 'service-1', description: 'Tam', unitPrice: 100_000, quantity: 1, discountItem: 0 },
-          { id: 'item-2', serviceId: null, description: 'Nail', unitPrice: 20_000, quantity: 1, discountItem: 0, sku: 'NAIL' },
+          {
+            id: 'item-1',
+            serviceId: 'service-1',
+            description: 'Tam',
+            unitPrice: 100_000,
+            quantity: 1,
+            discountItem: 0,
+          },
+          {
+            id: 'item-2',
+            serviceId: null,
+            description: 'Nail',
+            unitPrice: 20_000,
+            quantity: 1,
+            discountItem: 0,
+            sku: 'NAIL',
+          },
         ]),
       },
       groomingSession: {
@@ -413,16 +450,18 @@ describe('OrderServiceSyncService', () => {
     const service = new OrderServiceSyncService(numberingService as any, orderItemService as any);
     await service.refreshGroomingSessionFromOrderItems(tx as any, 'session-1');
 
-    expect(tx.groomingSession.update).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'session-1' },
-      data: expect.objectContaining({
-        serviceId: 'service-1',
-        pricingSnapshot: expect.objectContaining({
-          grossAmount: 120_000,
-          extraServices: expect.any(Array),
+    expect(tx.groomingSession.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'session-1' },
+        data: expect.objectContaining({
+          serviceId: 'service-1',
+          pricingSnapshot: expect.objectContaining({
+            grossAmount: 120_000,
+            extraServices: expect.any(Array),
+          }),
         }),
       }),
-    }));
+    );
   });
 
   it('creates a grooming session for a pet when the first grooming order item is extra-only', async () => {
@@ -478,33 +517,37 @@ describe('OrderServiceSyncService', () => {
     };
     const service = new OrderServiceSyncService(numberingService as any, orderItemService as any);
 
-    await expect(service.syncGroomingSession(tx as any, {
-      orderId: 'order-1',
-      orderItemId: 'item-extra',
-      customerId: 'customer-1',
-      branchId: 'branch-1',
-      orderCreatedAt: new Date('2026-04-28T04:10:37.683Z'),
-      item: {
-        type: 'grooming',
-        description: 'Cat mong',
-        quantity: 1,
-        unitPrice: 30_000,
-        groomingDetails: {
-          petId: 'pet-1',
-          serviceRole: 'EXTRA',
+    await expect(
+      service.syncGroomingSession(tx as any, {
+        orderId: 'order-1',
+        orderItemId: 'item-extra',
+        customerId: 'customer-1',
+        branchId: 'branch-1',
+        orderCreatedAt: new Date('2026-04-28T04:10:37.683Z'),
+        item: {
+          type: 'grooming',
+          description: 'Cat mong',
+          quantity: 1,
+          unitPrice: 30_000,
+          groomingDetails: {
+            petId: 'pet-1',
+            serviceRole: 'EXTRA',
+          },
         },
-      },
-    })).resolves.toBe('session-1');
-
-    expect(tx.groomingSession.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        sessionCode: 'SP2604BR001',
-        petId: 'pet-1',
-        serviceId: null,
-        packageCode: null,
-        price: 30_000,
       }),
-    }));
+    ).resolves.toBe('session-1');
+
+    expect(tx.groomingSession.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          sessionCode: 'SP2604BR001',
+          petId: 'pet-1',
+          serviceId: null,
+          packageCode: null,
+          price: 30_000,
+        }),
+      }),
+    );
     expect(tx.orderItem.update).toHaveBeenCalledWith({
       where: { id: 'item-extra' },
       data: { groomingSessionId: 'session-1' },

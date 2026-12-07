@@ -1,16 +1,16 @@
-'use client'
+'use client';
 
-import React, { useState, useCallback, useRef, useEffect } from 'react'
-import Cropper from 'react-easy-crop'
-import { getCroppedImg } from '@/lib/utils/cropImage'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import Cropper from 'react-easy-crop';
+import { getCroppedImg } from '@/lib/utils/cropImage';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 interface AvatarCropperModalProps {
-  isOpen: boolean
-  onClose: () => void
-  imageSrc: string
-  onCropCompleteAction: (croppedImageBase64: string) => void
+  isOpen: boolean;
+  onClose: () => void;
+  imageSrc: string;
+  onCropCompleteAction: (croppedImageBase64: string) => void;
 }
 
 export const AvatarCropperModal: React.FC<AvatarCropperModalProps> = ({
@@ -19,71 +19,71 @@ export const AvatarCropperModal: React.FC<AvatarCropperModalProps> = ({
   imageSrc,
   onCropCompleteAction,
 }) => {
-  const [crop, setCrop] = useState({ x: 0, y: 0 })
-  const [zoom, setZoom] = useState(1)
-  const [circleScale, setCircleScale] = useState(1)
-  const [circlePos, setCirclePos] = useState({ x: 0, y: 0 })
-  const [isDraggingCircle, setIsDraggingCircle] = useState(false)
-  const dragStartRef = useRef({ elementX: 0, elementY: 0, mouseX: 0, mouseY: 0 })
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null)
-  const [isProcessing, setIsProcessing] = useState(false)
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [circleScale, setCircleScale] = useState(1);
+  const [circlePos, setCirclePos] = useState({ x: 0, y: 0 });
+  const [isDraggingCircle, setIsDraggingCircle] = useState(false);
+  const dragStartRef = useRef({ elementX: 0, elementY: 0, mouseX: 0, mouseY: 0 });
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    e.stopPropagation()
-    setIsDraggingCircle(true)
+    e.stopPropagation();
+    setIsDraggingCircle(true);
     dragStartRef.current = {
       elementX: circlePos.x,
       elementY: circlePos.y,
       mouseX: e.clientX,
       mouseY: e.clientY,
-    }
-  }
+    };
+  };
 
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
-      if (!isDraggingCircle) return
-      const dx = e.clientX - dragStartRef.current.mouseX
-      const dy = e.clientY - dragStartRef.current.mouseY
+      if (!isDraggingCircle) return;
+      const dx = e.clientX - dragStartRef.current.mouseX;
+      const dy = e.clientY - dragStartRef.current.mouseY;
       setCirclePos({
         x: dragStartRef.current.elementX + dx,
         y: dragStartRef.current.elementY + dy,
-      })
-    }
+      });
+    };
 
-    const handlePointerUp = () => setIsDraggingCircle(false)
+    const handlePointerUp = () => setIsDraggingCircle(false);
 
     if (isDraggingCircle) {
-      window.addEventListener('pointermove', handlePointerMove)
-      window.addEventListener('pointerup', handlePointerUp)
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
     }
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove)
-      window.removeEventListener('pointerup', handlePointerUp)
-    }
-  }, [isDraggingCircle])
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isDraggingCircle]);
 
   const onCropComplete = useCallback((_croppedArea: any, croppedAreaPixels: any) => {
-    setCroppedAreaPixels(croppedAreaPixels)
-  }, [])
+    setCroppedAreaPixels(croppedAreaPixels);
+  }, []);
 
   const handleConfirm = async () => {
     try {
-      setIsProcessing(true)
-      const croppedImage = await getCroppedImg(imageSrc, croppedAreaPixels, 0)
-      onCropCompleteAction(croppedImage as string)
-      onClose()
+      setIsProcessing(true);
+      const croppedImage = await getCroppedImg(imageSrc, croppedAreaPixels, 0);
+      onCropCompleteAction(croppedImage as string);
+      onClose();
     } catch (e) {
-      console.error(e)
+      console.error(e);
     } finally {
-      setIsProcessing(false)
+      setIsProcessing(false);
     }
-  }
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Căn chỉnh ảnh đại diện"
       description="Kéo vòng tròn để chọn vị trí · Kéo ảnh để căn khung"
@@ -175,5 +175,5 @@ export const AvatarCropperModal: React.FC<AvatarCropperModalProps> = ({
         />
       </div>
     </AppDialog>
-  )
-}
+  );
+};

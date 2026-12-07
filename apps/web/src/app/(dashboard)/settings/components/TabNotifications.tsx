@@ -1,19 +1,19 @@
-'use client'
+'use client';
 
-import React, { useState } from 'react'
-import { Bell } from 'lucide-react'
-import * as Switch from '@radix-ui/react-switch'
-import { cn } from '@/lib/utils'
-import { FormSection } from '@/components/ui/form-layout'
-import { StickyActionBar } from '@/components/ui/sticky-action-bar'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
+import React, { useState } from 'react';
+import { Bell } from 'lucide-react';
+import * as Switch from '@radix-ui/react-switch';
+import { cn } from '@/lib/utils';
+import { FormSection } from '@/components/ui/form-layout';
+import { StickyActionBar } from '@/components/ui/sticky-action-bar';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
 
 type NotificationSetting = {
-  id: string
-  title: string
-  description: string
-  enabled: boolean
-}
+  id: string;
+  title: string;
+  description: string;
+  enabled: boolean;
+};
 
 const INITIAL_SETTINGS: NotificationSetting[] = [
   {
@@ -46,22 +46,22 @@ const INITIAL_SETTINGS: NotificationSetting[] = [
     description: 'Khách hàng có đơn chưa thanh toán quá 7 ngày.',
     enabled: true,
   },
-]
+];
 
 export function TabNotifications() {
-  const [settings, setSettings] = useState<NotificationSetting[]>(INITIAL_SETTINGS)
-  const [saved, setSaved] = useState(false)
+  const [settings, setSettings] = useState<NotificationSetting[]>(INITIAL_SETTINGS);
+  const [saved, setSaved] = useState(false);
 
   const toggleSetting = (id: string, value: boolean) => {
-    setSettings((prev) => prev.map((s) => (s.id === id ? { ...s, enabled: value } : s)))
-    setSaved(false)
-  }
+    setSettings((prev) => prev.map((s) => (s.id === id ? { ...s, enabled: value } : s)));
+    setSaved(false);
+  };
 
   const handleSave = () => {
-    setSaved(true)
-    toast.success('Đã lưu cài đặt thông báo')
-    setTimeout(() => setSaved(false), 2000)
-  }
+    setSaved(true);
+    toast.success('Đã lưu cài đặt thông báo');
+    setTimeout(() => setSaved(false), 2000);
+  };
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -111,5 +111,5 @@ export function TabNotifications() {
         saveLabel="Lưu tùy chỉnh"
       />
     </div>
-  )
+  );
 }

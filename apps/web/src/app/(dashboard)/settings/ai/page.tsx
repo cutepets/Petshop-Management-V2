@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import { FormEvent, useEffect, useMemo, useState, type DragEvent } from 'react'
+import { FormEvent, useEffect, useMemo, useState, type DragEvent } from 'react';
 import {
   AlertCircle,
   Check,
@@ -16,32 +16,32 @@ import {
   Trash2,
   Wifi,
   X,
-} from 'lucide-react'
-import { useAuthorization } from '@/hooks/useAuthorization'
+} from 'lucide-react';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   aiApi,
   type AiCredential,
   type AiDefinition,
   type AiProviderCapability,
-} from '@/lib/api/ai.api'
-import { AiManagementPanel } from './ai-management-panel'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiInputClass, uiSelectClass } from '@/components/ui/form-layout'
+} from '@/lib/api/ai.api';
+import { AiManagementPanel } from './ai-management-panel';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiInputClass, uiSelectClass } from '@/components/ui/form-layout';
 
 type CredentialForm = {
-  provider: string
-  authMethod: AiCredential['authMethod']
-  apiKey: string
-  model: string
-  baseUrl: string
-  tokenLimit: number
-  scope: AiCredential['scope']
-  definitionId: string
-  enabled: boolean
-}
+  provider: string;
+  authMethod: AiCredential['authMethod'];
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  tokenLimit: number;
+  scope: AiCredential['scope'];
+  definitionId: string;
+  enabled: boolean;
+};
 
-type ConnectionMode = AiCredential['authMethod']
+type ConnectionMode = AiCredential['authMethod'];
 
 const emptyForm: CredentialForm = {
   provider: 'openai',
@@ -53,14 +53,14 @@ const emptyForm: CredentialForm = {
   scope: 'USER',
   definitionId: '',
   enabled: true,
-}
+};
 
 const providerNames: Record<string, string> = {
   openai: 'OpenAI',
   gemini: 'Gemini',
   claude: 'Claude',
   mock: 'Mock',
-}
+};
 
 const accountLoginProviders = [
   {
@@ -78,38 +78,38 @@ const accountLoginProviders = [
     label: 'Login with OpenAI / Codex',
     description: 'Mo luong OAuth OpenAI/Codex khi backend da cau hinh.',
   },
-] as const
+] as const;
 
 export default function AiSettingsPage() {
-  const { hasPermission, isLoading } = useAuthorization()
-  const [credentials, setCredentials] = useState<AiCredential[]>([])
-  const [definitions, setDefinitions] = useState<AiDefinition[]>([])
-  const [providerCapabilities, setProviderCapabilities] = useState<AiProviderCapability[]>([])
-  const [form, setForm] = useState<CredentialForm>(emptyForm)
-  const [addMenuOpen, setAddMenuOpen] = useState(false)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [draggedId, setDraggedId] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [testing, setTesting] = useState<string | null>(null)
-  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const canRead = hasPermission('ai.manage_credentials') || hasPermission('ai.manage_definitions')
-  const canWrite = hasPermission('ai.manage_credentials') || hasPermission('ai.manage_definitions')
+  const { hasPermission, isLoading } = useAuthorization();
+  const [credentials, setCredentials] = useState<AiCredential[]>([]);
+  const [definitions, setDefinitions] = useState<AiDefinition[]>([]);
+  const [providerCapabilities, setProviderCapabilities] = useState<AiProviderCapability[]>([]);
+  const [form, setForm] = useState<CredentialForm>(emptyForm);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const canRead = hasPermission('ai.manage_credentials') || hasPermission('ai.manage_definitions');
+  const canWrite = hasPermission('ai.manage_credentials') || hasPermission('ai.manage_definitions');
   const definitionMap = useMemo(
     () => new Map(definitions.map((definition) => [definition.id, definition])),
     [definitions],
-  )
+  );
   const capabilityMap = useMemo(
     () => new Map(providerCapabilities.map((capability) => [capability.provider, capability])),
     [providerCapabilities],
-  )
+  );
   const editingCredential = editingId
     ? credentials.find((item) => item.id === editingId)
-    : undefined
+    : undefined;
   const needsNewApiKey =
     form.authMethod === 'API_KEY' &&
     (!editingCredential || editingCredential.authMethod !== 'API_KEY') &&
-    !form.apiKey.trim()
+    !form.apiKey.trim();
 
   const load = async () => {
     try {
@@ -117,46 +117,46 @@ export default function AiSettingsPage() {
         aiApi.listCredentials(),
         aiApi.listDefinitions(),
         aiApi.listProviderCapabilities(),
-      ])
-      setCredentials(nextCredentials)
-      setDefinitions(nextDefinitions)
-      setProviderCapabilities(nextCapabilities)
+      ]);
+      setCredentials(nextCredentials);
+      setDefinitions(nextDefinitions);
+      setProviderCapabilities(nextCapabilities);
     } catch {
-      setNotice({ type: 'error', text: 'Khong tai duoc cau hinh AI.' })
+      setNotice({ type: 'error', text: 'Khong tai duoc cau hinh AI.' });
     }
-  }
+  };
 
   useEffect(() => {
-    if (!isLoading && canRead) void load()
-  }, [canRead, isLoading])
+    if (!isLoading && canRead) void load();
+  }, [canRead, isLoading]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const oauthStatus = params.get('oauth')
-    if (!oauthStatus) return
-    const provider = params.get('provider') ?? 'AI'
-    const code = params.get('code')
+    const params = new URLSearchParams(window.location.search);
+    const oauthStatus = params.get('oauth');
+    if (!oauthStatus) return;
+    const provider = params.get('provider') ?? 'AI';
+    const code = params.get('code');
     setNotice({
       type: oauthStatus === 'success' ? 'success' : 'error',
       text:
         oauthStatus === 'success'
           ? `Da ket noi tai khoan ${provider}.`
           : `Dang nhap ${provider} that bai${code ? ` (${code})` : ''}.`,
-    })
-    window.history.replaceState({}, '', window.location.pathname)
-  }, [])
+    });
+    window.history.replaceState({}, '', window.location.pathname);
+  }, []);
 
   const openAdd = (mode: ConnectionMode) => {
-    setAddMenuOpen(false)
-    setEditingId(null)
-    setForm({ ...emptyForm, authMethod: mode })
-    setIsModalOpen(true)
-    setNotice(null)
-  }
+    setAddMenuOpen(false);
+    setEditingId(null);
+    setForm({ ...emptyForm, authMethod: mode });
+    setIsModalOpen(true);
+    setNotice(null);
+  };
 
   const openEdit = (credential: AiCredential) => {
-    setAddMenuOpen(false)
-    setEditingId(credential.id)
+    setAddMenuOpen(false);
+    setEditingId(credential.id);
     setForm({
       provider: credential.provider,
       authMethod: credential.authMethod,
@@ -167,22 +167,22 @@ export default function AiSettingsPage() {
       scope: credential.scope,
       definitionId: credential.definitionId ?? '',
       enabled: credential.enabled,
-    })
-    setIsModalOpen(true)
-    setNotice(null)
-  }
+    });
+    setIsModalOpen(true);
+    setNotice(null);
+  };
 
   const closeModal = () => {
     if (!saving) {
-      setAddMenuOpen(false)
-      setEditingId(null)
-      setForm({ ...emptyForm })
-      setIsModalOpen(false)
+      setAddMenuOpen(false);
+      setEditingId(null);
+      setForm({ ...emptyForm });
+      setIsModalOpen(false);
     }
-  }
+  };
 
   const persistCredential = async (provider = form.provider) => {
-    const previous = editingId ? credentials.find((item) => item.id === editingId) : undefined
+    const previous = editingId ? credentials.find((item) => item.id === editingId) : undefined;
     const payload = {
       provider,
       authMethod: form.authMethod,
@@ -194,111 +194,113 @@ export default function AiSettingsPage() {
       ...(form.authMethod === 'API_KEY' && form.apiKey.trim()
         ? { apiKey: form.apiKey.trim() }
         : {}),
-    }
+    };
     const saved = editingId
       ? await aiApi.updateCredential(editingId, payload)
-      : await aiApi.createCredential(payload)
+      : await aiApi.createCredential(payload);
     if (form.definitionId) {
-      await aiApi.attachCredential(form.definitionId, saved.id)
+      await aiApi.attachCredential(form.definitionId, saved.id);
       if (previous?.definitionId && previous.definitionId !== form.definitionId)
-        await aiApi.detachCredentialFromAi(previous.definitionId, saved.id)
+        await aiApi.detachCredentialFromAi(previous.definitionId, saved.id);
     } else if (previous?.definitionId) {
-      await aiApi.detachCredentialFromAi(previous.definitionId, saved.id)
+      await aiApi.detachCredentialFromAi(previous.definitionId, saved.id);
     }
-    await load()
-    setEditingId(saved.id)
-    setForm((current) => ({ ...current, provider, authMethod: saved.authMethod }))
-    window.dispatchEvent(new Event('ai-credentials-changed'))
-    return saved
-  }
+    await load();
+    setEditingId(saved.id);
+    setForm((current) => ({ ...current, provider, authMethod: saved.authMethod }));
+    window.dispatchEvent(new Event('ai-credentials-changed'));
+    return saved;
+  };
 
   const save = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!canWrite || saving || needsNewApiKey) return
-    setSaving(true)
-    setNotice(null)
+    event.preventDefault();
+    if (!canWrite || saving || needsNewApiKey) return;
+    setSaving(true);
+    setNotice(null);
     try {
-      await persistCredential()
-      closeModal()
-      setNotice({ type: 'success', text: 'Da luu cau hinh AI.' })
+      await persistCredential();
+      closeModal();
+      setNotice({ type: 'success', text: 'Da luu cau hinh AI.' });
     } catch (cause) {
       setNotice({
         type: 'error',
         text: cause instanceof Error ? cause.message : 'Khong luu duoc cau hinh AI.',
-      })
+      });
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const toggle = async (credential: AiCredential) => {
-    if (!canWrite) return
+    if (!canWrite) return;
     try {
-      const updated = await aiApi.updateCredential(credential.id, { enabled: !credential.enabled })
-      setCredentials((items) => items.map((item) => (item.id === updated.id ? updated : item)))
+      const updated = await aiApi.updateCredential(credential.id, { enabled: !credential.enabled });
+      setCredentials((items) => items.map((item) => (item.id === updated.id ? updated : item)));
     } catch {
-      setNotice({ type: 'error', text: 'Khong cap nhat duoc trang thai AI.' })
+      setNotice({ type: 'error', text: 'Khong cap nhat duoc trang thai AI.' });
     }
-  }
+  };
 
   const test = async (id: string) => {
-    setTesting(id)
-    setNotice(null)
+    setTesting(id);
+    setNotice(null);
     try {
-      const result = await aiApi.testCredential(id)
+      const result = await aiApi.testCredential(id);
       setNotice({
         type: result.success ? 'success' : 'error',
         text: result.success
           ? 'Ket noi AI thanh cong.'
           : (result.message ?? 'AI khong phan hoi hop le.'),
-      })
+      });
       if (result.credential)
-        setCredentials((items) => items.map((item) => (item.id === id ? result.credential! : item)))
+        setCredentials((items) =>
+          items.map((item) => (item.id === id ? result.credential! : item)),
+        );
     } catch {
-      setNotice({ type: 'error', text: 'Khong kiem tra duoc ket noi AI.' })
+      setNotice({ type: 'error', text: 'Khong kiem tra duoc ket noi AI.' });
     } finally {
-      setTesting(null)
+      setTesting(null);
     }
-  }
+  };
 
   const startAccountLogin = async (provider: string) => {
-    if (!canWrite || saving) return
-    setSaving(true)
-    setNotice(null)
+    if (!canWrite || saving) return;
+    setSaving(true);
+    setNotice(null);
     try {
-      const saved = await persistCredential(provider)
-      const response = await aiApi.startAccountLogin(saved.id)
+      const saved = await persistCredential(provider);
+      const response = await aiApi.startAccountLogin(saved.id);
       if (response.authorizationUrl) {
-        window.location.assign(response.authorizationUrl)
-        return
+        window.location.assign(response.authorizationUrl);
+        return;
       }
       setNotice({
         type: 'error',
         text: response.message ?? 'OAuth chua duoc cau hinh cho provider nay.',
-      })
+      });
     } catch (cause) {
       setNotice({
         type: 'error',
         text: cause instanceof Error ? cause.message : 'Khong bat dau duoc dang nhap tai khoan.',
-      })
+      });
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const disconnectAccount = async () => {
-    if (!editingId || saving) return
-    setSaving(true)
+    if (!editingId || saving) return;
+    setSaving(true);
     try {
-      const updated = await aiApi.disconnectAccount(editingId)
-      setCredentials((items) => items.map((item) => (item.id === updated.id ? updated : item)))
-      setNotice({ type: 'success', text: 'Da ngat ket noi tai khoan AI.' })
+      const updated = await aiApi.disconnectAccount(editingId);
+      setCredentials((items) => items.map((item) => (item.id === updated.id ? updated : item)));
+      setNotice({ type: 'success', text: 'Da ngat ket noi tai khoan AI.' });
     } catch {
-      setNotice({ type: 'error', text: 'Khong ngat ket noi duoc tai khoan AI.' })
+      setNotice({ type: 'error', text: 'Khong ngat ket noi duoc tai khoan AI.' });
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const remove = async (credential: AiCredential) => {
     if (
@@ -310,36 +312,36 @@ export default function AiSettingsPage() {
         variant: 'danger',
       }))
     )
-      return
+      return;
     try {
-      await aiApi.deleteCredential(credential.id)
-      setCredentials((items) => items.filter((item) => item.id !== credential.id))
-      if (editingId === credential.id) closeModal()
-      window.dispatchEvent(new Event('ai-credentials-changed'))
-      setNotice({ type: 'success', text: 'Da xoa cau hinh AI.' })
+      await aiApi.deleteCredential(credential.id);
+      setCredentials((items) => items.filter((item) => item.id !== credential.id));
+      if (editingId === credential.id) closeModal();
+      window.dispatchEvent(new Event('ai-credentials-changed'));
+      setNotice({ type: 'success', text: 'Da xoa cau hinh AI.' });
     } catch {
-      setNotice({ type: 'error', text: 'Khong xoa duoc cau hinh AI.' })
+      setNotice({ type: 'error', text: 'Khong xoa duoc cau hinh AI.' });
     }
-  }
+  };
 
   const reorder = async (targetId: string) => {
-    if (!canWrite || !draggedId || draggedId === targetId) return
-    const previous = credentials
-    const next = [...credentials]
-    const from = next.findIndex((item) => item.id === draggedId)
-    const to = next.findIndex((item) => item.id === targetId)
-    const [moved] = next.splice(from, 1)
-    if (!moved) return
-    next.splice(to, 0, moved)
-    setCredentials(next)
-    setDraggedId(null)
+    if (!canWrite || !draggedId || draggedId === targetId) return;
+    const previous = credentials;
+    const next = [...credentials];
+    const from = next.findIndex((item) => item.id === draggedId);
+    const to = next.findIndex((item) => item.id === targetId);
+    const [moved] = next.splice(from, 1);
+    if (!moved) return;
+    next.splice(to, 0, moved);
+    setCredentials(next);
+    setDraggedId(null);
     try {
-      setCredentials(await aiApi.reorderCredentials(next.map((item) => item.id)))
+      setCredentials(await aiApi.reorderCredentials(next.map((item) => item.id)));
     } catch {
-      setCredentials(previous)
-      setNotice({ type: 'error', text: 'Khong luu duoc thu tu uu tien AI.' })
+      setCredentials(previous);
+      setNotice({ type: 'error', text: 'Khong luu duoc thu tu uu tien AI.' });
     }
-  }
+  };
 
   const renderCredentialDetails = () => (
     <>
@@ -417,7 +419,7 @@ export default function AiSettingsPage() {
         Kich hoat AI
       </label>
     </>
-  )
+  );
 
   const renderCredentialFooter = () => (
     <div className="border-border/50 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
@@ -426,8 +428,8 @@ export default function AiSettingsPage() {
           <button
             type="button"
             onClick={() => {
-              const credential = credentials.find((item) => item.id === editingId)
-              if (credential) void remove(credential)
+              const credential = credentials.find((item) => item.id === editingId);
+              if (credential) void remove(credential);
             }}
             className="inline-flex items-center gap-2 rounded-lg border border-red-500/20 px-3 py-2 text-xs text-red-500"
           >
@@ -455,12 +457,12 @@ export default function AiSettingsPage() {
         </button>
       </div>
     </div>
-  )
+  );
 
   if (isLoading)
-    return <div className="text-foreground-muted p-8 text-sm">Dang kiem tra quyen truy cap...</div>
+    return <div className="text-foreground-muted p-8 text-sm">Dang kiem tra quyen truy cap...</div>;
   if (!canRead)
-    return <div className="text-foreground-muted p-8 text-sm">Ban khong co quyen quan ly AI.</div>
+    return <div className="text-foreground-muted p-8 text-sm">Ban khong co quyen quan ly AI.</div>;
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 py-8">
@@ -552,8 +554,8 @@ export default function AiSettingsPage() {
                 onDragStart={() => setDraggedId(credential.id)}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event: DragEvent) => {
-                  event.preventDefault()
-                  void reorder(credential.id)
+                  event.preventDefault();
+                  void reorder(credential.id);
                 }}
                 className="bg-background-base hover:bg-background-secondary flex items-center gap-3 px-3 py-3 transition"
               >
@@ -665,7 +667,7 @@ export default function AiSettingsPage() {
       <AppDialog
         open={isModalOpen && form.authMethod === 'API_KEY'}
         onOpenChange={(open) => {
-          if (!open) closeModal()
+          if (!open) closeModal();
         }}
         eyebrow="API key connection"
         title={editingId ? 'Chi tiết và sửa AI' : 'Thêm AI bằng API key'}
@@ -710,7 +712,7 @@ export default function AiSettingsPage() {
       <AppDialog
         open={isModalOpen && form.authMethod === 'ACCOUNT_LOGIN'}
         onOpenChange={(open) => {
-          if (!open) closeModal()
+          if (!open) closeModal();
         }}
         eyebrow="Account connection"
         title={editingId ? 'Chi tiết và sửa AI' : 'Đăng nhập AI bằng tài khoản'}
@@ -731,8 +733,8 @@ export default function AiSettingsPage() {
               </div>
               <div className="grid gap-2">
                 {accountLoginProviders.map((option) => {
-                  const capability = capabilityMap.get(option.provider)
-                  const selected = form.provider === option.provider
+                  const capability = capabilityMap.get(option.provider);
+                  const selected = form.provider === option.provider;
                   return (
                     <button
                       key={option.provider}
@@ -759,7 +761,7 @@ export default function AiSettingsPage() {
                           : (capability?.message ?? 'Chưa sẵn sàng')}
                       </span>
                     </button>
-                  )
+                  );
                 })}
               </div>
               <div className="text-foreground-muted mt-3 text-xs">
@@ -793,5 +795,5 @@ export default function AiSettingsPage() {
         )}
       </AppDialog>
     </div>
-  )
+  );
 }

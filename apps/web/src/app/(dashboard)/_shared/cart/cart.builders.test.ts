@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 
-import { buildProductCartItem } from './cart.builders'
-import { getCartItemDetailHref } from './cart.utils'
+import { buildProductCartItem } from './cart.builders';
+import { getCartItemDetailHref } from './cart.utils';
 
 test('buildProductCartItem keeps product base unit when selected entry is a conversion unit', () => {
   const item = buildProductCartItem({
@@ -24,16 +24,19 @@ test('buildProductCartItem keeps product base unit when selected entry is a conv
         conversions: JSON.stringify({ rate: 24 }),
       },
     ],
-  })
+  });
 
-  assert.equal(item.unit, 'Thung')
-  assert.equal(item.unitLabel, 'Thung')
-  assert.equal(item.baseUnit, 'cai')
-})
+  assert.equal(item.unit, 'Thung');
+  assert.equal(item.unitLabel, 'Thung');
+  assert.equal(item.baseUnit, 'cai');
+});
 
 test('builds detail links for product, combo, and service cart items', () => {
-  assert.equal(getCartItemDetailHref({ productId: 'product-1' }), '/products/product-1')
-  assert.equal(getCartItemDetailHref({ comboId: 'combo-1', productId: 'component-1' }), '/products/combos/combo-1')
-  assert.equal(getCartItemDetailHref({ serviceId: 'service-1' }), '/products/services/service-1')
-  assert.equal(getCartItemDetailHref({ description: 'manual item' }), null)
-})
+  assert.equal(getCartItemDetailHref({ productId: 'product-1' }), '/products/product-1');
+  assert.equal(
+    getCartItemDetailHref({ comboId: 'combo-1', productId: 'component-1' }),
+    '/products/combos/combo-1',
+  );
+  assert.equal(getCartItemDetailHref({ serviceId: 'service-1' }), '/products/services/service-1');
+  assert.equal(getCartItemDetailHref({ description: 'manual item' }), null);
+});

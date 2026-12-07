@@ -7,12 +7,12 @@ import {
   calculateFixedComboAvailabilityByBranch,
   resolveComboComponentStock,
 } from '../../combo/combo-availability.js';
-import {
-  buildReturnedQuantityMap,
-  getReturnableQuantity,
-} from './order-return.application.js';
+import { buildReturnedQuantityMap, getReturnableQuantity } from './order-return.application.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'
+>;
 
 type OrderListParams = {
   search?: string | undefined;
@@ -36,7 +36,9 @@ const orderComboVersionInclude = {
           variants: {
             where: { isActive: true, deletedAt: null },
             include: {
-              branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+              branchStocks: {
+                include: { branch: { select: { id: true, name: true, code: true } } },
+              },
             },
           },
         },
@@ -66,7 +68,10 @@ function getComboRecipeComponents(item: any) {
 
 function buildOrderComboInventory(item: any) {
   const components = getComboRecipeComponents(item);
-  if ((!item?.comboId && item?.type !== 'combo' && !item?.comboVersionId) || components.length === 0) {
+  if (
+    (!item?.comboId && item?.type !== 'combo' && !item?.comboVersionId) ||
+    components.length === 0
+  ) {
     return {};
   }
 
@@ -110,13 +115,19 @@ function buildOrderComboInventory(item: any) {
   for (const product of productsById.values()) {
     addRows(Array.isArray(product.branchStocks) ? product.branchStocks : [], product.id, null);
     for (const variant of Array.isArray(product.variants) ? product.variants : []) {
-      addRows(Array.isArray(variant.branchStocks) ? variant.branchStocks : [], product.id, variant.id);
+      addRows(
+        Array.isArray(variant.branchStocks) ? variant.branchStocks : [],
+        product.id,
+        variant.id,
+      );
     }
   }
   for (const component of components) {
     if (component.productVariant?.id) {
       addRows(
-        Array.isArray(component.productVariant.branchStocks) ? component.productVariant.branchStocks : [],
+        Array.isArray(component.productVariant.branchStocks)
+          ? component.productVariant.branchStocks
+          : [],
         component.productId,
         component.productVariant.id,
       );
@@ -136,11 +147,12 @@ function buildOrderComboInventory(item: any) {
       );
       return {
         key: component.id,
-        name: component.variantNameSnapshot
-          ?? component.productVariant?.name
-          ?? component.productNameSnapshot
-          ?? component.product?.name
-          ?? component.productId,
+        name:
+          component.variantNameSnapshot ??
+          component.productVariant?.name ??
+          component.productNameSnapshot ??
+          component.product?.name ??
+          component.productId,
         quantityPerCombo: Number(component.quantityPerCombo ?? component.quantity ?? 0),
         stock: stock.stock,
         reservedStock: stock.reservedStock,
@@ -170,7 +182,7 @@ export class OrderQueryService {
   constructor(
     private readonly prisma: DatabaseService,
     private readonly accessService: OrderAccessService,
-  ) { }
+  ) {}
 
   private getAuthorizedBranchIds(user?: AccessUser): string[] {
     return this.accessService.getAuthorizedBranchIds(user);
@@ -199,11 +211,15 @@ export class OrderQueryService {
           include: {
             product: {
               include: {
-                branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                branchStocks: {
+                  include: { branch: { select: { id: true, name: true, code: true } } },
+                },
                 variants: {
                   where: { isActive: true, deletedAt: null },
                   include: {
-                    branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                    branchStocks: {
+                      include: { branch: { select: { id: true, name: true, code: true } } },
+                    },
                   },
                 },
               },
@@ -211,7 +227,9 @@ export class OrderQueryService {
             service: true,
             productVariant: {
               include: {
-                branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                branchStocks: {
+                  include: { branch: { select: { id: true, name: true, code: true } } },
+                },
               },
             },
             serviceVariant: true,
@@ -238,7 +256,10 @@ export class OrderQueryService {
     if (params?.customerId) where.customerId = params.customerId;
 
     if (params?.paymentStatus) {
-      const statusList = params.paymentStatus.split(',').map((s) => s.trim()).filter(Boolean);
+      const statusList = params.paymentStatus
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
       where.paymentStatus = statusList.length > 1 ? { in: statusList } : statusList[0];
     }
 
@@ -319,18 +340,24 @@ export class OrderQueryService {
           include: {
             product: {
               include: {
-                branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                branchStocks: {
+                  include: { branch: { select: { id: true, name: true, code: true } } },
+                },
                 variants: {
                   where: { isActive: true, deletedAt: null },
                   include: {
-                    branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                    branchStocks: {
+                      include: { branch: { select: { id: true, name: true, code: true } } },
+                    },
                   },
                 },
               },
             },
             productVariant: {
               include: {
-                branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                branchStocks: {
+                  include: { branch: { select: { id: true, name: true, code: true } } },
+                },
               },
             },
             service: true,
@@ -340,18 +367,24 @@ export class OrderQueryService {
               include: {
                 product: {
                   include: {
-                    branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                    branchStocks: {
+                      include: { branch: { select: { id: true, name: true, code: true } } },
+                    },
                     variants: {
                       where: { isActive: true, deletedAt: null },
                       include: {
-                        branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                        branchStocks: {
+                          include: { branch: { select: { id: true, name: true, code: true } } },
+                        },
                       },
                     },
                   },
                 },
                 productVariant: {
                   include: {
-                    branchStocks: { include: { branch: { select: { id: true, name: true, code: true } } } },
+                    branchStocks: {
+                      include: { branch: { select: { id: true, name: true, code: true } } },
+                    },
                   },
                 },
               },
@@ -382,30 +415,32 @@ export class OrderQueryService {
 
     const groomingSessions = groomingSessionIds.length
       ? await this.prisma.groomingSession.findMany({
-        where: { id: { in: groomingSessionIds } },
-        include: {
-          weightBand: { select: { id: true, label: true } },
-          orderItems: {
-            select: {
-              id: true,
-              description: true,
-              unitPrice: true,
-              quantity: true,
-              discountItem: true,
-              type: true,
-              serviceId: true,
-              sku: true,
-              petId: true,
-              pricingSnapshot: true,
+          where: { id: { in: groomingSessionIds } },
+          include: {
+            weightBand: { select: { id: true, label: true } },
+            orderItems: {
+              select: {
+                id: true,
+                description: true,
+                unitPrice: true,
+                quantity: true,
+                discountItem: true,
+                type: true,
+                serviceId: true,
+                sku: true,
+                petId: true,
+                pricingSnapshot: true,
+              },
+            },
+            timeline: {
+              include: {
+                performedByUser: { select: { id: true, fullName: true, username: true } },
+              },
+              orderBy: { createdAt: 'desc' as const },
+              take: 5,
             },
           },
-          timeline: {
-            include: { performedByUser: { select: { id: true, fullName: true, username: true } } },
-            orderBy: { createdAt: 'desc' as const },
-            take: 5,
-          },
-        },
-      })
+        })
       : [];
 
     const groomingById = new Map(groomingSessions.map((session) => [session.id, session]));
@@ -419,10 +454,7 @@ export class OrderQueryService {
     const returnedQuantityByItemId = buildReturnedQuantityMap(approvedReturnRequests);
     const servicePrepayments = await (this.prisma as any).servicePrepayment.findMany({
       where: {
-        OR: [
-          { orderId: order.id },
-          { allocations: { some: { orderId: order.id } } },
-        ],
+        OR: [{ orderId: order.id }, { allocations: { some: { orderId: order.id } } }],
       },
       include: {
         allocations: {
@@ -445,7 +477,9 @@ export class OrderQueryService {
       heldOverpayment,
       servicePrepayments,
       items: order.items.map((item) => {
-        const groomingSession = item.groomingSessionId ? groomingById.get(item.groomingSessionId) : null;
+        const groomingSession = item.groomingSessionId
+          ? groomingById.get(item.groomingSessionId)
+          : null;
         const itemPricingSnapshot = item.pricingSnapshot as any;
         const hotelChargeLine = itemPricingSnapshot?.chargeLine;
         const isCombo = Boolean(item.comboId || item.comboVersionId || item.type === 'combo');
@@ -461,72 +495,78 @@ export class OrderQueryService {
           },
           groomingSession: groomingSession
             ? {
-              id: groomingSession.id,
-              sessionCode: groomingSession.sessionCode,
-              status: groomingSession.status,
-              packageCode: groomingSession.packageCode,
-              price: groomingSession.price,
-              extraServices: Array.isArray((groomingSession.pricingSnapshot as any)?.extraServices)
-                ? (groomingSession.pricingSnapshot as any).extraServices
-                : [],
-              orderItems: groomingSession.orderItems,
-              timeline: groomingSession.timeline,
-            }
+                id: groomingSession.id,
+                sessionCode: groomingSession.sessionCode,
+                status: groomingSession.status,
+                packageCode: groomingSession.packageCode,
+                price: groomingSession.price,
+                extraServices: Array.isArray(
+                  (groomingSession.pricingSnapshot as any)?.extraServices,
+                )
+                  ? (groomingSession.pricingSnapshot as any).extraServices
+                  : [],
+                orderItems: groomingSession.orderItems,
+                timeline: groomingSession.timeline,
+              }
             : undefined,
           groomingDetails: groomingSession
             ? {
-              petId: groomingSession.petId,
-              performerId: groomingSession.staffId,
-              startTime: groomingSession.startTime,
-              notes: groomingSession.notes,
-              packageCode: itemPricingSnapshot?.serviceRole === 'EXTRA' ? undefined : groomingSession.packageCode,
-              serviceRole: itemPricingSnapshot?.serviceRole ?? 'MAIN',
-              pricingRuleId: itemPricingSnapshot?.pricingRuleId ?? undefined,
-              durationMinutes: itemPricingSnapshot?.durationMinutes ?? null,
-              weightAtBooking: itemPricingSnapshot?.weightAtBooking ?? groomingSession.weightAtBooking,
-              weightBandId: itemPricingSnapshot?.weightBandId ?? groomingSession.weightBandId,
-              weightBandLabel:
-                itemPricingSnapshot?.weightBandLabel
-                ?? groomingSession.weightBand?.label
-                ?? (groomingSession.pricingSnapshot as any)?.weightBandLabel
-                ?? null,
-              pricingPrice: item.unitPrice,
-              pricingSnapshot: itemPricingSnapshot ?? groomingSession.pricingSnapshot,
-            }
+                petId: groomingSession.petId,
+                performerId: groomingSession.staffId,
+                startTime: groomingSession.startTime,
+                notes: groomingSession.notes,
+                packageCode:
+                  itemPricingSnapshot?.serviceRole === 'EXTRA'
+                    ? undefined
+                    : groomingSession.packageCode,
+                serviceRole: itemPricingSnapshot?.serviceRole ?? 'MAIN',
+                pricingRuleId: itemPricingSnapshot?.pricingRuleId ?? undefined,
+                durationMinutes: itemPricingSnapshot?.durationMinutes ?? null,
+                weightAtBooking:
+                  itemPricingSnapshot?.weightAtBooking ?? groomingSession.weightAtBooking,
+                weightBandId: itemPricingSnapshot?.weightBandId ?? groomingSession.weightBandId,
+                weightBandLabel:
+                  itemPricingSnapshot?.weightBandLabel ??
+                  groomingSession.weightBand?.label ??
+                  (groomingSession.pricingSnapshot as any)?.weightBandLabel ??
+                  null,
+                pricingPrice: item.unitPrice,
+                pricingSnapshot: itemPricingSnapshot ?? groomingSession.pricingSnapshot,
+              }
             : undefined,
           hotelDetails: item.hotelStay
             ? {
-              petId: item.hotelStay.petId,
-              checkInDate: item.hotelStay.checkIn,
-              checkOutDate: item.hotelStay.estimatedCheckOut ?? item.hotelStay.checkOut,
-              branchId: item.hotelStay.branchId,
-              cageId: item.hotelStay.cageId,
-              lineType: item.hotelStay.lineType,
-              rateTableId: item.hotelStay.rateTableId,
-              dailyRate: item.hotelStay.dailyRate,
-              depositAmount: item.hotelStay.depositAmount,
-              promotion: item.hotelStay.promotion,
-              surcharge: item.hotelStay.surcharge,
-              notes: item.hotelStay.notes,
-              accessories: item.hotelStay.accessories,
-              slotIndex: item.hotelStay.slotIndex,
-              serviceRole: itemPricingSnapshot?.serviceRole ?? 'MAIN',
-              estimatedCheckOut: item.hotelStay.estimatedCheckOut,
-              weightBandId: item.hotelStay.weightBandId,
-              weightBandLabel:
-                hotelChargeLine?.weightBandLabel
-                ?? (item.hotelStay.pricingSnapshot as any)?.weightBandLabel
-                ?? undefined,
-              bookingGroupKey: itemPricingSnapshot?.bookingGroupKey ?? undefined,
-              chargeLineIndex: hotelChargeLine?.index ?? undefined,
-              chargeLineLabel: hotelChargeLine?.label ?? undefined,
-              chargeDayType: hotelChargeLine?.dayType ?? undefined,
-              chargeQuantityDays: hotelChargeLine?.quantityDays ?? undefined,
-              chargeUnitPrice: hotelChargeLine?.unitPrice ?? undefined,
-              chargeSubtotal: hotelChargeLine?.subtotal ?? undefined,
-              chargeWeightBandId: hotelChargeLine?.weightBandId ?? undefined,
-              chargeWeightBandLabel: hotelChargeLine?.weightBandLabel ?? undefined,
-            }
+                petId: item.hotelStay.petId,
+                checkInDate: item.hotelStay.checkIn,
+                checkOutDate: item.hotelStay.estimatedCheckOut ?? item.hotelStay.checkOut,
+                branchId: item.hotelStay.branchId,
+                cageId: item.hotelStay.cageId,
+                lineType: item.hotelStay.lineType,
+                rateTableId: item.hotelStay.rateTableId,
+                dailyRate: item.hotelStay.dailyRate,
+                depositAmount: item.hotelStay.depositAmount,
+                promotion: item.hotelStay.promotion,
+                surcharge: item.hotelStay.surcharge,
+                notes: item.hotelStay.notes,
+                accessories: item.hotelStay.accessories,
+                slotIndex: item.hotelStay.slotIndex,
+                serviceRole: itemPricingSnapshot?.serviceRole ?? 'MAIN',
+                estimatedCheckOut: item.hotelStay.estimatedCheckOut,
+                weightBandId: item.hotelStay.weightBandId,
+                weightBandLabel:
+                  hotelChargeLine?.weightBandLabel ??
+                  (item.hotelStay.pricingSnapshot as any)?.weightBandLabel ??
+                  undefined,
+                bookingGroupKey: itemPricingSnapshot?.bookingGroupKey ?? undefined,
+                chargeLineIndex: hotelChargeLine?.index ?? undefined,
+                chargeLineLabel: hotelChargeLine?.label ?? undefined,
+                chargeDayType: hotelChargeLine?.dayType ?? undefined,
+                chargeQuantityDays: hotelChargeLine?.quantityDays ?? undefined,
+                chargeUnitPrice: hotelChargeLine?.unitPrice ?? undefined,
+                chargeSubtotal: hotelChargeLine?.subtotal ?? undefined,
+                chargeWeightBandId: hotelChargeLine?.weightBandId ?? undefined,
+                chargeWeightBandLabel: hotelChargeLine?.weightBandLabel ?? undefined,
+              }
             : undefined,
         };
       }),

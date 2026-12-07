@@ -1,25 +1,27 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import React from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { TempCartRow } from './PosCartTempRow'
+import { TempCartRow } from './PosCartTempRow';
 
-(globalThis as typeof globalThis & { React?: typeof React }).React = React
+(globalThis as typeof globalThis & { React?: typeof React }).React = React;
 
 test('renders temp row with centered unit, no currency suffix, and blank zero discount', () => {
   const markup = renderToStaticMarkup(
     <TempCartRow
-      item={{
-        id: 'temp-1',
-        type: 'product',
-        isTemp: true,
-        description: 'Nháp',
-        quantity: 1,
-        unitPrice: 43_534,
-        discountItem: 0,
-        unit: 'cái',
-      } as any}
+      item={
+        {
+          id: 'temp-1',
+          type: 'product',
+          isTemp: true,
+          description: 'Nháp',
+          quantity: 1,
+          unitPrice: 43_534,
+          discountItem: 0,
+          unit: 'cái',
+        } as any
+      }
       idx={0}
       selectedRowIndex={-1}
       store={{
@@ -31,9 +33,9 @@ test('renders temp row with centered unit, no currency suffix, and blank zero di
       callbacks={undefined}
       removeItem={() => undefined}
     />,
-  )
+  );
 
-  assert.match(markup, /justify-center pt-1\.5/)
-  assert.doesNotMatch(markup, />đ</)
-  assert.doesNotMatch(markup, /—/)
-})
+  assert.match(markup, /justify-center pt-1\.5/);
+  assert.doesNotMatch(markup, />đ</);
+  assert.doesNotMatch(markup, /—/);
+});

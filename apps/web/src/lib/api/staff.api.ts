@@ -1,46 +1,46 @@
-import { API_URL, api } from '../api'
+import { API_URL, api } from '../api';
 
 export interface Staff {
-  id: string
-  username: string
-  fullName: string
-  role: { id: string; code: string; name: string; permissions: string[] } | null
-  status: string
-  phone: string | null
-  email: string | null
-  branch: { id: string; name: string } | null
-  authorizedBranches?: { id: string; name: string }[]
-  avatar: string | null
-  createdAt: string
-  joinDate?: string | null
+  id: string;
+  username: string;
+  fullName: string;
+  role: { id: string; code: string; name: string; permissions: string[] } | null;
+  status: string;
+  phone: string | null;
+  email: string | null;
+  branch: { id: string; name: string } | null;
+  authorizedBranches?: { id: string; name: string }[];
+  avatar: string | null;
+  createdAt: string;
+  joinDate?: string | null;
 
-  gender?: string | null
-  dob?: string | null
-  identityCode?: string | null
-  emergencyContactTitle?: string | null
-  emergencyContactPhone?: string | null
-  shiftStart?: string | null
-  shiftEnd?: string | null
-  baseSalary?: number | null
-  spaCommissionRate?: number | null
-  salaryBankName?: string | null
-  salaryBankAccount?: string | null
-  employmentType?: string | null
+  gender?: string | null;
+  dob?: string | null;
+  identityCode?: string | null;
+  emergencyContactTitle?: string | null;
+  emergencyContactPhone?: string | null;
+  shiftStart?: string | null;
+  shiftEnd?: string | null;
+  baseSalary?: number | null;
+  spaCommissionRate?: number | null;
+  salaryBankName?: string | null;
+  salaryBankAccount?: string | null;
+  employmentType?: string | null;
 }
 
 export interface EmployeeDocument {
-  id: string
-  userId: string
-  type: DocumentType
-  fileName: string
-  fileUrl: string
-  fileSize: number
-  mimeType: string
-  description: string | null
-  uploadedAt: string
-  uploadedBy: string
-  expiresAt: string | null
-  isActive: boolean
+  id: string;
+  userId: string;
+  type: DocumentType;
+  fileName: string;
+  fileUrl: string;
+  fileSize: number;
+  mimeType: string;
+  description: string | null;
+  uploadedAt: string;
+  uploadedBy: string;
+  expiresAt: string | null;
+  isActive: boolean;
 }
 
 export type DocumentType =
@@ -51,142 +51,142 @@ export type DocumentType =
   | 'CONTRACT'
   | 'HEALTH_CERT'
   | 'TRAINING_CERT'
-  | 'OTHER'
+  | 'OTHER';
 
 export interface StaffPerformance {
-  monthlyRevenue: number
-  monthlySpaSessions: number
-  monthlyOrders: number
-  month: number
-  year: number
+  monthlyRevenue: number;
+  monthlySpaSessions: number;
+  monthlyOrders: number;
+  month: number;
+  year: number;
   chartData?: {
-    month: number
-    year: number
-    revenue: number
-    orders: number
-    spaSessions: number
-  }[]
+    month: number;
+    year: number;
+    revenue: number;
+    orders: number;
+    spaSessions: number;
+  }[];
 }
 
 export interface BranchRole {
-  role: string
-  branch: string
+  role: string;
+  branch: string;
 }
 
 export interface StaffActivityLog {
-  id: string
-  userId: string | null
-  action: string
-  target: string | null
-  targetId: string | null
-  details: Record<string, unknown> | null
-  ipAddress: string | null
-  createdAt: string
-  user: { id: string; fullName: string; username: string } | null
+  id: string;
+  userId: string | null;
+  action: string;
+  target: string | null;
+  targetId: string | null;
+  details: Record<string, unknown> | null;
+  ipAddress: string | null;
+  createdAt: string;
+  user: { id: string; fullName: string; username: string } | null;
 }
 
 export interface BulkDeleteResult {
-  success: boolean
-  deletedIds: string[]
-  blocked: Array<{ id: string; reason: string }>
+  success: boolean;
+  deletedIds: string[];
+  blocked: Array<{ id: string; reason: string }>;
 }
 
 export interface BulkUpdateStaffDto {
-  branchId?: string | null
-  shiftStart?: string | null
-  shiftEnd?: string | null
-  baseSalary?: number | null
-  employmentType?: string
+  branchId?: string | null;
+  shiftStart?: string | null;
+  shiftEnd?: string | null;
+  baseSalary?: number | null;
+  employmentType?: string;
 }
 
 export interface BulkUpdateStaffResult {
-  success: boolean
-  updatedIds: string[]
-  count: number
+  success: boolean;
+  updatedIds: string[];
+  count: number;
 }
 
 export interface StaffExcelIssue {
-  sheet: string
-  row?: number
-  column?: string
-  message: string
+  sheet: string;
+  row?: number;
+  column?: string;
+  message: string;
 }
 
 export interface StaffExcelPreviewResult {
   summary: {
-    createCount: number
-    updateCount: number
-    skippedCount: number
-    errorCount: number
-    warningCount: number
-  }
-  errors: StaffExcelIssue[]
-  warnings: StaffExcelIssue[]
-  normalizedPayload: unknown | null
+    createCount: number;
+    updateCount: number;
+    skippedCount: number;
+    errorCount: number;
+    warningCount: number;
+  };
+  errors: StaffExcelIssue[];
+  warnings: StaffExcelIssue[];
+  normalizedPayload: unknown | null;
 }
 
 export interface CreateStaffDto {
-  username: string
-  password?: string
-  fullName: string
-  role?: string
-  phone?: string
-  email?: string
-  branchId?: string
-  authorizedBranchIds?: string[]
+  username: string;
+  password?: string;
+  fullName: string;
+  role?: string;
+  phone?: string;
+  email?: string;
+  branchId?: string;
+  authorizedBranchIds?: string[];
 
-  gender?: string
-  dob?: string
-  identityCode?: string
-  emergencyContactTitle?: string
-  emergencyContactPhone?: string
-  shiftStart?: string
-  shiftEnd?: string
-  baseSalary?: number
-  spaCommissionRate?: number
-  salaryBankName?: string
-  salaryBankAccount?: string
-  employmentType?: string
-  joinDate?: string
+  gender?: string;
+  dob?: string;
+  identityCode?: string;
+  emergencyContactTitle?: string;
+  emergencyContactPhone?: string;
+  shiftStart?: string;
+  shiftEnd?: string;
+  baseSalary?: number;
+  spaCommissionRate?: number;
+  salaryBankName?: string;
+  salaryBankAccount?: string;
+  employmentType?: string;
+  joinDate?: string;
 }
 
 export interface UpdateStaffDto {
-  fullName?: string
-  role?: string
-  status?: string
-  phone?: string
-  email?: string
-  branchId?: string
-  authorizedBranchIds?: string[]
+  fullName?: string;
+  role?: string;
+  status?: string;
+  phone?: string;
+  email?: string;
+  branchId?: string;
+  authorizedBranchIds?: string[];
 
-  gender?: string
-  dob?: string
-  identityCode?: string
-  emergencyContactTitle?: string
-  emergencyContactPhone?: string
-  shiftStart?: string
-  shiftEnd?: string
-  baseSalary?: number
-  spaCommissionRate?: number
-  salaryBankName?: string
-  salaryBankAccount?: string
-  employmentType?: string
-  joinDate?: string
-  password?: string
-  avatar?: string
+  gender?: string;
+  dob?: string;
+  identityCode?: string;
+  emergencyContactTitle?: string;
+  emergencyContactPhone?: string;
+  shiftStart?: string;
+  shiftEnd?: string;
+  baseSalary?: number;
+  spaCommissionRate?: number;
+  salaryBankName?: string;
+  salaryBankAccount?: string;
+  employmentType?: string;
+  joinDate?: string;
+  password?: string;
+  avatar?: string;
 }
 
 export interface UpdateSelfStaffDto {
-  avatar?: string
-  password?: string
-  salaryBankName?: string
-  salaryBankAccount?: string
+  avatar?: string;
+  password?: string;
+  salaryBankName?: string;
+  salaryBankAccount?: string;
 }
 
 export interface UploadDocumentDto {
-  type: DocumentType
-  description?: string
-  expiresAt?: string
+  type: DocumentType;
+  description?: string;
+  expiresAt?: string;
 }
 
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
@@ -198,7 +198,7 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   HEALTH_CERT: 'Giấy khám sức khỏe',
   TRAINING_CERT: 'Chứng chỉ đào tạo',
   OTHER: 'Tài liệu khác',
-}
+};
 
 export const DOCUMENT_TYPE_ICONS: Record<DocumentType, string> = {
   CCCD_FRONT: '🪪',
@@ -209,39 +209,39 @@ export const DOCUMENT_TYPE_ICONS: Record<DocumentType, string> = {
   HEALTH_CERT: '🏥',
   TRAINING_CERT: '📜',
   OTHER: '📁',
-}
+};
 
 function withDocumentDownloadUrl(document: EmployeeDocument): EmployeeDocument {
   return {
     ...document,
     fileUrl: `${API_URL}/api/staff/${encodeURIComponent(document.userId)}/documents/${encodeURIComponent(document.id)}`,
-  }
+  };
 }
 
 function filenameFromDisposition(disposition?: string) {
-  if (!disposition) return null
-  const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i)
-  if (utf8Match?.[1]) return decodeURIComponent(utf8Match[1])
-  const match = disposition.match(/filename="?([^";]+)"?/i)
-  return match?.[1] ?? null
+  if (!disposition) return null;
+  const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) return decodeURIComponent(utf8Match[1]);
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  return match?.[1] ?? null;
 }
 
 function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.style.display = 'none'
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function uploadForm(file: File) {
-  const formData = new FormData()
-  formData.append('file', file)
-  return formData
+  const formData = new FormData();
+  formData.append('file', file);
+  return formData;
 }
 
 export const staffApi = {
@@ -257,11 +257,11 @@ export const staffApi = {
       .then((r) => r.data.map(withDocumentDownloadUrl)),
 
   getSelfPerformance: (month?: number, year?: number) => {
-    const params = new URLSearchParams()
-    if (month) params.append('month', String(month))
-    if (year) params.append('year', String(year))
+    const params = new URLSearchParams();
+    if (month) params.append('month', String(month));
+    if (year) params.append('year', String(year));
 
-    return api.get<StaffPerformance>(`/staff/me/performance?${params}`).then((r) => r.data)
+    return api.get<StaffPerformance>(`/staff/me/performance?${params}`).then((r) => r.data);
   },
 
   getSelfBranchRoles: () => api.get<BranchRole[]>('/staff/me/branch-roles').then((r) => r.data),
@@ -292,20 +292,21 @@ export const staffApi = {
   exportExcel: async () => {
     const res = await api.get<Blob>('/staff/excel-export', {
       responseType: 'blob',
-    })
-    const filename = filenameFromDisposition(res.headers['content-disposition']) ?? 'nhan-vien.xlsx'
-    downloadBlob(res.data, filename)
-    return { filename }
+    });
+    const filename =
+      filenameFromDisposition(res.headers['content-disposition']) ?? 'nhan-vien.xlsx';
+    downloadBlob(res.data, filename);
+    return { filename };
   },
 
   downloadTemplate: async () => {
     const res = await api.get<Blob>('/staff/excel-template', {
       responseType: 'blob',
-    })
+    });
     const filename =
-      filenameFromDisposition(res.headers['content-disposition']) ?? 'nhan-vien-template.xlsx'
-    downloadBlob(res.data, filename)
-    return { filename }
+      filenameFromDisposition(res.headers['content-disposition']) ?? 'nhan-vien-template.xlsx';
+    downloadBlob(res.data, filename);
+    return { filename };
   },
 
   previewImport: async (file: File) => {
@@ -315,8 +316,8 @@ export const staffApi = {
       {
         headers: { 'Content-Type': 'multipart/form-data' },
       },
-    )
-    return data
+    );
+    return data;
   },
 
   applyImport: async (file: File) => {
@@ -326,8 +327,8 @@ export const staffApi = {
       {
         headers: { 'Content-Type': 'multipart/form-data' },
       },
-    )
-    return data
+    );
+    return data;
   },
 
   // Documents
@@ -337,17 +338,17 @@ export const staffApi = {
       .then((r) => r.data.map(withDocumentDownloadUrl)),
 
   uploadDocument: (userId: string, file: File, data: UploadDocumentDto) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    formData.append('type', data.type)
-    if (data.description) formData.append('description', data.description)
-    if (data.expiresAt) formData.append('expiresAt', data.expiresAt)
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', data.type);
+    if (data.description) formData.append('description', data.description);
+    if (data.expiresAt) formData.append('expiresAt', data.expiresAt);
 
     return api
       .post<EmployeeDocument>(`/staff/${userId}/documents/upload`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      .then((r) => withDocumentDownloadUrl(r.data))
+      .then((r) => withDocumentDownloadUrl(r.data));
   },
 
   deleteDocument: (userId: string, docId: string) =>
@@ -355,11 +356,11 @@ export const staffApi = {
 
   // Performance & Branch Roles
   getPerformance: (userId: string, month?: number, year?: number) => {
-    const params = new URLSearchParams()
-    if (month) params.append('month', String(month))
-    if (year) params.append('year', String(year))
+    const params = new URLSearchParams();
+    if (month) params.append('month', String(month));
+    if (year) params.append('year', String(year));
 
-    return api.get<StaffPerformance>(`/staff/${userId}/performance?${params}`).then((r) => r.data)
+    return api.get<StaffPerformance>(`/staff/${userId}/performance?${params}`).then((r) => r.data);
   },
 
   getBranchRoles: (userId: string) =>
@@ -367,8 +368,8 @@ export const staffApi = {
 
   getActivityLogs: (userId: string, limit = 50) =>
     api
-      .get<
-        StaffActivityLog[]
-      >(`/staff/${userId}/activity-logs?limit=${encodeURIComponent(String(limit))}`)
+      .get<StaffActivityLog[]>(
+        `/staff/${userId}/activity-logs?limit=${encodeURIComponent(String(limit))}`,
+      )
       .then((r) => r.data),
-}
+};

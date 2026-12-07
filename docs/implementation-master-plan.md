@@ -16,18 +16,18 @@ Khong dat muc tieu tach microservices trong dot nay. Modular monolith + worker r
 
 ## 2. Trang thai baseline
 
-| Hang muc | Trang thai 2026-09-19 | Ket luan |
-| --- | --- | --- |
-| Monorepo | Turborepo/pnpm, `apps/web`, `apps/api`, active packages | Da dung; da loai package placeholder khong duoc tham chieu |
-| Core operations | POS/orders, customers/pets, grooming, hotel, inventory/stock, finance/reports, HR | Da co nhieu flow; can regression end-to-end |
-| Auth | Cookie JWT, refresh token, Google OAuth, RBAC, workspace/membership va branch scope | Critical domain propagation da dong; con explicit frontend query-key migration |
-| Database | PostgreSQL/Prisma migrations, workspace-owned records, Branch scope, AI models | Critical tenant keys va contract da apply; RLS production va non-critical cleanup con lai |
-| Frontend | Next.js 15/React 19, domain pages, API clients, shared UI mot phan | Workspace switch cache/request bridge da co; explicit scope tuple migration con lai |
-| Queue | BullMQ/Redis runtime + typed in-memory fallback, worker va scheduler | P4 da dong; can P6 observability drill |
-| Realtime | Payment intent SSE + authenticated workspace event stream | P4 da dong; can mo rong domain event theo nhu cau |
-| AI | Provider adapters, encrypted credentials, Gemini OAuth core, tool registry, AI runs/traces, assistant UI, WebMCP boundary | Da co nen tang; can tenant/quota/safety/E2E |
-| Deploy | Docker Compose + API + worker + VPS script + CI lint/type-check/API test/build | P4 runtime gate pass; staging/observability drill con lai |
-| SaaS billing | Chua co plan/subscription/usage enforcement | Chua lam; sau tenant foundation |
+| Hang muc        | Trang thai 2026-09-19                                                                                                     | Ket luan                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Monorepo        | Turborepo/pnpm, `apps/web`, `apps/api`, active packages                                                                   | Da dung; da loai package placeholder khong duoc tham chieu                                |
+| Core operations | POS/orders, customers/pets, grooming, hotel, inventory/stock, finance/reports, HR                                         | Da co nhieu flow; can regression end-to-end                                               |
+| Auth            | Cookie JWT, refresh token, Google OAuth, RBAC, workspace/membership va branch scope                                       | Critical domain propagation da dong; con explicit frontend query-key migration            |
+| Database        | PostgreSQL/Prisma migrations, workspace-owned records, Branch scope, AI models                                            | Critical tenant keys va contract da apply; RLS production va non-critical cleanup con lai |
+| Frontend        | Next.js 15/React 19, domain pages, API clients, shared UI mot phan                                                        | Workspace switch cache/request bridge da co; explicit scope tuple migration con lai       |
+| Queue           | BullMQ/Redis runtime + typed in-memory fallback, worker va scheduler                                                      | P4 da dong; can P6 observability drill                                                    |
+| Realtime        | Payment intent SSE + authenticated workspace event stream                                                                 | P4 da dong; can mo rong domain event theo nhu cau                                         |
+| AI              | Provider adapters, encrypted credentials, Gemini OAuth core, tool registry, AI runs/traces, assistant UI, WebMCP boundary | Da co nen tang; can tenant/quota/safety/E2E                                               |
+| Deploy          | Docker Compose + API + worker + VPS script + CI lint/type-check/API test/build                                            | P4 runtime gate pass; staging/observability drill con lai                                 |
+| SaaS billing    | Chua co plan/subscription/usage enforcement                                                                               | Chua lam; sau tenant foundation                                                           |
 
 ## 3. Critical path
 
@@ -73,13 +73,13 @@ P2.2 -> P2.3 -> P2.4 -> P2.5 la thu tu bat buoc cho tenant isolation. X-01 va X-
 
 ### Cong viec
 
-| ID | Trang thai | Cong viec | Dau ra | Gate |
-| --- | --- | --- | --- | --- |
-| P0-01 | DONE | Hop nhat docs thanh `SYSTEM_OVERVIEW`, master plan, `AI_PLATFORM`, runbook | Docs map ro | Khong con link den tai lieu legacy |
-| P0-02 | DONE | Chot command root: lint, type-check, test, build, migration check | `pnpm quality:check` | Clean checkout chay duoc |
-| P0-03 | DONE | Kiem ke package active va package khong co consumer (`core`, `dataloader`, `api-client`) | Active/partial inventory | Khong co package chi ton tai trong docs |
-| P0-04 | DONE | Kiem tra generated artifacts, UTF-8, high-confidence secret, version hardcode va migration drift | `pnpm audit:p0`, `pnpm audit:secrets`, CI checks | PR bi chan khi vi pham |
-| P0-05 | DONE | Tao current route/module inventory tu code | `audit:p0` in inventory tu source | Khong dung danh sach page cu |
+| ID    | Trang thai | Cong viec                                                                                        | Dau ra                                           | Gate                                    |
+| ----- | ---------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ | --------------------------------------- |
+| P0-01 | DONE       | Hop nhat docs thanh `SYSTEM_OVERVIEW`, master plan, `AI_PLATFORM`, runbook                       | Docs map ro                                      | Khong con link den tai lieu legacy      |
+| P0-02 | DONE       | Chot command root: lint, type-check, test, build, migration check                                | `pnpm quality:check`                             | Clean checkout chay duoc                |
+| P0-03 | DONE       | Kiem ke package active va package khong co consumer (`core`, `dataloader`, `api-client`)         | Active/partial inventory                         | Khong co package chi ton tai trong docs |
+| P0-04 | DONE       | Kiem tra generated artifacts, UTF-8, high-confidence secret, version hardcode va migration drift | `pnpm audit:p0`, `pnpm audit:secrets`, CI checks | PR bi chan khi vi pham                  |
+| P0-05 | DONE       | Tao current route/module inventory tu code                                                       | `audit:p0` in inventory tu source                | Khong dung danh sach page cu            |
 
 ### P0 implementation result
 
@@ -108,14 +108,14 @@ Them theo thu tu:
 
 ### Cong viec
 
-| ID | Cong viec | Ranh gioi |
-| --- | --- | --- |
-| P1-01 | IN PROGRESS | Session claims la nguon workspace; chua co subdomain/custom domain |
-| P1-02 | IN PROGRESS | JWT/branch context va ActorContext package da co; propagation day du qua application/use-case layer con thieu |
-| P1-03 | DONE | Migration tao workspace mac dinh, backfill Branch va membership user hien tai |
-| P1-04 | TODO | Tao workspace, branch dau tien, user owner, invite member |
-| P1-05 | IN PROGRESS | API list/switch workspace va UI switcher da co; query keys va workspace-aware data hooks con thieu |
-| P1-06 | Tenant-aware seed/backup | Seed co workspace; backup/restore khong restore nham tenant |
+| ID    | Cong viec                | Ranh gioi                                                                                                     |
+| ----- | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| P1-01 | IN PROGRESS              | Session claims la nguon workspace; chua co subdomain/custom domain                                            |
+| P1-02 | IN PROGRESS              | JWT/branch context va ActorContext package da co; propagation day du qua application/use-case layer con thieu |
+| P1-03 | DONE                     | Migration tao workspace mac dinh, backfill Branch va membership user hien tai                                 |
+| P1-04 | TODO                     | Tao workspace, branch dau tien, user owner, invite member                                                     |
+| P1-05 | IN PROGRESS              | API list/switch workspace va UI switcher da co; query keys va workspace-aware data hooks con thieu            |
+| P1-06 | Tenant-aware seed/backup | Seed co workspace; backup/restore khong restore nham tenant                                                   |
 
 ### Gate
 
@@ -160,14 +160,14 @@ P2 khong chi la them guard. Phai dong thoi hoan thien `ActorContext`, tenant key
 
 **Muc tieu:** moi use-case nhay cam nhan actor context tu server, khong doc truc tiep `workspaceId`, `branchId`, role hay permission tu payload client.
 
-| Buoc | Cong viec | Dau ra bat buoc |
-| --- | --- | --- |
-| P2.2.1 | Chot contract `ActorContext`: `userId`, `workspaceId`, membership status, workspace role, permission set, allowed branch IDs, requestId, sessionId | Mot type/mapper duy nhat duoc dung boi controller, policy, AI va audit |
-| P2.2.2 | Tao `WorkspaceMembershipGuard`/tenant context cho route workspace; request thieu membership hoac workspace khong hop le bi tu choi | Khong con route quan trong nao tu suy workspace tu body/query |
-| P2.2.3 | Tao `BranchScopePolicy`; branch tu header/body chi la input de validate, khong phai quyen. Server phai xac nhan branch thuoc workspace va actor duoc phep dung | Khong co branch escalation/branch IDOR |
-| P2.2.4 | Bat buoc controller truyen actor vao application service, bat dau voi inventory, promotion, order, stock, settings va AI | Xoa cac ham service khong co actor o critical path |
-| P2.2.5 | Hoan thien session binding: refresh token/session gan voi user + workspace, rotate/revoke, revoke theo session/workspace/user; stale workspace switch bi tu choi | Session revoke va workspace switch co test |
-| P2.2.6 | Audit thay doi membership, role, workspace setting, credential, AI tool, mutation va session | Audit record co actor/workspace/branch/request correlation |
+| Buoc   | Cong viec                                                                                                                                                        | Dau ra bat buoc                                                        |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| P2.2.1 | Chot contract `ActorContext`: `userId`, `workspaceId`, membership status, workspace role, permission set, allowed branch IDs, requestId, sessionId               | Mot type/mapper duy nhat duoc dung boi controller, policy, AI va audit |
+| P2.2.2 | Tao `WorkspaceMembershipGuard`/tenant context cho route workspace; request thieu membership hoac workspace khong hop le bi tu choi                               | Khong con route quan trong nao tu suy workspace tu body/query          |
+| P2.2.3 | Tao `BranchScopePolicy`; branch tu header/body chi la input de validate, khong phai quyen. Server phai xac nhan branch thuoc workspace va actor duoc phep dung   | Khong co branch escalation/branch IDOR                                 |
+| P2.2.4 | Bat buoc controller truyen actor vao application service, bat dau voi inventory, promotion, order, stock, settings va AI                                         | Xoa cac ham service khong co actor o critical path                     |
+| P2.2.5 | Hoan thien session binding: refresh token/session gan voi user + workspace, rotate/revoke, revoke theo session/workspace/user; stale workspace switch bi tu choi | Session revoke va workspace switch co test                             |
+| P2.2.6 | Audit thay doi membership, role, workspace setting, credential, AI tool, mutation va session                                                                     | Audit record co actor/workspace/branch/request correlation             |
 
 **Da trien khai trong dot nay:**
 
@@ -201,12 +201,12 @@ P2 khong chi la them guard. Phai dong thoi hoan thien `ActorContext`, tenant key
 
 #### Phan loai ownership
 
-| Nhom | Nguyen tac | Model can audit/backfill |
-| --- | --- | --- |
-| Workspace-owned | Them `workspaceId` truc tiep, index va unique constraint theo workspace | `Product`, `Service`, `Promotion`, `Supplier`, `CustomerGroup`, `Category`, `Brand`, `Unit`, `PriceBook`, `PaymentMethod`, `CashbookCategory`, `SystemConfig`, `StoredAsset` |
-| Workspace-owned AI/audit | Khong suy tenant tu `userId`; record phai luu workspace va branch neu co | `AiDefinition`, `AiConversation`, `AiRun`, `AiToolTrace`, `AiMutationExecution`, `ActivityLog` |
-| Branch-owned | Luu `branchId`, validate branch thuoc workspace; them workspaceId neu query/report can scope truc tiep | customer, pet, order, stock, finance, grooming, hotel, HR va cac ledger record |
-| Cross-scope mapping | Khong dung JSON/string array lam boundary authorization; dung join table co FK va workspace scope | `Promotion.branchIds`, `PaymentMethod.branchIds`, `PriceBook.branchIds` |
+| Nhom                     | Nguyen tac                                                                                             | Model can audit/backfill                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace-owned          | Them `workspaceId` truc tiep, index va unique constraint theo workspace                                | `Product`, `Service`, `Promotion`, `Supplier`, `CustomerGroup`, `Category`, `Brand`, `Unit`, `PriceBook`, `PaymentMethod`, `CashbookCategory`, `SystemConfig`, `StoredAsset` |
+| Workspace-owned AI/audit | Khong suy tenant tu `userId`; record phai luu workspace va branch neu co                               | `AiDefinition`, `AiConversation`, `AiRun`, `AiToolTrace`, `AiMutationExecution`, `ActivityLog`                                                                               |
+| Branch-owned             | Luu `branchId`, validate branch thuoc workspace; them workspaceId neu query/report can scope truc tiep | customer, pet, order, stock, finance, grooming, hotel, HR va cac ledger record                                                                                               |
+| Cross-scope mapping      | Khong dung JSON/string array lam boundary authorization; dung join table co FK va workspace scope      | `Promotion.branchIds`, `PaymentMethod.branchIds`, `PriceBook.branchIds`                                                                                                      |
 
 #### Thu tu migration
 
@@ -451,14 +451,14 @@ Chi tiet nam trong `AI_PLATFORM.md`, nhung thu tu phai bam theo P2/P4:
 
 ### P6.1 Test matrix
 
-| Lop | Bat buoc |
-| --- | --- |
-| Unit | domain policies, permission resolver, parsers, money/rounding, pricing, stock ledger, AI tool validation |
-| Integration | auth/session, tenant scope, order/payment, stock receive/return, promotion, backup/restore, storage, queue worker |
-| E2E | login, workspace switch, POS, grooming, hotel, inventory, stock, reports, settings, AI read-only, AI OAuth mock |
-| Security | IDOR, tenant isolation, branch escalation, upload traversal, CSRF/session, SSRF, prompt injection, secret redaction |
-| Contract | OpenAPI/DTO, pagination/error envelope, queue job payload, event envelope, AI tool schemas |
-| Load | dashboard/report, search, POS checkout, payment retry, AI rate limit, queue throughput |
+| Lop         | Bat buoc                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| Unit        | domain policies, permission resolver, parsers, money/rounding, pricing, stock ledger, AI tool validation            |
+| Integration | auth/session, tenant scope, order/payment, stock receive/return, promotion, backup/restore, storage, queue worker   |
+| E2E         | login, workspace switch, POS, grooming, hotel, inventory, stock, reports, settings, AI read-only, AI OAuth mock     |
+| Security    | IDOR, tenant isolation, branch escalation, upload traversal, CSRF/session, SSRF, prompt injection, secret redaction |
+| Contract    | OpenAPI/DTO, pagination/error envelope, queue job payload, event envelope, AI tool schemas                          |
+| Load        | dashboard/report, search, POS checkout, payment retry, AI rate limit, queue throughput                              |
 
 ### P6.2 CI and observability
 

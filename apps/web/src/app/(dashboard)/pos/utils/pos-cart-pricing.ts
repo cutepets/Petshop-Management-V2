@@ -16,20 +16,29 @@ export function calculatePosLineTotal(unitPrice: unknown, quantity: unknown, dis
   return Math.max(0, (safeUnitPrice - safeDiscount) * safeQuantity);
 }
 
-export function clampPosOrderDiscount(discount: unknown, subtotal: unknown, shippingFee: unknown = 0) {
+export function clampPosOrderDiscount(
+  discount: unknown,
+  subtotal: unknown,
+  shippingFee: unknown = 0,
+) {
   const safeSubtotal = Math.max(0, toFiniteNumber(subtotal));
   const safeShippingFee = Math.max(0, toFiniteNumber(shippingFee));
   const safeDiscount = Math.max(0, toFiniteNumber(discount));
   return Math.min(safeDiscount, safeSubtotal + safeShippingFee);
 }
 
-export function isTempPosCartItem(item: {
-  isTemp?: boolean;
-  isTempItem?: boolean;
-  type?: string;
-  productId?: string;
-  productVariantId?: string;
-} | null | undefined) {
+export function isTempPosCartItem(
+  item:
+    | {
+        isTemp?: boolean;
+        isTempItem?: boolean;
+        type?: string;
+        productId?: string;
+        productVariantId?: string;
+      }
+    | null
+    | undefined,
+) {
   if (!item) return false;
   if (item.isTemp || item.isTempItem) return true;
   return item.type === 'product' && !item.productId && !item.productVariantId;

@@ -1,5 +1,5 @@
-import type { CreateCageDto } from '../../../dto/create-hotel.dto.js'
+import type { CreateCageDto } from '../../../dto/create-hotel.dto.js';
 
 export class CreateCageCommand {
-    constructor(public readonly dto: CreateCageDto) { }
+  constructor(public readonly dto: CreateCageDto) {}
 }

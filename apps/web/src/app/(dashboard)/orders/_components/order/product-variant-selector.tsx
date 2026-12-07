@@ -1,32 +1,32 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import { buildProductVariantName } from '@petshop/shared'
-import { formatCurrency } from '@/lib/utils'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonSecondaryClass } from '@/components/ui/form-layout'
+import Image from 'next/image';
+import { buildProductVariantName } from '@petshop/shared';
+import { formatCurrency } from '@/lib/utils';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 interface ProductVariant {
-  id: string
-  name: string
-  displayName?: string | null
-  variantLabel?: string | null
-  unitLabel?: string | null
-  sku?: string | null
-  barcode?: string | null
-  image?: string | null
-  price?: number | null
-  sellingPrice?: number | null
-  stock?: number | null
-  availableStock?: number | null
+  id: string;
+  name: string;
+  displayName?: string | null;
+  variantLabel?: string | null;
+  unitLabel?: string | null;
+  sku?: string | null;
+  barcode?: string | null;
+  image?: string | null;
+  price?: number | null;
+  sellingPrice?: number | null;
+  stock?: number | null;
+  availableStock?: number | null;
 }
 
 interface ProductVariantSelectorProps {
-  isOpen: boolean
-  productName: string
-  variants: ProductVariant[]
-  onSelect: (variant: ProductVariant) => void
-  onClose: () => void
+  isOpen: boolean;
+  productName: string;
+  variants: ProductVariant[];
+  onSelect: (variant: ProductVariant) => void;
+  onClose: () => void;
 }
 
 export function ProductVariantSelector({
@@ -40,7 +40,7 @@ export function ProductVariantSelector({
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Chọn phiên bản"
       description={productName}
@@ -56,14 +56,14 @@ export function ProductVariantSelector({
           const displayName =
             variant.displayName ??
             buildProductVariantName(productName, variant.variantLabel, variant.unitLabel) ??
-            variant.name
+            variant.name;
           const metaLabel = [
             variant.variantLabel,
             variant.unitLabel,
             variant.sku || 'Không có mã SKU',
           ]
             .filter(Boolean)
-            .join(' • ')
+            .join(' • ');
 
           return (
             <button
@@ -113,9 +113,9 @@ export function ProductVariantSelector({
                 ) : null}
               </div>
             </button>
-          )
+          );
         })}
       </div>
     </AppDialog>
-  )
+  );
 }

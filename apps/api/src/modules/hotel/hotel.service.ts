@@ -1,13 +1,31 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { HotelLineType, PaymentStatus, Prisma } from '@petshop/database';
 import { generateHotelStayCode as formatHotelStayCode } from '@petshop/shared';
-import { assertBranchAccess, getScopedBranchIds, resolveWritableBranchId, type BranchScopedUser } from '../../common/utils/branch-scope.util.js';
+import {
+  assertBranchAccess,
+  getScopedBranchIds,
+  resolveWritableBranchId,
+  type BranchScopedUser,
+} from '../../common/utils/branch-scope.util.js';
 import { resolveBranchIdentity } from '../../common/utils/branch-identity.util.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { buildCancelledServiceOrderMutation } from '../orders/application/order-cancelled-service.application.js';
 import { autoExportPaidServiceOnlyOrder } from '../orders/application/order-service-auto-export.application.js';
-import { CreateHotelRateTableDto, CreateHotelStayDto, CreateCageDto, HotelStayAdjustmentDto, CreateHotelStayHealthLogDto, CreateHotelStayNoteDto } from './dto/create-hotel.dto.js';
-import { CalculateHotelPriceDto, CheckoutHotelStayDto, UpdateHotelRateTableDto, UpdateHotelStayDto, UpdateCageDto } from './dto/update-hotel.dto.js';
+import {
+  CreateHotelRateTableDto,
+  CreateHotelStayDto,
+  CreateCageDto,
+  HotelStayAdjustmentDto,
+  CreateHotelStayHealthLogDto,
+  CreateHotelStayNoteDto,
+} from './dto/create-hotel.dto.js';
+import {
+  CalculateHotelPriceDto,
+  CheckoutHotelStayDto,
+  UpdateHotelRateTableDto,
+  UpdateHotelStayDto,
+  UpdateCageDto,
+} from './dto/update-hotel.dto.js';
 
 const ACTIVE_STAY_STATUSES = ['BOOKED', 'CHECKED_IN'] as const;
 const HALF_DAY_HOURS = 12;
@@ -46,17 +64,19 @@ type HotelPricingPreview = {
   pricingSnapshot: Record<string, unknown>;
 };
 
-type HotelAdjustmentInput = HotelStayAdjustmentDto | {
-  id?: string;
-  type?: string;
-  label: string;
-  amount: number;
-  note?: string;
-};
+type HotelAdjustmentInput =
+  | HotelStayAdjustmentDto
+  | {
+      id?: string;
+      type?: string;
+      label: string;
+      amount: number;
+      note?: string;
+    };
 
 @Injectable()
 export class HotelService {
-  constructor(private readonly prisma: DatabaseService) { }
+  constructor(private readonly prisma: DatabaseService) {}
 
   private deriveHalfDayPrice(fullDayPrice: number) {
     return this.roundCurrency(fullDayPrice / 2);
@@ -186,7 +206,10 @@ export class HotelService {
     const normalizedEndDate = endDate ?? startDate;
     const durationDays = Math.max(
       0,
-      Math.round((this.startOfDay(normalizedEndDate).getTime() - this.startOfDay(startDate).getTime()) / DAY_IN_MS),
+      Math.round(
+        (this.startOfDay(normalizedEndDate).getTime() - this.startOfDay(startDate).getTime()) /
+          DAY_IN_MS,
+      ),
     );
     const shiftedStartDate = new Date(year, startDate.getMonth(), startDate.getDate());
     const shiftedEndDate = this.addDays(shiftedStartDate, durationDays);
@@ -240,7 +263,12 @@ export class HotelService {
 
   private async logStayActivity(
     action: string,
-    stay: { id: string; stayCode?: string | null; branchId?: string | null; petName?: string | null },
+    stay: {
+      id: string;
+      stayCode?: string | null;
+      branchId?: string | null;
+      petName?: string | null;
+    },
     user?: BranchScopedUser,
     details?: Record<string, unknown>,
   ) {
@@ -274,9 +302,15 @@ export class HotelService {
     return 'REGULAR';
   }
 
-  private buildChargeLineLabel(dayType: ChargeDayType, weightBandLabel: string, holidayName?: string | null) {
+  private buildChargeLineLabel(
+    dayType: ChargeDayType,
+    weightBandLabel: string,
+    holidayName?: string | null,
+  ) {
     if (dayType !== 'HOLIDAY') return `Hotel ${weightBandLabel}`;
-    return holidayName ? `Hotel lễ ${holidayName} - ${weightBandLabel}` : `Hotel ngày lễ ${weightBandLabel}`;
+    return holidayName
+      ? `Hotel lễ ${holidayName} - ${weightBandLabel}`
+      : `Hotel ngày lễ ${weightBandLabel}`;
   }
 
   private getChargeUnitsForSegment(start: Date, end: Date) {
@@ -324,7 +358,9 @@ export class HotelService {
       ...cage,
       status: activeStay ? 'OCCUPIED' : 'AVAILABLE',
       currentStay: activeStay ? this.mapStay(activeStay) : null,
-      hotelStays: Array.isArray(cage.hotelStays) ? cage.hotelStays.map((stay: any) => this.mapStay(stay)) : [],
+      hotelStays: Array.isArray(cage.hotelStays)
+        ? cage.hotelStays.map((stay: any) => this.mapStay(stay))
+        : [],
     };
   }
 
@@ -387,8 +423,8 @@ export class HotelService {
                 ],
               },
             ],
-          }
-        ]
+          },
+        ],
       },
       include: {
         customer: {
@@ -412,7 +448,8 @@ export class HotelService {
     estimatedCheckOut?: Date | null;
     excludeId?: string;
   }) {
-    const windowEnd = params.estimatedCheckOut ?? new Date(params.checkIn.getTime() + 24 * 60 * 60 * 1000);
+    const windowEnd =
+      params.estimatedCheckOut ?? new Date(params.checkIn.getTime() + 24 * 60 * 60 * 1000);
 
     const overlap = await this.prisma.hotelStay.findFirst({
       where: {
@@ -486,12 +523,11 @@ export class HotelService {
       orderBy: { createdAt: 'asc' },
     });
     if (orderItems.length === 0) return;
-    const description = stay.chargeLines.length > 0
-      ? stay.chargeLines.map((line) => line.label).join(' + ')
-      : null;
+    const description =
+      stay.chargeLines.length > 0 ? stay.chargeLines.map((line) => line.label).join(' + ') : null;
     const isExtraOrderItem = (item: { pricingSnapshot: unknown }) =>
-      (item.pricingSnapshot as any)?.serviceRole === 'EXTRA'
-      || (item.pricingSnapshot as any)?.chargeLine?.serviceRole === 'EXTRA';
+      (item.pricingSnapshot as any)?.serviceRole === 'EXTRA' ||
+      (item.pricingSnapshot as any)?.chargeLine?.serviceRole === 'EXTRA';
     const mainOrderItems = orderItems.filter((item) => !isExtraOrderItem(item));
     const firstOrderItem = mainOrderItems[0] ?? orderItems[0]!;
     const buildChargeLineSnapshot = (line: (typeof stay.chargeLines)[number], index: number) => ({
@@ -512,7 +548,8 @@ export class HotelService {
     if (stay.chargeLines.length > 0) {
       for (const [index, line] of stay.chargeLines.entries()) {
         const target = mainOrderItems[index];
-        const discountItem = index === 0 ? Math.max(0, Number(firstOrderItem.discountItem ?? 0)) : 0;
+        const discountItem =
+          index === 0 ? Math.max(0, Number(firstOrderItem.discountItem ?? 0)) : 0;
         const subtotal = Math.max(0, Number(line.subtotal ?? 0) - discountItem);
         const pricingSnapshot = buildChargeLineSnapshot(line, index) as Prisma.InputJsonValue;
 
@@ -635,17 +672,17 @@ export class HotelService {
   }
 
   async reorderCages(cageIds: string[]) {
-    if (!Array.isArray(cageIds) || cageIds.length === 0) return { success: true }
+    if (!Array.isArray(cageIds) || cageIds.length === 0) return { success: true };
 
     const updates = cageIds.map((id, index) =>
       this.prisma.cage.update({
         where: { id },
         data: { position: index },
-      })
-    )
+      }),
+    );
 
-    await this.prisma.$transaction(updates)
-    return { success: true }
+    await this.prisma.$transaction(updates);
+    return { success: true };
   }
 
   async updateCage(id: string, data: UpdateCageDto) {
@@ -687,12 +724,7 @@ export class HotelService {
 
     return this.prisma.hotelRateTable.findMany({
       where,
-      orderBy: [
-        { year: 'desc' },
-        { lineType: 'asc' },
-        { species: 'asc' },
-        { minWeight: 'asc' },
-      ],
+      orderBy: [{ year: 'desc' }, { lineType: 'asc' }, { species: 'asc' }, { minWeight: 'asc' }],
     });
   }
 
@@ -736,10 +768,7 @@ export class HotelService {
         serviceType: 'HOTEL',
         isActive: true,
         minWeight: { lte: weight },
-        OR: [
-          { species: null },
-          { species: { equals: species, mode: 'insensitive' } },
-        ],
+        OR: [{ species: null }, { species: { equals: species, mode: 'insensitive' } }],
       },
       orderBy: [{ minWeight: 'desc' }, { sortOrder: 'asc' }],
     });
@@ -769,28 +798,19 @@ export class HotelService {
     const where: Prisma.HotelRateTableWhereInput = params.rateTableId
       ? { id: params.rateTableId }
       : {
-        isActive: true,
-        year: params.date.getFullYear(),
-        lineType: params.dayType,
-        OR: [
-          { species: null },
-          { species: { equals: params.species, mode: 'insensitive' } },
-        ],
-        AND: [
-          {
-            OR: [
-              { minWeight: null },
-              { minWeight: { lte: params.weight } },
-            ],
-          },
-          {
-            OR: [
-              { maxWeight: null },
-              { maxWeight: { gt: params.weight } },
-            ],
-          },
-        ],
-      };
+          isActive: true,
+          year: params.date.getFullYear(),
+          lineType: params.dayType,
+          OR: [{ species: null }, { species: { equals: params.species, mode: 'insensitive' } }],
+          AND: [
+            {
+              OR: [{ minWeight: null }, { minWeight: { lte: params.weight } }],
+            },
+            {
+              OR: [{ maxWeight: null }, { maxWeight: { gt: params.weight } }],
+            },
+          ],
+        };
 
     const rate = await this.prisma.hotelRateTable.findFirst({
       where,
@@ -866,7 +886,9 @@ export class HotelService {
     const holidaysByDateKey = new Map<string, string>();
     for (const holiday of holidayDates) {
       const ranges = holiday.isRecurring
-        ? [...yearKeys].map((year) => this.shiftRecurringHolidayToYear(holiday.date, holiday.endDate, year))
+        ? [...yearKeys].map((year) =>
+            this.shiftRecurringHolidayToYear(holiday.date, holiday.endDate, year),
+          )
         : [{ date: holiday.date, endDate: holiday.endDate ?? holiday.date }];
 
       for (const range of ranges) {
@@ -882,26 +904,27 @@ export class HotelService {
 
     const priceRules = configuredBand
       ? await this.prisma.hotelPriceRule.findMany({
-        where: {
-          isActive: true,
-          year: { in: [...yearKeys] },
-          weightBandId: configuredBand.band.id,
-          AND: [
-            ...(params.branchId
-              ? [{ OR: [{ branchId: params.branchId }, { branchId: null }] }]
-              : [{ branchId: null }]),
-            {
-              OR: [
-                { species: null },
-                { species: { equals: params.species, mode: 'insensitive' } },
-              ],
-            },
-          ],
-        },
-      })
+          where: {
+            isActive: true,
+            year: { in: [...yearKeys] },
+            weightBandId: configuredBand.band.id,
+            AND: [
+              ...(params.branchId
+                ? [{ OR: [{ branchId: params.branchId }, { branchId: null }] }]
+                : [{ branchId: null }]),
+              {
+                OR: [
+                  { species: null },
+                  { species: { equals: params.species, mode: 'insensitive' } },
+                ],
+              },
+            ],
+          },
+        })
       : [];
 
-    const segments: Array<HotelChargeLineDraft & { dateKey: string; holidayName?: string | null }> = [];
+    const segments: Array<HotelChargeLineDraft & { dateKey: string; holidayName?: string | null }> =
+      [];
     const totalDurationMs = pricingEnd.getTime() - params.checkIn.getTime();
     const windows: Array<{ cursor: Date; quantityDays: number }> = [];
 
@@ -932,20 +955,21 @@ export class HotelService {
         const dayType: ChargeDayType = holidayName ? 'HOLIDAY' : 'REGULAR';
         const matchedRule = configuredBand
           ? priceRules
-            .filter((rule) => rule.year === cursor.getFullYear() && rule.dayType === dayType)
-            .sort((left, right) => {
-              const leftBranchExact = left.branchId === params.branchId ? 1 : 0;
-              const rightBranchExact = right.branchId === params.branchId ? 1 : 0;
-              const leftExact = left.species?.toLowerCase() === params.species.toLowerCase() ? 1 : 0;
-              const rightExact = right.species?.toLowerCase() === params.species.toLowerCase() ? 1 : 0;
-              if (rightBranchExact !== leftBranchExact) return rightBranchExact - leftBranchExact;
-              return rightExact - leftExact;
-            })[0]
+              .filter((rule) => rule.year === cursor.getFullYear() && rule.dayType === dayType)
+              .sort((left, right) => {
+                const leftBranchExact = left.branchId === params.branchId ? 1 : 0;
+                const rightBranchExact = right.branchId === params.branchId ? 1 : 0;
+                const leftExact =
+                  left.species?.toLowerCase() === params.species.toLowerCase() ? 1 : 0;
+                const rightExact =
+                  right.species?.toLowerCase() === params.species.toLowerCase() ? 1 : 0;
+                if (rightBranchExact !== leftBranchExact) return rightBranchExact - leftBranchExact;
+                return rightExact - leftExact;
+              })[0]
           : null;
 
-        const resolvedRate =
-          matchedRule
-            ? {
+        const resolvedRate = matchedRule
+          ? {
               unitPrice: matchedRule.fullDayPrice,
               weightBand: configuredBand!.weightBand,
               snapshot: {
@@ -960,7 +984,7 @@ export class HotelService {
                 fullDayPrice: matchedRule.fullDayPrice,
               },
             }
-            : await this.findLegacyRateForSegment({
+          : await this.findLegacyRateForSegment({
               species: params.species,
               weight,
               date: cursor,
@@ -996,12 +1020,16 @@ export class HotelService {
           },
         });
       }
-
     }
 
     const grouped = new Map<string, HotelChargeLineDraft>();
     for (const segment of segments) {
-      const key = [segment.dayType, segment.weightBandId ?? 'legacy', segment.unitPrice, segment.label].join('|');
+      const key = [
+        segment.dayType,
+        segment.weightBandId ?? 'legacy',
+        segment.unitPrice,
+        segment.label,
+      ].join('|');
       const existing = grouped.get(key);
 
       if (existing) {
@@ -1009,7 +1037,10 @@ export class HotelService {
         existing.subtotal = this.roundCurrency(existing.subtotal + segment.subtotal);
         existing.pricingSnapshot = {
           ...(existing.pricingSnapshot ?? {}),
-          dates: [...(((existing.pricingSnapshot as any)?.dates ?? []) as string[]), segment.dateKey],
+          dates: [
+            ...(((existing.pricingSnapshot as any)?.dates ?? []) as string[]),
+            segment.dateKey,
+          ],
         };
         continue;
       }
@@ -1033,19 +1064,25 @@ export class HotelService {
       ...line,
       sortOrder: index,
     }));
-    const totalDays = this.roundCurrency(chargeLines.reduce((sum, line) => sum + line.quantityDays, 0));
-    const totalPrice = this.roundCurrency(chargeLines.reduce((sum, line) => sum + line.subtotal, 0));
+    const totalDays = this.roundCurrency(
+      chargeLines.reduce((sum, line) => sum + line.quantityDays, 0),
+    );
+    const totalPrice = this.roundCurrency(
+      chargeLines.reduce((sum, line) => sum + line.subtotal, 0),
+    );
     const averageDailyRate = totalDays > 0 ? this.roundCurrency(totalPrice / totalDays) : 0;
     const weightBand =
       configuredBand?.weightBand ??
       (chargeLines[0]
         ? {
-          id: chargeLines[0].weightBandId,
-          label: String((chargeLines[0].pricingSnapshot as any)?.weightBandLabel ?? 'Theo cân nặng'),
-          minWeight: null,
-          maxWeight: null,
-          source: 'LEGACY' as const,
-        }
+            id: chargeLines[0].weightBandId,
+            label: String(
+              (chargeLines[0].pricingSnapshot as any)?.weightBandLabel ?? 'Theo cân nặng',
+            ),
+            minWeight: null,
+            maxWeight: null,
+            source: 'LEGACY' as const,
+          }
         : null);
 
     return {
@@ -1076,7 +1113,12 @@ export class HotelService {
     };
   }
 
-  private buildStayBreakdownSnapshot(preview: HotelPricingPreview, promotion: number, surcharge: number, finalTotalPrice: number) {
+  private buildStayBreakdownSnapshot(
+    preview: HotelPricingPreview,
+    promotion: number,
+    surcharge: number,
+    finalTotalPrice: number,
+  ) {
     return {
       ...preview.pricingSnapshot,
       promotion,
@@ -1098,9 +1140,9 @@ export class HotelService {
     const branch = await resolveBranchIdentity(this.prisma, writableBranchId);
     const linkedOrder = data.orderId
       ? await this.prisma.order.findUnique({
-        where: { id: data.orderId },
-        select: { createdAt: true },
-      })
+          where: { id: data.orderId },
+          select: { createdAt: true },
+        })
       : null;
     const codeDate = linkedOrder?.createdAt ?? new Date();
 
@@ -1110,7 +1152,9 @@ export class HotelService {
       estimatedCheckOut,
     });
     const promotion = data.promotion ?? 0;
-    const surcharge = data.adjustments ? this.sumAdjustmentAmount(data.adjustments) : (data.surcharge ?? 0);
+    const surcharge = data.adjustments
+      ? this.sumAdjustmentAmount(data.adjustments)
+      : (data.surcharge ?? 0);
     const pricingPreview = await this.buildHotelPricingPreview({
       species: pet.species,
       weight: pet.weight,
@@ -1119,9 +1163,15 @@ export class HotelService {
       checkOut: estimatedCheckOut,
       ...(data.rateTableId ? { rateTableId: data.rateTableId } : {}),
     });
-    const totalPrice = data.totalPrice ?? this.roundCurrency(pricingPreview.totalPrice + surcharge - promotion);
+    const totalPrice =
+      data.totalPrice ?? this.roundCurrency(pricingPreview.totalPrice + surcharge - promotion);
     const dailyRate = data.dailyRate ?? data.price ?? pricingPreview.averageDailyRate;
-    const breakdownSnapshot = this.buildStayBreakdownSnapshot(pricingPreview, promotion, surcharge, totalPrice);
+    const breakdownSnapshot = this.buildStayBreakdownSnapshot(
+      pricingPreview,
+      promotion,
+      surcharge,
+      totalPrice,
+    );
 
     const stayCode = await this.generateStayCode(codeDate, branch.code);
 
@@ -1186,7 +1236,7 @@ export class HotelService {
             toStatus: stay.status,
             note: data.notes?.trim() || 'Khởi tạo phiếu',
             performedBy: user.userId,
-          }
+          },
         });
       }
 
@@ -1213,10 +1263,7 @@ export class HotelService {
   async findStayById(id: string, user?: BranchScopedUser) {
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       include: this.stayInclude,
     });
@@ -1228,10 +1275,7 @@ export class HotelService {
   async findStayByCode(code: string, user?: BranchScopedUser) {
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { stayCode: { equals: code, mode: 'insensitive' } },
-          { id: code },
-        ],
+        OR: [{ stayCode: { equals: code, mode: 'insensitive' } }, { id: code }],
       },
       include: this.stayInclude,
     });
@@ -1240,13 +1284,15 @@ export class HotelService {
     return this.mapStay(stay);
   }
 
-  async updateStay(id: string, data: UpdateHotelStayDto, user?: BranchScopedUser, requestedBranchId?: string) {
+  async updateStay(
+    id: string,
+    data: UpdateHotelStayDto,
+    user?: BranchScopedUser,
+    requestedBranchId?: string,
+  ) {
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       include: this.stayInclude,
     });
@@ -1266,13 +1312,13 @@ export class HotelService {
       : data.checkOutActual === null
         ? null
         : undefined;
-    let nextCheckIn = requestedCheckedInAt ?? (
-      data.checkIn
+    let nextCheckIn =
+      requestedCheckedInAt ??
+      (data.checkIn
         ? new Date(data.checkIn)
         : stay.status === 'CHECKED_IN' && stay.checkedInAt
           ? stay.checkedInAt
-          : stay.checkIn
-    );
+          : stay.checkIn);
     let nextPet = stay.pet;
     const statusTransition = data.status && data.status !== stay.status ? data.status : null;
     const nextEstimatedCheckOut = data.estimatedCheckOut
@@ -1308,21 +1354,28 @@ export class HotelService {
     }
 
     if (data.customerId !== undefined) {
-      updateData.customer = data.customerId ? { connect: { id: data.customerId } } : { disconnect: true };
+      updateData.customer = data.customerId
+        ? { connect: { id: data.customerId } }
+        : { disconnect: true };
     }
-    const nextBranchId = data.branchId !== undefined || requestedBranchId
-      ? resolveWritableBranchId(user, data.branchId ?? requestedBranchId)
-      : stay.branchId;
+    const nextBranchId =
+      data.branchId !== undefined || requestedBranchId
+        ? resolveWritableBranchId(user, data.branchId ?? requestedBranchId)
+        : stay.branchId;
 
     if (data.branchId !== undefined || requestedBranchId) {
       const writableBranchId = nextBranchId;
-      updateData.branch = writableBranchId ? { connect: { id: writableBranchId } } : { disconnect: true };
+      updateData.branch = writableBranchId
+        ? { connect: { id: writableBranchId } }
+        : { disconnect: true };
     }
     if (data.cageId !== undefined) {
       updateData.cage = data.cageId ? { connect: { id: data.cageId } } : { disconnect: true };
     }
     if (data.rateTableId !== undefined) {
-      updateData.rateTable = data.rateTableId ? { connect: { id: data.rateTableId } } : { disconnect: true };
+      updateData.rateTable = data.rateTableId
+        ? { connect: { id: data.rateTableId } }
+        : { disconnect: true };
     }
     if (data.orderId !== undefined) {
       updateData.order = data.orderId ? { connect: { id: data.orderId } } : { disconnect: true };
@@ -1341,7 +1394,9 @@ export class HotelService {
       updateData.checkOut = requestedCheckOutActual;
     }
     if (data.estimatedCheckOut !== undefined) {
-      updateData.estimatedCheckOut = data.estimatedCheckOut ? new Date(data.estimatedCheckOut) : null;
+      updateData.estimatedCheckOut = data.estimatedCheckOut
+        ? new Date(data.estimatedCheckOut)
+        : null;
     }
     if (data.status) updateData.status = data.status;
     if (data.lineType) updateData.lineType = data.lineType;
@@ -1357,7 +1412,9 @@ export class HotelService {
     if (data.promotion !== undefined) updateData.promotion = data.promotion;
     if (data.surcharge !== undefined) updateData.surcharge = data.surcharge;
     if (data.weightBandId !== undefined) {
-      updateData.weightBand = data.weightBandId ? { connect: { id: data.weightBandId } } : { disconnect: true };
+      updateData.weightBand = data.weightBandId
+        ? { connect: { id: data.weightBandId } }
+        : { disconnect: true };
     }
 
     if (statusTransition === 'CHECKED_IN') {
@@ -1379,7 +1436,9 @@ export class HotelService {
     const changedKeys = Object.keys(data);
     const isNotesOnlyUpdate =
       changedKeys.length > 0 &&
-      changedKeys.every((key) => ['notes', 'petNotes', 'accessories', 'secondaryPhone'].includes(key));
+      changedKeys.every((key) =>
+        ['notes', 'petNotes', 'accessories', 'secondaryPhone'].includes(key),
+      );
 
     if (isNotesOnlyUpdate) {
       const updated = await this.prisma.$transaction(async (tx) => {
@@ -1437,7 +1496,7 @@ export class HotelService {
               toStatus: data.status,
               note: data.notes?.trim() || null,
               performedBy: user.userId,
-            }
+            },
           });
         }
 
@@ -1464,22 +1523,23 @@ export class HotelService {
     const promotion = data.promotion ?? stay.promotion;
     const surcharge = data.adjustments
       ? this.sumAdjustmentAmount(data.adjustments)
-      : data.surcharge ?? stay.surcharge;
+      : (data.surcharge ?? stay.surcharge);
     const priceUntilNow =
-      stay.status === 'CHECKED_IN'
-      && statusTransition !== 'CHECKED_OUT'
-      && !nextEstimatedCheckOut
-      && !stay.checkOutActual
-      && !stay.checkOut;
-    const finalCheckOut = statusTransition === 'CHECKED_OUT'
-      ? requestedCheckOutActual ?? new Date()
-      : requestedCheckOutActual !== undefined
-        ? requestedCheckOutActual
-        : data.checkOut
-          ? new Date(data.checkOut)
-          : priceUntilNow
-            ? new Date()
-            : nextEstimatedCheckOut ?? stay.checkOutActual ?? stay.checkOut ?? null;
+      stay.status === 'CHECKED_IN' &&
+      statusTransition !== 'CHECKED_OUT' &&
+      !nextEstimatedCheckOut &&
+      !stay.checkOutActual &&
+      !stay.checkOut;
+    const finalCheckOut =
+      statusTransition === 'CHECKED_OUT'
+        ? (requestedCheckOutActual ?? new Date())
+        : requestedCheckOutActual !== undefined
+          ? requestedCheckOutActual
+          : data.checkOut
+            ? new Date(data.checkOut)
+            : priceUntilNow
+              ? new Date()
+              : (nextEstimatedCheckOut ?? stay.checkOutActual ?? stay.checkOut ?? null);
     const nextRateTableId = data.rateTableId !== undefined ? data.rateTableId : stay.rateTableId;
     const pricingPreview = await this.buildHotelPricingPreview({
       species: nextPet.species,
@@ -1490,7 +1550,8 @@ export class HotelService {
       ...(nextRateTableId ? { rateTableId: nextRateTableId } : {}),
     });
     const dailyRate = data.dailyRate ?? data.price ?? pricingPreview.averageDailyRate;
-    const totalPrice = data.totalPrice ?? this.roundCurrency(pricingPreview.totalPrice + surcharge - promotion);
+    const totalPrice =
+      data.totalPrice ?? this.roundCurrency(pricingPreview.totalPrice + surcharge - promotion);
 
     updateData.totalPrice = totalPrice;
     updateData.dailyRate = dailyRate;
@@ -1549,10 +1610,10 @@ export class HotelService {
             stayId: id,
             action: statusTransition ? 'Cập nhật trạng thái' : 'Cập nhật thông tin',
             fromStatus: stay.status,
-            toStatus: (data.status ?? stay.status),
+            toStatus: data.status ?? stay.status,
             note: data.notes?.trim() || null,
             performedBy: user.userId,
-          }
+          },
         });
       }
 
@@ -1580,9 +1641,7 @@ export class HotelService {
     }
 
     await this.logStayActivity(
-      statusTransition
-        ? `HOTEL_STAY_${statusTransition}`
-        : 'HOTEL_STAY_UPDATED',
+      statusTransition ? `HOTEL_STAY_${statusTransition}` : 'HOTEL_STAY_UPDATED',
       updated,
       user,
       {
@@ -1599,7 +1658,11 @@ export class HotelService {
     return this.mapStay(updated);
   }
 
-  async findAllStays(query?: Record<string, any>, user?: BranchScopedUser, requestedBranchId?: string) {
+  async findAllStays(
+    query?: Record<string, any>,
+    user?: BranchScopedUser,
+    requestedBranchId?: string,
+  ) {
     const page = Math.max(1, Number(query?.page) || 1);
     const limit = Math.max(1, Math.min(200, Number(query?.limit) || 50));
     const where: Prisma.HotelStayWhereInput = {};
@@ -1621,7 +1684,9 @@ export class HotelService {
       where.order = {
         is: {
           paymentStatus:
-            paymentStatuses.length > 1 ? { in: paymentStatuses as any[] } : (paymentStatuses[0] as any),
+            paymentStatuses.length > 1
+              ? { in: paymentStatuses as any[] }
+              : (paymentStatuses[0] as any),
         },
       };
     }
@@ -1678,10 +1743,7 @@ export class HotelService {
             AND: [
               { checkIn: { lte: end } },
               {
-                OR: [
-                  { checkOutActual: null },
-                  { checkOutActual: { gte: start } },
-                ],
+                OR: [{ checkOutActual: null }, { checkOutActual: { gte: start } }],
               },
             ],
           },
@@ -1718,10 +1780,7 @@ export class HotelService {
   async updateStayPayment(id: string, paymentStatus: PaymentStatus, user?: BranchScopedUser) {
     const existing = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       select: { branchId: true, id: true },
     });
@@ -1741,10 +1800,7 @@ export class HotelService {
   async checkoutStay(id: string, data: CheckoutHotelStayDto, user?: BranchScopedUser) {
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       include: this.stayInclude,
     });
@@ -1757,7 +1813,7 @@ export class HotelService {
     const checkOutActual = data.checkOutActual ? new Date(data.checkOutActual) : new Date();
     const surcharge = data.adjustments
       ? this.sumAdjustmentAmount(data.adjustments)
-      : data.surcharge ?? stay.surcharge;
+      : (data.surcharge ?? stay.surcharge);
     const promotion = data.promotion ?? stay.promotion;
     const pricingPreview = await this.buildHotelPricingPreview({
       species: stay.pet.species,
@@ -1829,7 +1885,7 @@ export class HotelService {
             toStatus: 'CHECKED_OUT',
             note: data.notes?.trim() || null,
             performedBy: user.userId,
-          }
+          },
         });
       }
 
@@ -1881,10 +1937,7 @@ export class HotelService {
   async findStayTimeline(id: string, user?: BranchScopedUser) {
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       select: {
         id: true,
@@ -1925,7 +1978,10 @@ export class HotelService {
       [...activityLogs].reverse().find((entry) => entry.action === action)?.user ?? null;
 
     const checkpointUsers = {
-      created: activityLogs.find((entry) => entry.action === 'HOTEL_STAY_CREATED')?.user ?? stay.createdBy ?? null,
+      created:
+        activityLogs.find((entry) => entry.action === 'HOTEL_STAY_CREATED')?.user ??
+        stay.createdBy ??
+        null,
       checkedIn: findLatestActivityUser('HOTEL_STAY_CHECKED_IN'),
       checkedOut: findLatestActivityUser('HOTEL_STAY_CHECKED_OUT'),
       cancelled: findLatestActivityUser('HOTEL_STAY_CANCELLED'),
@@ -1934,10 +1990,30 @@ export class HotelService {
     return {
       checkpoints: [
         { key: 'created', label: 'Tạo đơn', at: stay.createdAt, user: checkpointUsers.created },
-        { key: 'checked_in', label: 'Nhận phòng', at: stay.checkedInAt ?? null, user: checkpointUsers.checkedIn },
-        { key: 'expected_checkout', label: 'Dự kiến trả', at: stay.estimatedCheckOut ?? null, user: null },
-        { key: 'checked_out', label: 'Đã trả', at: stay.checkOutActual ?? null, user: checkpointUsers.checkedOut },
-        { key: 'cancelled', label: 'Đã hủy', at: stay.cancelledAt ?? null, user: checkpointUsers.cancelled },
+        {
+          key: 'checked_in',
+          label: 'Nhận phòng',
+          at: stay.checkedInAt ?? null,
+          user: checkpointUsers.checkedIn,
+        },
+        {
+          key: 'expected_checkout',
+          label: 'Dự kiến trả',
+          at: stay.estimatedCheckOut ?? null,
+          user: null,
+        },
+        {
+          key: 'checked_out',
+          label: 'Đã trả',
+          at: stay.checkOutActual ?? null,
+          user: checkpointUsers.checkedOut,
+        },
+        {
+          key: 'cancelled',
+          label: 'Đã hủy',
+          at: stay.cancelledAt ?? null,
+          user: checkpointUsers.cancelled,
+        },
       ],
       activities: activityLogs.map((entry) => ({
         id: entry.id,
@@ -1954,10 +2030,7 @@ export class HotelService {
   async findStayHealthLogs(id: string, user?: BranchScopedUser) {
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       select: {
         id: true,
@@ -1983,17 +2056,18 @@ export class HotelService {
     });
   }
 
-  async createStayHealthLog(id: string, data: CreateHotelStayHealthLogDto, user?: BranchScopedUser) {
+  async createStayHealthLog(
+    id: string,
+    data: CreateHotelStayHealthLogDto,
+    user?: BranchScopedUser,
+  ) {
     if (!user?.userId) {
       throw new BadRequestException('Không xác định nhân viên ghi nhận sức khỏe');
     }
 
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       select: {
         id: true,
@@ -2048,7 +2122,12 @@ export class HotelService {
     return healthLog;
   }
 
-  async updateStayHealthLog(stayId: string, logId: string, data: CreateHotelStayHealthLogDto, user?: BranchScopedUser) {
+  async updateStayHealthLog(
+    stayId: string,
+    logId: string,
+    data: CreateHotelStayHealthLogDto,
+    user?: BranchScopedUser,
+  ) {
     const content = data.content?.trim();
     if (!content) {
       throw new BadRequestException('Nội dung sức khỏe là bắt buộc');
@@ -2122,10 +2201,7 @@ export class HotelService {
 
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       select: {
         id: true,
@@ -2175,10 +2251,7 @@ export class HotelService {
   async deleteStay(id: string, user?: BranchScopedUser) {
     const stay = await this.prisma.hotelStay.findFirst({
       where: {
-        OR: [
-          { id },
-          { stayCode: { equals: id, mode: 'insensitive' } },
-        ],
+        OR: [{ id }, { stayCode: { equals: id, mode: 'insensitive' } }],
       },
       select: {
         id: true,
@@ -2202,7 +2275,9 @@ export class HotelService {
       return { success: true, deletedIds: [id] };
     }
     if (stay.orderId && stay.status !== 'CANCELLED') {
-      throw new BadRequestException('Không thể xóa kỳ lưu trú đang gắn với đơn hàng, hãy hủy trước');
+      throw new BadRequestException(
+        'Không thể xóa kỳ lưu trú đang gắn với đơn hàng, hãy hủy trước',
+      );
     }
 
     return this.prisma.hotelStay.delete({

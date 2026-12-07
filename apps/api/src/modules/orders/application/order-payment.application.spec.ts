@@ -1,4 +1,4 @@
-import { buildOrderPaymentUpdate } from './order-payment.application'
+import { buildOrderPaymentUpdate } from './order-payment.application';
 
 describe('order-payment.application', () => {
   it('builds payment update totals from positive payments only', () => {
@@ -13,12 +13,12 @@ describe('order-payment.application', () => {
         { method: 'BANK', amount: 0 },
         { method: 'CARD', amount: 50_000 },
       ],
-    })
+    });
 
-    expect(result.acceptedPayments).toHaveLength(2)
-    expect(result.newPaidThisTime).toBe(130_000)
-    expect(result.totalPaid).toBe(250_000)
-    expect(result.remainingAmount).toBe(250_000)
-    expect(result.paymentStatus).toBe('PARTIAL')
-  })
-})
+    expect(result.acceptedPayments).toHaveLength(2);
+    expect(result.newPaidThisTime).toBe(130_000);
+    expect(result.totalPaid).toBe(250_000);
+    expect(result.remainingAmount).toBe(250_000);
+    expect(result.paymentStatus).toBe('PARTIAL');
+  });
+});

@@ -1,47 +1,47 @@
-'use client'
+'use client';
 
-import React, { useMemo } from 'react'
-import { TrendingUp, TrendingDown } from 'lucide-react'
-import dayjs from 'dayjs'
+import React, { useMemo } from 'react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
+import dayjs from 'dayjs';
 
 interface PerformanceChartProps {
-  data: MonthlyPerformance[]
+  data: MonthlyPerformance[];
 }
 
 export interface MonthlyPerformance {
-  month: number
-  year: number
-  revenue: number
-  orders: number
-  spaSessions: number
+  month: number;
+  year: number;
+  revenue: number;
+  orders: number;
+  spaSessions: number;
 }
 
 export function PerformanceChart({ data }: PerformanceChartProps) {
   const formatCurrency = (amount: number) => {
     if (amount >= 1000000) {
-      return `${(amount / 1000000).toFixed(1)}M`
+      return `${(amount / 1000000).toFixed(1)}M`;
     }
     if (amount >= 1000) {
-      return `${(amount / 1000).toFixed(0)}K`
+      return `${(amount / 1000).toFixed(0)}K`;
     }
-    return `${amount}`
-  }
+    return `${amount}`;
+  };
 
   const stats = useMemo(() => {
-    if (data.length === 0) return null
+    if (data.length === 0) return null;
 
-    const totalRevenue = data.reduce((sum, d) => sum + d.revenue, 0)
-    const totalOrders = data.reduce((sum, d) => sum + d.orders, 0)
-    const totalSpaSessions = data.reduce((sum, d) => sum + d.spaSessions, 0)
-    const avgRevenue = totalRevenue / data.length
+    const totalRevenue = data.reduce((sum, d) => sum + d.revenue, 0);
+    const totalOrders = data.reduce((sum, d) => sum + d.orders, 0);
+    const totalSpaSessions = data.reduce((sum, d) => sum + d.spaSessions, 0);
+    const avgRevenue = totalRevenue / data.length;
 
     // Calculate growth rate (last month vs first month)
-    const firstMonth = data[0]
-    const lastMonth = data[data.length - 1]
+    const firstMonth = data[0];
+    const lastMonth = data[data.length - 1];
     const revenueGrowth =
       firstMonth.revenue > 0
         ? ((lastMonth.revenue - firstMonth.revenue) / firstMonth.revenue) * 100
-        : 0
+        : 0;
 
     return {
       totalRevenue,
@@ -49,32 +49,32 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
       totalSpaSessions,
       avgRevenue,
       revenueGrowth,
-      trend: revenueGrowth >= 0 ? 'up' : 'down' as const,
-    }
-  }, [data])
+      trend: revenueGrowth >= 0 ? 'up' : ('down' as const),
+    };
+  }, [data]);
 
   if (data.length === 0 || !stats) {
     return (
       <div className="card flex h-64 items-center justify-center">
         <p className="text-foreground-muted">Chưa có dữ liệu hiệu suất</p>
       </div>
-    )
+    );
   }
 
   // Chart dimensions
-  const chartHeight = 200
-  const chartWidth = 600
-  const padding = { top: 20, right: 20, bottom: 40, left: 60 }
-  const innerWidth = chartWidth - padding.left - padding.right
-  const innerHeight = chartHeight - padding.top - padding.bottom
+  const chartHeight = 200;
+  const chartWidth = 600;
+  const padding = { top: 20, right: 20, bottom: 40, left: 60 };
+  const innerWidth = chartWidth - padding.left - padding.right;
+  const innerHeight = chartHeight - padding.top - padding.bottom;
 
-  const maxRevenue = Math.max(...data.map((d) => d.revenue), 1)
+  const maxRevenue = Math.max(...data.map((d) => d.revenue), 1);
 
   const bars = data.map((d, i) => {
-    const barWidth = innerWidth / data.length - 8
-    const barHeight = (d.revenue / maxRevenue) * innerHeight
-    const x = padding.left + (innerWidth / data.length) * i + 4
-    const y = padding.top + innerHeight - barHeight
+    const barWidth = innerWidth / data.length - 8;
+    const barHeight = (d.revenue / maxRevenue) * innerHeight;
+    const x = padding.left + (innerWidth / data.length) * i + 4;
+    const y = padding.top + innerHeight - barHeight;
 
     return {
       ...d,
@@ -83,8 +83,8 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
       barWidth,
       barHeight,
       label: `T${d.month}`,
-    }
-  })
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -92,9 +92,7 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="card">
           <p className="text-xs text-foreground-muted">Tổng doanh thu</p>
-          <p className="text-xl font-bold text-primary-500">
-            {formatCurrency(stats.totalRevenue)}
-          </p>
+          <p className="text-xl font-bold text-primary-500">{formatCurrency(stats.totalRevenue)}</p>
         </div>
 
         <div className="card">
@@ -104,9 +102,7 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
 
         <div className="card">
           <p className="text-xs text-foreground-muted">TB doanh thu/tháng</p>
-          <p className="text-xl font-bold text-foreground">
-            {formatCurrency(stats.avgRevenue)}
-          </p>
+          <p className="text-xl font-bold text-foreground">{formatCurrency(stats.avgRevenue)}</p>
         </div>
 
         <div className="card">
@@ -117,8 +113,11 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
             ) : (
               <TrendingDown size={16} className="text-red-500" />
             )}
-            <span className={`text-xl font-bold ${stats.trend === 'up' ? 'text-primary-500' : 'text-red-500'}`}>
-              {stats.revenueGrowth >= 0 ? '+' : ''}{stats.revenueGrowth.toFixed(1)}%
+            <span
+              className={`text-xl font-bold ${stats.trend === 'up' ? 'text-primary-500' : 'text-red-500'}`}
+            >
+              {stats.revenueGrowth >= 0 ? '+' : ''}
+              {stats.revenueGrowth.toFixed(1)}%
             </span>
           </div>
         </div>
@@ -139,8 +138,8 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
           >
             {/* Grid lines */}
             {[0, 0.25, 0.5, 0.75, 1].map((ratio, i) => {
-              const y = padding.top + innerHeight * (1 - ratio)
-              const value = maxRevenue * ratio
+              const y = padding.top + innerHeight * (1 - ratio);
+              const value = maxRevenue * ratio;
               return (
                 <g key={i}>
                   <line
@@ -162,7 +161,7 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
                     {formatCurrency(value)}
                   </text>
                 </g>
-              )
+              );
             })}
 
             {/* Bars */}
@@ -228,5 +227,5 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }

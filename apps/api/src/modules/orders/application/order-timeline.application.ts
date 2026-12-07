@@ -1,28 +1,28 @@
 type OrderTimelineWriter = {
-  create(args: { data: Record<string, unknown> }): Promise<unknown>
-}
+  create(args: { data: Record<string, unknown> }): Promise<unknown>;
+};
 
 type CreateOrderTimelineEntryParams = {
-  orderId: string
-  action: string
-  fromStatus?: string | null
-  toStatus?: string | null
-  note?: string | null
-  performedBy: string
-  metadata?: Record<string, unknown>
-}
+  orderId: string;
+  action: string;
+  fromStatus?: string | null;
+  toStatus?: string | null;
+  note?: string | null;
+  performedBy: string;
+  metadata?: Record<string, unknown>;
+};
 
 type CreateStockExportTimelineEntryParams = {
-  orderId: string
-  fromStatus?: string | null
-  toStatus?: string | null
-  note?: string | null
-  performedBy: string
-  occurredAt: Date
-  exportedItemCount: number
-  pendingTempCount?: number
-  metadata?: Record<string, unknown>
-}
+  orderId: string;
+  fromStatus?: string | null;
+  toStatus?: string | null;
+  note?: string | null;
+  performedBy: string;
+  occurredAt: Date;
+  exportedItemCount: number;
+  pendingTempCount?: number;
+  metadata?: Record<string, unknown>;
+};
 
 export async function createOrderTimelineEntry(
   writer: OrderTimelineWriter,
@@ -38,7 +38,7 @@ export async function createOrderTimelineEntry(
       performedBy: params.performedBy,
       metadata: params.metadata ?? undefined,
     },
-  })
+  });
 }
 
 export async function createStockExportTimelineEntry(
@@ -52,7 +52,7 @@ export async function createStockExportTimelineEntry(
       ? `${params.pendingTempCount} sản phẩm tạm chưa đổi`
       : null,
     params.note ?? null,
-  ].filter(Boolean)
+  ].filter(Boolean);
 
   return createOrderTimelineEntry(writer, {
     orderId: params.orderId,
@@ -66,5 +66,5 @@ export async function createStockExportTimelineEntry(
       exportedItemCount: params.exportedItemCount,
       pendingTempCount: params.pendingTempCount ?? 0,
     },
-  })
+  });
 }

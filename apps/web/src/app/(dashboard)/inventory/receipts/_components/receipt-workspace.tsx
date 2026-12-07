@@ -1,7 +1,7 @@
-import React from 'react'
+import React from 'react';
 
 export interface ReceiptWorkspaceProps {
-  children?: React.ReactNode
+  children?: React.ReactNode;
 }
 
 export function ReceiptWorkspace({ children }: ReceiptWorkspaceProps) {
@@ -9,5 +9,5 @@ export function ReceiptWorkspace({ children }: ReceiptWorkspaceProps) {
     <div className="border-border bg-background-secondary shadow-xs flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
       {children}
     </div>
-  )
+  );
 }

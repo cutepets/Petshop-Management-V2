@@ -7,14 +7,14 @@ export const normalizeVietnamese = (str: string): string =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/gi, 'd')
-    .toLowerCase()
+    .toLowerCase();
 
 /**
  * Multi-term AND search — all terms must match target
  * e.g. "tha pho" matches "Thành phố" ✅, "Thanh Long" ❌
  */
 export const matchSearch = (query: string, target: string): boolean => {
-  const terms = query.split(' ').filter(Boolean)
-  const normalTarget = normalizeVietnamese(target)
-  return terms.every((term) => normalTarget.includes(normalizeVietnamese(term)))
-}
+  const terms = query.split(' ').filter(Boolean);
+  const normalTarget = normalizeVietnamese(target);
+  return terms.every((term) => normalTarget.includes(normalizeVietnamese(term)));
+};

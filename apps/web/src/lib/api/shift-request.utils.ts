@@ -1,8 +1,8 @@
-import type { ShiftListParams } from './shift.api'
+import type { ShiftListParams } from './shift.api';
 
 const branchScopedHeaders = {
   'X-Use-Branch-Scope': 'true',
-}
+};
 
 export function buildShiftListRequestConfig(
   params: ShiftListParams,
@@ -11,5 +11,5 @@ export function buildShiftListRequestConfig(
   return {
     params,
     ...(options?.omitBranchScope ? {} : { headers: branchScopedHeaders }),
-  }
+  };
 }

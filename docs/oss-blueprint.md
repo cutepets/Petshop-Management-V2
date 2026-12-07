@@ -35,14 +35,14 @@
 
 Không đoán bối cảnh. Hỏi bằng `AskUserQuestion`, mỗi lần 1 câu, ít nhất Q1–Q4:
 
-| # | Câu hỏi | Vì sao đổi cả kết quả |
-|---|---|---|
-| **Q1** | **Mục đích dùng?** (a) học/tham khảo nội bộ · (b) tự host cho tổ chức mình · (c) làm sản phẩm thương mại/SaaS bán ra · (d) dựng lại từ đầu, không dùng code gốc | Quyết định toàn bộ Phase 1. (c) + copyleft = mìn pháp lý |
-| **Q2** | **Lấy toàn bộ hay 1 phần?** cả hệ thống / chỉ 1 module (vd: auth, billing, workflow engine) | Quyết định độ sâu và thời lượng bóc tách |
-| **Q3** | **Bối cảnh đích?** cá nhân / startup nhỏ (<10 người) / doanh nghiệp / tổ chức có compliance | Quyết định Phase 5 (adaptation): scale, RBAC, audit, backup, HA |
-| **Q4** | **Stack đích?** giữ stack của repo hay port sang stack đang dùng (Go/Node/Python + React…)? | Quyết định phần nào là "ý tưởng" (port được) vs "chi tiết ngôn ngữ" (bỏ) |
-| Q5 | Ràng buộc: hạ tầng sẵn có (VPS/k8s/cloud), ngân sách, deadline, quy định dữ liệu (PII, thanh toán, y tế)? | Lọc bớt phần không khả thi ngay từ blueprint |
-| Q6 | Đã có hệ thống chạy chưa, hay greenfield? | Migrate/tích hợp vs xây mới |
+| #      | Câu hỏi                                                                                                                                                         | Vì sao đổi cả kết quả                                                    |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Q1** | **Mục đích dùng?** (a) học/tham khảo nội bộ · (b) tự host cho tổ chức mình · (c) làm sản phẩm thương mại/SaaS bán ra · (d) dựng lại từ đầu, không dùng code gốc | Quyết định toàn bộ Phase 1. (c) + copyleft = mìn pháp lý                 |
+| **Q2** | **Lấy toàn bộ hay 1 phần?** cả hệ thống / chỉ 1 module (vd: auth, billing, workflow engine)                                                                     | Quyết định độ sâu và thời lượng bóc tách                                 |
+| **Q3** | **Bối cảnh đích?** cá nhân / startup nhỏ (<10 người) / doanh nghiệp / tổ chức có compliance                                                                     | Quyết định Phase 5 (adaptation): scale, RBAC, audit, backup, HA          |
+| **Q4** | **Stack đích?** giữ stack của repo hay port sang stack đang dùng (Go/Node/Python + React…)?                                                                     | Quyết định phần nào là "ý tưởng" (port được) vs "chi tiết ngôn ngữ" (bỏ) |
+| Q5     | Ràng buộc: hạ tầng sẵn có (VPS/k8s/cloud), ngân sách, deadline, quy định dữ liệu (PII, thanh toán, y tế)?                                                       | Lọc bớt phần không khả thi ngay từ blueprint                             |
+| Q6     | Đã có hệ thống chạy chưa, hay greenfield?                                                                                                                       | Migrate/tích hợp vs xây mới                                              |
 
 > Q1 mập mờ → **dừng, hỏi lại**. Đừng bóc tách 3 tiếng rồi mới phát hiện license cấm dùng cho mục đích đó.
 
@@ -68,16 +68,16 @@ proprietary), thư mục `ee/`, `enterprise/`, `pro/` — rất hay bị bỏ s�
 
 ### 2.2 Ma trận nghĩa vụ
 
-| License | Dùng nội bộ | SaaS (không phát hành binary) | Bán/phát hành sản phẩm | Ghi chú |
-|---|---|---|---|---|
-| MIT / BSD / ISC | ✅ | ✅ | ✅ | Giữ copyright notice + license text |
-| Apache-2.0 | ✅ | ✅ | ✅ | + `NOTICE`, có điều khoản cấp bằng sáng chế (tốt cho doanh nghiệp) |
-| MPL-2.0 | ✅ | ✅ | ✅ | Copyleft **theo file**: sửa file nào → mở file đó |
-| LGPL | ✅ | ✅ | ✅ nếu **link động** | Link tĩnh / nhúng → kéo theo nghĩa vụ |
-| **GPL-2/3** | ✅ | ✅ (không "distribution") | ⚠️ Phải mở toàn bộ mã sản phẩm phái sinh | Bẫy phổ biến nhất |
-| **AGPL-3** | ✅ nếu không có user ngoài tương tác | ⚠️ **Sửa + cho user dùng qua mạng ⇒ phải công bố mã** (§13) | ⚠️ như GPL | Chính là lý do AGPL tồn tại |
-| **BSL / SSPL / "fair-source"** | tùy điều khoản | ⚠️ thường **cấm** làm dịch vụ cạnh tranh | ⚠️ | Không phải OSI open-source — đọc kỹ từng câu |
-| Không có LICENSE | ❌ | ❌ | ❌ | Mặc định = **all rights reserved**, không có quyền dùng |
+| License                        | Dùng nội bộ                          | SaaS (không phát hành binary)                               | Bán/phát hành sản phẩm                   | Ghi chú                                                            |
+| ------------------------------ | ------------------------------------ | ----------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------ |
+| MIT / BSD / ISC                | ✅                                   | ✅                                                          | ✅                                       | Giữ copyright notice + license text                                |
+| Apache-2.0                     | ✅                                   | ✅                                                          | ✅                                       | + `NOTICE`, có điều khoản cấp bằng sáng chế (tốt cho doanh nghiệp) |
+| MPL-2.0                        | ✅                                   | ✅                                                          | ✅                                       | Copyleft **theo file**: sửa file nào → mở file đó                  |
+| LGPL                           | ✅                                   | ✅                                                          | ✅ nếu **link động**                     | Link tĩnh / nhúng → kéo theo nghĩa vụ                              |
+| **GPL-2/3**                    | ✅                                   | ✅ (không "distribution")                                   | ⚠️ Phải mở toàn bộ mã sản phẩm phái sinh | Bẫy phổ biến nhất                                                  |
+| **AGPL-3**                     | ✅ nếu không có user ngoài tương tác | ⚠️ **Sửa + cho user dùng qua mạng ⇒ phải công bố mã** (§13) | ⚠️ như GPL                               | Chính là lý do AGPL tồn tại                                        |
+| **BSL / SSPL / "fair-source"** | tùy điều khoản                       | ⚠️ thường **cấm** làm dịch vụ cạnh tranh                    | ⚠️                                       | Không phải OSI open-source — đọc kỹ từng câu                       |
+| Không có LICENSE               | ❌                                   | ❌                                                          | ❌                                       | Mặc định = **all rights reserved**, không có quyền dùng            |
 
 > Điểm mấu chốt cho SaaS: **GPL kích hoạt khi "distribution"**, chạy SaaS không tính là phát hành —
 > nhưng **AGPL §13 kích hoạt ngay khi user tương tác qua mạng với bản đã sửa**. Nhiều dự án chạy
@@ -86,12 +86,12 @@ proprietary), thư mục `ee/`, `enterprise/`, `pro/` — rất hay bị bỏ s�
 
 ### 2.3 Bốn chiến lược — chọn 1, ghi rõ lý do vào blueprint
 
-| Chiến lược | Khi nào | Rủi ro pháp lý | Chi phí |
-|---|---|---|---|
-| **A. Adopt** — dùng nguyên, không sửa, tự host | License dễ, chức năng đã đủ | Thấp | Thấp nhất |
-| **B. Fork & sửa** | Cần tùy biến, chấp nhận giữ nguyên license | **Fork copyleft vẫn phải giữ copyleft** — không "đổi sang MIT" được | Trung bình + gánh nợ merge upstream |
+| Chiến lược                                          | Khi nào                                                       | Rủi ro pháp lý                                                                                                              | Chi phí                                |
+| --------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **A. Adopt** — dùng nguyên, không sửa, tự host      | License dễ, chức năng đã đủ                                   | Thấp                                                                                                                        | Thấp nhất                              |
+| **B. Fork & sửa**                                   | Cần tùy biến, chấp nhận giữ nguyên license                    | **Fork copyleft vẫn phải giữ copyleft** — không "đổi sang MIT" được                                                         | Trung bình + gánh nợ merge upstream    |
 | **C. Lấy ý tưởng + tự viết** (khuyến nghị mặc định) | Muốn nghiệp vụ + bài học, không muốn dính license, stack khác | Thấp nếu **không copy code**: ý tưởng/kiến trúc/luật nghiệp vụ không được bảo hộ bản quyền, **cách diễn đạt cụ thể thì có** | Cao hơn, nhưng sạch và vừa vặn tổ chức |
-| **D. Clean-room thật sự** | Sản phẩm thương mại, đối thủ trực tiếp, rủi ro kiện tụng thật | Thấp nhất nếu làm đúng | Cao nhất |
+| **D. Clean-room thật sự**                           | Sản phẩm thương mại, đối thủ trực tiếp, rủi ro kiện tụng thật | Thấp nhất nếu làm đúng                                                                                                      | Cao nhất                               |
 
 **Clean-room đúng nghĩa = 2 nhóm tách biệt**: nhóm 1 đọc code gốc và viết **đặc tả**; nhóm 2 chỉ
 đọc đặc tả, **chưa từng xem code gốc**, và viết code mới. (Compaq clone BIOS của IBM 1982, ReactOS
@@ -165,14 +165,14 @@ một câu hỏi khác nhau, và nguồn sau xác nhận/bác bỏ nguồn trư�
 
 ### 4.1 Sáu nguồn sự thật, theo thứ tự
 
-| # | Nguồn | Trả lời câu hỏi | Vì sao xếp ở đây |
-|---|---|---|---|
-| 1 | **Migrations / schema** | Hệ thống *có gì* — thực thể, quan hệ, ràng buộc bất biến | Schema là nghiệp vụ đã đông cứng lại; `CHECK`, `UNIQUE`, `NOT NULL`, FK `ON DELETE` là **luật nghiệp vụ viết bằng SQL** |
-| 2 | **Tests** | Hệ thống *phải* cư xử thế nào | Test là đặc tả chạy được; tên test thường là câu nghiệp vụ nguyên văn |
-| 3 | **Service / domain layer** | Luật, điều kiện, chuyển trạng thái | Nơi `if/else` mang nghĩa tiền bạc và quyền hạn |
-| 4 | **API surface / OpenAPI / router** | Hệ thống hứa gì với bên ngoài | Danh sách use-case rõ ràng nhất |
-| 5 | **i18n / locale / email template** | *Từ vựng* người dùng thật sự thấy | Kho vàng bị bỏ quên — dịch trực tiếp thành glossary nghiệp vụ |
-| 6 | **CHANGELOG / ADR / issue / PR lớn** | **Vì sao** lại làm thế | Chỗ duy nhất ghi lại đánh đổi và các lần thất bại |
+| #   | Nguồn                                | Trả lời câu hỏi                                          | Vì sao xếp ở đây                                                                                                        |
+| --- | ------------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Migrations / schema**              | Hệ thống _có gì_ — thực thể, quan hệ, ràng buộc bất biến | Schema là nghiệp vụ đã đông cứng lại; `CHECK`, `UNIQUE`, `NOT NULL`, FK `ON DELETE` là **luật nghiệp vụ viết bằng SQL** |
+| 2   | **Tests**                            | Hệ thống _phải_ cư xử thế nào                            | Test là đặc tả chạy được; tên test thường là câu nghiệp vụ nguyên văn                                                   |
+| 3   | **Service / domain layer**           | Luật, điều kiện, chuyển trạng thái                       | Nơi `if/else` mang nghĩa tiền bạc và quyền hạn                                                                          |
+| 4   | **API surface / OpenAPI / router**   | Hệ thống hứa gì với bên ngoài                            | Danh sách use-case rõ ràng nhất                                                                                         |
+| 5   | **i18n / locale / email template**   | _Từ vựng_ người dùng thật sự thấy                        | Kho vàng bị bỏ quên — dịch trực tiếp thành glossary nghiệp vụ                                                           |
+| 6   | **CHANGELOG / ADR / issue / PR lớn** | **Vì sao** lại làm thế                                   | Chỗ duy nhất ghi lại đánh đổi và các lần thất bại                                                                       |
 
 ```bash
 # 1. Schema — đọc TRƯỚC TIÊN
@@ -254,15 +254,15 @@ không chia song song.
 
 ## 5. Phase 4 — Lọc: cái gì đáng lấy, cái gì nên bỏ
 
-Đây là phần **"lấy toàn bộ cái tốt nhất"** — nghĩa là *chọn lọc*, không phải bê nguyên. Chấm từng
+Đây là phần **"lấy toàn bộ cái tốt nhất"** — nghĩa là _chọn lọc_, không phải bê nguyên. Chấm từng
 phần theo bảng, ghi thẳng vào blueprint:
 
-| Hạng mục | Đánh giá | Quyết định | Lý do |
-|---|---|---|---|
-| vd: Máy trạng thái đơn hàng | Chặt, có test, chống double-charge | **LẤY** | Đúng chuẩn nghiệp vụ, port sang stack mình được |
-| vd: Plugin system tự viết | 4k LOC, phục vụ marketplace của họ | **BỎ** | Tổ chức mình không có nhu cầu plugin bên thứ 3 |
-| vd: Tự viết job queue | Hoạt động nhưng không có DLQ | **THAY** | Dùng [[rabbitmq]] có retry + DLQ sẵn |
-| vd: Multi-tenant theo schema | Phức tạp, cho hàng nghìn tenant | **HOÃN** | Giai đoạn 1 single-tenant, chừa đường nâng cấp |
+| Hạng mục                     | Đánh giá                           | Quyết định | Lý do                                           |
+| ---------------------------- | ---------------------------------- | ---------- | ----------------------------------------------- |
+| vd: Máy trạng thái đơn hàng  | Chặt, có test, chống double-charge | **LẤY**    | Đúng chuẩn nghiệp vụ, port sang stack mình được |
+| vd: Plugin system tự viết    | 4k LOC, phục vụ marketplace của họ | **BỎ**     | Tổ chức mình không có nhu cầu plugin bên thứ 3  |
+| vd: Tự viết job queue        | Hoạt động nhưng không có DLQ       | **THAY**   | Dùng [[rabbitmq]] có retry + DLQ sẵn            |
+| vd: Multi-tenant theo schema | Phức tạp, cho hàng nghìn tenant    | **HOÃN**   | Giai đoạn 1 single-tenant, chừa đường nâng cấp  |
 
 Bốn nhãn: **LẤY** (nghiệp vụ + thiết kế đúng) · **THAY** (ý tưởng đúng, cách làm của họ yếu, có
 thứ tốt hơn) · **BỎ** (nhu cầu của họ, không phải của mình) · **HOÃN** (đúng nhưng chưa tới lúc).
@@ -278,17 +278,18 @@ với giá trị mang lại · có phụ thuộc thứ mình không muốn nuôi
 
 ## 6. Phase 5 — Map sang bối cảnh của user (dùng câu trả lời Q3/Q4/Q5)
 
-| Chiều | Cá nhân / nhóm nhỏ | Doanh nghiệp | Tổ chức có compliance |
-|---|---|---|---|
-| Auth | email+password + session đơn giản | + refresh rotation, khóa brute-force → [[auth-flow]] | + SSO/OIDC, MFA bắt buộc, session list |
-| Phân quyền | 2 vai trò | RBAC bảng permission → [[RBAC]] | RBAC + audit log mọi thay đổi quyền |
-| Hạ tầng | 1 VPS Docker Compose → [[docker]] | tách dev/prod, CI/CD → [[cicd]] | HA/failover → [[ha]], DR drill định kỳ |
-| Backup | snapshot theo lịch → [[push-backup-gdrive]] | + kiểm tra restore hàng tháng | + event-driven [[backup]], immutable, RPO/RTO ký cam kết |
-| Giám sát | log + healthcheck | Prometheus/Grafana → [[monitoring]] | SLO + error budget → [[observability]] |
-| Thanh toán (VN) | — | VietQR/SePay → [[payment-gateway]] | + đối soát, sổ cái, audit trail |
-| Dữ liệu | — | index + backup → [[db-index]] | phân loại PII, mã hóa at-rest, retention |
+| Chiều           | Cá nhân / nhóm nhỏ                          | Doanh nghiệp                                         | Tổ chức có compliance                                    |
+| --------------- | ------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
+| Auth            | email+password + session đơn giản           | + refresh rotation, khóa brute-force → [[auth-flow]] | + SSO/OIDC, MFA bắt buộc, session list                   |
+| Phân quyền      | 2 vai trò                                   | RBAC bảng permission → [[RBAC]]                      | RBAC + audit log mọi thay đổi quyền                      |
+| Hạ tầng         | 1 VPS Docker Compose → [[docker]]           | tách dev/prod, CI/CD → [[cicd]]                      | HA/failover → [[ha]], DR drill định kỳ                   |
+| Backup          | snapshot theo lịch → [[push-backup-gdrive]] | + kiểm tra restore hàng tháng                        | + event-driven [[backup]], immutable, RPO/RTO ký cam kết |
+| Giám sát        | log + healthcheck                           | Prometheus/Grafana → [[monitoring]]                  | SLO + error budget → [[observability]]                   |
+| Thanh toán (VN) | —                                           | VietQR/SePay → [[payment-gateway]]                   | + đối soát, sổ cái, audit trail                          |
+| Dữ liệu         | —                                           | index + backup → [[db-index]]                        | phân loại PII, mã hóa at-rest, retention                 |
 
 Việc phải làm ở phase này, ghi thành mục riêng trong blueprint:
+
 - Cắt bớt phạm vi: từ N tính năng của repo → **M tính năng thật sự cần** (kèm lý do bỏ).
 - Đổi phụ thuộc: cái gì trong repo không nuôi nổi → thay bằng cái đang có trong tổ chức.
 - Thêm phần repo **không có** mà tổ chức bắt buộc phải có (audit, backup, hóa đơn VN, dấu thời gian,
@@ -302,74 +303,97 @@ Việc phải làm ở phase này, ghi thành mục riêng trong blueprint:
 Đúng **1 file**, đặt ở gốc dự án đích (hoặc `.claude/references/` nếu là tri thức dùng lại). Khung
 bắt buộc:
 
-```markdown
+````markdown
 # OSS Blueprint — <project> (<url> @ commit <sha>)
+
 Ngày bóc tách: <YYYY-MM-DD> · License: <SPDX> · Chiến lược đã chọn: <A/B/C/D>
 Mục đích của user: <Q1> · Bối cảnh đích: <Q3> · Stack đích: <Q4>
 
 ## 0. TL;DR — 10 dòng
+
 Hệ thống này giải bài toán gì, cho ai, điểm mạnh thật sự, cái đáng lấy nhất, cái nên bỏ.
 
 ## 1. Cổng pháp lý
+
 License, nghĩa vụ theo mục đích của user, chiến lược đã chọn + lý do,
 ràng buộc khi dựng lại (được/không được chép gì).
 
 ## 2. Tổng quan hệ thống
+
 Bài toán nghiệp vụ · người dùng · mô hình kiến trúc · các entry point.
+
 ```mermaid
 flowchart TD
   ... sơ đồ thành phần thật, chỉ vẽ cạnh nào xác nhận được trong code ...
 ```
+````
 
 ## 3. Glossary — ngôn ngữ nghiệp vụ
+
 | Thuật ngữ | Nghĩa | Bảng/Model | Nguồn |
 
 ## 4. Actor & quyền
+
 | Actor | Làm được gì | Không được làm | Nguồn |
 
 ## 5. Data model
+
 ERD Mermaid + bảng: bảng · cột chính · ràng buộc · **ràng buộc đó mang luật nghiệp vụ gì**.
 
 ## 6. Máy trạng thái (mỗi thực thể có vòng đời)
+
 ```mermaid
 stateDiagram-v2
   ...
 ```
-+ bảng: chuyển trạng thái · ai kích hoạt · điều kiện · hệ quả · chuyển bị cấm.
+
+- bảng: chuyển trạng thái · ai kích hoạt · điều kiện · hệ quả · chuyển bị cấm.
 
 ## 7. Luật nghiệp vụ & bất biến
+
 | # | Luật | Áp ở tầng nào | Nguồn `file:line` | Giữ / Đổi khi dựng lại |
 
 ## 8. Danh mục use-case
+
 Mỗi use-case: Actor → Command → điều kiện → state đổi → Event → Policy → lỗi có thể xảy ra.
 
 ## 9. API surface
+
 | Method | Path | Auth | Vào | Ra | Use-case tương ứng |
 
 ## 10. Việc chạy nền & tích hợp ngoài
+
 Cron/worker/queue/webhook · dịch vụ ngoài · **toàn bộ biến môi trường** và ý nghĩa.
 
 ## 11. Bounded context đề xuất
+
 Nhóm event → ranh giới module khi dựng lại. Cái nào là **core domain** (tự viết),
 cái nào là **generic** (mua/dùng thư viện).
 
 ## 12. Đánh giá: LẤY / THAY / BỎ / HOÃN
+
 Bảng Phase 4 đầy đủ, mỗi dòng có lý do.
 
 ## 13. Bài học rút ra (điểm mạnh + bẫy)
+
 Quyết định thiết kế hay, và những chỗ họ làm sai/đang nợ kỹ thuật — để mình không lặp lại.
 
 ## 14. Bản thiết kế cho <tổ chức của user>
+
 Phạm vi đã cắt · thay phụ thuộc · phần bắt buộc thêm · kiến trúc đích · stack đích.
 
 ## 15. Roadmap dựng lại
+
 Giai đoạn 0/1/2/3 (mục 8 dưới đây), mỗi task có tiêu chí "xong là gì".
 
 ## 16. Chưa xác minh được
+
 Mọi thứ ghi `> Not Found` hoặc cần đọc thêm — nêu rõ, không lấp liếm.
 
 ## 17. Phụ lục (Appendix)
+
 Phần tra cứu, gom mọi dữ liệu thô ở cuối để thân blueprint gọn. Bắt buộc có:
+
 - **17.1 Chỉ mục `file:line`** — bảng gom mọi anchor đã dùng, nhóm theo chủ đề (data model, auth, workflow…), để nhóm dựng lại tra ngược về repo gốc nhanh.
 - **17.2 Bảng enum / dropdown đầy đủ** — mọi giá trị `*_dom` quan trọng (status, stage, type, priority, resolution, role…) với nguồn — vì luật nghiệp vụ mã hoá bằng dữ liệu, không được tóm tắt cụt.
 - **17.3 Danh mục module / entity đầy đủ** — inventory toàn bộ (kể cả phần gắn nhãn HOÃN/BỎ), nhóm theo họ chức năng.
@@ -424,25 +448,30 @@ Nguyên tắc: **core domain tự viết** (đó là lợi thế của tổ ch�
 
 ```
 Pháp lý
+
 - [ ] Đã xác định LICENSE thật (kể cả thư mục ee/ enterprise/ và license của dependency)
 - [ ] Đã đối chiếu nghĩa vụ với mục đích dùng (Q1) — SaaS/AGPL đã kiểm riêng
 - [ ] Đã chốt chiến lược A/B/C/D + ghi lý do vào blueprint
 - [ ] Nếu chọn D: blueprint chỉ mô tả hành vi, không chép cấu trúc/tên/comment của code gốc
 
 An toàn
+
 - [ ] Đã chạy /repo-scan trước, không chạy lệnh install/build nào của repo
 
 Nghiệp vụ
+
 - [ ] Đã đọc đủ 6 nguồn (schema · test · service · API · i18n · changelog)
 - [ ] Glossary, actor+quyền, ERD, máy trạng thái, bảng luật, use-case, job nền, env vars — đủ cả 6 mục ở 4.2
 - [ ] Mọi luật đều có file:line
 - [ ] Đã liệt kê mọi entry point (HTTP, worker, cron, CLI), không chỉ HTTP
 
 Lọc & map
+
 - [ ] Mỗi phần đã gắn nhãn LẤY/THAY/BỎ/HOÃN kèm lý do
 - [ ] Đã map sang bối cảnh Q3/Q4/Q5, có nêu phần bắt buộc thêm mà repo gốc không có
 
 Output
+
 - [ ] Đúng 1 file OSS-BLUEPRINT-<project>.md, đủ 17 mục
 - [ ] Có commit SHA + ngày bóc tách
 - [ ] Có mục 16 "Chưa xác minh được", nêu độ phủ đã đọc
@@ -476,3 +505,4 @@ Output
 - [Build or Buy: identify core bounded contexts with Event Storming — Philippe Bourgau](https://philippe.bourgau.net/build-or-buy-software-identify-your-core-functional-areas-with-event-storming-and-ddd/)
 
 > File này không phải tư vấn pháp lý. Quyết định thương mại có rủi ro license → hỏi luật sư.
+```

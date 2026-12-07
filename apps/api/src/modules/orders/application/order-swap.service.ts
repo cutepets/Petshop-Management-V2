@@ -16,7 +16,10 @@ import {
   normalizeSpaPackageCode,
 } from './order-grooming-swap.application.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'
+>;
 
 @Injectable()
 export class OrderSwapService {
@@ -86,7 +89,9 @@ export class OrderSwapService {
 
     const item = order.items.find((entry) => entry.id === itemId);
     if (!item) throw new NotFoundException('Không tim thay dong hang');
-    const isTempItem = (item as any).isTemp === true || (item.type === 'product' && !item.productId && !item.productVariantId);
+    const isTempItem =
+      (item as any).isTemp === true ||
+      (item.type === 'product' && !item.productId && !item.productVariantId);
     if (!isTempItem) throw new BadRequestException('Dong hang nay không phải sản phẩm tam');
 
     const realVariant = await this.prisma.productVariant.findUnique({
@@ -104,9 +109,10 @@ export class OrderSwapService {
       );
     }
 
-    const newDescription = realVariant.name !== (realVariant.product as any).name
-      ? `${(realVariant.product as any).name} - ${realVariant.name}`
-      : (realVariant.product as any).name;
+    const newDescription =
+      realVariant.name !== (realVariant.product as any).name
+        ? `${(realVariant.product as any).name} - ${realVariant.name}`
+        : (realVariant.product as any).name;
 
     const oldLabel = (item as any).tempLabel ?? item.description;
 
@@ -138,7 +144,9 @@ export class OrderSwapService {
       action: 'ITEM_SWAPPED',
       note:
         `Doi SP tam "${oldLabel}" -> "${newDescription}"` +
-        (order.stockExportedAt ? ` (da tru kho ${item.quantity} x ${newDescription})` : ' (chua xuất kho - se tru khi xuat)'),
+        (order.stockExportedAt
+          ? ` (da tru kho ${item.quantity} x ${newDescription})`
+          : ' (chua xuất kho - se tru khi xuat)'),
       performedBy: staffId,
     });
 
@@ -180,9 +188,13 @@ export class OrderSwapService {
     }
 
     const currentSnapshot = this.orderItemService.getGroomingOrderItemSnapshot(item);
-    const currentPricingRuleId = String(currentSnapshot.pricingRuleId ?? currentSnapshot.pricingSnapshot?.pricingRuleId ?? '').trim();
+    const currentPricingRuleId = String(
+      currentSnapshot.pricingRuleId ?? currentSnapshot.pricingSnapshot?.pricingRuleId ?? '',
+    ).trim();
     if (!currentPricingRuleId) {
-      throw new BadRequestException('Dong SPA hiện tại thieu metadata bang gia, chua hỗ trợ đổi gói');
+      throw new BadRequestException(
+        'Dong SPA hiện tại thieu metadata bang gia, chua hỗ trợ đổi gói',
+      );
     }
 
     const targetPricingRuleId = String(dto.targetPricingRuleId ?? '').trim();
@@ -209,7 +221,9 @@ export class OrderSwapService {
       throw new BadRequestException('Phieu SPA đã hoàn thành hoac đã hủy, không the đổi gói');
     }
 
-    const petId = String(item.petId ?? currentSnapshot.petId ?? currentSnapshot.pricingSnapshot?.petId ?? '').trim();
+    const petId = String(
+      item.petId ?? currentSnapshot.petId ?? currentSnapshot.pricingSnapshot?.petId ?? '',
+    ).trim();
     if (!petId) {
       throw new BadRequestException('Không xac dinh được thu cung cua dong SPA');
     }
@@ -242,7 +256,13 @@ export class OrderSwapService {
     if (!isSpaRuleSpeciesMatch(pet.species, ruleSpecies)) {
       throw new BadRequestException('Goi SPA moi không phu hop loai thu cung');
     }
-    if (!isWeightInRange(weightAtBooking, targetRule.weightBand.minWeight, targetRule.weightBand.maxWeight)) {
+    if (
+      !isWeightInRange(
+        weightAtBooking,
+        targetRule.weightBand.minWeight,
+        targetRule.weightBand.maxWeight,
+      )
+    ) {
       throw new BadRequestException('Goi SPA moi không phu hop hang can cua thu cung');
     }
 
@@ -252,12 +272,16 @@ export class OrderSwapService {
     const targetUnitPrice = Math.max(0, Number(targetRule.price ?? 0));
     const targetGross = targetUnitPrice * quantity;
     const nextDiscountItem = Math.min(currentDiscount, targetGross);
-    const currentLineTotal = Math.max(0, Number(item.subtotal ?? (Number(item.unitPrice ?? 0) * quantity - currentDiscount)));
+    const currentLineTotal = Math.max(
+      0,
+      Number(item.subtotal ?? Number(item.unitPrice ?? 0) * quantity - currentDiscount),
+    );
     const nextLineTotal = Math.max(0, targetGross - nextDiscountItem);
     const nextSubtotal = Math.max(
       0,
       order.items.reduce(
-        (sum, entry: any) => sum + (entry.id === item.id ? nextLineTotal : Number(entry.subtotal ?? 0)),
+        (sum, entry: any) =>
+          sum + (entry.id === item.id ? nextLineTotal : Number(entry.subtotal ?? 0)),
         0,
       ),
     );
@@ -280,19 +304,22 @@ export class OrderSwapService {
     });
 
     await this.prisma.$transaction(async (tx) => {
-      const refundPaymentAccount = overpaidAmount > 0
-        ? await this.paymentService.resolvePaymentAccount(
-            tx as any,
-            dto.refundMethod ?? 'CASH',
-            dto.refundPaymentAccountId,
-          )
-        : null;
+      const refundPaymentAccount =
+        overpaidAmount > 0
+          ? await this.paymentService.resolvePaymentAccount(
+              tx as any,
+              dto.refundMethod ?? 'CASH',
+              dto.refundPaymentAccountId,
+            )
+          : null;
 
       if (overpaidAmount > 0 && !refundPaymentAccount?.paymentMethod) {
         throw new BadRequestException('Không xac dinh được phương thức hoan tien');
       }
 
-      const sku = targetRule.sku ?? getSpaPricingSku(targetRule.packageCode, packageLabel, targetRule.weightBand?.label);
+      const sku =
+        targetRule.sku ??
+        getSpaPricingSku(targetRule.packageCode, packageLabel, targetRule.weightBand?.label);
       const nextSnapshot = {
         ...currentSnapshot,
         source: 'POS_GROOMING_PRICE',
@@ -336,7 +363,10 @@ export class OrderSwapService {
         } as any,
       });
 
-      await this.syncService.refreshGroomingSessionFromOrderItems(tx as any, item.groomingSessionId!);
+      await this.syncService.refreshGroomingSessionFromOrderItems(
+        tx as any,
+        item.groomingSessionId!,
+      );
 
       await tx.groomingSession.update({
         where: { id: item.groomingSessionId! },
@@ -369,7 +399,10 @@ export class OrderSwapService {
           amount: overpaidAmount,
           paymentMethod: refundPaymentAccount?.paymentMethod ?? dto.refundMethod ?? 'CASH',
           paymentAccountId: refundPaymentAccount?.paymentAccountId ?? null,
-          paymentAccountLabel: dto.refundPaymentAccountLabel?.trim() || refundPaymentAccount?.paymentAccountLabel || null,
+          paymentAccountLabel:
+            dto.refundPaymentAccountLabel?.trim() ||
+            refundPaymentAccount?.paymentAccountLabel ||
+            null,
           description: `Hoan tien chenh lech đổi gói SPA ${order.orderNumber}`,
           note: dto.note?.trim() || `Doi goi ${item.description} -> ${packageLabel}`,
           source: 'ORDER_ADJUSTMENT',

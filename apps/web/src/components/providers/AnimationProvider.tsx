@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { useEffect } from 'react'
-import { useAnimationStore } from '@/stores/animation.store'
+import { useEffect } from 'react';
+import { useAnimationStore } from '@/stores/animation.store';
 
 /**
  * Reads animation settings from Zustand store and injects CSS custom
@@ -14,29 +14,28 @@ import { useAnimationStore } from '@/stores/animation.store'
  *   --dur-theme  → body background-color transition (dark/light switch)
  */
 export function AnimationProvider() {
-  const { pageTransition, modalAnimation, hoverEffect, themeTransition } =
-    useAnimationStore()
+  const { pageTransition, modalAnimation, hoverEffect, themeTransition } = useAnimationStore();
 
   useEffect(() => {
-    const root = document.documentElement
+    const root = document.documentElement;
 
     root.style.setProperty(
       '--dur-page',
       pageTransition.enabled ? `${pageTransition.durationMs}ms` : '0ms',
-    )
+    );
     root.style.setProperty(
       '--dur-modal',
       modalAnimation.enabled ? `${modalAnimation.durationMs}ms` : '0ms',
-    )
+    );
     root.style.setProperty(
       '--dur-hover',
       hoverEffect.enabled ? `${hoverEffect.durationMs}ms` : '0ms',
-    )
+    );
     root.style.setProperty(
       '--dur-theme',
       themeTransition.enabled ? `${themeTransition.durationMs}ms` : '0ms',
-    )
-  }, [pageTransition, modalAnimation, hoverEffect, themeTransition])
+    );
+  }, [pageTransition, modalAnimation, hoverEffect, themeTransition]);
 
-  return null
+  return null;
 }

@@ -1,11 +1,11 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import React from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { OrderRightPanel } from './order-right-panel'
+import { OrderRightPanel } from './order-right-panel';
 
-(globalThis as typeof globalThis & { React?: typeof React }).React = React
+(globalThis as typeof globalThis & { React?: typeof React }).React = React;
 
 test('renders Vietnamese labels and highlighted discount amount while editing', () => {
   const markup = renderToStaticMarkup(
@@ -34,16 +34,16 @@ test('renders Vietnamese labels and highlighted discount amount while editing', 
       paymentIntents={[]}
       heldOverpayment={0}
     />,
-  )
+  );
 
-  assert.match(markup, /Tổng tiền hàng/)
-  assert.match(markup, /Chiết khấu/)
-  assert.match(markup, /Phí ship/)
-  assert.match(markup, />10%</)
-  assert.match(markup, />12\.000.*₫</)
-  assert.match(markup, /bg-amber-100/)
-  assert.match(markup, /text-rose-600/)
-})
+  assert.match(markup, /Tổng tiền hàng/);
+  assert.match(markup, /Chiết khấu/);
+  assert.match(markup, /Phí ship/);
+  assert.match(markup, />10%</);
+  assert.match(markup, />12\.000.*₫</);
+  assert.match(markup, /bg-amber-100/);
+  assert.match(markup, /text-rose-600/);
+});
 
 test('renders payment due total without a framed card treatment', () => {
   const markup = renderToStaticMarkup(
@@ -72,14 +72,14 @@ test('renders payment due total without a framed card treatment', () => {
       paymentIntents={[]}
       heldOverpayment={0}
     />,
-  )
+  );
 
-  assert.match(markup, /Cần thanh toán/)
-  assert.match(markup, /text-sm font-semibold text-foreground/)
-  assert.match(markup, /text-2xl font-bold text-primary-500/)
-  assert.doesNotMatch(markup, /rounded-xl border border-border bg-background-secondary px-3 py-3/)
-  assert.doesNotMatch(markup, /text-\[28px\] font-black text-primary-500/)
-})
+  assert.match(markup, /Cần thanh toán/);
+  assert.match(markup, /text-sm font-semibold text-foreground/);
+  assert.match(markup, /text-2xl font-bold text-primary-500/);
+  assert.doesNotMatch(markup, /rounded-xl border border-border bg-background-secondary px-3 py-3/);
+  assert.doesNotMatch(markup, /text-\[28px\] font-black text-primary-500/);
+});
 
 test('shows original prepayment payment method instead of voucher-like receipt code in detail summary', () => {
   const markup = renderToStaticMarkup(
@@ -129,11 +129,11 @@ test('shows original prepayment payment method instead of voucher-like receipt c
       ]}
       heldOverpayment={0}
     />,
-  )
+  );
 
-  assert.match(markup, /Tiền Mặt/)
-  assert.doesNotMatch(markup, /HC260506007<\/span>\s*<span[^>]*>400\.000.*â‚«<\/span>/)
-})
+  assert.match(markup, /Tiền Mặt/);
+  assert.doesNotMatch(markup, /HC260506007<\/span>\s*<span[^>]*>400\.000.*â‚«<\/span>/);
+});
 
 test('renders legacy exchange notes with Vietnamese accents in detail mode', () => {
   const markup = renderToStaticMarkup(
@@ -171,10 +171,10 @@ test('renders legacy exchange notes with Vietnamese accents in detail mode', () 
       paymentIntents={[]}
       heldOverpayment={0}
     />,
-  )
+  );
 
-  assert.match(markup, /Đơn đổi hàng từ #DH260507002\. Credit được áp dụng: 50\.000đ/)
-  assert.match(markup, /Đơn đổi hàng từ #DH260507002\. Credit 50\.000đ đã được áp dụng\./)
-  assert.doesNotMatch(markup, /Don doi hang/)
-  assert.doesNotMatch(markup, /được ap dung/)
-})
+  assert.match(markup, /Đơn đổi hàng từ #DH260507002\. Credit được áp dụng: 50\.000đ/);
+  assert.match(markup, /Đơn đổi hàng từ #DH260507002\. Credit 50\.000đ đã được áp dụng\./);
+  assert.doesNotMatch(markup, /Don doi hang/);
+  assert.doesNotMatch(markup, /được ap dung/);
+});

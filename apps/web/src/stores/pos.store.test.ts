@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 
 Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
@@ -8,10 +8,10 @@ Object.defineProperty(globalThis, 'localStorage', {
     setItem: () => undefined,
     removeItem: () => undefined,
   },
-})
+});
 
 test('preserves conversion metadata for cart variants when persisting POS tabs', async () => {
-  const { usePosStore } = await import('./pos.store')
+  const { usePosStore } = await import('./pos.store');
 
   usePosStore.setState({
     tabs: [
@@ -55,19 +55,19 @@ test('preserves conversion metadata for cart variants when persisting POS tabs',
       } as any,
     ],
     activeTabId: 'tab-1',
-  } as any)
+  } as any);
 
-  const partialize = usePosStore.persist.getOptions().partialize
-  assert.ok(partialize)
+  const partialize = usePosStore.persist.getOptions().partialize;
+  assert.ok(partialize);
 
-  const persistedState = partialize?.(usePosStore.getState() as any) as any
-  const persistedVariant = persistedState.tabs[0].cart[0].variants[1]
+  const persistedState = partialize?.(usePosStore.getState() as any) as any;
+  const persistedVariant = persistedState.tabs[0].cart[0].variants[1];
 
-  assert.equal(persistedVariant.conversions, JSON.stringify({ rate: 24 }))
-})
+  assert.equal(persistedVariant.conversions, JSON.stringify({ rate: 24 }));
+});
 
 test('keeps base unit when updating the active unit label', async () => {
-  const { usePosStore } = await import('./pos.store')
+  const { usePosStore } = await import('./pos.store');
 
   usePosStore.setState({
     tabs: [
@@ -99,17 +99,17 @@ test('keeps base unit when updating the active unit label', async () => {
       } as any,
     ],
     activeTabId: 'tab-unit',
-  } as any)
+  } as any);
 
-  usePosStore.getState().updateItemUnit('line-unit', 'Box')
+  usePosStore.getState().updateItemUnit('line-unit', 'Box');
 
-  const item = usePosStore.getState().tabs[0].cart[0] as any
-  assert.equal(item.unit, 'Box')
-  assert.equal(item.baseUnit, 'Piece')
-})
+  const item = usePosStore.getState().tabs[0].cart[0] as any;
+  assert.equal(item.unit, 'Box');
+  assert.equal(item.baseUnit, 'Piece');
+});
 
 test('clamps negative customer points in POS state', async () => {
-  const { usePosStore } = await import('./pos.store')
+  const { usePosStore } = await import('./pos.store');
 
   usePosStore.setState({
     tabs: [
@@ -132,15 +132,15 @@ test('clamps negative customer points in POS state', async () => {
       } as any,
     ],
     activeTabId: 'tab-points',
-  } as any)
+  } as any);
 
-  usePosStore.getState().setCustomerPoints(-235)
+  usePosStore.getState().setCustomerPoints(-235);
 
-  assert.equal(usePosStore.getState().tabs[0].customerPoints, 0)
-})
+  assert.equal(usePosStore.getState().tabs[0].customerPoints, 0);
+});
 
 test('repairs stale conversion base unit from the matching true variant when switching units', async () => {
-  const { usePosStore } = await import('./pos.store')
+  const { usePosStore } = await import('./pos.store');
 
   usePosStore.setState({
     tabs: [
@@ -196,12 +196,12 @@ test('repairs stale conversion base unit from the matching true variant when swi
       } as any,
     ],
     activeTabId: 'tab-variant',
-  } as any)
+  } as any);
 
-  usePosStore.getState().updateItemVariant('line-variant', 'variant-box')
+  usePosStore.getState().updateItemVariant('line-variant', 'variant-box');
 
-  const item = usePosStore.getState().tabs[0].cart[0] as any
-  assert.equal(item.unit, 'Box')
-  assert.equal(item.baseUnit, 'Piece')
-  assert.equal(item.baseSku, 'PIECE-SKU')
-})
+  const item = usePosStore.getState().tabs[0].cart[0] as any;
+  assert.equal(item.unit, 'Box');
+  assert.equal(item.baseUnit, 'Piece');
+  assert.equal(item.baseSku, 'PIECE-SKU');
+});

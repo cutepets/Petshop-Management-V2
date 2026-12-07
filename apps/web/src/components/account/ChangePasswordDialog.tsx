@@ -1,18 +1,18 @@
-'use client'
+'use client';
 
-import React, { useEffect, useState } from 'react'
-import { Check, KeyRound, X } from 'lucide-react'
-import { staffApi } from '@/lib/api/staff.api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
+import React, { useEffect, useState } from 'react';
+import { Check, KeyRound, X } from 'lucide-react';
+import { staffApi } from '@/lib/api/staff.api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
 
 interface ChangePasswordDialogProps {
-  open: boolean
-  staffId?: string
-  selfUpdate?: boolean
-  title?: string
-  description?: string
-  onOpenChange: (open: boolean) => void
-  onSuccess?: () => void
+  open: boolean;
+  staffId?: string;
+  selfUpdate?: boolean;
+  title?: string;
+  description?: string;
+  onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
 export function ChangePasswordDialog({
@@ -24,66 +24,66 @@ export function ChangePasswordDialog({
   onOpenChange,
   onSuccess,
 }: ChangePasswordDialogProps) {
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!open) return
-    setPassword('')
-    setConfirmPassword('')
-    setLoading(false)
-  }, [open])
+    if (!open) return;
+    setPassword('');
+    setConfirmPassword('');
+    setLoading(false);
+  }, [open]);
 
-  if (!open) return null
+  if (!open) return null;
 
   const helperText =
     description ??
     (selfUpdate
       ? 'Nhập mật khẩu mới cho tài khoản của bạn.'
-      : 'Admin có thể đặt mật khẩu mới mà không cần mật khẩu cũ.')
+      : 'Admin có thể đặt mật khẩu mới mà không cần mật khẩu cũ.');
 
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
+    event.preventDefault();
 
     if (!password || password.length < 6) {
-      toast.error('Mật khẩu phải có ít nhất 6 ký tự')
-      return
+      toast.error('Mật khẩu phải có ít nhất 6 ký tự');
+      return;
     }
 
     if (password !== confirmPassword) {
-      toast.error('Mật khẩu xác nhận không khớp')
-      return
+      toast.error('Mật khẩu xác nhận không khớp');
+      return;
     }
 
     if (!selfUpdate && !staffId) {
-      toast.error('Không tìm thấy tài khoản cần đổi mật khẩu')
-      return
+      toast.error('Không tìm thấy tài khoản cần đổi mật khẩu');
+      return;
     }
 
     try {
-      setLoading(true)
+      setLoading(true);
       if (selfUpdate) {
-        await staffApi.updateSelf({ password })
+        await staffApi.updateSelf({ password });
       } else {
-        await staffApi.update(staffId!, { password })
+        await staffApi.update(staffId!, { password });
       }
-      toast.success('Đổi mật khẩu thành công')
-      onSuccess?.()
-      onOpenChange(false)
+      toast.success('Đổi mật khẩu thành công');
+      onSuccess?.();
+      onOpenChange(false);
     } catch (error) {
-      console.error(error)
-      toast.error('Có lỗi xảy ra khi đổi mật khẩu')
+      console.error(error);
+      toast.error('Có lỗi xảy ra khi đổi mật khẩu');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <div
       className="fixed inset-0 z-120 flex items-center justify-center app-modal-overlay px-4 py-6"
       onMouseDown={() => {
-        if (!loading) onOpenChange(false)
+        if (!loading) onOpenChange(false);
       }}
     >
       <div
@@ -122,7 +122,10 @@ export function ChangePasswordDialog({
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="new-password" className="block text-sm font-semibold text-foreground-secondary">
+            <label
+              htmlFor="new-password"
+              className="block text-sm font-semibold text-foreground-secondary"
+            >
               Mật khẩu mới
             </label>
             <input
@@ -138,7 +141,10 @@ export function ChangePasswordDialog({
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="confirm-new-password" className="block text-sm font-semibold text-foreground-secondary">
+            <label
+              htmlFor="confirm-new-password"
+              className="block text-sm font-semibold text-foreground-secondary"
+            >
               Xác nhận mật khẩu mới
             </label>
             <input
@@ -178,5 +184,5 @@ export function ChangePasswordDialog({
         </form>
       </div>
     </div>
-  )
+  );
 }

@@ -1,4 +1,15 @@
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsArray, ValidateNested, Min, IsIn, IsDateString, IsBoolean } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsNumber,
+  IsArray,
+  ValidateNested,
+  Min,
+  IsIn,
+  IsDateString,
+  IsBoolean,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 // === Grooming Details ===

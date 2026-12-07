@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { exportMultiSheetToExcel, importExcelSheetsToAoa } from '@/lib/excel'
-import type { ComboComponentExcelRow, ComboExcelRow } from '@/lib/api/combo.api'
+import { exportMultiSheetToExcel, importExcelSheetsToAoa } from '@/lib/excel';
+import type { ComboComponentExcelRow, ComboExcelRow } from '@/lib/api/combo.api';
 
 export const COMBO_EXCEL_COLUMNS = [
   { key: 'itemType', header: 'Loại danh mục*' },
@@ -16,7 +16,7 @@ export const COMBO_EXCEL_COLUMNS = [
   { key: 'vat', header: 'VAT (%)' },
   { key: 'priceMode', header: 'Chế độ giá' },
   { key: 'priceBookPrices', header: 'Giá bảng giá (JSON)' },
-] as const
+] as const;
 
 export const COMBO_COMPONENT_COLUMNS = [
   { key: 'groupCode', header: 'Mã chính*' },
@@ -24,7 +24,7 @@ export const COMBO_COMPONENT_COLUMNS = [
   { key: 'componentSku', header: 'SKU thành phần*' },
   { key: 'quantity', header: 'Số lượng*' },
   { key: 'sortOrder', header: 'Thứ tự' },
-] as const
+] as const;
 
 function normalizeHeader(value: unknown) {
   return `${value ?? ''}`
@@ -34,36 +34,36 @@ function normalizeHeader(value: unknown) {
     .replace(/Đ/g, 'D')
     .replace(/\*/g, '')
     .trim()
-    .toLowerCase()
+    .toLowerCase();
 }
 
 function text(value: unknown) {
-  const normalized = `${value ?? ''}`.trim()
-  return normalized || undefined
+  const normalized = `${value ?? ''}`.trim();
+  return normalized || undefined;
 }
 function number(value: unknown) {
-  if (value === undefined || value === null || value === '') return undefined
-  const parsed = typeof value === 'number' ? value : Number(`${value}`.replace(/,/g, '').trim())
-  return Number.isFinite(parsed) ? parsed : undefined
+  if (value === undefined || value === null || value === '') return undefined;
+  const parsed = typeof value === 'number' ? value : Number(`${value}`.replace(/,/g, '').trim());
+  return Number.isFinite(parsed) ? parsed : undefined;
 }
 function boolean(value: unknown) {
-  if (value === undefined || value === null || value === '') return undefined
-  if (typeof value === 'boolean') return value
-  if (typeof value === 'number') return value !== 0
-  const normalized = `${value}`.trim().toLowerCase()
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value !== 0;
+  const normalized = `${value}`.trim().toLowerCase();
   if (
     ['true', '1', 'yes', 'y', 'x', 'active', 'dang ban', 'đang bán', 'co', 'có'].includes(
       normalized,
     )
   )
-    return true
+    return true;
   if (
     ['false', '0', 'no', 'n', 'inactive', 'ngung ban', 'ngừng bán', 'khong', 'không'].includes(
       normalized,
     )
   )
-    return false
-  return undefined
+    return false;
+  return undefined;
 }
 
 function readSheet(
@@ -71,30 +71,30 @@ function readSheet(
   columns: ReadonlyArray<{ key: string; header: string }>,
   required: string[],
 ) {
-  const headerKeys = new Map(columns.map((column) => [normalizeHeader(column.header), column.key]))
+  const headerKeys = new Map(columns.map((column) => [normalizeHeader(column.header), column.key]));
   for (let rowIndex = 0; rowIndex < Math.min(aoa.length, 8); rowIndex += 1) {
-    const indexes = new Map<string, number>()
-    ;(aoa[rowIndex] ?? []).forEach((value, index) => {
-      const key = headerKeys.get(normalizeHeader(value))
-      if (key) indexes.set(key, index)
-    })
-    if (required.every((key) => indexes.has(key))) return { rowIndex, indexes }
+    const indexes = new Map<string, number>();
+    (aoa[rowIndex] ?? []).forEach((value, index) => {
+      const key = headerKeys.get(normalizeHeader(value));
+      if (key) indexes.set(key, index);
+    });
+    if (required.every((key) => indexes.has(key))) return { rowIndex, indexes };
   }
-  throw new Error('Không tìm thấy dòng tiêu đề Combo hợp lệ.')
+  throw new Error('Không tìm thấy dòng tiêu đề Combo hợp lệ.');
 }
 
-export type ParsedComboExcel = { rows: ComboExcelRow[]; components: ComboComponentExcelRow[] }
+export type ParsedComboExcel = { rows: ComboExcelRow[]; components: ComboComponentExcelRow[] };
 
 export async function parseComboExcel(file: File): Promise<ParsedComboExcel> {
-  const sheets = await importExcelSheetsToAoa(file)
-  const sheetNames = Object.keys(sheets).filter((name) => !/^huongdan$/i.test(name))
-  const masterAoa = sheets.Combos ?? sheets[sheetNames[0] ?? ''] ?? []
-  const componentAoa = sheets.ComboComponents ?? sheets[sheetNames[1] ?? ''] ?? []
-  const masterHeader = readSheet(masterAoa, COMBO_EXCEL_COLUMNS, ['groupCode', 'name'])
-  const rows: ComboExcelRow[] = []
+  const sheets = await importExcelSheetsToAoa(file);
+  const sheetNames = Object.keys(sheets).filter((name) => !/^huongdan$/i.test(name));
+  const masterAoa = sheets.Combos ?? sheets[sheetNames[0] ?? ''] ?? [];
+  const componentAoa = sheets.ComboComponents ?? sheets[sheetNames[1] ?? ''] ?? [];
+  const masterHeader = readSheet(masterAoa, COMBO_EXCEL_COLUMNS, ['groupCode', 'name']);
+  const rows: ComboExcelRow[] = [];
   for (let index = masterHeader.rowIndex + 1; index < masterAoa.length; index += 1) {
-    const source = masterAoa[index] ?? []
-    const value = (key: string) => source[masterHeader.indexes.get(key) ?? -1]
+    const source = masterAoa[index] ?? [];
+    const value = (key: string) => source[masterHeader.indexes.get(key) ?? -1];
     const row: ComboExcelRow = {
       itemType: text(value('itemType')),
       groupCode: text(value('groupCode')),
@@ -108,30 +108,30 @@ export async function parseComboExcel(file: File): Promise<ParsedComboExcel> {
       vat: number(value('vat')),
       priceMode: text(value('priceMode')),
       priceBookPrices: text(value('priceBookPrices')),
-    }
-    if (Object.values(row).some((cell) => cell !== undefined && cell !== '')) rows.push(row)
+    };
+    if (Object.values(row).some((cell) => cell !== undefined && cell !== '')) rows.push(row);
   }
-  if (rows.length === 0) throw new Error('File Excel không có dòng Combo.')
+  if (rows.length === 0) throw new Error('File Excel không có dòng Combo.');
 
   const componentHeader = readSheet(componentAoa, COMBO_COMPONENT_COLUMNS, [
     'groupCode',
     'componentSku',
     'quantity',
-  ])
-  const components: ComboComponentExcelRow[] = []
+  ]);
+  const components: ComboComponentExcelRow[] = [];
   for (let index = componentHeader.rowIndex + 1; index < componentAoa.length; index += 1) {
-    const source = componentAoa[index] ?? []
-    const value = (key: string) => source[componentHeader.indexes.get(key) ?? -1]
+    const source = componentAoa[index] ?? [];
+    const value = (key: string) => source[componentHeader.indexes.get(key) ?? -1];
     const row: ComboComponentExcelRow = {
       groupCode: text(value('groupCode')),
       version: number(value('version')),
       componentSku: text(value('componentSku')),
       quantity: number(value('quantity')),
       sortOrder: number(value('sortOrder')),
-    }
-    if (Object.values(row).some((cell) => cell !== undefined && cell !== '')) components.push(row)
+    };
+    if (Object.values(row).some((cell) => cell !== undefined && cell !== '')) components.push(row);
   }
-  return { rows, components }
+  return { rows, components };
 }
 
 function mapRows(rows: ComboExcelRow[]) {
@@ -139,7 +139,7 @@ function mapRows(rows: ComboExcelRow[]) {
     Object.fromEntries(
       COMBO_EXCEL_COLUMNS.map(({ key, header }) => [header, row[key as keyof ComboExcelRow] ?? '']),
     ),
-  )
+  );
 }
 function mapComponents(rows: ComboComponentExcelRow[]) {
   return rows.map((row) =>
@@ -149,7 +149,7 @@ function mapComponents(rows: ComboComponentExcelRow[]) {
         row[key as keyof ComboComponentExcelRow] ?? '',
       ]),
     ),
-  )
+  );
 }
 
 export async function exportComboWorkbook(
@@ -170,7 +170,7 @@ export async function exportComboWorkbook(
       },
     ],
     fileName,
-  )
+  );
 }
 
 export async function downloadComboTemplate() {
@@ -188,5 +188,5 @@ export async function downloadComboTemplate() {
     ],
     [{ groupCode: '', version: 1, componentSku: '', quantity: 1, sortOrder: 0 }],
     'mau-combo.xlsx',
-  )
+  );
 }

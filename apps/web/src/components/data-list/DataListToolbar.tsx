@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowUpDown,
   ChevronDown,
@@ -11,31 +11,31 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
-} from 'lucide-react'
-import { useDataList } from './DataListShell'
-import { TableCheckbox } from './TableCheckbox'
+} from 'lucide-react';
+import { useDataList } from './DataListShell';
+import { TableCheckbox } from './TableCheckbox';
 
 interface DataListToolbarProps {
   // Search
-  searchValue?: string
-  onSearchChange?: (value: string) => void
-  searchPlaceholder?: string
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
 
   // Total count slot (shown below search bar)
-  totalSlot?: ReactNode
+  totalSlot?: ReactNode;
 
   // Inline filter pills (pinnable selects)
-  filterSlot?: ReactNode
+  filterSlot?: ReactNode;
 
   // Column panel content (rendered inside the dropdown)
-  columnPanelContent?: ReactNode
+  columnPanelContent?: ReactNode;
 
   // Extra action buttons (e.g. "Thêm sản phẩm")
-  extraActions?: ReactNode
+  extraActions?: ReactNode;
 
   // Toggle visibility of toolbar buttons
-  showFilterToggle?: boolean
-  showColumnToggle?: boolean
+  showFilterToggle?: boolean;
+  showColumnToggle?: boolean;
 }
 
 export function DataListToolbar({
@@ -49,35 +49,38 @@ export function DataListToolbar({
   showFilterToggle = true,
   showColumnToggle = true,
 }: DataListToolbarProps) {
-  const { activePanel, togglePanel } = useDataList()
-  const columnButtonRef = useRef<HTMLButtonElement | null>(null)
-  const [columnPanelPosition, setColumnPanelPosition] = useState<{ top: number; right: number } | null>(null)
+  const { activePanel, togglePanel } = useDataList();
+  const columnButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [columnPanelPosition, setColumnPanelPosition] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
 
   useEffect(() => {
     if (activePanel !== 'column') {
-      setColumnPanelPosition(null)
-      return
+      setColumnPanelPosition(null);
+      return;
     }
 
     const updatePosition = () => {
-      const rect = columnButtonRef.current?.getBoundingClientRect()
-      if (!rect) return
+      const rect = columnButtonRef.current?.getBoundingClientRect();
+      if (!rect) return;
 
       setColumnPanelPosition({
         top: rect.bottom + 10,
         right: Math.max(12, window.innerWidth - rect.right),
-      })
-    }
+      });
+    };
 
-    updatePosition()
-    window.addEventListener('resize', updatePosition)
-    window.addEventListener('scroll', updatePosition, true)
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
 
     return () => {
-      window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
-    }
-  }, [activePanel])
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [activePanel]);
 
   return (
     <div className="shrink-0">
@@ -85,7 +88,10 @@ export function DataListToolbar({
         {/* Search */}
         {onSearchChange && (
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" size={18} />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted"
+              size={18}
+            />
             <input
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -154,11 +160,11 @@ export function DataListToolbar({
       </div>
       {totalSlot}
     </div>
-  )
+  );
 }
 
 // ─── Toolbar Select Helper ────────────────────────────────────────────────────
 // For pinnable inline filter selects in the toolbar filterSlot
 
 export const toolbarSelectClass =
-  'h-11 min-w-[128px] rounded-xl border border-border bg-background-secondary px-3 text-sm text-foreground outline-none focus:border-primary-500'
+  'h-11 min-w-[128px] rounded-xl border border-border bg-background-secondary px-3 text-sm text-foreground outline-none focus:border-primary-500';

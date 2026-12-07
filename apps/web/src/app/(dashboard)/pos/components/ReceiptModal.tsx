@@ -27,21 +27,21 @@ export function ReceiptModal({ isOpen, onClose, orderData }: ReceiptModalProps) 
   useEffect(() => {
     if (isOpen && autoPrint && orderData) {
       let printTimer: any;
-      
+
       const afterPrint = () => {
         onClose();
       };
-      
+
       window.addEventListener('afterprint', afterPrint);
-      
+
       // Short delay to ensure DOM is ready for printing
       printTimer = setTimeout(() => {
         window.print();
       }, 150);
-      
+
       return () => {
-         clearTimeout(printTimer);
-         window.removeEventListener('afterprint', afterPrint);
+        clearTimeout(printTimer);
+        window.removeEventListener('afterprint', afterPrint);
       };
     }
   }, [isOpen, autoPrint, orderData, onClose]);
@@ -56,7 +56,6 @@ export function ReceiptModal({ isOpen, onClose, orderData }: ReceiptModalProps) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center app-modal-overlay p-4 print:bg-white print:p-0">
-      
       {/* ── Screen View ── */}
       <div className="bg-background-secondary border border-border w-full max-w-sm rounded-2xl shadow-xl overflow-hidden flex flex-col animate-slide-in print:hidden">
         <div className="p-6 flex flex-col items-center justify-center text-center pb-4">
@@ -64,17 +63,19 @@ export function ReceiptModal({ isOpen, onClose, orderData }: ReceiptModalProps) 
             <CheckCircle size={32} />
           </div>
           <h2 className="text-xl font-bold text-foreground">Thanh toán thành công</h2>
-          <p className="text-sm text-foreground-muted mt-1">Đơn hàng {orderData.code || 'Mới'} đã được lưu</p>
+          <p className="text-sm text-foreground-muted mt-1">
+            Đơn hàng {orderData.code || 'Mới'} đã được lưu
+          </p>
         </div>
 
         <div className="p-6 pt-0 flex flex-col gap-3">
-          <button 
+          <button
             onClick={handlePrint}
             className="w-full flex items-center justify-center gap-2 py-3 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded-xl transition-colors"
           >
             <Printer size={18} /> In hoá đơn
           </button>
-          <button 
+          <button
             onClick={onClose}
             className="w-full flex items-center justify-center gap-2 py-3 bg-background-tertiary hover:bg-background-base text-foreground font-semibold rounded-xl transition-colors border border-border"
           >
@@ -110,7 +111,9 @@ export function ReceiptModal({ isOpen, onClose, orderData }: ReceiptModalProps) 
               <tr key={i} className="border-b border-dashed border-gray-200">
                 <td className="py-2 pr-2">{item.description || item.name}</td>
                 <td className="py-2 text-center align-top">{item.quantity}</td>
-                <td className="py-2 text-right align-top">{money((item.unitPrice || 0) * (item.quantity || 1))}</td>
+                <td className="py-2 text-right align-top">
+                  {money((item.unitPrice || 0) * (item.quantity || 1))}
+                </td>
               </tr>
             ))}
           </tbody>

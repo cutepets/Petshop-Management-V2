@@ -1,1 +1,1 @@
-export * from '@petshop/ui/data-list'
+export * from '@petshop/ui/data-list';

@@ -6,10 +6,9 @@ export const formatVND = (amount: number): string =>
     style: 'currency',
     currency: 'VND',
     minimumFractionDigits: 0,
-  }).format(amount)
+  }).format(amount);
 
 /**
  * Parse Vietnamese currency string to number: "150.000" → 150000
  */
-export const parseCurrency = (str: string): number =>
-  Number(str.replace(/[^\d-]/g, '')) || 0
+export const parseCurrency = (str: string): number => Number(str.replace(/[^\d-]/g, '')) || 0;

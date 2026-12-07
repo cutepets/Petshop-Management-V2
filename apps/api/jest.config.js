@@ -17,4 +17,4 @@ module.exports = {
     '^@petshop/shared$': '<rootDir>/../../packages/shared/src/index.ts',
   },
   clearMocks: true,
-}
+};

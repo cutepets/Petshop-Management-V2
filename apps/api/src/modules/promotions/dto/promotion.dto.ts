@@ -1,201 +1,211 @@
-import { IsArray, IsBoolean, IsDateString, IsIn, IsNumber, IsObject, IsOptional, IsString, Min } from 'class-validator'
+import {
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 
 export class PromotionCartItemDto {
   @IsString()
   @IsOptional()
-  lineId?: string
+  lineId?: string;
 
   @IsString()
   @IsOptional()
-  productId?: string
+  productId?: string;
 
   @IsString()
   @IsOptional()
-  productVariantId?: string
+  productVariantId?: string;
 
   @IsString()
   @IsOptional()
-  serviceId?: string
+  serviceId?: string;
 
   @IsString()
   @IsOptional()
-  serviceVariantId?: string
+  serviceVariantId?: string;
 
   @IsString()
   @IsOptional()
-  category?: string
+  category?: string;
 
   @IsString()
-  type!: string
+  type!: string;
 
   @IsNumber()
   @Min(0)
-  quantity!: number
+  quantity!: number;
 
   @IsNumber()
   @Min(0)
-  unitPrice!: number
+  unitPrice!: number;
 
   @IsNumber()
   @IsOptional()
   @Min(0)
-  discountItem?: number
+  discountItem?: number;
 }
 
 export class PromotionPreviewDto {
   @IsString()
   @IsOptional()
-  branchId?: string
+  branchId?: string;
 
   @IsString()
   @IsOptional()
-  customerId?: string
+  customerId?: string;
 
   @IsString()
   @IsOptional()
-  voucherCode?: string
+  voucherCode?: string;
 
   @IsNumber()
   @IsOptional()
   @Min(0)
-  manualDiscount?: number
+  manualDiscount?: number;
 
   @IsArray()
-  items!: PromotionCartItemDto[]
+  items!: PromotionCartItemDto[];
 
   @IsArray()
   @IsOptional()
-  petIds?: string[]
+  petIds?: string[];
 }
 
 export class CreatePromotionDto {
   @IsString()
-  code!: string
+  code!: string;
 
   @IsString()
-  name!: string
+  name!: string;
 
   @IsString()
   @IsIn(['DISCOUNT', 'BUY_X_GET_Y', 'VOUCHER', 'BIRTHDAY', 'AUTO_VOUCHER'])
-  type!: string
+  type!: string;
 
   @IsString()
   @IsOptional()
-  description?: string
+  description?: string;
 
   @IsString()
   @IsOptional()
-  status?: string
+  status?: string;
 
   @IsNumber()
   @IsOptional()
-  priority?: number
+  priority?: number;
 
   @IsDateString()
   @IsOptional()
-  startsAt?: string
+  startsAt?: string;
 
   @IsDateString()
   @IsOptional()
-  endsAt?: string
+  endsAt?: string;
 
   @IsArray()
   @IsOptional()
-  branchIds?: string[]
+  branchIds?: string[];
 
   @IsArray()
   @IsOptional()
-  customerGroupIds?: string[]
+  customerGroupIds?: string[];
 
   @IsObject()
   @IsOptional()
-  conditions?: Record<string, unknown>
+  conditions?: Record<string, unknown>;
 
   @IsObject()
-  reward!: Record<string, unknown>
+  reward!: Record<string, unknown>;
 
   @IsArray()
   @IsOptional()
   schedules?: Array<{
-    months?: number[] | null
-    monthDays?: number[] | null
-    weekdays?: number[] | null
-    timeRanges?: Array<{ start: string; end: string }> | null
-  }>
+    months?: number[] | null;
+    monthDays?: number[] | null;
+    weekdays?: number[] | null;
+    timeRanges?: Array<{ start: string; end: string }> | null;
+  }>;
 
   @IsObject()
   @IsOptional()
   voucherBatch?: {
-    name: string
-    prefix?: string
-    quantity: number
-    usageLimitPerCode?: number
-    expiresAt?: string
-    customerId?: string
-  }
+    name: string;
+    prefix?: string;
+    quantity: number;
+    usageLimitPerCode?: number;
+    expiresAt?: string;
+    customerId?: string;
+  };
 
   @IsBoolean()
   @IsOptional()
-  allowStacking?: boolean
+  allowStacking?: boolean;
 
   @IsNumber()
   @IsOptional()
   @Min(1)
-  usageLimit?: number
+  usageLimit?: number;
 
   @IsNumber()
   @IsOptional()
   @Min(0)
-  budgetLimit?: number
+  budgetLimit?: number;
 }
 
 export class UpdatePromotionDto extends CreatePromotionDto {
   @IsString()
   @IsOptional()
-  declare code: string
+  declare code: string;
 
   @IsString()
   @IsOptional()
-  declare name: string
+  declare name: string;
 
   @IsString()
   @IsOptional()
-  declare type: string
+  declare type: string;
 
   @IsObject()
   @IsOptional()
-  declare reward: Record<string, unknown>
+  declare reward: Record<string, unknown>;
 
   @IsObject()
   @IsOptional()
-  declare voucherBatch?: CreatePromotionDto['voucherBatch']
+  declare voucherBatch?: CreatePromotionDto['voucherBatch'];
 }
 
 export class GenerateVouchersDto {
   @IsString()
-  promotionId!: string
+  promotionId!: string;
 
   @IsString()
-  name!: string
+  name!: string;
 
   @IsString()
   @IsOptional()
-  prefix?: string
+  prefix?: string;
 
   @IsNumber()
   @Min(1)
-  quantity!: number
+  quantity!: number;
 
   @IsNumber()
   @IsOptional()
   @Min(1)
-  usageLimitPerCode?: number
+  usageLimitPerCode?: number;
 
   @IsString()
   @IsOptional()
-  customerId?: string
+  customerId?: string;
 
   @IsDateString()
   @IsOptional()
-  expiresAt?: string
+  expiresAt?: string;
 }

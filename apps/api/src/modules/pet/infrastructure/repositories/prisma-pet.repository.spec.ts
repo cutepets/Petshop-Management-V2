@@ -1,4 +1,4 @@
-import { PrismaPetRepository } from './prisma-pet.repository'
+import { PrismaPetRepository } from './prisma-pet.repository';
 
 describe('PrismaPetRepository', () => {
   it('loads owner summary and identification for pet list rows', async () => {
@@ -30,10 +30,10 @@ describe('PrismaPetRepository', () => {
           },
         ]),
       },
-    } as any
-    const repository = new PrismaPetRepository(db)
+    } as any;
+    const repository = new PrismaPetRepository(db);
 
-    const result = await repository.findAll({ page: 1, limit: 20 })
+    const result = await repository.findAll({ page: 1, limit: 20 });
 
     expect(db.pet.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -41,15 +41,15 @@ describe('PrismaPetRepository', () => {
           customer: { select: { id: true, fullName: true, phone: true } },
         },
       }),
-    )
-    expect(result.data).toHaveLength(1)
+    );
+    expect(result.data).toHaveLength(1);
     expect(result.data[0]!.toSnapshot()).toEqual(
       expect.objectContaining({
         identification: 'Long vang, mui trang',
         customer: { id: 'customer-1', fullName: 'Nguyen Van A', phone: '0900000001' },
       }),
-    )
-  })
+    );
+  });
 
   it('searches pets by owner name and phone', async () => {
     const db = {
@@ -57,10 +57,10 @@ describe('PrismaPetRepository', () => {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
       },
-    } as any
-    const repository = new PrismaPetRepository(db)
+    } as any;
+    const repository = new PrismaPetRepository(db);
 
-    await repository.findAll({ q: '0900000001', page: 1, limit: 20 })
+    await repository.findAll({ q: '0900000001', page: 1, limit: 20 });
 
     expect(db.pet.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -71,6 +71,6 @@ describe('PrismaPetRepository', () => {
           ]),
         }),
       }),
-    )
-  })
-})
+    );
+  });
+});

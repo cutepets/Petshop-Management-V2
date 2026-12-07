@@ -33,8 +33,10 @@ const normalizeSpeciesKey = (value?: string | null) => {
   return normalized;
 };
 
-const getRuleSpecies = (rule: { species?: string | null; weightBand?: { species?: string | null } }) =>
-  rule.species ?? rule.weightBand?.species ?? null;
+const getRuleSpecies = (rule: {
+  species?: string | null;
+  weightBand?: { species?: string | null };
+}) => rule.species ?? rule.weightBand?.species ?? null;
 
 const isSpeciesMatch = (petSpecies?: string, ruleSpecies?: string | null) => {
   if (!ruleSpecies) return true;
@@ -48,24 +50,34 @@ const isWeightInBand = (
 ) => {
   if (!Number.isFinite(weight) || !band) return false;
   const minWeight = Number(band.minWeight ?? 0);
-  const maxWeight = band.maxWeight === null || band.maxWeight === undefined ? Number.POSITIVE_INFINITY : Number(band.maxWeight);
+  const maxWeight =
+    band.maxWeight === null || band.maxWeight === undefined
+      ? Number.POSITIVE_INFINITY
+      : Number(band.maxWeight);
   return weight >= minWeight && weight < maxWeight;
 };
 
 const hasCustomSpaWeightRange = (rule: { minWeight?: number | null; maxWeight?: number | null }) =>
   rule.minWeight !== null && rule.minWeight !== undefined;
 
-const isWeightInSpaRule = (weight: number, rule: { minWeight?: number | null; maxWeight?: number | null }) => {
+const isWeightInSpaRule = (
+  weight: number,
+  rule: { minWeight?: number | null; maxWeight?: number | null },
+) => {
   if (!hasCustomSpaWeightRange(rule)) return false;
   const minWeight = Number(rule.minWeight ?? 0);
-  const maxWeight = rule.maxWeight === null || rule.maxWeight === undefined ? Number.POSITIVE_INFINITY : Number(rule.maxWeight);
+  const maxWeight =
+    rule.maxWeight === null || rule.maxWeight === undefined
+      ? Number.POSITIVE_INFINITY
+      : Number(rule.maxWeight);
   return weight >= minWeight && weight < maxWeight;
 };
 
 const getSpaRuleWeightLabel = (rule: { minWeight?: number | null; maxWeight?: number | null }) => {
   if (!hasCustomSpaWeightRange(rule)) return undefined;
   const minWeight = Number(rule.minWeight ?? 0);
-  const maxWeight = rule.maxWeight === null || rule.maxWeight === undefined ? '∞' : String(rule.maxWeight);
+  const maxWeight =
+    rule.maxWeight === null || rule.maxWeight === undefined ? '∞' : String(rule.maxWeight);
   return `${minWeight}-${maxWeight}kg`;
 };
 
@@ -73,7 +85,8 @@ const getSpaExtraRuleKey = (rule: {
   packageCode: string;
   minWeight?: number | null;
   maxWeight?: number | null;
-}) => `${normalizeSkuText(rule.packageCode)}:${rule.minWeight ?? 'NULL'}:${rule.maxWeight ?? 'INF'}`;
+}) =>
+  `${normalizeSkuText(rule.packageCode)}:${rule.minWeight ?? 'NULL'}:${rule.maxWeight ?? 'INF'}`;
 
 const scoreSpaExtraRule = (
   rule: { species?: string | null; weightBand?: { species?: string | null } },
@@ -84,13 +97,15 @@ const scoreSpaExtraRule = (
   return isSpeciesMatch(petSpecies, ruleSpecies) ? 1 : 0;
 };
 
-const pickPreferredSpaExtraRules = <TRule extends {
-  packageCode: string;
-  minWeight?: number | null;
-  maxWeight?: number | null;
-  species?: string | null;
-  weightBand?: { species?: string | null };
-}>(
+const pickPreferredSpaExtraRules = <
+  TRule extends {
+    packageCode: string;
+    minWeight?: number | null;
+    maxWeight?: number | null;
+    species?: string | null;
+    weightBand?: { species?: string | null };
+  },
+>(
   rules: TRule[],
   petSpecies?: string,
 ) => {
@@ -100,7 +115,10 @@ const pickPreferredSpaExtraRules = <TRule extends {
     const ruleKey = getSpaExtraRuleKey(rule);
     const currentRule = dedupedRules.get(ruleKey);
 
-    if (!currentRule || scoreSpaExtraRule(rule, petSpecies) > scoreSpaExtraRule(currentRule, petSpecies)) {
+    if (
+      !currentRule ||
+      scoreSpaExtraRule(rule, petSpecies) > scoreSpaExtraRule(currentRule, petSpecies)
+    ) {
       dedupedRules.set(ruleKey, rule);
     }
   }
@@ -138,7 +156,9 @@ const getSkuInitials = (value?: string | null) =>
     .join('');
 
 const getSpaSkuPrefix = (packageCode?: string | null, label?: string | null) => {
-  const code = normalizeSkuText(packageCode).replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const code = normalizeSkuText(packageCode)
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
   const prefixByCode: Record<string, string> = {
     BATH: 'T',
     TAM: 'T',
@@ -249,63 +269,80 @@ function buildPricingSuggestions({
   // ── Weight-matched spa suggestions (score 90) ─────────────────────────────
   const weightMatchedSpaSuggestions = hasPricingProfile
     ? visibleSpaRules
-      .filter((rule) => rule.weightBand && isSpeciesMatch(species, getRuleSpecies(rule)) && isWeightInBand(weight, rule.weightBand))
-      .map((rule) => ({
-        id: `pricing:grooming:${rule.id}`,
-        entryType: 'pricing-grooming',
-        pricingKind: 'GROOMING',
-        type: 'grooming',
-        name: withSpecies(getSpaRuleDisplayName(rule), rule),
-        description: undefined,
-        sku: getPricingSku('SPA', getSpaRuleDisplayName(rule), rule.weightBand?.label, rule.packageCode),
-        price: rule.price,
-        sellingPrice: rule.price,
-        duration: rule.durationMinutes ?? undefined,
-        packageCode: rule.packageCode,
-        weightBandId: rule.weightBandId,
-        weightBandLabel: rule.weightBand?.label,
-        pricingRuleId: rule.id,
-        petSnapshot: pet,
-        suggestionKind: 'SPA' as const,
-        suggestionGroup: 'PRIMARY' as const,
-        serviceRole: 'MAIN' as const,
-        isSpaExtraService: false,
-        pricingSnapshot: {
-          source: 'SPA_PRICE_RULE',
-          serviceRole: 'MAIN',
-          pricingRuleId: rule.id,
-          packageCode: rule.packageCode,
-          weightBandId: rule.weightBandId ?? null,
-          weightBandLabel: rule.weightBand?.label ?? null,
+        .filter(
+          (rule) =>
+            rule.weightBand &&
+            isSpeciesMatch(species, getRuleSpecies(rule)) &&
+            isWeightInBand(weight, rule.weightBand),
+        )
+        .map((rule) => ({
+          id: `pricing:grooming:${rule.id}`,
+          entryType: 'pricing-grooming',
+          pricingKind: 'GROOMING',
+          type: 'grooming',
+          name: withSpecies(getSpaRuleDisplayName(rule), rule),
+          description: undefined,
+          sku: getPricingSku(
+            'SPA',
+            getSpaRuleDisplayName(rule),
+            rule.weightBand?.label,
+            rule.packageCode,
+          ),
           price: rule.price,
-          serviceName: getSpaRuleDisplayName(rule),
-          sku: getPricingSku('SPA', getSpaRuleDisplayName(rule), rule.weightBand?.label, rule.packageCode),
-          durationMinutes: rule.durationMinutes ?? null,
-        },
-        suggestionScore: 90,
-        isWeightMatched: true,
-        reason: `Giá từ bảng giá grooming cho hạng ${rule.weightBand?.label ?? 'phù hợp'}.`,
-      }))
+          sellingPrice: rule.price,
+          duration: rule.durationMinutes ?? undefined,
+          packageCode: rule.packageCode,
+          weightBandId: rule.weightBandId,
+          weightBandLabel: rule.weightBand?.label,
+          pricingRuleId: rule.id,
+          petSnapshot: pet,
+          suggestionKind: 'SPA' as const,
+          suggestionGroup: 'PRIMARY' as const,
+          serviceRole: 'MAIN' as const,
+          isSpaExtraService: false,
+          pricingSnapshot: {
+            source: 'SPA_PRICE_RULE',
+            serviceRole: 'MAIN',
+            pricingRuleId: rule.id,
+            packageCode: rule.packageCode,
+            weightBandId: rule.weightBandId ?? null,
+            weightBandLabel: rule.weightBand?.label ?? null,
+            price: rule.price,
+            serviceName: getSpaRuleDisplayName(rule),
+            sku: getPricingSku(
+              'SPA',
+              getSpaRuleDisplayName(rule),
+              rule.weightBand?.label,
+              rule.packageCode,
+            ),
+            durationMinutes: rule.durationMinutes ?? null,
+          },
+          suggestionScore: 90,
+          isWeightMatched: true,
+          reason: `Giá từ bảng giá grooming cho hạng ${rule.weightBand?.label ?? 'phù hợp'}.`,
+        }))
     : [];
 
   const extraSpaRules = spaRules.filter((rule) => !rule.weightBand && !rule.weightBandId);
   const customRangeSpaSuggestions = hasPricingProfile
     ? pickPreferredSpaExtraRules(
-      extraSpaRules.filter(
-        (rule) =>
-          hasCustomSpaWeightRange(rule) &&
-          isWeightInSpaRule(weight, rule),
-      ),
-      species,
-    )
-      .map((rule) => ({
+        extraSpaRules.filter(
+          (rule) => hasCustomSpaWeightRange(rule) && isWeightInSpaRule(weight, rule),
+        ),
+        species,
+      ).map((rule) => ({
         id: `pricing:grooming:custom:${rule.id}`,
         entryType: 'pricing-grooming',
         pricingKind: 'GROOMING',
         type: 'grooming',
         name: withSpecies(packageLabel(rule.packageCode), rule),
         description: undefined,
-        sku: getPricingSku('SPA', packageLabel(rule.packageCode), getSpaRuleWeightLabel(rule), rule.packageCode),
+        sku: getPricingSku(
+          'SPA',
+          packageLabel(rule.packageCode),
+          getSpaRuleWeightLabel(rule),
+          rule.packageCode,
+        ),
         price: rule.price,
         sellingPrice: rule.price,
         duration: rule.durationMinutes ?? undefined,
@@ -327,7 +364,12 @@ function buildPricingSuggestions({
           weightBandLabel: getSpaRuleWeightLabel(rule) ?? null,
           price: rule.price,
           serviceName: packageLabel(rule.packageCode),
-          sku: getPricingSku('SPA', packageLabel(rule.packageCode), getSpaRuleWeightLabel(rule), rule.packageCode),
+          sku: getPricingSku(
+            'SPA',
+            packageLabel(rule.packageCode),
+            getSpaRuleWeightLabel(rule),
+            rule.packageCode,
+          ),
           durationMinutes: rule.durationMinutes ?? null,
           minWeight: rule.minWeight ?? null,
           maxWeight: rule.maxWeight ?? null,
@@ -340,54 +382,53 @@ function buildPricingSuggestions({
   const flatRateSpaSuggestions = pickPreferredSpaExtraRules(
     extraSpaRules.filter((rule) => !hasCustomSpaWeightRange(rule)),
     species,
-  )
-    .map((rule) => ({
-      id: `pricing:grooming:flat:${rule.id}`,
-      entryType: 'pricing-grooming',
-      pricingKind: 'GROOMING',
-      type: 'grooming',
-      name: withSpecies(packageLabel(rule.packageCode), rule),
-      description: undefined,
-      sku: getPricingSku('SPA', packageLabel(rule.packageCode), undefined, rule.packageCode),
-      price: rule.price,
-      sellingPrice: rule.price,
-      duration: rule.durationMinutes ?? undefined,
-      packageCode: rule.packageCode,
-      weightBandId: undefined,
-      weightBandLabel: undefined,
+  ).map((rule) => ({
+    id: `pricing:grooming:flat:${rule.id}`,
+    entryType: 'pricing-grooming',
+    pricingKind: 'GROOMING',
+    type: 'grooming',
+    name: withSpecies(packageLabel(rule.packageCode), rule),
+    description: undefined,
+    sku: getPricingSku('SPA', packageLabel(rule.packageCode), undefined, rule.packageCode),
+    price: rule.price,
+    sellingPrice: rule.price,
+    duration: rule.durationMinutes ?? undefined,
+    packageCode: rule.packageCode,
+    weightBandId: undefined,
+    weightBandLabel: undefined,
+    pricingRuleId: rule.id,
+    petSnapshot: pet,
+    suggestionKind: 'SPA' as const,
+    suggestionGroup: 'OTHER' as const,
+    serviceRole: 'EXTRA' as const,
+    isSpaExtraService: true,
+    pricingSnapshot: {
+      source: 'SPA_EXTRA_PRICE_RULE',
+      serviceRole: 'EXTRA',
       pricingRuleId: rule.id,
-      petSnapshot: pet,
-      suggestionKind: 'SPA' as const,
-      suggestionGroup: 'OTHER' as const,
-      serviceRole: 'EXTRA' as const,
-      isSpaExtraService: true,
-      pricingSnapshot: {
-        source: 'SPA_EXTRA_PRICE_RULE',
-        serviceRole: 'EXTRA',
-        pricingRuleId: rule.id,
-        packageCode: rule.packageCode,
-        weightBandId: null,
-        weightBandLabel: null,
-        price: rule.price,
-        serviceName: packageLabel(rule.packageCode),
-        sku: getPricingSku('SPA', packageLabel(rule.packageCode), undefined, rule.packageCode),
-        durationMinutes: rule.durationMinutes ?? null,
-      },
-      suggestionScore: 60,
-      isWeightMatched: false,
-      reason: 'Dịch vụ giá cố định (không phân loại theo cân nặng).',
-    }));
+      packageCode: rule.packageCode,
+      weightBandId: null,
+      weightBandLabel: null,
+      price: rule.price,
+      serviceName: packageLabel(rule.packageCode),
+      sku: getPricingSku('SPA', packageLabel(rule.packageCode), undefined, rule.packageCode),
+      durationMinutes: rule.durationMinutes ?? null,
+    },
+    suggestionScore: 60,
+    isWeightMatched: false,
+    reason: 'Dịch vụ giá cố định (không phân loại theo cân nặng).',
+  }));
 
   // Weight-matched hotel suggestions (score 85, REGULAR only) ──────────────
   // Chỉ hiện 1 dòng "Hotel lưu trú" per weight band. Giá ngày lễ/thường tự tính
   // theo ngày check-in/out khi nhập — không cần chọn riêng "Ngày lễ".
   const matchingHotelRules = hasPricingProfile
     ? hotelRules.filter(
-      (rule) =>
-        rule.dayType !== 'HOLIDAY' &&
-        isSpeciesMatch(species, getRuleSpecies(rule)) &&
-        isWeightInBand(weight, rule.weightBand),
-    )
+        (rule) =>
+          rule.dayType !== 'HOLIDAY' &&
+          isSpeciesMatch(species, getRuleSpecies(rule)) &&
+          isWeightInBand(weight, rule.weightBand),
+      )
     : [];
   const weightMatchedHotelSuggestions = matchingHotelRules.map((rule) => ({
     id: `pricing:hotel:${rule.id}`,
@@ -417,12 +458,12 @@ function buildPricingSuggestions({
   // Flat-rate hotel: chỉ lấy REGULAR, bỏ HOLIDAY (giá lễ tự tính theo ngày)
   const flatRateHotelRules = !hasWeightMatchedHotel
     ? hotelRules.filter(
-      (rule) =>
-        rule.dayType !== 'HOLIDAY' &&
-        !rule.weightBand &&
-        !rule.weightBandId &&
-        isSpeciesMatch(species, getRuleSpecies(rule)),
-    )
+        (rule) =>
+          rule.dayType !== 'HOLIDAY' &&
+          !rule.weightBand &&
+          !rule.weightBandId &&
+          isSpeciesMatch(species, getRuleSpecies(rule)),
+      )
     : [];
   const flatRateHotelSuggestions = flatRateHotelRules.map((rule) => ({
     id: `pricing:hotel:flat:${rule.id}`,
@@ -452,7 +493,10 @@ function buildPricingSuggestions({
     if (!svc.minWeight && !svc.maxWeight) return true; // flat-rate, always show
     if (!Number.isFinite(weight)) return false;
     const min = Number(svc.minWeight ?? 0);
-    const max = svc.maxWeight === null || svc.maxWeight === undefined ? Number.POSITIVE_INFINITY : Number(svc.maxWeight);
+    const max =
+      svc.maxWeight === null || svc.maxWeight === undefined
+        ? Number.POSITIVE_INFINITY
+        : Number(svc.maxWeight);
     return weight >= min && weight < max;
   });
   const hotelExtraServiceSuggestions = matchingHotelExtraServices.map((svc) => ({
@@ -467,9 +511,8 @@ function buildPricingSuggestions({
     sellingPrice: svc.price,
     duration: undefined,
     weightBandId: undefined,
-    weightBandLabel: (svc.minWeight != null)
-      ? `${svc.minWeight}-${svc.maxWeight ?? '∞'}kg`
-      : undefined,
+    weightBandLabel:
+      svc.minWeight != null ? `${svc.minWeight}-${svc.maxWeight ?? '∞'}kg` : undefined,
     pricingRuleId: undefined,
     petSnapshot: pet,
     suggestionKind: 'HOTEL' as const,

@@ -8,8 +8,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { appendSpeciesToServiceName } from '@/app/(dashboard)/_shared/cart/cart.utils';
 import { useCustomerPets } from '../_hooks/use-pos-queries';
 
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('vi-VN').format(value) + 'd';
+const formatCurrency = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + 'd';
 
 const formatDateTime = (value: string) =>
   new Intl.DateTimeFormat('vi-VN', {
@@ -47,8 +46,7 @@ export function HotelCheckoutModal({
 
   const selectedPetProfile = (pets as any[]).find((pet) => pet.id === selectedPet);
   const petWeight = Number(selectedPetProfile?.weight ?? Number.NaN);
-  const canPriceCheckout =
-    Boolean(selectedPetProfile?.species) && Number.isFinite(petWeight);
+  const canPriceCheckout = Boolean(selectedPetProfile?.species) && Number.isFinite(petWeight);
 
   const activeStaysQuery = useQuery({
     queryKey: ['hotel', 'active-stays', customerId],
@@ -94,13 +92,17 @@ export function HotelCheckoutModal({
   const handleConfirm = () => {
     if (!activeStay) return;
     const preview = checkoutPreviewQuery.data;
-    const chargeLine = Array.isArray(preview?.chargeLines) && preview.chargeLines.length === 1
-      ? preview.chargeLines[0]
-      : null;
+    const chargeLine =
+      Array.isArray(preview?.chargeLines) && preview.chargeLines.length === 1
+        ? preview.chargeLines[0]
+        : null;
 
     onConfirm({
       id: `HOTEL-CHECKOUT-${activeStay.id}`,
-      description: appendSpeciesToServiceName(`Thanh toán trả chuồng (${activeStay.cage?.name ?? activeStay.stayCode ?? 'Hotel'})`, selectedPetProfile),
+      description: appendSpeciesToServiceName(
+        `Thanh toán trả chuồng (${activeStay.cage?.name ?? activeStay.stayCode ?? 'Hotel'})`,
+        selectedPetProfile,
+      ),
       quantity: Number(chargeLine?.quantityDays ?? 1),
       unitPrice: Number(chargeLine?.unitPrice ?? preview?.totalPrice ?? activeStay.totalPrice),
       type: 'hotel',
@@ -212,9 +214,7 @@ export function HotelCheckoutModal({
                   <span className="flex items-center gap-1 text-foreground-muted">
                     <Clock size={12} /> Tra luc
                   </span>
-                  <span className="font-medium text-foreground">
-                    {formatDateTime(checkoutAt)}
-                  </span>
+                  <span className="font-medium text-foreground">{formatDateTime(checkoutAt)}</span>
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="flex items-center gap-1 text-foreground-muted">
@@ -266,9 +266,7 @@ export function HotelCheckoutModal({
                   <DollarSign size={14} /> Thanh tien
                 </span>
                 <span className="text-xl font-bold text-accent">
-                  {formatCurrency(
-                    checkoutPreviewQuery.data?.totalPrice ?? activeStay.totalPrice,
-                  )}
+                  {formatCurrency(checkoutPreviewQuery.data?.totalPrice ?? activeStay.totalPrice)}
                 </span>
               </div>
             </div>

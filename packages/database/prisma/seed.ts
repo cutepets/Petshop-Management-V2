@@ -1,9 +1,9 @@
-import { PrismaClient, StockCountShift } from '@prisma/client'
-import * as bcrypt from 'bcryptjs'
+import { PrismaClient, StockCountShift } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 
-const prisma = new PrismaClient()
-const NOW = new Date('2026-04-13T09:00:00+07:00')
-const DEFAULT_WORKSPACE_ID = 'workspace_default'
+const prisma = new PrismaClient();
+const NOW = new Date('2026-04-13T09:00:00+07:00');
+const DEFAULT_WORKSPACE_ID = 'workspace_default';
 
 const branchSeeds = [
   {
@@ -33,7 +33,7 @@ const branchSeeds = [
     email: 'q7@petcare.local',
     isMain: false,
   },
-] as const
+] as const;
 
 const roleSeeds = [
   {
@@ -128,7 +128,7 @@ const roleSeeds = [
       'stock_count.count',
     ],
   },
-] as const
+] as const;
 
 const equipmentCategorySeeds = [
   { key: 'LAPTOP', name: 'Laptop', sortOrder: 1 },
@@ -139,7 +139,7 @@ const equipmentCategorySeeds = [
   { key: 'CAMERA', name: 'Camera', sortOrder: 6 },
   { key: 'ROUTER', name: 'Router', sortOrder: 7 },
   { key: 'OTHER', name: 'Khác', sortOrder: 8 },
-] as const
+] as const;
 
 const equipmentLocationPresetSeeds = [
   { branchCode: 'MAIN', name: 'Quầy thu ngân', sortOrder: 1 },
@@ -151,7 +151,7 @@ const equipmentLocationPresetSeeds = [
   { branchCode: 'Q7', name: 'Quầy thu ngân', sortOrder: 1 },
   { branchCode: 'Q7', name: 'Phòng hotel', sortOrder: 2 },
   { branchCode: 'Q7', name: 'Kỹ thuật', sortOrder: 3 },
-] as const
+] as const;
 
 const equipmentSeeds = [
   {
@@ -208,7 +208,7 @@ const equipmentSeeds = [
     updatedByUsername: 'manager_q7',
     note: 'Đang bảo trì do thay đổi cấu hình mạng.',
   },
-] as const
+] as const;
 
 const customerGroups = [
   {
@@ -243,7 +243,7 @@ const customerGroups = [
     pricePolicy: 'Combo lưu trú',
     isDefault: false,
   },
-] as const
+] as const;
 
 const supplierSeeds = [
   {
@@ -318,7 +318,7 @@ const supplierSeeds = [
     debt: 0,
     creditBalance: 0,
   },
-] as const
+] as const;
 
 const productSeeds = [
   [
@@ -926,10 +926,10 @@ const productSeeds = [
     'SAT_B',
     'SUP4',
   ],
-] as const
+] as const;
 
 // points mỗi tier: PLATINUM=500đ, GOLD=200đ, SILVER=80đ, BRONZE=20đ (rate 100vnd/điểm)
-const tierPoints: Record<string, number> = { PLATINUM: 500, GOLD: 200, SILVER: 80, BRONZE: 20 }
+const tierPoints: Record<string, number> = { PLATINUM: 500, GOLD: 200, SILVER: 80, BRONZE: 20 };
 
 const customerSeeds = [
   // --- VIP tier (6 khách) ---
@@ -979,7 +979,7 @@ const customerSeeds = [
   { name: 'Vòng Thị Kiều', phone: '0901111038', tier: 'BRONZE', group: 'LOYAL', debt: 0 },
   { name: 'Ân Thị Ngọc', phone: '0901111039', tier: 'BRONZE', group: 'LOYAL', debt: 0 },
   { name: 'Khương Văn Bình', phone: '0901111040', tier: 'BRONZE', group: 'LOYAL', debt: 0 },
-] as const
+] as const;
 
 const streets = [
   'Nguyễn Huệ, Quận 1',
@@ -990,7 +990,7 @@ const streets = [
   'Lê Văn Sỹ, Phú Nhuận',
   'Phan Văn Trị, Gò Vấp',
   'Trần Xuân Soạn, Quận 7',
-] as const
+] as const;
 
 const petNames = [
   'Mochi',
@@ -1043,7 +1043,7 @@ const petNames = [
   'Buddy',
   'Rocky',
   'Buster',
-] as const
+] as const;
 
 const dogBreeds = [
   'Poodle',
@@ -1060,7 +1060,7 @@ const dogBreeds = [
   'Husky',
   'Chihuahua',
   'Beagle',
-] as const
+] as const;
 const catBreeds = [
   'British Shorthair',
   'Munchkin',
@@ -1072,7 +1072,7 @@ const catBreeds = [
   'Birman',
   'Abyssinian',
   'American Curl',
-] as const
+] as const;
 const allergiesOptions = [
   'Dị ứng mùi nước hoa',
   'Tránh hóa chất mạnh',
@@ -1084,7 +1084,7 @@ const allergiesOptions = [
   null,
   null,
   null,
-] as const
+] as const;
 const temperaments = [
   'Thân thiện',
   'Nhút nhát',
@@ -1093,64 +1093,64 @@ const temperaments = [
   'Cần bịt mõm khi spa',
   'Quấn chủ',
   'Sợ sấm sét',
-] as const
+] as const;
 
 function addDays(base: Date, offset: number) {
-  const value = new Date(base)
-  value.setDate(value.getDate() + offset)
-  return value
+  const value = new Date(base);
+  value.setDate(value.getDate() + offset);
+  return value;
 }
 
 function setTime(base: Date, hour: number, minute = 0) {
-  const value = new Date(base)
-  value.setHours(hour, minute, 0, 0)
-  return value
+  const value = new Date(base);
+  value.setHours(hour, minute, 0, 0);
+  return value;
 }
 
 function sequentialCode(prefix: string, sequence: number, padLength = 6) {
-  return `${prefix}${String(sequence).padStart(padLength, '0')}`
+  return `${prefix}${String(sequence).padStart(padLength, '0')}`;
 }
 
 function orderNumber(date: Date, sequence: number) {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `DH${y}${m}${d}${String(sequence).padStart(4, '0')}`
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `DH${y}${m}${d}${String(sequence).padStart(4, '0')}`;
 }
 
 function hotelCode(date: Date, branchCode: string, sequence: number) {
-  const yy = String(date.getFullYear()).slice(-2)
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  return `H${yy}${mm}${branchCode}${String(sequence).padStart(3, '0')}`
+  const yy = String(date.getFullYear()).slice(-2);
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  return `H${yy}${mm}${branchCode}${String(sequence).padStart(3, '0')}`;
 }
 
 function groomingCode(date: Date, branchCode: string, sequence: number) {
-  const yy = String(date.getFullYear()).slice(-2)
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  return `S${yy}${mm}${branchCode}${String(sequence).padStart(3, '0')}`
+  const yy = String(date.getFullYear()).slice(-2);
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  return `S${yy}${mm}${branchCode}${String(sequence).padStart(3, '0')}`;
 }
 
 function voucher(type: 'INCOME' | 'EXPENSE', date: Date, sequence: number) {
-  const prefix = type === 'INCOME' ? 'PT' : 'PC'
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${prefix}${y}${m}${d}${String(sequence).padStart(4, '0')}`
+  const prefix = type === 'INCOME' ? 'PT' : 'PC';
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${prefix}${y}${m}${d}${String(sequence).padStart(4, '0')}`;
 }
 
 function procurementNumber(prefix: string, date: Date, sequence: number, padLength = 3) {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${prefix}${y}${m}${d}${String(sequence).padStart(padLength, '0')}`
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${prefix}${y}${m}${d}${String(sequence).padStart(padLength, '0')}`;
 }
 
 function roundCurrency(value: number) {
-  return Math.round((value + Number.EPSILON) * 100) / 100
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 async function main() {
-  console.log('Seeding standardized demo data...')
+  console.log('Seeding standardized demo data...');
 
   await prisma.$transaction([
     prisma.transaction.deleteMany(),
@@ -1205,7 +1205,7 @@ async function main() {
     prisma.user.deleteMany(),
     prisma.role.deleteMany(),
     prisma.branch.deleteMany(),
-  ])
+  ]);
 
   await prisma.workspace.upsert({
     where: { slug: 'default' },
@@ -1219,9 +1219,9 @@ async function main() {
       timezone: 'Asia/Ho_Chi_Minh',
       locale: 'vi-VN',
     },
-  })
+  });
 
-  const branchMap = new Map<string, any>()
+  const branchMap = new Map<string, any>();
   for (const seed of branchSeeds) {
     const branch = await prisma.branch.create({
       data: {
@@ -1235,11 +1235,11 @@ async function main() {
         isMain: seed.isMain,
         isActive: true,
       } as any,
-    })
-    branchMap.set(seed.code, branch)
+    });
+    branchMap.set(seed.code, branch);
   }
 
-  const roleMap = new Map<string, any>()
+  const roleMap = new Map<string, any>();
   for (const seed of roleSeeds) {
     const role = await prisma.role.create({
       data: {
@@ -1249,8 +1249,8 @@ async function main() {
         permissions: seed.permissions as any,
         description: `${seed.name} standard role`,
       } as any,
-    })
-    roleMap.set(seed.code, role)
+    });
+    roleMap.set(seed.code, role);
   }
 
   await prisma.systemConfig.upsert({
@@ -1279,7 +1279,7 @@ async function main() {
       loyaltyPointExpiryMonths: 24,
       loyaltyTierRetentionMonths: 12,
     } as any,
-  })
+  });
 
   // Seed phương thức thanh toán hệ thống (không bị xóa khi purge)
   await (prisma as any).paymentMethod.upsert({
@@ -1304,7 +1304,7 @@ async function main() {
       sortOrder: 0,
       colorKey: 'emerald',
     },
-  })
+  });
   await (prisma as any).paymentMethod.upsert({
     where: { workspaceId_code: { workspaceId: DEFAULT_WORKSPACE_ID, code: 'POINTS' } },
     update: {
@@ -1327,12 +1327,12 @@ async function main() {
       sortOrder: 99,
       colorKey: 'violet',
     },
-  })
+  });
 
   const hashes = {
     admin: await bcrypt.hash('Admin@123', 12),
     staff: await bcrypt.hash('Staff@123', 12),
-  }
+  };
 
   const userSeeds = [
     {
@@ -1515,11 +1515,11 @@ async function main() {
       gender: 'FEMALE',
       dob: new Date('2001-03-08'),
     },
-  ] as const
+  ] as const;
 
-  const userMap = new Map<string, any>()
+  const userMap = new Map<string, any>();
   for (let i = 0; i < userSeeds.length; i++) {
-    const seed = userSeeds[i]!
+    const seed = userSeeds[i]!;
     const payload = {
       username: seed.username,
       passwordHash: seed.roleCode.includes('ADMIN') ? hashes.admin : hashes.staff,
@@ -1530,13 +1530,13 @@ async function main() {
       employmentType: 'FULL_TIME',
       branchId: branchMap.get(seed.branchCode).id,
       joinDate: new Date('2024-06-01T09:00:00+07:00'),
-    }
+    };
 
-    const user = await prisma.user.create({ data: payload as any })
-    userMap.set(seed.username, user)
+    const user = await prisma.user.create({ data: payload as any });
+    userMap.set(seed.username, user);
   }
 
-  const equipmentCategoryMap = new Map<string, any>()
+  const equipmentCategoryMap = new Map<string, any>();
   for (const seed of equipmentCategorySeeds) {
     const category = await prisma.equipmentCategory.create({
       data: {
@@ -1545,14 +1545,14 @@ async function main() {
         sortOrder: seed.sortOrder,
         isActive: true,
       } as any,
-    })
-    equipmentCategoryMap.set(seed.key, category)
+    });
+    equipmentCategoryMap.set(seed.key, category);
   }
 
-  const equipmentLocationMap = new Map<string, any>()
+  const equipmentLocationMap = new Map<string, any>();
   for (const seed of equipmentLocationPresetSeeds) {
-    const branch = branchMap.get(seed.branchCode)
-    if (!branch) continue
+    const branch = branchMap.get(seed.branchCode);
+    if (!branch) continue;
 
     const locationPreset = await prisma.equipmentLocationPreset.create({
       data: {
@@ -1562,18 +1562,18 @@ async function main() {
         sortOrder: seed.sortOrder,
         isActive: true,
       } as any,
-    })
-    equipmentLocationMap.set(`${seed.branchCode}:${seed.name}`, locationPreset)
+    });
+    equipmentLocationMap.set(`${seed.branchCode}:${seed.name}`, locationPreset);
   }
 
   for (const seed of equipmentSeeds) {
-    const branch = branchMap.get(seed.branchCode)
-    const category = equipmentCategoryMap.get(seed.categoryKey)
-    const locationPreset = equipmentLocationMap.get(`${seed.branchCode}:${seed.locationName}`)
-    const createdBy = userMap.get(seed.createdByUsername) ?? null
-    const updatedBy = userMap.get(seed.updatedByUsername) ?? createdBy
+    const branch = branchMap.get(seed.branchCode);
+    const category = equipmentCategoryMap.get(seed.categoryKey);
+    const locationPreset = equipmentLocationMap.get(`${seed.branchCode}:${seed.locationName}`);
+    const createdBy = userMap.get(seed.createdByUsername) ?? null;
+    const updatedBy = userMap.get(seed.updatedByUsername) ?? createdBy;
 
-    if (!branch || !category) continue
+    if (!branch || !category) continue;
 
     const equipment = await prisma.equipment.create({
       data: {
@@ -1594,7 +1594,7 @@ async function main() {
         createdById: createdBy?.id ?? null,
         updatedById: updatedBy?.id ?? createdBy?.id ?? null,
       } as any,
-    })
+    });
 
     await prisma.equipmentHistory.create({
       data: {
@@ -1610,7 +1610,7 @@ async function main() {
         },
         actorId: createdBy?.id ?? null,
       } as any,
-    })
+    });
   }
 
   await prisma.category.createMany({
@@ -1619,7 +1619,7 @@ async function main() {
       name,
       description: `${name} standard demo category`,
     })) as any[],
-  })
+  });
   await prisma.brand.createMany({
     data: [
       'Royal Canin',
@@ -1647,14 +1647,14 @@ async function main() {
       'Virbac',
       'Vetcare',
     ].map((name) => ({ workspaceId: DEFAULT_WORKSPACE_ID, name })) as any[],
-  })
+  });
   await prisma.unit.createMany({
     data: ['Gói', 'Chai', 'Hộp', 'Cái', 'Thanh', 'Tuýp', 'Lần'].map((name) => ({
       workspaceId: DEFAULT_WORKSPACE_ID,
       name,
       description: `${name} unit`,
     })) as any[],
-  })
+  });
   await prisma.priceBook.createMany({
     data: [
       {
@@ -1682,9 +1682,9 @@ async function main() {
         sortOrder: 3,
       },
     ] as any[],
-  })
+  });
 
-  const groupMap = new Map<string, any>()
+  const groupMap = new Map<string, any>();
   for (const seed of customerGroups) {
     const group = await prisma.customerGroup.create({
       data: {
@@ -1696,11 +1696,11 @@ async function main() {
         isDefault: seed.isDefault,
         description: `${seed.name} standard demo group`,
       } as any,
-    })
-    groupMap.set(seed.key, group)
+    });
+    groupMap.set(seed.key, group);
   }
 
-  const supplierMap = new Map<string, any>()
+  const supplierMap = new Map<string, any>();
   for (const seed of supplierSeeds) {
     const supplier = await prisma.supplier.create({
       data: {
@@ -1714,11 +1714,11 @@ async function main() {
         yearTarget: seed.yearTarget,
         isActive: true,
       } as any,
-    })
-    supplierMap.set(seed.key, supplier)
+    });
+    supplierMap.set(seed.key, supplier);
   }
 
-  const serviceMap = new Map<string, any>()
+  const serviceMap = new Map<string, any>();
   const serviceSeeds = [
     {
       key: 'SVCGROOM001',
@@ -1864,7 +1864,7 @@ async function main() {
       price: 210000,
       duration: null,
     },
-  ] as const
+  ] as const;
   for (const seed of serviceSeeds) {
     const service = await prisma.service.create({
       data: {
@@ -1877,8 +1877,8 @@ async function main() {
         duration: seed.duration,
         isActive: true,
       } as any,
-    })
-    serviceMap.set(seed.key, service)
+    });
+    serviceMap.set(seed.key, service);
   }
   await prisma.serviceVariant.createMany({
     data: [
@@ -1925,10 +1925,10 @@ async function main() {
         duration: null,
       },
     ] as any[],
-  })
+  });
 
   // Using the original 12 cages
-  const cageMap = new Map<string, any>()
+  const cageMap = new Map<string, any>();
   for (const [name, type] of [
     ['A01', 'REGULAR'],
     ['A02', 'REGULAR'],
@@ -1953,11 +1953,11 @@ async function main() {
         description: `${name} standard hotel cage`,
         isActive: true,
       } as any,
-    })
-    cageMap.set(name, cage)
+    });
+    cageMap.set(name, cage);
   }
 
-  const rateTableMap = new Map<string, any>()
+  const rateTableMap = new Map<string, any>();
   for (const seed of [
     {
       key: 'DOG_SMALL',
@@ -2016,11 +2016,11 @@ async function main() {
         ratePerNight: seed.ratePerNight,
         isActive: true,
       } as any,
-    })
-    rateTableMap.set(seed.key, rate)
+    });
+    rateTableMap.set(seed.key, rate);
   }
 
-  const hotelWeightBandMap = new Map<string, any>()
+  const hotelWeightBandMap = new Map<string, any>();
   for (const [index, seed] of [
     { key: 'LT2', label: '<2kg', minWeight: 0, maxWeight: 2 },
     { key: '2_4', label: '2-4kg', minWeight: 2, maxWeight: 4 },
@@ -2044,20 +2044,20 @@ async function main() {
         sortOrder: index,
         isActive: true,
       } as any,
-    })
-    hotelWeightBandMap.set(seed.key, band)
+    });
+    hotelWeightBandMap.set(seed.key, band);
   }
 
   const branchPricingAdjustments: Record<string, number> = {
     MAIN: 0,
     BT: 10000,
     Q7: 20000,
-  }
+  };
 
   for (const [bandIndex, bandKey] of [...hotelWeightBandMap.keys()].entries()) {
-    const baseRegular = 140000 + bandIndex * 20000
-    const baseHoliday = Math.round(baseRegular * 1.3)
-    const weightBandId = hotelWeightBandMap.get(bandKey).id
+    const baseRegular = 140000 + bandIndex * 20000;
+    const baseHoliday = Math.round(baseRegular * 1.3);
+    const weightBandId = hotelWeightBandMap.get(bandKey).id;
 
     for (const [branchCode, branchDelta] of Object.entries(branchPricingAdjustments)) {
       await prisma.hotelPriceRule.createMany({
@@ -2083,7 +2083,7 @@ async function main() {
             isActive: true,
           },
         ] as any[],
-      })
+      });
     }
   }
 
@@ -2106,20 +2106,20 @@ async function main() {
         isActive: true,
       },
     ] as any[],
-  })
+  });
 
-  const customerMap = new Map<string, any>()
+  const customerMap = new Map<string, any>();
   for (let index = 0; index < customerSeeds.length; index += 1) {
-    const seed = customerSeeds[index]!
-    const code = sequentialCode('KH', index + 1)
-    const email = `${seed.name.toLowerCase().replace(/\s+/g, '.')}@petcare.local`
+    const seed = customerSeeds[index]!;
+    const code = sequentialCode('KH', index + 1);
+    const email = `${seed.name.toLowerCase().replace(/\s+/g, '.')}@petcare.local`;
 
     // Convert Vietnamese to lowercase no diacritics for realistic email (simple version)
     const cleanEmail = email
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd')
-      .replace(/Đ/g, 'D')
+      .replace(/Đ/g, 'D');
 
     const customer = await prisma.customer.create({
       data: {
@@ -2140,23 +2140,23 @@ async function main() {
         isActive: true,
         createdAt: setTime(addDays(NOW, -(30 - index)), 9 + (index % 6), 10),
       } as any,
-    })
-    customerMap.set(code, customer)
+    });
+    customerMap.set(code, customer);
   }
 
-  const petMap = new Map<string, any>()
+  const petMap = new Map<string, any>();
   for (let index = 0; index < petNames.length; index += 1) {
-    const name = petNames[index]!
-    const code = sequentialCode('PET', index + 1)
-    const customerIdx = index % customerSeeds.length
-    const customerCode = sequentialCode('KH', customerIdx + 1)
-    const customerInfo = customerSeeds[customerIdx]!
-    const species = index % 5 < 3 ? 'Chó' : 'Mèo' // 30 dogs, 20 cats
+    const name = petNames[index]!;
+    const code = sequentialCode('PET', index + 1);
+    const customerIdx = index % customerSeeds.length;
+    const customerCode = sequentialCode('KH', customerIdx + 1);
+    const customerInfo = customerSeeds[customerIdx]!;
+    const species = index % 5 < 3 ? 'Chó' : 'Mèo'; // 30 dogs, 20 cats
     const breed =
       species === 'Chó'
         ? dogBreeds[index % dogBreeds.length]!
-        : catBreeds[index % catBreeds.length]!
-    const hasChip = index % 3 === 0
+        : catBreeds[index % catBreeds.length]!;
+    const hasChip = index % 3 === 0;
 
     const pet = await prisma.pet.create({
       data: {
@@ -2182,8 +2182,8 @@ async function main() {
         notes: `Thú cưng ${name} của ${customerInfo.name}`,
         createdAt: setTime(addDays(NOW, -(20 + index)), 10, 0),
       } as any,
-    })
-    petMap.set(code, pet)
+    });
+    petMap.set(code, pet);
 
     // Add health records
     await prisma.petWeightLog.createMany({
@@ -2196,7 +2196,7 @@ async function main() {
         },
         { petId: pet.id, weight: pet.weight!, date: addDays(NOW, -30), notes: 'Tăng cân đều' },
       ] as any[],
-    })
+    });
 
     await prisma.petVaccination.create({
       data: {
@@ -2205,7 +2205,7 @@ async function main() {
         date: addDays(NOW, -180),
         nextDueDate: addDays(NOW, 180),
       } as any,
-    })
+    });
 
     if (customerInfo.tier === 'PLATINUM' || customerInfo.tier === 'GOLD') {
       await prisma.petHealthNote.create({
@@ -2214,25 +2214,25 @@ async function main() {
           content: `Khám định kỳ tổng quát. Tình trạng tốt. Cần lưu ý chế độ ăn.`,
           date: addDays(NOW, -15),
         } as any,
-      })
+      });
     }
   }
 
-  const categoryMap = new Map<string, any>()
-  const cats = await prisma.category.findMany()
-  cats.forEach((c) => categoryMap.set(c.name, c))
+  const categoryMap = new Map<string, any>();
+  const cats = await prisma.category.findMany();
+  cats.forEach((c) => categoryMap.set(c.name, c));
 
-  const brandMap = new Map<string, any>()
-  const brds = await prisma.brand.findMany()
-  brds.forEach((b) => brandMap.set(b.name, b))
+  const brandMap = new Map<string, any>();
+  const brds = await prisma.brand.findMany();
+  brds.forEach((b) => brandMap.set(b.name, b));
 
-  const unitMap = new Map<string, any>()
-  const uns = await prisma.unit.findMany()
-  uns.forEach((u) => unitMap.set(u.name, u))
+  const unitMap = new Map<string, any>();
+  const uns = await prisma.unit.findMany();
+  uns.forEach((u) => unitMap.set(u.name, u));
 
-  const posPriceBook = await prisma.priceBook.findFirst({ where: { channel: 'POS' } })
+  const posPriceBook = await prisma.priceBook.findFirst({ where: { channel: 'POS' } });
 
-  const productMap = new Map<string, any>()
+  const productMap = new Map<string, any>();
   for (const [
     code,
     name,
@@ -2245,7 +2245,7 @@ async function main() {
     countShift,
     supKey,
   ] of productSeeds) {
-    const id = `prod-${code.toLowerCase()}`
+    const id = `prod-${code.toLowerCase()}`;
     const p = await prisma.product.create({
       data: {
         id,
@@ -2259,8 +2259,8 @@ async function main() {
         supplierId: supplierMap.get(supKey).id,
         isActive: true,
       } as any,
-    })
-    productMap.set(code, p)
+    });
+    productMap.set(code, p);
 
     await prisma.productVariant.create({
       data: {
@@ -2274,17 +2274,17 @@ async function main() {
         costPrice,
         isActive: true,
       } as any,
-    })
+    });
 
     for (const bCode of ['MAIN', 'BT', 'Q7']) {
       await prisma.branchStock.create({
         data: { branchId: branchMap.get(bCode).id, productId: p.id, stock: 0, minStock: 20 } as any,
-      })
+      });
     }
   }
 
   // Stock Receipts - 30 receipts
-  console.log('Seeding stock receipts...')
+  console.log('Seeding stock receipts...');
   const rxStatuses = [
     'FULLY_PAID',
     'FULLY_PAID',
@@ -2316,46 +2316,46 @@ async function main() {
     'PREPAID_DRAFT',
     'CANCELLED',
     'CANCELLED',
-  ]
+  ];
 
   for (let index = 0; index < 30; index += 1) {
-    const rxDate = addDays(NOW, -(30 - index))
-    const status = rxStatuses[index]!
-    const supplier = supplierMap.get(`SUP${(index % 6) + 1}`)!
+    const rxDate = addDays(NOW, -(30 - index));
+    const status = rxStatuses[index]!;
+    const supplier = supplierMap.get(`SUP${(index % 6) + 1}`)!;
 
-    let dbStatus = 'DRAFT'
-    let receiveStatus = 'UNRECEIVED'
-    let paymentStatus = 'UNPAID'
+    let dbStatus = 'DRAFT';
+    let receiveStatus = 'UNRECEIVED';
+    let paymentStatus = 'UNPAID';
 
     if (status === 'FULLY_PAID') {
-      dbStatus = 'COMPLETED'
-      receiveStatus = 'FULLY_RECEIVED'
-      paymentStatus = 'PAID'
+      dbStatus = 'COMPLETED';
+      receiveStatus = 'FULLY_RECEIVED';
+      paymentStatus = 'PAID';
     }
     if (status === 'FULLY_PARTIAL') {
-      dbStatus = 'COMPLETED'
-      receiveStatus = 'FULLY_RECEIVED'
-      paymentStatus = 'PARTIAL'
+      dbStatus = 'COMPLETED';
+      receiveStatus = 'FULLY_RECEIVED';
+      paymentStatus = 'PARTIAL';
     }
     if (status === 'PARTIAL_RECEIVED') {
-      dbStatus = 'PARTIAL'
-      receiveStatus = 'PARTIAL'
-      paymentStatus = 'UNPAID'
+      dbStatus = 'PARTIAL';
+      receiveStatus = 'PARTIAL';
+      paymentStatus = 'UNPAID';
     }
     if (status === 'SHORT_CLOSED') {
-      dbStatus = 'COMPLETED'
-      receiveStatus = 'PARTIAL'
-      paymentStatus = 'PAID'
+      dbStatus = 'COMPLETED';
+      receiveStatus = 'PARTIAL';
+      paymentStatus = 'PAID';
     }
     if (status === 'PREPAID_DRAFT') {
-      dbStatus = 'DRAFT'
-      receiveStatus = 'UNRECEIVED'
-      paymentStatus = 'PARTIAL'
+      dbStatus = 'DRAFT';
+      receiveStatus = 'UNRECEIVED';
+      paymentStatus = 'PARTIAL';
     }
     if (status === 'CANCELLED') {
-      dbStatus = 'CANCELLED'
-      receiveStatus = 'UNRECEIVED'
-      paymentStatus = 'UNPAID'
+      dbStatus = 'CANCELLED';
+      receiveStatus = 'UNRECEIVED';
+      paymentStatus = 'UNPAID';
     }
 
     const rx = await prisma.stockReceipt.create({
@@ -2372,15 +2372,15 @@ async function main() {
         createdAt: rxDate,
         updatedAt: rxDate,
       } as any,
-    })
+    });
 
     // Receipt items
     const pv1 = await prisma.productVariant.findFirst({
       where: { sku: productSeeds[index % 50]![0] },
-    })
+    });
     const pv2 = await prisma.productVariant.findFirst({
       where: { sku: productSeeds[(index + 1) % 50]![0] },
-    })
+    });
 
     if (pv1 && pv2) {
       const ri1 = await prisma.stockReceiptItem.create({
@@ -2392,7 +2392,7 @@ async function main() {
           unitPrice: pv1.costPrice || 0,
           totalPrice: (pv1.costPrice || 0) * 100,
         } as any,
-      })
+      });
       const ri2 = await prisma.stockReceiptItem.create({
         data: {
           receiptId: rx.id,
@@ -2402,7 +2402,7 @@ async function main() {
           unitPrice: pv2.costPrice || 0,
           totalPrice: (pv2.costPrice || 0) * 100,
         } as any,
-      })
+      });
 
       // Stock Receive
       if (receiveStatus !== 'UNRECEIVED') {
@@ -2416,7 +2416,7 @@ async function main() {
             totalAmount: receiveStatus === 'PARTIAL' ? (pv1.costPrice || 0) * 100 : 5000000,
             receivedAt: setTime(rxDate, 14),
           } as any,
-        })
+        });
 
         await prisma.stockReceiptReceiveItem.create({
           data: {
@@ -2428,7 +2428,7 @@ async function main() {
             unitPrice: pv1.costPrice || 0,
             totalPrice: (pv1.costPrice || 0) * 100,
           } as any,
-        })
+        });
         if (receiveStatus !== 'PARTIAL') {
           await prisma.stockReceiptReceiveItem.create({
             data: {
@@ -2440,7 +2440,7 @@ async function main() {
               unitPrice: pv2.costPrice || 0,
               totalPrice: (pv2.costPrice || 0) * 100,
             } as any,
-          })
+          });
         }
 
         // Stock Transactions
@@ -2450,7 +2450,7 @@ async function main() {
             productId: pv1.productId,
             productVariantId: pv1.id,
           },
-        })
+        });
         if (branchStock1) {
           await prisma.stockTransaction.create({
             data: {
@@ -2463,11 +2463,11 @@ async function main() {
               referenceId: sr.id,
               createdAt: setTime(rxDate, 14),
             } as any,
-          })
+          });
           await prisma.branchStock.update({
             where: { id: branchStock1.id },
             data: { stock: { increment: 100 } },
-          })
+          });
         } else {
           await prisma.branchStock.create({
             data: {
@@ -2478,13 +2478,13 @@ async function main() {
               reservedStock: 0,
               minStock: 5,
             } as any,
-          })
+          });
         }
       }
 
       // Payment
       if (paymentStatus !== 'UNPAID') {
-        const payAmount = paymentStatus === 'PAID' ? 5000000 : 2500000
+        const payAmount = paymentStatus === 'PAID' ? 5000000 : 2500000;
         const py = await prisma.supplierPayment.create({
           data: {
             paymentNumber: procurementNumber('PCN', setTime(rxDate, 15), index + 1, 4),
@@ -2497,7 +2497,7 @@ async function main() {
             notes: 'Thanh toán nhập hàng',
             createdAt: setTime(rxDate, 15),
           } as any,
-        })
+        });
 
         await prisma.supplierPaymentAllocation.create({
           data: {
@@ -2506,37 +2506,37 @@ async function main() {
             amount: payAmount,
             createdAt: setTime(rxDate, 15),
           } as any,
-        })
+        });
       }
     }
   }
 
   // Orders - 50 orders
-  console.log('Seeding orders...')
+  console.log('Seeding orders...');
   for (let index = 0; index < 50; index += 1) {
-    const oDate = addDays(NOW, -(50 - index))
-    const code = orderNumber(oDate, index + 1)
-    const orderType = index < 20 ? 'RETAIL' : index < 36 ? 'GROOMING' : 'HOTEL'
+    const oDate = addDays(NOW, -(50 - index));
+    const code = orderNumber(oDate, index + 1);
+    const orderType = index < 20 ? 'RETAIL' : index < 36 ? 'GROOMING' : 'HOTEL';
 
-    let oStatus = 'COMPLETED'
-    let pStatus = 'PAID'
+    let oStatus = 'COMPLETED';
+    let pStatus = 'PAID';
 
     // Distribution: 35 COMPLETED/PAID, 8 COMPLETED/PARTIAL, 4 PENDING, 3 CANCELLED
-    if (index >= 35 && index < 43) pStatus = 'PARTIAL'
+    if (index >= 35 && index < 43) pStatus = 'PARTIAL';
     if (index >= 43 && index < 47) {
-      oStatus = 'PENDING'
-      pStatus = 'UNPAID'
+      oStatus = 'PENDING';
+      pStatus = 'UNPAID';
     }
     if (index >= 47) {
-      oStatus = 'CANCELLED'
-      pStatus = 'UNPAID'
+      oStatus = 'CANCELLED';
+      pStatus = 'UNPAID';
     }
 
     const pv1 = await prisma.productVariant.findFirst({
       where: { sku: productSeeds[index % 50]![0] },
-    })
-    const customerCode = sequentialCode('KH', (index % 40) + 1)
-    const customer = customerMap.get(customerCode)
+    });
+    const customerCode = sequentialCode('KH', (index % 40) + 1);
+    const customer = customerMap.get(customerCode);
 
     const order = await prisma.order.create({
       data: {
@@ -2555,7 +2555,7 @@ async function main() {
         createdAt: oDate,
         updatedAt: oDate,
       } as any,
-    })
+    });
 
     if (pv1 && orderType === 'RETAIL') {
       await prisma.orderItem.create({
@@ -2569,12 +2569,12 @@ async function main() {
           subtotal: pv1.price * 2,
           type: 'PRODUCT',
         } as any,
-      })
+      });
     }
 
     if (orderType === 'GROOMING') {
-      const groomSvc = await prisma.service.findFirst({ where: { type: 'GROOMING' } })
-      const petId = (await prisma.pet.findFirst({ where: { customerId: customer.id } }))?.id
+      const groomSvc = await prisma.service.findFirst({ where: { type: 'GROOMING' } });
+      const petId = (await prisma.pet.findFirst({ where: { customerId: customer.id } }))?.id;
       if (groomSvc && petId) {
         await prisma.orderItem.create({
           data: {
@@ -2586,7 +2586,7 @@ async function main() {
             subtotal: groomSvc.price,
             type: 'SERVICE',
           } as any,
-        })
+        });
 
         await prisma.groomingSession.create({
           data: {
@@ -2603,13 +2603,13 @@ async function main() {
             notes: 'Tắm sấy cơ bản',
             staffId: userMap.get('cashier01').id,
           } as any,
-        })
+        });
       }
     }
 
     if (orderType === 'HOTEL') {
-      const hotelSvc = await prisma.service.findFirst({ where: { type: 'HOTEL' } })
-      const petId = (await prisma.pet.findFirst({ where: { customerId: customer.id } }))?.id
+      const hotelSvc = await prisma.service.findFirst({ where: { type: 'HOTEL' } });
+      const petId = (await prisma.pet.findFirst({ where: { customerId: customer.id } }))?.id;
 
       if (hotelSvc && petId) {
         await prisma.orderItem.create({
@@ -2622,13 +2622,13 @@ async function main() {
             subtotal: hotelSvc.price * 2,
             type: 'SERVICE',
           } as any,
-        })
+        });
       }
     }
 
     // Transactions for Paid orders
     if (pStatus !== 'UNPAID') {
-      const payAmount = pStatus === 'PAID' ? 500000 : 200000
+      const payAmount = pStatus === 'PAID' ? 500000 : 200000;
       await prisma.orderPayment.create({
         data: {
           orderId: order.id,
@@ -2636,7 +2636,7 @@ async function main() {
           amount: payAmount,
           createdAt: setTime(oDate, 10),
         } as any,
-      })
+      });
 
       await prisma.transaction.create({
         data: {
@@ -2652,29 +2652,29 @@ async function main() {
           orderId: order.id,
           createdAt: setTime(oDate, 10),
         } as any,
-      })
+      });
     }
   }
 
   const hotelDemoSeeds: Array<{
-    branchCode: string
-    cageName: string | null
-    petCode: string
-    createdBy: string
-    status: 'BOOKED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED'
-    startAt: Date
-    expectedAt: Date
-    createdAt: Date
-    checkedInAt?: Date
-    checkOutAt?: Date
-    cancelledAt?: Date
-    surcharge: number
+    branchCode: string;
+    cageName: string | null;
+    petCode: string;
+    createdBy: string;
+    status: 'BOOKED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED';
+    startAt: Date;
+    expectedAt: Date;
+    createdAt: Date;
+    checkedInAt?: Date;
+    checkOutAt?: Date;
+    cancelledAt?: Date;
+    surcharge: number;
     linkedOrder?: {
-      status: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'COMPLETED'
-      paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID' | 'COMPLETED'
-      paidAmount?: number
-    }
-    note: string
+      status: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'COMPLETED';
+      paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID' | 'COMPLETED';
+      paidAmount?: number;
+    };
+    note: string;
   }> = [
     {
       branchCode: 'MAIN',
@@ -2858,19 +2858,19 @@ async function main() {
       surcharge: 0,
       note: 'Demo hủy trong ngày chi nhánh Quận 7',
     },
-  ]
+  ];
 
   for (const [index, seed] of hotelDemoSeeds.entries()) {
-    const pet = petMap.get(seed.petCode)
-    const branch = branchMap.get(seed.branchCode)
-    const createdBy = userMap.get(seed.createdBy)
-    const cage = seed.cageName ? cageMap.get(seed.cageName) : null
-    if (!pet || !branch || !createdBy) continue
+    const pet = petMap.get(seed.petCode);
+    const branch = branchMap.get(seed.branchCode);
+    const createdBy = userMap.get(seed.createdBy);
+    const cage = seed.cageName ? cageMap.get(seed.cageName) : null;
+    if (!pet || !branch || !createdBy) continue;
     const customer =
-      Array.from(customerMap.values()).find((item) => item.id === pet.customerId) ?? null
+      Array.from(customerMap.values()).find((item) => item.id === pet.customerId) ?? null;
 
-    const basePrice = 160000 + (index % 4) * 20000
-    const totalPrice = basePrice + seed.surcharge
+    const basePrice = 160000 + (index % 4) * 20000;
+    const totalPrice = basePrice + seed.surcharge;
     const stay = await prisma.hotelStay.create({
       data: {
         stayCode: hotelCode(seed.createdAt, seed.branchCode, 300 + index + 1),
@@ -2896,7 +2896,7 @@ async function main() {
         weightAtBooking: pet.weight ?? 0,
         createdAt: seed.createdAt,
       } as any,
-    })
+    });
 
     if (seed.surcharge > 0) {
       await prisma.hotelStayAdjustment.create({
@@ -2908,7 +2908,7 @@ async function main() {
           note:
             seed.status === 'CHECKED_IN' ? 'Theo dõi hành vi trong lúc lưu trú' : 'Phụ phí demo',
         } as any,
-      })
+      });
     }
 
     if (seed.linkedOrder) {
@@ -2917,20 +2917,20 @@ async function main() {
           ? 'SVCHOTEL003'
           : totalPrice >= 260000
             ? 'SVCHOTEL004'
-            : 'SVCHOTEL001'
-      const hotelService = serviceMap.get(hotelServiceCode)
+            : 'SVCHOTEL001';
+      const hotelService = serviceMap.get(hotelServiceCode);
       const paidAmount =
         seed.linkedOrder.paidAmount ??
         (seed.linkedOrder.paymentStatus === 'UNPAID'
           ? 0
           : seed.linkedOrder.paymentStatus === 'PARTIAL'
             ? Math.round(totalPrice * 0.4)
-            : totalPrice)
-      const remainingAmount = Math.max(0, totalPrice - paidAmount)
+            : totalPrice);
+      const remainingAmount = Math.max(0, totalPrice - paidAmount);
       const paymentCreatedAt =
         seed.checkOutAt ??
         seed.checkedInAt ??
-        setTime(seed.createdAt, seed.createdAt.getHours() + 1)
+        setTime(seed.createdAt, seed.createdAt.getHours() + 1);
 
       const order = await prisma.order.create({
         data: {
@@ -2954,7 +2954,7 @@ async function main() {
             ? { completedAt: seed.checkOutAt }
             : {}),
         } as any,
-      })
+      });
 
       await prisma.orderItem.create({
         data: {
@@ -2970,10 +2970,10 @@ async function main() {
           type: 'SERVICE',
           createdAt: seed.createdAt,
         } as any,
-      })
+      });
 
       if (paidAmount > 0) {
-        const paymentMethod = paidAmount >= totalPrice ? 'CASH' : 'BANK_TRANSFER'
+        const paymentMethod = paidAmount >= totalPrice ? 'CASH' : 'BANK_TRANSFER';
 
         await prisma.orderPayment.create({
           data: {
@@ -2983,7 +2983,7 @@ async function main() {
             note: 'Thanh toán demo cho đơn hotel',
             createdAt: paymentCreatedAt,
           } as any,
-        })
+        });
 
         await prisma.transaction.create({
           data: {
@@ -2999,7 +2999,7 @@ async function main() {
             orderId: order.id,
             createdAt: paymentCreatedAt,
           } as any,
-        })
+        });
       }
 
       await prisma.hotelStay.update({
@@ -3008,7 +3008,7 @@ async function main() {
           orderId: order.id,
           paymentStatus: seed.linkedOrder.paymentStatus as any,
         } as any,
-      })
+      });
     }
 
     await prisma.activityLog.create({
@@ -3025,7 +3025,7 @@ async function main() {
         } as any,
         createdAt: seed.createdAt,
       } as any,
-    })
+    });
 
     if (seed.checkedInAt) {
       await prisma.activityLog.create({
@@ -3038,7 +3038,7 @@ async function main() {
           details: { stayCode: stay.stayCode } as any,
           createdAt: seed.checkedInAt,
         } as any,
-      })
+      });
     }
 
     if (seed.checkOutAt) {
@@ -3052,7 +3052,7 @@ async function main() {
           details: { stayCode: stay.stayCode } as any,
           createdAt: seed.checkOutAt,
         } as any,
-      })
+      });
     }
 
     if (seed.cancelledAt) {
@@ -3066,60 +3066,60 @@ async function main() {
           details: { stayCode: stay.stayCode } as any,
           createdAt: seed.cancelledAt,
         } as any,
-      })
+      });
     }
   }
 
   // Manual Transactions (10)
   for (let index = 0; index < 10; index += 1) {
-    const tDate = addDays(NOW, -index)
-    const isIncome = index === 0 || index === 1 || index === 8
-    const type = isIncome ? 'INCOME' : 'EXPENSE'
+    const tDate = addDays(NOW, -index);
+    const isIncome = index === 0 || index === 1 || index === 8;
+    const type = isIncome ? 'INCOME' : 'EXPENSE';
 
-    let desc = ''
-    let cat = ''
-    let amt = 0
+    let desc = '';
+    let cat = '';
+    let amt = 0;
 
     if (index === 0) {
-      desc = 'Thu tiền thuê tủ trưng bày'
-      cat = 'Phụ thu'
-      amt = 2500000
+      desc = 'Thu tiền thuê tủ trưng bày';
+      cat = 'Phụ thu';
+      amt = 2500000;
     } else if (index === 1) {
-      desc = 'Thu đặt cọc sự kiện'
-      cat = 'Khác'
-      amt = 5000000
+      desc = 'Thu đặt cọc sự kiện';
+      cat = 'Khác';
+      amt = 5000000;
     } else if (index === 2) {
-      desc = 'Chi phí điện tháng 4'
-      cat = 'Vận hành'
-      amt = 3200000
+      desc = 'Chi phí điện tháng 4';
+      cat = 'Vận hành';
+      amt = 3200000;
     } else if (index === 3) {
-      desc = 'Chi phí thuê mặt bằng'
-      cat = 'Mặt bằng'
-      amt = 18000000
+      desc = 'Chi phí thuê mặt bằng';
+      cat = 'Mặt bằng';
+      amt = 18000000;
     } else if (index === 4) {
-      desc = 'Chi phí vật tư văn phòng'
-      cat = 'Hành chính'
-      amt = 85000
+      desc = 'Chi phí vật tư văn phòng';
+      cat = 'Hành chính';
+      amt = 85000;
     } else if (index === 5) {
-      desc = 'Chi phí nhân viên part-time'
-      cat = 'Nhân sự'
-      amt = 2400000
+      desc = 'Chi phí nhân viên part-time';
+      cat = 'Nhân sự';
+      amt = 2400000;
     } else if (index === 6) {
-      desc = 'Chi phí sửa máy tắm'
-      cat = 'Bảo trì'
-      amt = 1200000
+      desc = 'Chi phí sửa máy tắm';
+      cat = 'Bảo trì';
+      amt = 1200000;
     } else if (index === 7) {
-      desc = 'Chi mua ghế ngồi chờ'
-      cat = 'Tài sản'
-      amt = 3500000
+      desc = 'Chi mua ghế ngồi chờ';
+      cat = 'Tài sản';
+      amt = 3500000;
     } else if (index === 8) {
-      desc = 'Thu hoa hồng đại lý'
-      cat = 'Phụ thu'
-      amt = 1800000
+      desc = 'Thu hoa hồng đại lý';
+      cat = 'Phụ thu';
+      amt = 1800000;
     } else {
-      desc = 'Chi phí quảng cáo Facebook'
-      cat = 'Marketing'
-      amt = 2000000
+      desc = 'Chi phí quảng cáo Facebook';
+      cat = 'Marketing';
+      amt = 2000000;
     }
 
     await prisma.transaction.create({
@@ -3133,7 +3133,7 @@ async function main() {
         description: desc,
         createdAt: tDate,
       } as any,
-    })
+    });
   }
 
   // Seed module configs — bật/tắt module phụ
@@ -3170,13 +3170,13 @@ async function main() {
       icon: '🖥️',
       sortOrder: 4,
     },
-  ]
+  ];
   await prisma.moduleConfig.deleteMany({
     where: {
       workspaceId: DEFAULT_WORKSPACE_ID,
       key: { in: ['attendance', 'payroll', 'rewards'] },
     },
-  })
+  });
   for (const seed of moduleSeeds) {
     await prisma.moduleConfig.upsert({
       where: { workspaceId_key: { workspaceId: DEFAULT_WORKSPACE_ID, key: seed.key } },
@@ -3192,32 +3192,32 @@ async function main() {
         isCore: false,
         version: '1.0.0',
       } as any,
-    })
+    });
   }
 
-  console.log('✓ Branches:     3')
-  console.log('✓ Users:        15')
-  console.log('✓ Categories:   5')
-  console.log('✓ Brands:       24')
-  console.log('✓ Units:        6')
-  console.log('✓ Suppliers:    6')
-  console.log('✓ Products:     50')
-  console.log('✓ Customers:    40')
-  console.log('✓ Pets:         50')
-  console.log('✓ Receipts:     30')
-  console.log('✓ Orders:       50')
-  console.log('✓ Transactions: 50+ (Auto + 10 Manual)')
-  console.log('✓ Equipment:    3')
-  console.log('✓ Modules:       4 (pet, hotel, grooming, equipment)')
+  console.log('✓ Branches:     3');
+  console.log('✓ Users:        15');
+  console.log('✓ Categories:   5');
+  console.log('✓ Brands:       24');
+  console.log('✓ Units:        6');
+  console.log('✓ Suppliers:    6');
+  console.log('✓ Products:     50');
+  console.log('✓ Customers:    40');
+  console.log('✓ Pets:         50');
+  console.log('✓ Receipts:     30');
+  console.log('✓ Orders:       50');
+  console.log('✓ Transactions: 50+ (Auto + 10 Manual)');
+  console.log('✓ Equipment:    3');
+  console.log('✓ Modules:       4 (pet, hotel, grooming, equipment)');
 
-  const superAdminRoleId = roleMap.get('SUPER_ADMIN')?.id
+  const superAdminRoleId = roleMap.get('SUPER_ADMIN')?.id;
   const seededUsers = await prisma.user.findMany({
     select: { id: true, roleId: true, legacyRole: true },
-  })
+  });
   for (const user of seededUsers) {
     const isOwner =
       user.legacyRole === 'SUPER_ADMIN' ||
-      (superAdminRoleId ? user.roleId === superAdminRoleId : false)
+      (superAdminRoleId ? user.roleId === superAdminRoleId : false);
     await prisma.workspaceMembership.upsert({
       where: { workspaceId_userId: { workspaceId: DEFAULT_WORKSPACE_ID, userId: user.id } },
       update: { roleId: user.roleId, status: 'ACTIVE', isOwner },
@@ -3228,15 +3228,15 @@ async function main() {
         status: 'ACTIVE',
         isOwner,
       },
-    })
+    });
   }
 }
 
 main()
   .catch((e) => {
-    console.error(e)
-    process.exit(1)
+    console.error(e);
+    process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect()
-  })
+    await prisma.$disconnect();
+  });

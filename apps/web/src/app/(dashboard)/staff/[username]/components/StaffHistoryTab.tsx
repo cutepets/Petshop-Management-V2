@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Loader2,
   AlertCircle,
@@ -10,18 +10,18 @@ import {
   Settings,
   UserPlus,
   LogOut,
-} from 'lucide-react'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
-import 'dayjs/locale/vi'
-import { StaffActivityLog, staffApi } from '@/lib/api/staff.api'
+} from 'lucide-react';
+import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/vi';
+import { StaffActivityLog, staffApi } from '@/lib/api/staff.api';
 
-dayjs.extend(relativeTime)
-dayjs.locale('vi')
+dayjs.extend(relativeTime);
+dayjs.locale('vi');
 
 interface StaffHistoryTabProps {
-  userId: string
-  isSelfProfile?: boolean
+  userId: string;
+  isSelfProfile?: boolean;
 }
 
 const ACTIVITY_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
@@ -34,7 +34,7 @@ const ACTIVITY_ICONS: Record<string, React.ComponentType<{ size?: number; classN
   DOCUMENT_DELETE: FileText,
   STATUS_CHANGE: Settings,
   DEFAULT: Clock,
-}
+};
 
 const ACTIVITY_COLORS: Record<string, string> = {
   CREATE: 'text-primary-500 bg-primary-500/10',
@@ -46,7 +46,7 @@ const ACTIVITY_COLORS: Record<string, string> = {
   DOCUMENT_DELETE: 'text-red-500 bg-red-500/10',
   STATUS_CHANGE: 'text-cyan-500 bg-cyan-500/10',
   DEFAULT: 'text-foreground-muted bg-foreground-muted/10',
-}
+};
 
 const ACTION_LABELS: Record<string, string> = {
   CREATE: 'Tạo mới',
@@ -57,57 +57,57 @@ const ACTION_LABELS: Record<string, string> = {
   DOCUMENT_UPLOAD: 'Tải lên tài liệu',
   DOCUMENT_DELETE: 'Xóa tài liệu',
   STATUS_CHANGE: 'Đổi trạng thái',
-}
+};
 
 const formatValue = (value: unknown) => {
-  if (value === null || value === undefined) return '--'
-  if (Array.isArray(value)) return value.join(', ')
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value)
-}
+  if (value === null || value === undefined) return '--';
+  if (Array.isArray(value)) return value.join(', ');
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+};
 
 const formatDescription = (log: StaffActivityLog) => {
-  const actionLabel = ACTION_LABELS[log.action] || log.action.replace(/_/g, ' ')
-  const target = log.target ? log.target.toLowerCase() : 'nhân viên'
-  return `${actionLabel} ${target}`
-}
+  const actionLabel = ACTION_LABELS[log.action] || log.action.replace(/_/g, ' ');
+  const target = log.target ? log.target.toLowerCase() : 'nhân viên';
+  return `${actionLabel} ${target}`;
+};
 
 export function StaffHistoryTab({ userId, isSelfProfile = false }: StaffHistoryTabProps) {
-  const [logs, setLogs] = useState<StaffActivityLog[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<string>('ALL')
+  const [logs, setLogs] = useState<StaffActivityLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string>('ALL');
 
   const loadLogs = useCallback(async () => {
     try {
-      setLoading(true)
+      setLoading(true);
       const data = isSelfProfile
         ? await staffApi.getSelfActivityLogs()
-        : await staffApi.getActivityLogs(userId)
-      setLogs(data)
-      setError(null)
+        : await staffApi.getActivityLogs(userId);
+      setLogs(data);
+      setError(null);
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Không thể tải lịch sử hoạt động')
+      setError(err?.response?.data?.message || 'Không thể tải lịch sử hoạt động');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [isSelfProfile, userId])
+  }, [isSelfProfile, userId]);
 
   useEffect(() => {
-    void loadLogs()
-  }, [loadLogs])
+    void loadLogs();
+  }, [loadLogs]);
 
   const getIcon = (action: string) => {
-    const IconComponent = ACTIVITY_ICONS[action] || ACTIVITY_ICONS.DEFAULT
-    return <IconComponent size={16} />
-  }
+    const IconComponent = ACTIVITY_ICONS[action] || ACTIVITY_ICONS.DEFAULT;
+    return <IconComponent size={16} />;
+  };
 
   const getColorClass = (action: string) => {
-    return ACTIVITY_COLORS[action] || ACTIVITY_COLORS.DEFAULT
-  }
+    return ACTIVITY_COLORS[action] || ACTIVITY_COLORS.DEFAULT;
+  };
 
-  const filteredLogs = filter === 'ALL' ? logs : logs.filter((log) => log.action === filter)
-  const uniqueActions = Array.from(new Set(logs.map((log) => log.action)))
+  const filteredLogs = filter === 'ALL' ? logs : logs.filter((log) => log.action === filter);
+  const uniqueActions = Array.from(new Set(logs.map((log) => log.action)));
 
   if (loading) {
     return (
@@ -117,7 +117,7 @@ export function StaffHistoryTab({ userId, isSelfProfile = false }: StaffHistoryT
           Đang tải lịch sử hoạt động...
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -132,7 +132,7 @@ export function StaffHistoryTab({ userId, isSelfProfile = false }: StaffHistoryT
           Thử lại
         </button>
       </div>
-    )
+    );
   }
 
   return (
@@ -183,12 +183,14 @@ export function StaffHistoryTab({ userId, isSelfProfile = false }: StaffHistoryT
             <div className="absolute bottom-0 left-4 top-0 w-px bg-border" />
 
             {filteredLogs.map((log) => {
-              const colorClass = getColorClass(log.action)
-              const detailEntries = Object.entries(log.details || {})
+              const colorClass = getColorClass(log.action);
+              const detailEntries = Object.entries(log.details || {});
 
               return (
                 <div key={log.id} className="relative flex gap-4 pl-1">
-                  <div className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full ${colorClass}`}>
+                  <div
+                    className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full ${colorClass}`}
+                  >
                     {getIcon(log.action)}
                   </div>
 
@@ -221,11 +223,11 @@ export function StaffHistoryTab({ userId, isSelfProfile = false }: StaffHistoryT
                     </div>
                   </div>
                 </div>
-              )
+              );
             })}
           </div>
         )}
       </div>
     </div>
-  )
+  );
 }

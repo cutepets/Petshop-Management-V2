@@ -1,5 +1,5 @@
-import { SetMetadata } from '@nestjs/common'
-import { MODULE_KEY } from '../guards/module.guard.js'
+import { SetMetadata } from '@nestjs/common';
+import { MODULE_KEY } from '../guards/module.guard.js';
 
 /**
  * Decorator để đánh dấu controller/handler yêu cầu module phải được bật.
@@ -9,4 +9,4 @@ import { MODULE_KEY } from '../guards/module.guard.js'
  * @Controller('pets')
  * export class PetController { }
  */
-export const RequireModule = (moduleKey: string) => SetMetadata(MODULE_KEY, moduleKey)
+export const RequireModule = (moduleKey: string) => SetMetadata(MODULE_KEY, moduleKey);

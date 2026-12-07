@@ -1,14 +1,14 @@
-import React from 'react'
-import Link from 'next/link'
-import dayjs from 'dayjs'
-import { Building2, X, History, UserPlus, Phone, Plus, CalendarDays } from 'lucide-react'
-import { NumericFormat } from 'react-number-format'
+import React from 'react';
+import Link from 'next/link';
+import dayjs from 'dayjs';
+import { Building2, X, History, UserPlus, Phone, Plus, CalendarDays } from 'lucide-react';
+import { NumericFormat } from 'react-number-format';
 
-import { getReceiptStatusView, fmt } from './receipt/receipt.utils'
-import { useReceiptForm } from './receipt/use-receipt-form'
+import { getReceiptStatusView, fmt } from './receipt/receipt.utils';
+import { useReceiptForm } from './receipt/use-receipt-form';
 
 interface ReceiptSidebarProps {
-  form: ReturnType<typeof useReceiptForm>
+  form: ReturnType<typeof useReceiptForm>;
 }
 
 export function ReceiptSidebar({ form }: ReceiptSidebarProps) {
@@ -49,10 +49,13 @@ export function ReceiptSidebar({ form }: ReceiptSidebarProps) {
     setNotes,
     handleSubmit,
     saveMutation,
-  } = form
-  const supplierOtherDebt = Math.max(0, currentSupplierDebt - (isExistingReceipt ? currentDebt : 0))
+  } = form;
+  const supplierOtherDebt = Math.max(
+    0,
+    currentSupplierDebt - (isExistingReceipt ? currentDebt : 0),
+  );
 
-  const statusView = getReceiptStatusView(receipt)
+  const statusView = getReceiptStatusView(receipt);
 
   return (
     <div className="custom-scrollbar border-border bg-background-secondary flex min-h-0 w-full shrink-0 flex-col overflow-y-auto border-t lg:w-[420px] lg:border-l lg:border-t-0">
@@ -63,8 +66,8 @@ export function ReceiptSidebar({ form }: ReceiptSidebarProps) {
             <button
               type="button"
               onClick={() => {
-                setSupplierId('')
-                setSupplierQuery('')
+                setSupplierId('');
+                setSupplierQuery('');
               }}
               className="text-foreground-muted hover:bg-error/10 hover:text-error absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full opacity-0 transition-all group-hover:opacity-100"
             >
@@ -166,8 +169,8 @@ export function ReceiptSidebar({ form }: ReceiptSidebarProps) {
               placeholder="Tìm nhà cung cấp"
               value={supplierQuery}
               onChange={(e) => {
-                setSupplierQuery(e.target.value)
-                setShowSupplierSearch(true)
+                setSupplierQuery(e.target.value);
+                setShowSupplierSearch(true);
               }}
               onFocus={() => setShowSupplierSearch(true)}
             />
@@ -477,9 +480,9 @@ export function ReceiptSidebar({ form }: ReceiptSidebarProps) {
           placeholder="Ghi chú cho đơn hàng..."
           value={notes}
           onChange={(e) => {
-            setNotes(e.target.value)
-            e.target.style.height = 'auto'
-            e.target.style.height = `${e.target.scrollHeight}px`
+            setNotes(e.target.value);
+            e.target.style.height = 'auto';
+            e.target.style.height = `${e.target.scrollHeight}px`;
           }}
         />
       </div>
@@ -502,5 +505,5 @@ export function ReceiptSidebar({ form }: ReceiptSidebarProps) {
         </div>
       )}
     </div>
-  )
+  );
 }

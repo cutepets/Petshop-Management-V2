@@ -1,23 +1,23 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { ArrowLeftRight, Search, AlertCircle, Loader2, Package2 } from 'lucide-react'
-import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared'
-import { formatCurrency } from '@/lib/utils'
-import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
-import { orderApi } from '@/lib/api/order.api'
-import { toast } from 'sonner'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiInputClass } from '@/components/ui/form-layout'
+import { useState, useEffect } from 'react';
+import { ArrowLeftRight, Search, AlertCircle, Loader2, Package2 } from 'lucide-react';
+import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared';
+import { formatCurrency } from '@/lib/utils';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import { orderApi } from '@/lib/api/order.api';
+import { toast } from 'sonner';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiInputClass } from '@/components/ui/form-layout';
 
 interface SwapTempItemModalProps {
-  isOpen: boolean
-  onClose: () => void
-  orderId: string
-  itemId: string
-  itemDescription: string
-  targetUnitPrice: number
-  onSuccess?: () => void
+  isOpen: boolean;
+  onClose: () => void;
+  orderId: string;
+  itemId: string;
+  itemDescription: string;
+  targetUnitPrice: number;
+  onSuccess?: () => void;
 }
 
 export function SwapTempItemModal({
@@ -29,15 +29,15 @@ export function SwapTempItemModal({
   targetUnitPrice,
   onSuccess,
 }: SwapTempItemModalProps) {
-  const [search, setSearch] = useState('')
-  const queryClient = useQueryClient()
+  const [search, setSearch] = useState('');
+  const queryClient = useQueryClient();
 
   const { data: catalogData, isLoading: catalogLoading } = useQuery({
     queryKey: ['pos-catalog-for-swap'],
     queryFn: () => orderApi.getCatalog(),
     enabled: isOpen,
     staleTime: 60_000,
-  })
+  });
 
   const swapMutation = useMutation({
     mutationFn: ({ variantId, productId }: { variantId: string; productId: string }) =>
@@ -46,72 +46,72 @@ export function SwapTempItemModal({
         realProductVariantId: variantId,
       }),
     onSuccess: (updatedOrder) => {
-      toast.success('Đã đổi sang sản phẩm thật')
-      void queryClient.invalidateQueries({ queryKey: ['orders'] })
+      toast.success('Đã đổi sang sản phẩm thật');
+      void queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.setQueriesData(
         { predicate: (query) => query.queryKey[0] === 'order' },
         (previous) => {
-          if (!previous || typeof previous !== 'object') return previous
-          const cachedOrder = previous as Record<string, any>
-          const cachedId = String(cachedOrder.id ?? '')
-          const cachedNumber = String(cachedOrder.orderNumber ?? '')
-          const nextId = String((updatedOrder as any)?.id ?? '')
-          const nextNumber = String((updatedOrder as any)?.orderNumber ?? '')
+          if (!previous || typeof previous !== 'object') return previous;
+          const cachedOrder = previous as Record<string, any>;
+          const cachedId = String(cachedOrder.id ?? '');
+          const cachedNumber = String(cachedOrder.orderNumber ?? '');
+          const nextId = String((updatedOrder as any)?.id ?? '');
+          const nextNumber = String((updatedOrder as any)?.orderNumber ?? '');
 
-          if (!nextId && !nextNumber) return previous
+          if (!nextId && !nextNumber) return previous;
           if (
             cachedId === nextId ||
             cachedId === nextNumber ||
             cachedNumber === nextId ||
             cachedNumber === nextNumber
           ) {
-            return updatedOrder
+            return updatedOrder;
           }
-          return previous
+          return previous;
         },
-      )
-      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'order' })
+      );
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'order' });
       void queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === 'order-timeline',
-      })
+      });
       void queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === 'order-payment-intents',
-      })
-      onSuccess?.()
-      onClose()
+      });
+      onSuccess?.();
+      onClose();
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message ?? 'Không thể đổi sản phẩm'
-      toast.error(msg)
+      const msg = err?.response?.data?.message ?? 'Không thể đổi sản phẩm';
+      toast.error(msg);
     },
-  })
+  });
 
   useEffect(() => {
-    if (isOpen) setSearch('')
-  }, [isOpen])
+    if (isOpen) setSearch('');
+  }, [isOpen]);
 
-  const products: any[] = catalogData?.products ?? []
+  const products: any[] = catalogData?.products ?? [];
 
   const allVariants: {
-    id: string
-    productId: string
-    name: string
-    displayName: string
-    variantLabel?: string | null
-    unitLabel?: string | null
-    productName: string
-    sku?: string
-    price: number
-    image?: string
-  }[] = []
+    id: string;
+    productId: string;
+    name: string;
+    displayName: string;
+    variantLabel?: string | null;
+    unitLabel?: string | null;
+    productName: string;
+    sku?: string;
+    price: number;
+    image?: string;
+  }[] = [];
   for (const product of products) {
     if (product.variants?.length > 0) {
       for (const v of product.variants) {
-        const labels = resolveProductVariantLabels(product.name, v)
+        const labels = resolveProductVariantLabels(product.name, v);
         const displayName =
           labels.displayName ||
           buildProductVariantName(product.name, labels.variantLabel, labels.unitLabel) ||
-          v.name
+          v.name;
 
         allVariants.push({
           id: v.id,
@@ -124,7 +124,7 @@ export function SwapTempItemModal({
           sku: v.sku,
           price: v.price ?? product.price,
           image: v.image ?? product.image,
-        })
+        });
       }
     } else {
       allVariants.push({
@@ -136,15 +136,15 @@ export function SwapTempItemModal({
         sku: product.variants?.[0]?.sku,
         price: product.price,
         image: product.image,
-      })
+      });
     }
   }
 
-  const q = search.trim().toLowerCase()
+  const q = search.trim().toLowerCase();
 
   const displayList = allVariants.filter((v) => {
-    if (Math.abs(v.price - targetUnitPrice) > 0.01) return false
-    if (!q) return true
+    if (Math.abs(v.price - targetUnitPrice) > 0.01) return false;
+    if (!q) return true;
     return (
       v.productName.toLowerCase().includes(q) ||
       v.name.toLowerCase().includes(q) ||
@@ -152,14 +152,14 @@ export function SwapTempItemModal({
       (v.variantLabel ?? '').toLowerCase().includes(q) ||
       (v.unitLabel ?? '').toLowerCase().includes(q) ||
       (v.sku ?? '').toLowerCase().includes(q)
-    )
-  })
+    );
+  });
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && !swapMutation.isPending) onClose()
+        if (!open && !swapMutation.isPending) onClose();
       }}
       title="Đổi sang sản phẩm thật"
       description={`SP tạm: ${itemDescription}`}
@@ -249,5 +249,5 @@ export function SwapTempItemModal({
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-import { validateEnv } from './env.schema'
+import { validateEnv } from './env.schema';
 
-const env = validateEnv()
+const env = validateEnv();
 
 export const config = {
   env: env.NODE_ENV,
@@ -34,6 +34,6 @@ export const config = {
     dir: env.UPLOAD_DIR,
     maxFileSize: env.MAX_FILE_SIZE,
   },
-} as const
+} as const;
 
-export type Config = typeof config
+export type Config = typeof config;

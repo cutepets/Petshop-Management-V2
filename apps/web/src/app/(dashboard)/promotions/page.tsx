@@ -1,14 +1,14 @@
-'use client'
+'use client';
 
-import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BadgePercent, CalendarClock, Edit3, Plus, Power, RefreshCw } from 'lucide-react'
-import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list'
-import { api } from '@/lib/api'
-import { promotionApi, type Promotion, type PromotionPayload } from '@/lib/api/promotion.api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BadgePercent, CalendarClock, Edit3, Plus, Power, RefreshCw } from 'lucide-react';
+import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list';
+import { api } from '@/lib/api';
+import { promotionApi, type Promotion, type PromotionPayload } from '@/lib/api/promotion.api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   FormField,
   FormGrid,
@@ -17,7 +17,7 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 import {
   ColumnConfigButton,
   DataListPage,
@@ -36,8 +36,8 @@ import {
   toolbarIconButtonClass,
   toolbarPrimaryButtonClass,
   type DenseColumnDef,
-} from '@/components/ui/dense-data-table'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/dense-data-table';
+import { cn } from '@/lib/utils';
 
 type DisplayColumnId =
   | 'program'
@@ -49,62 +49,62 @@ type DisplayColumnId =
   | 'redeemed'
   | 'budget'
   | 'vouchers'
-  | 'priority'
+  | 'priority';
 
-type PinFilterId = 'status' | 'type' | 'branch'
-type FormMode = 'create' | 'edit'
+type PinFilterId = 'status' | 'type' | 'branch';
+type FormMode = 'create' | 'edit';
 
-type BranchOption = { id: string; name: string; isActive?: boolean }
-type CustomerGroupOption = { id: string; name: string }
+type BranchOption = { id: string; name: string; isActive?: boolean };
+type CustomerGroupOption = { id: string; name: string };
 
 type PromotionFormState = {
-  code: string
-  name: string
-  description: string
-  type: string
-  status: string
-  priority: string
-  startsAt: string
-  endsAt: string
-  noEndDate: boolean
-  useAdvancedSchedule: boolean
-  scheduleMonths: string
-  scheduleMonthDays: string
-  scheduleWeekdays: number[]
-  scheduleStartTime: string
-  scheduleEndTime: string
-  allBranches: boolean
-  branchIds: string[]
-  allCustomerGroups: boolean
-  customerGroupIds: string[]
-  customerTier: string
-  minOrderSubtotal: string
-  rewardScope: string
-  rewardType: string
-  rewardValue: string
-  maxDiscount: string
-  productIds: string
-  serviceIds: string
-  categories: string
-  buyProductIds: string
-  buyQuantity: string
-  giftProductId: string
-  giftServiceId: string
-  giftDescription: string
-  giftQuantity: string
-  giftUnitPrice: string
-  birthdayTarget: string
-  birthdayWindowDays: string
-  allowStacking: boolean
-  usageLimit: string
-  budgetLimit: string
-  createVoucherBatch: boolean
-  voucherBatchName: string
-  voucherPrefix: string
-  voucherQuantity: string
-  voucherUsageLimitPerCode: string
-  voucherExpiresAt: string
-}
+  code: string;
+  name: string;
+  description: string;
+  type: string;
+  status: string;
+  priority: string;
+  startsAt: string;
+  endsAt: string;
+  noEndDate: boolean;
+  useAdvancedSchedule: boolean;
+  scheduleMonths: string;
+  scheduleMonthDays: string;
+  scheduleWeekdays: number[];
+  scheduleStartTime: string;
+  scheduleEndTime: string;
+  allBranches: boolean;
+  branchIds: string[];
+  allCustomerGroups: boolean;
+  customerGroupIds: string[];
+  customerTier: string;
+  minOrderSubtotal: string;
+  rewardScope: string;
+  rewardType: string;
+  rewardValue: string;
+  maxDiscount: string;
+  productIds: string;
+  serviceIds: string;
+  categories: string;
+  buyProductIds: string;
+  buyQuantity: string;
+  giftProductId: string;
+  giftServiceId: string;
+  giftDescription: string;
+  giftQuantity: string;
+  giftUnitPrice: string;
+  birthdayTarget: string;
+  birthdayWindowDays: string;
+  allowStacking: boolean;
+  usageLimit: string;
+  budgetLimit: string;
+  createVoucherBatch: boolean;
+  voucherBatchName: string;
+  voucherPrefix: string;
+  voucherQuantity: string;
+  voucherUsageLimitPerCode: string;
+  voucherExpiresAt: string;
+};
 
 const STATUS_TABS: PageTabItem[] = [
   { id: '', label: 'Tất cả' },
@@ -113,7 +113,7 @@ const STATUS_TABS: PageTabItem[] = [
   { id: 'PAUSED', label: 'Tạm dừng' },
   { id: 'EXPIRED', label: 'Hết hạn' },
   { id: 'ARCHIVED', label: 'Lưu trữ' },
-]
+];
 
 const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
   'program',
@@ -125,7 +125,7 @@ const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
   'redeemed',
   'budget',
   'vouchers',
-]
+];
 
 const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
   { id: 'program', label: 'Chương trình', minWidth: 'min-w-[210px]', priority: 1, sticky: 'left' },
@@ -138,9 +138,9 @@ const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
   { id: 'budget', label: 'Ngân sách', width: 'w-[145px]', align: 'right', priority: 3 },
   { id: 'vouchers', label: 'Voucher', width: 'w-[80px]', align: 'right', priority: 4 },
   { id: 'priority', label: 'Ưu tiên', width: 'w-[76px]', align: 'right', priority: 4 },
-]
+];
 
-const LOCKED_COLUMNS = new Set<DisplayColumnId>(['program'])
+const LOCKED_COLUMNS = new Set<DisplayColumnId>(['program']);
 
 const TYPE_LABELS: Record<string, string> = {
   DISCOUNT: 'Chiết khấu',
@@ -148,7 +148,7 @@ const TYPE_LABELS: Record<string, string> = {
   VOUCHER: 'Voucher',
   BIRTHDAY: 'Sinh nhật',
   AUTO_VOUCHER: 'Voucher tự động',
-}
+};
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Nháp',
@@ -156,7 +156,7 @@ const STATUS_LABELS: Record<string, string> = {
   PAUSED: 'Tạm dừng',
   EXPIRED: 'Hết hạn',
   ARCHIVED: 'Lưu trữ',
-}
+};
 
 const WEEKDAYS = [
   { value: 1, label: 'T2' },
@@ -166,40 +166,40 @@ const WEEKDAYS = [
   { value: 5, label: 'T6' },
   { value: 6, label: 'T7' },
   { value: 7, label: 'CN' },
-]
+];
 
 const money = (value: number | null | undefined) =>
-  new Intl.NumberFormat('vi-VN').format(Number(value) || 0)
+  new Intl.NumberFormat('vi-VN').format(Number(value) || 0);
 const formatMoneyInput = (value: string) => {
-  const digits = value.replace(/\D/g, '')
-  return digits ? new Intl.NumberFormat('vi-VN').format(Number(digits)) : ''
-}
-const normalizeMoneyInput = (value: string) => value.replace(/\D/g, '')
+  const digits = value.replace(/\D/g, '');
+  return digits ? new Intl.NumberFormat('vi-VN').format(Number(digits)) : '';
+};
+const normalizeMoneyInput = (value: string) => value.replace(/\D/g, '');
 const toDateTimeLocal = (value?: string | null) => {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
 const parseNumberList = (value: string) =>
   value
     .split(',')
     .map((item) => Number(item.trim()))
-    .filter((item) => Number.isFinite(item) && item > 0)
+    .filter((item) => Number.isFinite(item) && item > 0);
 const parseTextList = (value: string) =>
   value
     .split(',')
     .map((item) => item.trim())
-    .filter(Boolean)
+    .filter(Boolean);
 const numberOrUndefined = (value: string) => {
-  const number = Number(value)
-  return Number.isFinite(number) && number >= 0 ? number : undefined
-}
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : undefined;
+};
 const moneyOrUndefined = (value: string) => {
-  const number = Number(normalizeMoneyInput(value))
-  return Number.isFinite(number) && number >= 0 ? number : undefined
-}
+  const number = Number(normalizeMoneyInput(value));
+  return Number.isFinite(number) && number >= 0 ? number : undefined;
+};
 
 const defaultForm = (): PromotionFormState => ({
   code: '',
@@ -248,13 +248,13 @@ const defaultForm = (): PromotionFormState => ({
   voucherQuantity: '100',
   voucherUsageLimitPerCode: '1',
   voucherExpiresAt: '',
-})
+});
 
 const formFromPromotion = (promotion: Promotion): PromotionFormState => {
-  const conditions = promotion.conditions ?? {}
-  const reward = promotion.reward ?? {}
-  const schedule = promotion.schedules?.[0]
-  const timeRange = schedule?.timeRanges?.[0]
+  const conditions = promotion.conditions ?? {};
+  const reward = promotion.reward ?? {};
+  const schedule = promotion.schedules?.[0];
+  const timeRange = schedule?.timeRanges?.[0];
   return {
     ...defaultForm(),
     code: promotion.code,
@@ -299,21 +299,21 @@ const formFromPromotion = (promotion: Promotion): PromotionFormState => {
     allowStacking: Boolean(promotion.allowStacking),
     usageLimit: String(promotion.usageLimit ?? ''),
     budgetLimit: String(promotion.budgetLimit ?? ''),
-  }
-}
+  };
+};
 
 function buildPromotionPayload(form: PromotionFormState): PromotionPayload {
-  const conditions: Record<string, unknown> = {}
-  const minOrderSubtotal = moneyOrUndefined(form.minOrderSubtotal)
-  if (minOrderSubtotal !== undefined) conditions.minOrderSubtotal = minOrderSubtotal
-  if (form.customerTier) conditions.customerTiers = [form.customerTier]
+  const conditions: Record<string, unknown> = {};
+  const minOrderSubtotal = moneyOrUndefined(form.minOrderSubtotal);
+  if (minOrderSubtotal !== undefined) conditions.minOrderSubtotal = minOrderSubtotal;
+  if (form.customerTier) conditions.customerTiers = [form.customerTier];
 
-  const productIds = parseTextList(form.productIds)
-  const serviceIds = parseTextList(form.serviceIds)
-  const categories = parseTextList(form.categories)
-  if (productIds.length) conditions.productIds = productIds
-  if (serviceIds.length) conditions.serviceIds = serviceIds
-  if (categories.length) conditions.categories = categories
+  const productIds = parseTextList(form.productIds);
+  const serviceIds = parseTextList(form.serviceIds);
+  const categories = parseTextList(form.categories);
+  if (productIds.length) conditions.productIds = productIds;
+  if (serviceIds.length) conditions.serviceIds = serviceIds;
+  if (categories.length) conditions.categories = categories;
 
   let reward: Record<string, unknown> = {
     type: form.rewardType,
@@ -322,15 +322,15 @@ function buildPromotionPayload(form: PromotionFormState): PromotionPayload {
       form.rewardType === 'AMOUNT_OFF'
         ? (moneyOrUndefined(form.rewardValue) ?? 0)
         : (numberOrUndefined(form.rewardValue) ?? 0),
-  }
-  const maxDiscount = moneyOrUndefined(form.maxDiscount)
+  };
+  const maxDiscount = moneyOrUndefined(form.maxDiscount);
   if (form.rewardType === 'PERCENT_OFF' && maxDiscount !== undefined)
-    reward.maxDiscount = maxDiscount
+    reward.maxDiscount = maxDiscount;
 
   if (form.type === 'BUY_X_GET_Y') {
-    const buyProductIds = parseTextList(form.buyProductIds)
-    if (buyProductIds.length) conditions.buyProductIds = buyProductIds
-    conditions.buyQuantity = Math.max(1, Number(form.buyQuantity) || 1)
+    const buyProductIds = parseTextList(form.buyProductIds);
+    if (buyProductIds.length) conditions.buyProductIds = buyProductIds;
+    conditions.buyQuantity = Math.max(1, Number(form.buyQuantity) || 1);
     reward = {
       type: 'FREE_ITEM',
       scope: 'ITEM',
@@ -339,12 +339,12 @@ function buildPromotionPayload(form: PromotionFormState): PromotionPayload {
       description: form.giftDescription || form.name,
       quantity: Math.max(1, Number(form.giftQuantity) || 1),
       unitPrice: moneyOrUndefined(form.giftUnitPrice) ?? 0,
-    }
+    };
   }
 
   if (form.type === 'BIRTHDAY') {
-    conditions.birthdayTarget = form.birthdayTarget
-    conditions.birthdayWindowDays = numberOrUndefined(form.birthdayWindowDays) ?? 0
+    conditions.birthdayTarget = form.birthdayTarget;
+    conditions.birthdayWindowDays = numberOrUndefined(form.birthdayWindowDays) ?? 0;
   }
 
   const schedules = form.useAdvancedSchedule
@@ -359,7 +359,7 @@ function buildPromotionPayload(form: PromotionFormState): PromotionPayload {
               : [],
         },
       ]
-    : []
+    : [];
 
   return {
     code: form.code.trim(),
@@ -388,58 +388,58 @@ function buildPromotionPayload(form: PromotionFormState): PromotionPayload {
             expiresAt: form.voucherExpiresAt || undefined,
           }
         : undefined,
-  }
+  };
 }
 
 export default function PromotionsPage() {
-  const queryClient = useQueryClient()
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
-  const [type, setType] = useState('')
-  const [branchId, setBranchId] = useState('')
-  const [validityState, setValidityState] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [type, setType] = useState('');
+  const [branchId, setBranchId] = useState('');
+  const [validityState, setValidityState] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [modalState, setModalState] = useState<{ mode: FormMode; promotion?: Promotion } | null>(
     null,
-  )
+  );
 
   const promotionsQuery = useQuery({
     queryKey: ['promotions'],
     queryFn: () => promotionApi.list(),
-  })
+  });
   const { data: summary } = useQuery({
     queryKey: ['promotions', 'summary'],
     queryFn: promotionApi.reportSummary,
     staleTime: 60 * 1000,
-  })
+  });
   const { data: branches = [] } = useQuery({
     queryKey: ['settings', 'branches'],
     queryFn: async () => {
-      const response = await api.get('/settings/branches')
-      return (response.data.data ?? response.data ?? []) as BranchOption[]
+      const response = await api.get('/settings/branches');
+      return (response.data.data ?? response.data ?? []) as BranchOption[];
     },
     staleTime: 5 * 60 * 1000,
-  })
+  });
   const { data: customerGroups = [] } = useQuery({
     queryKey: ['settings', 'customer-groups'],
     queryFn: async () => {
-      const response = await api.get('/customer-groups')
-      return (response.data.data ?? []) as CustomerGroupOption[]
+      const response = await api.get('/customer-groups');
+      return (response.data.data ?? []) as CustomerGroupOption[];
     },
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
     initialVisibleColumns: INITIAL_VISIBLE_COLUMNS,
     initialTopFilterVisibility: { status: true, type: true, branch: true },
     storageKey: 'promotions-datalist-v2',
-  })
+  });
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['promotions'] })
-  }
+    void queryClient.invalidateQueries({ queryKey: ['promotions'] });
+  };
 
   const savePromotion = useMutation({
     mutationFn: ({
@@ -447,21 +447,21 @@ export default function PromotionsPage() {
       promotion,
       payload,
     }: {
-      mode: FormMode
-      promotion?: Promotion
-      payload: PromotionPayload
+      mode: FormMode;
+      promotion?: Promotion;
+      payload: PromotionPayload;
     }) =>
       mode === 'edit' && promotion
         ? promotionApi.update(promotion.id, payload)
         : promotionApi.create(payload),
     onSuccess: () => {
-      toast.success('Đã lưu chương trình khuyến mãi')
-      setModalState(null)
-      invalidate()
+      toast.success('Đã lưu chương trình khuyến mãi');
+      setModalState(null);
+      invalidate();
     },
     onError: (error: any) =>
       toast.error(error?.response?.data?.message || 'Không lưu được khuyến mãi'),
-  })
+  });
 
   const activate = useMutation({
     mutationFn: (promotion: Promotion) =>
@@ -469,17 +469,17 @@ export default function PromotionsPage() {
         ? promotionApi.deactivate(promotion.id)
         : promotionApi.activate(promotion.id),
     onSuccess: invalidate,
-  })
+  });
 
-  const promotions = useMemo(() => promotionsQuery.data ?? [], [promotionsQuery.data])
+  const promotions = useMemo(() => promotionsQuery.data ?? [], [promotionsQuery.data]);
   const branchLookup = useMemo(
     () => new Map(branches.map((branch) => [branch.id, branch.name])),
     [branches],
-  )
+  );
 
   const filteredPromotions = useMemo(() => {
-    const now = Date.now()
-    const needle = search.trim().toLowerCase()
+    const now = Date.now();
+    const needle = search.trim().toLowerCase();
     return promotions.filter((promotion) => {
       const matchesSearch =
         !needle ||
@@ -487,80 +487,80 @@ export default function PromotionsPage() {
         promotion.name.toLowerCase().includes(needle) ||
         String(promotion.description ?? '')
           .toLowerCase()
-          .includes(needle)
-      const matchesStatus = !status || promotion.status === status
-      const matchesType = !type || promotion.type === type
-      const matchesBranch = !branchId || promotion.branchIds?.includes(branchId)
-      const starts = promotion.startsAt ? new Date(promotion.startsAt).getTime() : null
-      const ends = promotion.endsAt ? new Date(promotion.endsAt).getTime() : null
+          .includes(needle);
+      const matchesStatus = !status || promotion.status === status;
+      const matchesType = !type || promotion.type === type;
+      const matchesBranch = !branchId || promotion.branchIds?.includes(branchId);
+      const starts = promotion.startsAt ? new Date(promotion.startsAt).getTime() : null;
+      const ends = promotion.endsAt ? new Date(promotion.endsAt).getTime() : null;
       const matchesValidity =
         !validityState ||
         (validityState === 'upcoming' && starts != null && starts > now) ||
         (validityState === 'running' &&
           (starts == null || starts <= now) &&
           (ends == null || ends >= now)) ||
-        (validityState === 'expired' && ends != null && ends < now)
-      return matchesSearch && matchesStatus && matchesType && matchesBranch && matchesValidity
-    })
-  }, [branchId, promotions, search, status, type, validityState])
+        (validityState === 'expired' && ends != null && ends < now);
+      return matchesSearch && matchesStatus && matchesType && matchesBranch && matchesValidity;
+    });
+  }, [branchId, promotions, search, status, type, validityState]);
 
-  const total = filteredPromotions.length
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const currentPage = Math.min(page, totalPages)
-  const rangeStart = total === 0 ? 0 : (currentPage - 1) * pageSize + 1
-  const rangeEnd = Math.min(total, currentPage * pageSize)
+  const total = filteredPromotions.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const rangeStart = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const rangeEnd = Math.min(total, currentPage * pageSize);
   const pagedPromotions = filteredPromotions.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
-  )
-  const rowIds = pagedPromotions.map((promotion) => promotion.id)
-  const selection = useDataListSelection(rowIds)
+  );
+  const rowIds = pagedPromotions.map((promotion) => promotion.id);
+  const selection = useDataListSelection(rowIds);
 
   const activeCount = useMemo(
     () => promotions.filter((promotion) => promotion.status === 'ACTIVE').length,
     [promotions],
-  )
+  );
 
   const activeColumns = useMemo(() => {
-    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]))
-    const list: DenseColumnDef<DisplayColumnId>[] = []
-    const programCol = colMap.get('program')
-    if (programCol) list.push(programCol)
+    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]));
+    const list: DenseColumnDef<DisplayColumnId>[] = [];
+    const programCol = colMap.get('program');
+    if (programCol) list.push(programCol);
     for (const id of dataListState.orderedVisibleColumns) {
-      if (id === 'program') continue
-      const col = colMap.get(id)
-      if (col) list.push(col)
+      if (id === 'program') continue;
+      const col = colMap.get(id);
+      if (col) list.push(col);
     }
-    return list
-  }, [dataListState.orderedVisibleColumns])
+    return list;
+  }, [dataListState.orderedVisibleColumns]);
 
-  const hasActiveFilters = Boolean(search.trim() || status || type || branchId || validityState)
+  const hasActiveFilters = Boolean(search.trim() || status || type || branchId || validityState);
 
   const clearFilters = () => {
-    setSearch('')
-    setStatus('')
-    setType('')
-    setBranchId('')
-    setValidityState('')
-    setPage(1)
-  }
+    setSearch('');
+    setStatus('');
+    setType('');
+    setBranchId('');
+    setValidityState('');
+    setPage(1);
+  };
 
   const handleResetColumns = () => {
     try {
-      window.localStorage.removeItem('promotions-datalist-v2')
+      window.localStorage.removeItem('promotions-datalist-v2');
     } catch {
       // ignore storage errors
     }
-    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS)
+    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS);
     COLUMN_OPTIONS.forEach((col) => {
-      const shouldShow = defaultVisible.has(col.id)
+      const shouldShow = defaultVisible.has(col.id);
       if (dataListState.visibleColumns.has(col.id) !== shouldShow) {
-        dataListState.toggleColumn(col.id)
+        dataListState.toggleColumn(col.id);
       }
-    })
-  }
+    });
+  };
 
-  const totalDiscountGiven = (summary?.discountAmount ?? 0) + (summary?.giftValue ?? 0)
+  const totalDiscountGiven = (summary?.discountAmount ?? 0) + (summary?.giftValue ?? 0);
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
@@ -570,15 +570,15 @@ export default function PromotionsPage() {
             fluid
             sticky={false}
             tabs={STATUS_TABS.map((t) => {
-              if (t.id === '') return { ...t, badge: promotions.length }
-              if (t.id === 'ACTIVE') return { ...t, badge: activeCount }
-              return t
+              if (t.id === '') return { ...t, badge: promotions.length };
+              if (t.id === 'ACTIVE') return { ...t, badge: activeCount };
+              return t;
             })}
             activeTab={status}
             onChange={(nextStatus) => {
-              setStatus(nextStatus)
-              setPage(1)
-              selection.clearSelection()
+              setStatus(nextStatus);
+              setPage(1);
+              selection.clearSelection();
             }}
             rightSlot={
               <div className="text-foreground-muted flex items-center gap-3 text-[12px]">
@@ -603,8 +603,8 @@ export default function PromotionsPage() {
           <FilterBar
             searchValue={search}
             onSearchChange={(value) => {
-              setSearch(value)
-              setPage(1)
+              setSearch(value);
+              setPage(1);
             }}
             searchPlaceholder="Tìm mã, tên, mô tả chương trình..."
             filters={
@@ -613,8 +613,8 @@ export default function PromotionsPage() {
                   ariaLabel="Lọc theo loại khuyến mãi"
                   value={type}
                   onChange={(value) => {
-                    setType(value)
-                    setPage(1)
+                    setType(value);
+                    setPage(1);
                   }}
                   options={[
                     { value: '', label: 'Loại: Tất cả' },
@@ -625,8 +625,8 @@ export default function PromotionsPage() {
                   ariaLabel="Lọc theo chi nhánh"
                   value={branchId}
                   onChange={(value) => {
-                    setBranchId(value)
-                    setPage(1)
+                    setBranchId(value);
+                    setPage(1);
                   }}
                   options={[
                     { value: '', label: 'Chi nhánh: Tất cả' },
@@ -637,8 +637,8 @@ export default function PromotionsPage() {
                   ariaLabel="Lọc theo hiệu lực"
                   value={validityState}
                   onChange={(value) => {
-                    setValidityState(value)
-                    setPage(1)
+                    setValidityState(value);
+                    setPage(1);
                   }}
                   options={[
                     { value: '', label: 'Hiệu lực: Tất cả' },
@@ -756,13 +756,13 @@ export default function PromotionsPage() {
               rangeStart={rangeStart}
               rangeEnd={rangeEnd}
               onPageChange={(nextPage) => {
-                setPage(nextPage)
-                selection.clearSelection()
+                setPage(nextPage);
+                selection.clearSelection();
               }}
               onPageSizeChange={(size) => {
-                setPageSize(size)
-                setPage(1)
-                selection.clearSelection()
+                setPageSize(size);
+                setPage(1);
+                selection.clearSelection();
               }}
               pageSizeOptions={[20, 50, 100]}
               summarySlot={
@@ -793,7 +793,7 @@ export default function PromotionsPage() {
           }
         >
           {pagedPromotions.map((promotion) => {
-            const isSelected = selection.selectedRowIds.has(promotion.id)
+            const isSelected = selection.selectedRowIds.has(promotion.id);
             return (
               <tr
                 key={promotion.id}
@@ -823,7 +823,7 @@ export default function PromotionsPage() {
                           </div>
                         </div>
                       </DenseStickyLeftCell>
-                    )
+                    );
                   }
 
                   const alignClass =
@@ -831,7 +831,7 @@ export default function PromotionsPage() {
                       ? 'text-right'
                       : col.align === 'center'
                         ? 'text-center'
-                        : 'text-left'
+                        : 'text-left';
 
                   return (
                     <td
@@ -850,7 +850,7 @@ export default function PromotionsPage() {
                         branchLookup,
                       })}
                     </td>
-                  )
+                  );
                 })}
 
                 <DenseStickyRightCell selected={isSelected} className="w-[126px]">
@@ -880,7 +880,7 @@ export default function PromotionsPage() {
                   </div>
                 </DenseStickyRightCell>
               </tr>
-            )
+            );
           })}
         </DenseDataTable>
       </DataListPage>
@@ -903,7 +903,7 @@ export default function PromotionsPage() {
         />
       ) : null}
     </div>
-  )
+  );
 }
 
 function renderPromotionCell({
@@ -911,27 +911,27 @@ function renderPromotionCell({
   promotion,
   branchLookup,
 }: {
-  columnId: DisplayColumnId
-  promotion: Promotion
-  branchLookup: Map<string, string>
+  columnId: DisplayColumnId;
+  promotion: Promotion;
+  branchLookup: Map<string, string>;
 }) {
   if (columnId === 'type')
     return (
       <span className="text-foreground-secondary">
         {TYPE_LABELS[promotion.type] ?? promotion.type}
       </span>
-    )
-  if (columnId === 'status') return <StatusBadge status={promotion.status} />
-  if (columnId === 'validity') return <Validity promotion={promotion} />
+    );
+  if (columnId === 'status') return <StatusBadge status={promotion.status} />;
+  if (columnId === 'validity') return <Validity promotion={promotion} />;
   if (columnId === 'scope')
-    return <ScopeSummary promotion={promotion} branchLookup={branchLookup} />
-  if (columnId === 'reward') return <RewardSummary promotion={promotion} />
+    return <ScopeSummary promotion={promotion} branchLookup={branchLookup} />;
+  if (columnId === 'reward') return <RewardSummary promotion={promotion} />;
   if (columnId === 'redeemed')
     return (
       <span className="font-semibold tabular-nums">
         {promotion.redeemedCount ?? promotion._count?.redemptions ?? 0}
       </span>
-    )
+    );
   if (columnId === 'budget') {
     return (
       <span className="tabular-nums">
@@ -940,18 +940,18 @@ function renderPromotionCell({
           <span className="text-foreground-muted"> / {money(promotion.budgetLimit)}đ</span>
         ) : null}
       </span>
-    )
+    );
   }
   if (columnId === 'vouchers')
-    return <span className="tabular-nums">{promotion._count?.voucherCodes ?? 0}</span>
+    return <span className="tabular-nums">{promotion._count?.voucherCodes ?? 0}</span>;
   if (columnId === 'priority')
-    return <span className="tabular-nums">{promotion.priority ?? 0}</span>
-  return null
+    return <span className="tabular-nums">{promotion.priority ?? 0}</span>;
+  return null;
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const active = status === 'ACTIVE'
-  const paused = status === 'PAUSED'
+  const active = status === 'ACTIVE';
+  const paused = status === 'PAUSED';
   return (
     <span
       className={cn(
@@ -965,7 +965,7 @@ function StatusBadge({ status }: { status: string }) {
     >
       {STATUS_LABELS[status] ?? status}
     </span>
-  )
+  );
 }
 
 function Validity({ promotion }: { promotion: Promotion }) {
@@ -984,46 +984,46 @@ function Validity({ promotion }: { promotion: Promotion }) {
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function ScopeSummary({
   promotion,
   branchLookup,
 }: {
-  promotion: Promotion
-  branchLookup: Map<string, string>
+  promotion: Promotion;
+  branchLookup: Map<string, string>;
 }) {
   const branches = promotion.branchIds?.length
     ? promotion.branchIds
         .map((id) => branchLookup.get(id) ?? id)
         .slice(0, 2)
         .join(', ')
-    : 'Toàn bộ chi nhánh'
+    : 'Toàn bộ chi nhánh';
   const groups = promotion.customerGroupIds?.length
     ? `${promotion.customerGroupIds.length} nhóm khách`
-    : 'Mọi khách hàng'
+    : 'Mọi khách hàng';
   return (
     <div className="max-w-[180px] space-y-0.5 text-[11.5px] leading-tight">
       <div className="text-foreground-base truncate">{branches}</div>
       <div className="text-foreground-muted truncate">{groups}</div>
     </div>
-  )
+  );
 }
 
 function RewardSummary({ promotion }: { promotion: Promotion }) {
-  const reward = promotion.reward as any
-  const conditions = promotion.conditions as any
+  const reward = promotion.reward as any;
+  const conditions = promotion.conditions as any;
   if (reward?.type === 'FREE_ITEM') {
     return (
       <span className="text-foreground-base text-[12px] font-medium">
         Tặng {reward.quantity ?? 1}{' '}
         {reward.description || reward.productId || reward.serviceId || 'quà'}
       </span>
-    )
+    );
   }
   const value =
-    reward?.type === 'PERCENT_OFF' ? `${reward.value ?? 0}%` : `${money(reward?.value)}đ`
+    reward?.type === 'PERCENT_OFF' ? `${reward.value ?? 0}%` : `${money(reward?.value)}đ`;
   return (
     <div className="space-y-0.5 text-[12px] leading-tight">
       <div className="text-foreground-base font-semibold tabular-nums">
@@ -1038,14 +1038,14 @@ function RewardSummary({ promotion }: { promotion: Promotion }) {
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function formatDateTime(value?: string | null) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 function PromotionFormModal({
@@ -1057,26 +1057,26 @@ function PromotionFormModal({
   onClose,
   onSubmit,
 }: {
-  mode: FormMode
-  promotion?: Promotion
-  branches: BranchOption[]
-  customerGroups: CustomerGroupOption[]
-  isSaving: boolean
-  onClose: () => void
-  onSubmit: (payload: PromotionPayload) => void
+  mode: FormMode;
+  promotion?: Promotion;
+  branches: BranchOption[];
+  customerGroups: CustomerGroupOption[];
+  isSaving: boolean;
+  onClose: () => void;
+  onSubmit: (payload: PromotionPayload) => void;
 }) {
   const [form, setForm] = useState<PromotionFormState>(() =>
     promotion ? formFromPromotion(promotion) : defaultForm(),
-  )
+  );
   const setField = <K extends keyof PromotionFormState>(key: K, value: PromotionFormState[K]) =>
-    setForm((current) => ({ ...current, [key]: value }))
-  const canSubmit = form.code.trim().length > 0 && form.name.trim().length > 0
+    setForm((current) => ({ ...current, [key]: value }));
+  const canSubmit = form.code.trim().length > 0 && form.name.trim().length > 0;
 
   return (
     <AppDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={mode === 'edit' ? 'Cập nhật chương trình khuyến mãi' : 'Tạo chương trình khuyến mãi'}
       description="Thiết lập điều kiện áp dụng, hình thức ưu đãi và giới hạn ngân sách."
@@ -1488,7 +1488,7 @@ function PromotionFormModal({
         </aside>
       </div>
     </AppDialog>
-  )
+  );
 }
 
 function TextField({
@@ -1501,14 +1501,14 @@ function TextField({
   required,
   className,
 }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  type?: string
-  placeholder?: string
-  disabled?: boolean
-  required?: boolean
-  className?: string
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+  className?: string;
 }) {
   return (
     <FormField label={label} required={required} className={className}>
@@ -1521,7 +1521,7 @@ function TextField({
         className={uiInputClass}
       />
     </FormField>
-  )
+  );
 }
 
 function MoneyField({
@@ -1531,11 +1531,11 @@ function MoneyField({
   disabled,
   className,
 }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  disabled?: boolean
-  className?: string
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  className?: string;
 }) {
   return (
     <FormField label={label} className={className}>
@@ -1553,7 +1553,7 @@ function MoneyField({
         </span>
       </div>
     </FormField>
-  )
+  );
 }
 
 function SelectField({
@@ -1562,10 +1562,10 @@ function SelectField({
   onChange,
   children,
 }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  children: React.ReactNode
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
 }) {
   return (
     <FormField label={label}>
@@ -1577,7 +1577,7 @@ function SelectField({
         {children}
       </select>
     </FormField>
-  )
+  );
 }
 
 function CheckLine({
@@ -1586,10 +1586,10 @@ function CheckLine({
   onChange,
   disabled,
 }: {
-  label: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-  disabled?: boolean
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <label
@@ -1607,7 +1607,7 @@ function CheckLine({
       />
       <span>{label}</span>
     </label>
-  )
+  );
 }
 
 function CheckList({
@@ -1619,18 +1619,18 @@ function CheckList({
   selectedIds,
   onSelectedChange,
 }: {
-  title: string
-  allLabel: string
-  allChecked: boolean
-  onAllChange: (checked: boolean) => void
-  options: Array<{ id: string; label: string }>
-  selectedIds: string[]
-  onSelectedChange: (ids: string[]) => void
+  title: string;
+  allLabel: string;
+  allChecked: boolean;
+  onAllChange: (checked: boolean) => void;
+  options: Array<{ id: string; label: string }>;
+  selectedIds: string[];
+  onSelectedChange: (ids: string[]) => void;
 }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState('');
   const filteredOptions = options.filter((option) =>
     option.label.toLowerCase().includes(query.toLowerCase()),
-  )
+  );
   return (
     <div className="border-border bg-background-base rounded-lg border p-3">
       <div className="text-foreground-base text-[12.5px] font-semibold">{title}</div>
@@ -1667,5 +1667,5 @@ function CheckList({
         ) : null}
       </div>
     </div>
-  )
+  );
 }

@@ -1,15 +1,15 @@
-import React, { Suspense } from 'react'
-import type { Metadata } from 'next'
-import Image from 'next/image'
-import { LoginForm } from './_components/login-form'
-import { getPublicLoginBranding } from './login-branding'
+import React, { Suspense } from 'react';
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import { LoginForm } from './_components/login-form';
+import { getPublicLoginBranding } from './login-branding';
 
 export const metadata: Metadata = {
   title: 'Đăng nhập',
-}
+};
 
 export default async function LoginPage() {
-  const branding = await getPublicLoginBranding()
+  const branding = await getPublicLoginBranding();
 
   return (
     <div className="bg-background-base relative flex min-h-screen overflow-hidden">
@@ -104,5 +104,5 @@ export default async function LoginPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

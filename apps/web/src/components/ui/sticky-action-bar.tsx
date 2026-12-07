@@ -1,30 +1,30 @@
-'use client'
+'use client';
 
-import React from 'react'
-import { CheckCircle2, Loader2, RotateCcw, Save } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from './form-layout'
+import React from 'react';
+import { CheckCircle2, Loader2, RotateCcw, Save } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from './form-layout';
 
 export interface StickyActionBarProps {
   /** Status message displayed on the left */
-  statusText?: string
+  statusText?: string;
   /** Highlights an amber dot when there are unsaved changes */
-  isDirty?: boolean
+  isDirty?: boolean;
   /** Shows green saved feedback */
-  isSaved?: boolean
+  isSaved?: boolean;
   /** Disables save while submitting */
-  isSaving?: boolean
+  isSaving?: boolean;
   /** Optional read-only / disabled state */
-  disabled?: boolean
+  disabled?: boolean;
   /** Primary save button label */
-  saveLabel?: string
+  saveLabel?: string;
   /** Secondary reset/cancel button label */
-  cancelLabel?: string
-  onSave?: () => void
-  onCancel?: () => void
+  cancelLabel?: string;
+  onSave?: () => void;
+  onCancel?: () => void;
   /** Optional extra content on the right before primary action */
-  extraActions?: React.ReactNode
-  className?: string
+  extraActions?: React.ReactNode;
+  className?: string;
 }
 
 export function StickyActionBar({
@@ -44,7 +44,7 @@ export function StickyActionBar({
     ? 'Đã lưu thay đổi'
     : isDirty
       ? 'Có thay đổi chưa lưu'
-      : 'Đã đồng bộ với hệ thống'
+      : 'Đã đồng bộ với hệ thống';
 
   return (
     <div
@@ -100,5 +100,5 @@ export function StickyActionBar({
         </div>
       </div>
     </div>
-  )
+  );
 }

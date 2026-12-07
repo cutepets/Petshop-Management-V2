@@ -6,13 +6,13 @@
  * This is the Husky pre-commit hook entry point.
  * It runs check-utf8.mjs in --staged mode so only changed files are scanned.
  */
-import { execSync } from 'child_process'
+import { execSync } from 'child_process';
 
 try {
   execSync('node scripts/check-utf8.mjs --staged', {
     stdio: 'inherit',
     cwd: process.cwd(),
-  })
+  });
 } catch {
-  process.exit(1)
+  process.exit(1);
 }

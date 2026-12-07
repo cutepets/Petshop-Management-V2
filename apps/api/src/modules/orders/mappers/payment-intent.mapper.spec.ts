@@ -1,4 +1,4 @@
-import { mapOrderPaymentIntentView } from './payment-intent.mapper'
+import { mapOrderPaymentIntentView } from './payment-intent.mapper';
 
 describe('payment-intent.mapper', () => {
   it('maps payment intent records to stable API shape', () => {
@@ -36,7 +36,7 @@ describe('payment-intent.mapper', () => {
         remainingAmount: '250000',
         customerName: 'Alice',
       },
-    })
+    });
 
     expect(view).toMatchObject({
       id: 'pi-1',
@@ -56,6 +56,6 @@ describe('payment-intent.mapper', () => {
         remainingAmount: 250000,
         customerName: 'Alice',
       },
-    })
-  })
-})
+    });
+  });
+});

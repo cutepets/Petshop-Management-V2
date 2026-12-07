@@ -1,75 +1,75 @@
-import { IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator'
+import { IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 
 export class CreateServicePrepaymentDto {
   @IsString()
   @IsNotEmpty()
-  branchId!: string
+  branchId!: string;
 
   @IsString()
   @IsNotEmpty()
-  customerId!: string
+  customerId!: string;
 
   @IsString()
   @IsNotEmpty()
-  petId!: string
+  petId!: string;
 
   @IsString()
   @IsIn(['HOTEL'])
-  serviceType!: 'HOTEL'
+  serviceType!: 'HOTEL';
 
   @IsNumber()
   @Min(1)
-  amount!: number
+  amount!: number;
 
   @IsString()
   @IsNotEmpty()
-  paymentMethod!: string
+  paymentMethod!: string;
 
   @IsString()
   @IsOptional()
-  paymentAccountId?: string
+  paymentAccountId?: string;
 
   @IsString()
   @IsOptional()
-  paymentAccountLabel?: string
+  paymentAccountLabel?: string;
 
   @IsString()
   @IsOptional()
-  notes?: string
+  notes?: string;
 }
 
 export class ApplyServicePrepaymentDto {
   @IsString()
   @IsNotEmpty()
-  orderId!: string
+  orderId!: string;
 
   @IsNumber()
   @Min(1)
-  amount!: number
+  amount!: number;
 
   @IsString()
   @IsNotEmpty()
-  customerId!: string
+  customerId!: string;
 
   @IsString()
   @IsNotEmpty()
-  branchId!: string
+  branchId!: string;
 
   @IsString()
   @IsNotEmpty()
-  petId!: string
+  petId!: string;
 
   @IsString()
   @IsIn(['HOTEL'])
-  serviceType!: 'HOTEL'
+  serviceType!: 'HOTEL';
 
   @IsString()
   @IsOptional()
-  hotelStayId?: string
+  hotelStayId?: string;
 }
 
 export class CancelServicePrepaymentDto {
   @IsString()
   @IsOptional()
-  note?: string
+  note?: string;
 }

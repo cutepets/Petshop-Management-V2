@@ -1,11 +1,11 @@
 packages:
-  - 'apps/*'
-  - 'packages/*'
+  - "apps/*"
+  - "packages/*"
 
 onlyBuiltDependencies:
-  - '@nestjs/core'
-  - '@prisma/client'
-  - '@prisma/engines'
+  - "@nestjs/core"
+  - "@prisma/client"
+  - "@prisma/engines"
   - esbuild
   - msgpackr-extract
   - prisma
@@ -13,5 +13,5 @@ onlyBuiltDependencies:
   - unrs-resolver
 
 ignoredBuiltDependencies:
-  - '@scarf/scarf'
+  - "@scarf/scarf"
   - msw

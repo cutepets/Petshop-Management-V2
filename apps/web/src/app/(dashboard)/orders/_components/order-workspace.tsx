@@ -1,28 +1,36 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import { useEffect, useState } from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { AlertCircle, ChevronDown, Loader2, PencilLine, Printer, Save, XCircle } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import {
+  AlertCircle,
+  ChevronDown,
+  Loader2,
+  PencilLine,
+  Printer,
+  Save,
+  XCircle,
+} from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 
-import { OrderTopBar } from './order/order-top-bar'
-import { OrderRightPanel } from './order/order-right-panel'
-import type { OrderWorkspaceMode } from './order/order.types'
-import { useOrderWorkspace } from './order/use-order-workspace'
+import { OrderTopBar } from './order/order-top-bar';
+import { OrderRightPanel } from './order/order-right-panel';
+import type { OrderWorkspaceMode } from './order/order.types';
+import { useOrderWorkspace } from './order/use-order-workspace';
 import {
   buildOrderQrIntentStorageKey,
   createOrderQrPaymentIntent,
-} from '@/app/(dashboard)/_shared/payment/payment-intent.utils'
-import { usePaymentIntentSession } from '@/app/(dashboard)/_shared/payment/use-payment-intent-session'
-import { OrderProductSearch } from './order/OrderProductSearch'
-import { OrderCartSection } from './order/OrderCartSection'
-import { useBranches } from '@/app/(dashboard)/_shared/branches/use-branches'
-import { OrderQrResumeBanner, OrderTempItemBanner } from './order/order-workspace-banners'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { StickyActionBar } from '@/components/ui/sticky-action-bar'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
+} from '@/app/(dashboard)/_shared/payment/payment-intent.utils';
+import { usePaymentIntentSession } from '@/app/(dashboard)/_shared/payment/use-payment-intent-session';
+import { OrderProductSearch } from './order/OrderProductSearch';
+import { OrderCartSection } from './order/OrderCartSection';
+import { useBranches } from '@/app/(dashboard)/_shared/branches/use-branches';
+import { OrderQrResumeBanner, OrderTempItemBanner } from './order/order-workspace-banners';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { StickyActionBar } from '@/components/ui/sticky-action-bar';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 // ── Lazy-loaded Modals (zero bundle impact until opened) ─────────────────────
 
@@ -32,12 +40,12 @@ const ServiceBookingModal = dynamic(
       (mod) => mod.ServiceBookingModal,
     ),
   { ssr: false },
-)
+);
 
 const ExportStockModal = dynamic(
   () => import('./export-stock-modal').then((mod) => mod.ExportStockModal),
   { ssr: false },
-)
+);
 
 const OrderPaymentModal = dynamic(
   () =>
@@ -45,22 +53,22 @@ const OrderPaymentModal = dynamic(
       (mod) => mod.PaymentModal,
     ),
   { ssr: false },
-)
+);
 
 const OrderPetPickerModal = dynamic(
   () => import('./order-pet-picker-modal').then((mod) => mod.OrderPetPickerModal),
   { ssr: false },
-)
+);
 
 const OrderRefundModal = dynamic(
   () => import('./order-refund-modal').then((mod) => mod.OrderRefundModal),
   { ssr: false },
-)
+);
 
 const OrderReturnModal = dynamic(
   () => import('./order-return-modal').then((mod) => mod.OrderReturnModal),
   { ssr: false },
-)
+);
 
 const HotelServiceConfirmModal = dynamic(
   () =>
@@ -68,7 +76,7 @@ const HotelServiceConfirmModal = dynamic(
       (mod) => mod.HotelServiceConfirmModal,
     ),
   { ssr: false },
-)
+);
 
 const QrPaymentModal = dynamic(
   () =>
@@ -76,59 +84,59 @@ const QrPaymentModal = dynamic(
       (mod) => mod.QrPaymentModal,
     ),
   { ssr: false },
-)
+);
 
 const SwapTempItemModal = dynamic(
   () => import('./swap-temp-item-modal').then((mod) => mod.SwapTempItemModal),
   { ssr: false },
-)
+);
 
 const SwapGroomingServiceModal = dynamic(
   () => import('./swap-grooming-service-modal').then((mod) => mod.SwapGroomingServiceModal),
   { ssr: false },
-)
+);
 
 export function OrderWorkspace({
   mode,
   orderId,
   copyFromOrderId,
 }: {
-  mode: OrderWorkspaceMode
-  orderId?: string
-  copyFromOrderId?: string
+  mode: OrderWorkspaceMode;
+  orderId?: string;
+  copyFromOrderId?: string;
 }) {
-  const { data: branches = [] } = useBranches()
-  const workspace = useOrderWorkspace({ mode, orderId, copyFromOrderId })
-  const showPrintActions = mode === 'detail' && Boolean(workspace.printPayload)
+  const { data: branches = [] } = useBranches();
+  const workspace = useOrderWorkspace({ mode, orderId, copyFromOrderId });
+  const showPrintActions = mode === 'detail' && Boolean(workspace.printPayload);
 
   const [swapItemTarget, setSwapItemTarget] = useState<{
-    id: string
-    description: string
-    unitPrice: number
-  } | null>(null)
+    id: string;
+    description: string;
+    unitPrice: number;
+  } | null>(null);
   const [swapGroomingTarget, setSwapGroomingTarget] = useState<{
-    id: string
-    description: string
-    unitPrice: number
-    quantity: number
-    discountItem: number
-    petId?: string
-    petName?: string
-    pricingRuleId?: string
-    packageCode?: string
-    sessionId?: string | null
-  } | null>(null)
-  const [noteEditingId, setNoteEditingId] = useState<string | null>(null)
-  const [discountEditingId, setDiscountEditingId] = useState<string | null>(null)
-  const [isMultiSelect, setIsMultiSelect] = useState(false)
-  const [showOrderDiscountEditor, setShowOrderDiscountEditor] = useState(false)
+    id: string;
+    description: string;
+    unitPrice: number;
+    quantity: number;
+    discountItem: number;
+    petId?: string;
+    petName?: string;
+    pricingRuleId?: string;
+    packageCode?: string;
+    sessionId?: string | null;
+  } | null>(null);
+  const [noteEditingId, setNoteEditingId] = useState<string | null>(null);
+  const [discountEditingId, setDiscountEditingId] = useState<string | null>(null);
+  const [isMultiSelect, setIsMultiSelect] = useState(false);
+  const [showOrderDiscountEditor, setShowOrderDiscountEditor] = useState(false);
 
   const tempItemCount =
     workspace.order?.stockExportedAt && Array.isArray(workspace.order?.items)
       ? workspace.order.items.filter((item: any) => item.isTemp).length
-      : 0
+      : 0;
 
-  const orderNumber = workspace.order?.orderNumber as string | undefined
+  const orderNumber = workspace.order?.orderNumber as string | undefined;
   const {
     activeIntent: qrIntent,
     displayedIntent: displayedQrIntent,
@@ -139,58 +147,58 @@ export function OrderWorkspace({
     hasResumeIntent: resumeQrBanner,
   } = usePaymentIntentSession({
     storageKey: orderNumber ? buildOrderQrIntentStorageKey(orderNumber) : null,
-  })
+  });
 
   const handleRequestQr = async (paymentAccountId: string, amount: number) => {
     try {
-      const targetOrderId = workspace.order?.id
+      const targetOrderId = workspace.order?.id;
       if (!targetOrderId) {
-        throw new Error('Missing order id for QR payment intent')
+        throw new Error('Missing order id for QR payment intent');
       }
 
       const intent = await createOrderQrPaymentIntent({
         orderId: targetOrderId,
         paymentMethodId: paymentAccountId,
         amount,
-      })
-      openQrIntent(intent)
-      workspace.setShowPayModal(false)
+      });
+      openQrIntent(intent);
+      workspace.setShowPayModal(false);
     } catch {
       workspace.payOrderMutation.mutate({
         payments: [{ method: 'BANK', amount, paymentAccountId }],
-      })
+      });
     }
-  }
+  };
 
   const handlePrint = async (format: 'a4' | 'k80' | 'pdf') => {
-    if (!workspace.printPayload) return
-    const mod = await import('./order/order-print')
-    if (format === 'a4') mod.printOrderA4(workspace.printPayload)
-    else if (format === 'k80') mod.printOrderK80(workspace.printPayload)
-    else mod.printOrderPdf(workspace.printPayload)
-  }
+    if (!workspace.printPayload) return;
+    const mod = await import('./order/order-print');
+    if (format === 'a4') mod.printOrderA4(workspace.printPayload);
+    else if (format === 'k80') mod.printOrderK80(workspace.printPayload);
+    else mod.printOrderPdf(workspace.printPayload);
+  };
 
-  const customerId = workspace.draft?.customerId
+  const customerId = workspace.draft?.customerId;
   const { data: customerDetail } = useQuery({
     queryKey: ['order-customer-detail', customerId],
     queryFn: async () => {
-      if (!customerId) return null
-      const res = await api.get(`/customers/${customerId}`)
-      return res.data?.data ?? res.data
+      if (!customerId) return null;
+      const res = await api.get(`/customers/${customerId}`);
+      return res.data?.data ?? res.data;
     },
     enabled: !!customerId,
-  })
+  });
 
   useEffect(() => {
     const handleKeydown = (event: KeyboardEvent) => {
-      if (event.key !== 'F6' || !workspace.isEditing) return
-      event.preventDefault()
-      setShowOrderDiscountEditor(true)
-    }
+      if (event.key !== 'F6' || !workspace.isEditing) return;
+      event.preventDefault();
+      setShowOrderDiscountEditor(true);
+    };
 
-    window.addEventListener('keydown', handleKeydown)
-    return () => window.removeEventListener('keydown', handleKeydown)
-  }, [workspace.isEditing])
+    window.addEventListener('keydown', handleKeydown);
+    return () => window.removeEventListener('keydown', handleKeydown);
+  }, [workspace.isEditing]);
 
   if (workspace.showLoading) {
     return (
@@ -200,7 +208,7 @@ export function OrderWorkspace({
           Đang tải dữ liệu đơn hàng...
         </div>
       </div>
-    )
+    );
   }
 
   if (workspace.showForbidden) {
@@ -208,7 +216,7 @@ export function OrderWorkspace({
       <div className="bg-background-base text-foreground-muted flex h-full min-h-[320px] w-full items-center justify-center text-[13.5px] font-medium">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   if (workspace.showNotFound) {
@@ -227,7 +235,7 @@ export function OrderWorkspace({
           Quay lại danh sách
         </button>
       </div>
-    )
+    );
   }
 
   return (
@@ -267,8 +275,8 @@ export function OrderWorkspace({
         onOpenRefund={() => workspace.setShowRefundModal(true)}
         onOpenReturn={() => workspace.setShowReturnModal(true)}
         onCancelOrder={async () => {
-          if (!(await confirmDialog('Bạn chắc chắn muốn hủy đơn hàng này?'))) return
-          workspace.cancelOrderMutation.mutate()
+          if (!(await confirmDialog('Bạn chắc chắn muốn hủy đơn hàng này?'))) return;
+          workspace.cancelOrderMutation.mutate();
         }}
         onDuplicateOrder={workspace.handleDuplicateOrder}
         onOpenPos={workspace.handleGoPos}
@@ -286,9 +294,9 @@ export function OrderWorkspace({
             intent={qrIntent}
             onOpenQr={() => setShowQrModal(true)}
             onSwitchPayment={() => {
-              clearQrIntent()
-              setShowQrModal(false)
-              workspace.setShowPayModal(true)
+              clearQrIntent();
+              setShowQrModal(false);
+              workspace.setShowPayModal(true);
             }}
           />
           <OrderTempItemBanner count={tempItemCount} />
@@ -414,8 +422,8 @@ export function OrderWorkspace({
                         id: item.orderItemId ?? item.id,
                         description: item.description,
                         unitPrice: item.unitPrice,
-                      })
-                      return
+                      });
+                      return;
                     }
 
                     setSwapGroomingTarget({
@@ -431,7 +439,7 @@ export function OrderWorkspace({
                         item.groomingDetails?.pricingSnapshot?.pricingRuleId,
                       packageCode: item.groomingDetails?.packageCode,
                       sessionId: item.groomingSession?.id ?? null,
-                    })
+                    });
                   }
                 : undefined
             }
@@ -605,5 +613,5 @@ export function OrderWorkspace({
         />
       ) : null}
     </div>
-  )
+  );
 }

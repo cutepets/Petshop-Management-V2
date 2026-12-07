@@ -5,10 +5,7 @@ import { OrderAccessService } from '../domain/order-access.service.js';
 import { OrderNumberingService } from '../domain/order-numbering.service.js';
 import { OrderPaymentHelperService } from '../domain/order-payment-helper.service.js';
 import { PayOrderDto } from '../dto/pay-order.dto.js';
-import {
-  createOrderFinanceTransaction,
-  recordOrderPayments,
-} from './order-finance.application.js';
+import { createOrderFinanceTransaction, recordOrderPayments } from './order-finance.application.js';
 import { buildOrderPaymentUpdate } from './order-payment.application.js';
 import { createStockExportTimelineEntry } from './order-timeline.application.js';
 import { exportCompletedOrderItems } from './order-lifecycle.application.js';
@@ -23,7 +20,10 @@ import {
   clampPointDecrement,
 } from './order-loyalty.application.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'
+>;
 
 @Injectable()
 export class OrderPaymentService {
@@ -33,7 +33,7 @@ export class OrderPaymentService {
     private readonly numberingService: OrderNumberingService,
     private readonly paymentHelperService: OrderPaymentHelperService,
     private readonly inventoryService: OrderInventoryService,
-  ) { }
+  ) {}
 
   private assertOrderScope(order: { branchId?: string | null }, user?: AccessUser) {
     this.accessService.assertOrderScope(order, user);
@@ -45,7 +45,10 @@ export class OrderPaymentService {
   }
 
   mergeTransactionNotes(baseNote: string | null | undefined, traceParts: string[]): string | null {
-    const segments = [baseNote?.trim(), traceParts.length > 0 ? `POS trace: ${traceParts.join(' | ')}` : null].filter(Boolean);
+    const segments = [
+      baseNote?.trim(),
+      traceParts.length > 0 ? `POS trace: ${traceParts.join(' | ')}` : null,
+    ].filter(Boolean);
     return segments.length > 0 ? segments.join(' | ') : null;
   }
 
@@ -107,7 +110,14 @@ export class OrderPaymentService {
 
     const account = await db.paymentMethod.findUnique({
       where: { id: normalizedAccountId },
-      select: { id: true, name: true, type: true, isActive: true, bankName: true, accountNumber: true },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        isActive: true,
+        bankName: true,
+        accountNumber: true,
+      },
     });
 
     if (!account || account.isActive !== true) {
@@ -117,7 +127,8 @@ export class OrderPaymentService {
     return {
       paymentMethod: account.type as string,
       paymentAccountId: account.id as string,
-      paymentAccountLabel: `${account.name} - ${account.bankName} - ${account.accountNumber}` as string,
+      paymentAccountLabel:
+        `${account.name} - ${account.bankName} - ${account.accountNumber}` as string,
     };
   }
 
@@ -134,13 +145,18 @@ export class OrderPaymentService {
     const normalizedPayments = [];
 
     for (const payment of payments) {
-      const paymentAccount = await this.resolvePaymentAccount(db, payment.method, payment.paymentAccountId);
+      const paymentAccount = await this.resolvePaymentAccount(
+        db,
+        payment.method,
+        payment.paymentAccountId,
+      );
       normalizedPayments.push({
         method: (paymentAccount.paymentMethod ?? payment.method) as string,
         amount: payment.amount,
         note: payment.note?.trim() || undefined,
         paymentAccountId: paymentAccount.paymentAccountId,
-        paymentAccountLabel: payment.paymentAccountLabel?.trim() || paymentAccount.paymentAccountLabel,
+        paymentAccountLabel:
+          payment.paymentAccountLabel?.trim() || paymentAccount.paymentAccountLabel,
       });
     }
 
@@ -263,7 +279,9 @@ export class OrderPaymentService {
     const paymentStatus = paymentUpdate.paymentStatus;
     const traceParts = this.buildOrderServiceTraceParts(params.order as any);
 
-    const pointPaymentTotal = paymentsArr.filter((p) => p.method === 'POINTS').reduce((sum, p) => sum + p.amount, 0);
+    const pointPaymentTotal = paymentsArr
+      .filter((p) => p.method === 'POINTS')
+      .reduce((sum, p) => sum + p.amount, 0);
     if (pointPaymentTotal > 0) {
       if (!params.order.customerId) {
         throw new BadRequestException('khách hàng để thanh toán bằng điểm');
@@ -271,7 +289,9 @@ export class OrderPaymentService {
       const customer = await (tx as any).customer.findUnique({
         where: { id: params.order.customerId },
       });
-      const sysConfig = await (tx as any).systemConfig.findFirst({ select: { loyaltyPointValue: true } });
+      const sysConfig = await (tx as any).systemConfig.findFirst({
+        select: { loyaltyPointValue: true },
+      });
       const pointRedemptionRate = Number(sysConfig?.loyaltyPointValue ?? 1) || 1;
       const pointsToDeduct = Math.ceil(pointPaymentTotal / pointRedemptionRate);
       if (!customer || customer.points < pointsToDeduct) {
@@ -321,19 +341,19 @@ export class OrderPaymentService {
 
     const now = new Date();
     const orderItems = params.order.items ?? [];
-    const hasServiceItems = orderItems.some((item) =>
-      item.type === 'service'
-      || item.type === 'grooming'
-      || item.type === 'hotel'
-      || Boolean(item.groomingSessionId)
-      || Boolean(item.hotelStayId),
+    const hasServiceItems = orderItems.some(
+      (item) =>
+        item.type === 'service' ||
+        item.type === 'grooming' ||
+        item.type === 'hotel' ||
+        Boolean(item.groomingSessionId) ||
+        Boolean(item.hotelStayId),
     );
-    const hasPhysicalProductItems = orderItems.some((item) =>
-      (
-        (item.type === 'product' && Boolean(item.productId))
-        || (item.type === 'combo' && Boolean((item as any).comboId))
-      )
-      && item.isTemp !== true,
+    const hasPhysicalProductItems = orderItems.some(
+      (item) =>
+        ((item.type === 'product' && Boolean(item.productId)) ||
+          (item.type === 'combo' && Boolean((item as any).comboId))) &&
+        item.isTemp !== true,
     );
     const serviceItemsReady = orderItems.every((item) => {
       if (item.groomingSession?.status) {
@@ -347,48 +367,55 @@ export class OrderPaymentService {
       return true;
     });
     const shouldAutoExportServiceOnly =
-      paymentStatus === 'PAID'
-      && Boolean(params.staffId)
-      && !params.order.stockExportedAt
-      && hasServiceItems
-      && !hasPhysicalProductItems
-      && serviceItemsReady;
+      paymentStatus === 'PAID' &&
+      Boolean(params.staffId) &&
+      !params.order.stockExportedAt &&
+      hasServiceItems &&
+      !hasPhysicalProductItems &&
+      serviceItemsReady;
     const autoExportItems =
-      paymentStatus === 'PAID' && Boolean(params.staffId) && !params.order.stockExportedAt && !hasServiceItems
+      paymentStatus === 'PAID' &&
+      Boolean(params.staffId) &&
+      !params.order.stockExportedAt &&
+      !hasServiceItems
         ? orderItems.filter(
-          (item) =>
-            (
-              (item.type === 'product' && Boolean(item.productId))
-              || (item.type === 'combo' && Boolean((item as any).comboId))
-            )
-            && Boolean(item.id)
-            && item.isTemp !== true
-            && !item.stockExportedAt,
-        )
+            (item) =>
+              ((item.type === 'product' && Boolean(item.productId)) ||
+                (item.type === 'combo' && Boolean((item as any).comboId))) &&
+              Boolean(item.id) &&
+              item.isTemp !== true &&
+              !item.stockExportedAt,
+          )
         : [];
 
     if (autoExportItems.length > 0) {
-      await exportCompletedOrderItems(tx as any, {
-        items: autoExportItems,
-        branchId: params.order.branchId ?? null,
-        orderId: params.order.id,
-        orderNumber: params.order.orderNumber,
-        staffId: params.staffId!,
-        exportedAt: now,
-      }, {
-        deductProductBranchStock: (transaction, payload) => this.inventoryService.deductProductBranchStock(transaction, {
-          ...payload,
-          reason: formatExchangeStockExportReason(params.order.orderNumber),
-        }),
-      });
+      await exportCompletedOrderItems(
+        tx as any,
+        {
+          items: autoExportItems,
+          branchId: params.order.branchId ?? null,
+          orderId: params.order.id,
+          orderNumber: params.order.orderNumber,
+          staffId: params.staffId!,
+          exportedAt: now,
+        },
+        {
+          deductProductBranchStock: (transaction, payload) =>
+            this.inventoryService.deductProductBranchStock(transaction, {
+              ...payload,
+              reason: formatExchangeStockExportReason(params.order.orderNumber),
+            }),
+        },
+      );
     }
 
     const shouldAutoComplete = autoExportItems.length > 0;
     const shouldCompleteExportedOrder =
-      paymentStatus === 'PAID'
-      && Boolean(params.order.stockExportedAt)
-      && params.order.status !== 'COMPLETED';
-    const shouldCompleteOrder = shouldAutoComplete || shouldCompleteExportedOrder || shouldAutoExportServiceOnly;
+      paymentStatus === 'PAID' &&
+      Boolean(params.order.stockExportedAt) &&
+      params.order.status !== 'COMPLETED';
+    const shouldCompleteOrder =
+      shouldAutoComplete || shouldCompleteExportedOrder || shouldAutoExportServiceOnly;
     return tx.order
       .update({
         where: { id: params.order.id },
@@ -398,22 +425,24 @@ export class OrderPaymentService {
           paymentStatus: paymentStatus as any,
           ...(shouldCompleteOrder
             ? {
-              status: 'COMPLETED' as any,
-              completedAt: now,
-              ...(shouldAutoComplete || shouldAutoExportServiceOnly
-                ? {
-                  stockExportedAt: now,
-                  stockExportedBy: params.staffId ?? null,
-                }
-                : {}),
-            }
+                status: 'COMPLETED' as any,
+                completedAt: now,
+                ...(shouldAutoComplete || shouldAutoExportServiceOnly
+                  ? {
+                      stockExportedAt: now,
+                      stockExportedBy: params.staffId ?? null,
+                    }
+                  : {}),
+              }
             : {}),
         },
         include: { items: true, payments: true, customer: true },
       })
       .then(async (updatedOrder: any) => {
         if (shouldAutoComplete) {
-          const pendingTempCount = orderItems.filter((item) => item.type === 'product' && item.isTemp === true).length;
+          const pendingTempCount = orderItems.filter(
+            (item) => item.type === 'product' && item.isTemp === true,
+          ).length;
           await createStockExportTimelineEntry(tx.orderTimeline as any, {
             orderId: params.order.id,
             fromStatus: params.order.status ?? null,
@@ -457,7 +486,11 @@ export class OrderPaymentService {
       });
   }
 
-  async updateCustomerDebt(tx: DatabaseService, customerId: string | null | undefined, delta: number) {
+  async updateCustomerDebt(
+    tx: DatabaseService,
+    customerId: string | null | undefined,
+    delta: number,
+  ) {
     if (!customerId || delta === 0) return;
 
     await tx.customer.update({

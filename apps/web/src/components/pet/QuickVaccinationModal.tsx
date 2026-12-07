@@ -1,16 +1,16 @@
-'use client'
+'use client';
 
-import React, { useEffect, useState } from 'react'
-import { Loader2, Plus, Syringe } from 'lucide-react'
-import { useQueryClient } from '@tanstack/react-query'
-import { addYears, format } from 'date-fns'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { petApi } from '@/lib/api/pet.api'
+import React, { useEffect, useState } from 'react';
+import { Loader2, Plus, Syringe } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { addYears, format } from 'date-fns';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { petApi } from '@/lib/api/pet.api';
 import {
   loadVaccinesFromDB,
   VaccineOption,
-} from '@/app/(dashboard)/pets/_components/pet-settings-modal'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from '@/app/(dashboard)/pets/_components/pet-settings-modal';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -18,22 +18,22 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 type VaccinationFormValue = {
-  id: string
-  vaccineName: string
-  date: string
-  nextDueDate?: string | null
-  notes?: string | null
-}
+  id: string;
+  vaccineName: string;
+  date: string;
+  nextDueDate?: string | null;
+  notes?: string | null;
+};
 
 interface QuickVaccinationModalProps {
-  isOpen: boolean
-  petId: string
-  onClose: () => void
-  onSaved?: () => void
-  vaccination?: VaccinationFormValue | null
+  isOpen: boolean;
+  petId: string;
+  onClose: () => void;
+  onSaved?: () => void;
+  vaccination?: VaccinationFormValue | null;
 }
 
 export function QuickVaccinationModal({
@@ -43,100 +43,100 @@ export function QuickVaccinationModal({
   onSaved,
   vaccination,
 }: QuickVaccinationModalProps) {
-  const queryClient = useQueryClient()
-  const [isLoading, setIsLoading] = useState(false)
-  const [vaccineOptions, setVaccineOptions] = useState<VaccineOption[]>([])
-  const [vaccineName, setVaccineName] = useState('')
-  const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
+  const queryClient = useQueryClient();
+  const [isLoading, setIsLoading] = useState(false);
+  const [vaccineOptions, setVaccineOptions] = useState<VaccineOption[]>([]);
+  const [vaccineName, setVaccineName] = useState('');
+  const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [nextDueDate, setNextDueDate] = useState(() =>
     format(addYears(new Date(), 1), 'yyyy-MM-dd'),
-  )
-  const [notes, setNotes] = useState('')
+  );
+  const [notes, setNotes] = useState('');
 
-  const isEditMode = Boolean(vaccination?.id)
-
-  useEffect(() => {
-    if (!isOpen) return
-    loadVaccinesFromDB().then((opts) => setVaccineOptions(opts))
-  }, [isOpen])
+  const isEditMode = Boolean(vaccination?.id);
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
+    loadVaccinesFromDB().then((opts) => setVaccineOptions(opts));
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
 
     if (vaccination) {
-      setVaccineName(vaccination.vaccineName)
+      setVaccineName(vaccination.vaccineName);
       setDate(
         vaccination.date
           ? format(new Date(vaccination.date), 'yyyy-MM-dd')
           : format(new Date(), 'yyyy-MM-dd'),
-      )
+      );
       setNextDueDate(
         vaccination.nextDueDate ? format(new Date(vaccination.nextDueDate), 'yyyy-MM-dd') : '',
-      )
-      setNotes(vaccination.notes ?? '')
-      return
+      );
+      setNotes(vaccination.notes ?? '');
+      return;
     }
 
-    setDate(format(new Date(), 'yyyy-MM-dd'))
-    setNextDueDate(format(addYears(new Date(), 1), 'yyyy-MM-dd'))
-    setNotes('')
-    setVaccineName('')
-  }, [isOpen, vaccination])
+    setDate(format(new Date(), 'yyyy-MM-dd'));
+    setNextDueDate(format(addYears(new Date(), 1), 'yyyy-MM-dd'));
+    setNotes('');
+    setVaccineName('');
+  }, [isOpen, vaccination]);
 
   const handleDateChange = (newDate: string) => {
-    setDate(newDate)
+    setDate(newDate);
     if (newDate && !isEditMode) {
-      setNextDueDate(format(addYears(new Date(newDate), 1), 'yyyy-MM-dd'))
+      setNextDueDate(format(addYears(new Date(newDate), 1), 'yyyy-MM-dd'));
     }
-  }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
 
     if (!vaccineName) {
-      toast.error('Vui lòng chọn loại vaccine')
-      return
+      toast.error('Vui lòng chọn loại vaccine');
+      return;
     }
 
     if (!date) {
-      toast.error('Vui lòng chọn ngày tiêm')
-      return
+      toast.error('Vui lòng chọn ngày tiêm');
+      return;
     }
 
-    setIsLoading(true)
+    setIsLoading(true);
     try {
       const payload = {
         vaccineName,
         date: new Date(date).toISOString(),
         ...(nextDueDate ? { nextDueDate: new Date(nextDueDate).toISOString() } : {}),
         ...(notes ? { notes } : {}),
-      }
+      };
 
       if (vaccination?.id) {
-        await petApi.updateVaccination(petId, vaccination.id, payload)
+        await petApi.updateVaccination(petId, vaccination.id, payload);
       } else {
-        await petApi.addVaccination(petId, payload)
+        await petApi.addVaccination(petId, payload);
       }
 
-      toast.success(isEditMode ? 'Cập nhật mũi tiêm thành công' : 'Thêm mũi tiêm thành công')
-      queryClient.invalidateQueries({ queryKey: ['pet', petId] })
-      onSaved?.()
-      onClose()
+      toast.success(isEditMode ? 'Cập nhật mũi tiêm thành công' : 'Thêm mũi tiêm thành công');
+      queryClient.invalidateQueries({ queryKey: ['pet', petId] });
+      onSaved?.();
+      onClose();
     } catch (error) {
-      console.error('Failed to save vaccination:', error)
+      console.error('Failed to save vaccination:', error);
       toast.error(
         isEditMode ? 'Có lỗi xảy ra khi cập nhật mũi tiêm' : 'Có lỗi xảy ra khi thêm mũi tiêm',
-      )
+      );
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={isEditMode ? 'Sửa mũi tiêm' : 'Thêm mũi tiêm mới'}
       description="Ghi nhận lịch sử tiêm phòng và hẹn ngày nhắc lại."
@@ -224,5 +224,5 @@ export function QuickVaccinationModal({
         </FormField>
       </form>
     </AppDialog>
-  )
+  );
 }

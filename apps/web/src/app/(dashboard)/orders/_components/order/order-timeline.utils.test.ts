@@ -1,7 +1,7 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 
-import { buildDisplayTimeline } from './order-timeline.utils'
+import { buildDisplayTimeline } from './order-timeline.utils';
 
 test('renders refund expense payment method with Vietnamese label in order timeline', () => {
   const timeline = buildDisplayTimeline(
@@ -33,7 +33,7 @@ test('renders refund expense payment method with Vietnamese label in order timel
         metadata: {},
       },
     ],
-  )
+  );
 
-  assert.equal(timeline[0]?.note, 'PC2605070001 • Tiền mặt • 20.000 đ')
-})
+  assert.equal(timeline[0]?.note, 'PC2605070001 • Tiền mặt • 20.000 đ');
+});

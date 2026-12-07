@@ -1,12 +1,12 @@
-import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import { PageContainer } from '@/components/layout/PageLayout'
-import { FinanceWorkspace } from './_components/finance-workspace'
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { PageContainer } from '@/components/layout/PageLayout';
+import { FinanceWorkspace } from './_components/finance-workspace';
 
 export const metadata: Metadata = {
   title: 'Sổ quỹ',
   description: 'Theo dõi thu chi và dòng tiền tại quầy',
-}
+};
 
 export default function FinancePage() {
   return (
@@ -21,5 +21,5 @@ export default function FinancePage() {
         <FinanceWorkspace />
       </Suspense>
     </PageContainer>
-  )
+  );
 }

@@ -1,46 +1,53 @@
-'use client'
+'use client';
 import Image from 'next/image';
 
-import type { KeyboardEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Minus, Package2, Percent, Plus, Trash2 } from 'lucide-react'
-import { formatCurrency } from '@/lib/utils'
-import { getCartQuantityStep } from './order.utils'
-import { OrderStockPopover } from './order-stock-popover'
+import type { KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeftRight, Minus, Package2, Percent, Plus, Trash2 } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
+import { getCartQuantityStep } from './order.utils';
+import { OrderStockPopover } from './order-stock-popover';
 
-
-type DiscountMode = 'amount' | 'percent'
+type DiscountMode = 'amount' | 'percent';
 
 interface OrderItemsTableProps {
-  items: any[]
-  isEditing: boolean
-  selectedRowIndex: number
-  onSelectRow: (index: number) => void
-  onChangeQuantity: (index: number, value: string) => void
-  onChangeItemDiscount: (index: number, value: string) => void
-  onRemoveItem: (index: number) => void
-  onSwapItem?: (item: any) => void
+  items: any[];
+  isEditing: boolean;
+  selectedRowIndex: number;
+  onSelectRow: (index: number) => void;
+  onChangeQuantity: (index: number, value: string) => void;
+  onChangeItemDiscount: (index: number, value: string) => void;
+  onRemoveItem: (index: number) => void;
+  onSwapItem?: (item: any) => void;
 }
 
 function getItemCode(item: any) {
-  return item.sku || item.productVariantId || item.productId || item.serviceVariantId || item.serviceId || '-'
+  return (
+    item.sku ||
+    item.productVariantId ||
+    item.productId ||
+    item.serviceVariantId ||
+    item.serviceId ||
+    '-'
+  );
 }
 
 function getItemMeta(item: any) {
-  const variantName = item.variantName && item.variantName !== item.description ? item.variantName : null
-  return [variantName, item.petName, item.type].filter(Boolean).join(' • ')
+  const variantName =
+    item.variantName && item.variantName !== item.description ? item.variantName : null;
+  return [variantName, item.petName, item.type].filter(Boolean).join(' • ');
 }
 
 function clampLineDiscount(discountValue: number, lineBasePrice: number) {
-  return Math.max(0, Math.min(discountValue, lineBasePrice))
+  return Math.max(0, Math.min(discountValue, lineBasePrice));
 }
 
 function getDiscountPercent(item: any) {
-  const quantity = Math.max(Number(item.quantity || 0), 0)
-  const unitPrice = Math.max(Number(item.unitPrice || 0), 0)
-  const lineBasePrice = quantity * unitPrice
-  if (lineBasePrice <= 0) return 0
-  return (Math.max(Number(item.discountItem || 0), 0) / lineBasePrice) * 100
+  const quantity = Math.max(Number(item.quantity || 0), 0);
+  const unitPrice = Math.max(Number(item.unitPrice || 0), 0);
+  const lineBasePrice = quantity * unitPrice;
+  if (lineBasePrice <= 0) return 0;
+  return (Math.max(Number(item.discountItem || 0), 0) / lineBasePrice) * 100;
 }
 
 export function OrderItemsTable({
@@ -53,81 +60,76 @@ export function OrderItemsTable({
   onRemoveItem,
   onSwapItem,
 }: OrderItemsTableProps) {
-  const [editingDiscountIndex, setEditingDiscountIndex] = useState<number | null>(null)
-  const [discountModes, setDiscountModes] = useState<Record<number, DiscountMode>>({})
-  const rowRefs = useRef<Array<HTMLDivElement | null>>([])
+  const [editingDiscountIndex, setEditingDiscountIndex] = useState<number | null>(null);
+  const [discountModes, setDiscountModes] = useState<Record<number, DiscountMode>>({});
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
   const tableColumns = isEditing
     ? '58px 64px 112px 140px minmax(220px,1fr) 90px 132px 168px 150px'
-    : '64px 112px 140px minmax(220px,1fr) 90px 132px 168px 150px'
+    : '64px 112px 140px minmax(220px,1fr) 90px 132px 168px 150px';
 
   useEffect(() => {
-    if (editingDiscountIndex === null) return
-    if (editingDiscountIndex < items.length) return
-    setEditingDiscountIndex(null)
-  }, [editingDiscountIndex, items.length])
+    if (editingDiscountIndex === null) return;
+    if (editingDiscountIndex < items.length) return;
+    setEditingDiscountIndex(null);
+  }, [editingDiscountIndex, items.length]);
 
   useEffect(() => {
-    if (selectedRowIndex < 0) return
-    rowRefs.current[selectedRowIndex]?.scrollIntoView({ block: 'nearest' })
-    rowRefs.current[selectedRowIndex]?.focus({ preventScroll: true })
-  }, [selectedRowIndex])
+    if (selectedRowIndex < 0) return;
+    rowRefs.current[selectedRowIndex]?.scrollIntoView({ block: 'nearest' });
+    rowRefs.current[selectedRowIndex]?.focus({ preventScroll: true });
+  }, [selectedRowIndex]);
 
   function adjustQuantity(index: number, item: any, step: number) {
-    const current = Math.max(Number(item.quantity || 0), 0)
-    const quantityStep = getCartQuantityStep(item)
-    const next = Math.max(quantityStep, current + step)
-    onChangeQuantity(index, String(next))
+    const current = Math.max(Number(item.quantity || 0), 0);
+    const quantityStep = getCartQuantityStep(item);
+    const next = Math.max(quantityStep, current + step);
+    onChangeQuantity(index, String(next));
   }
 
   const focusRow = (index: number) => {
     requestAnimationFrame(() => {
-      rowRefs.current[index]?.focus({ preventScroll: true })
-    })
-  }
+      rowRefs.current[index]?.focus({ preventScroll: true });
+    });
+  };
 
   function handleRowKeyDown(event: KeyboardEvent<HTMLDivElement>, index: number, item: any) {
     if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      const nextIndex = Math.min(index + 1, items.length - 1)
-      onSelectRow(nextIndex)
-      focusRow(nextIndex)
+      event.preventDefault();
+      const nextIndex = Math.min(index + 1, items.length - 1);
+      onSelectRow(nextIndex);
+      focusRow(nextIndex);
     } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      const prevIndex = Math.max(index - 1, 0)
-      onSelectRow(prevIndex)
-      focusRow(prevIndex)
+      event.preventDefault();
+      const prevIndex = Math.max(index - 1, 0);
+      onSelectRow(prevIndex);
+      focusRow(prevIndex);
     } else if (event.key === 'Delete' && isEditing) {
-      event.preventDefault()
-      onRemoveItem(index)
+      event.preventDefault();
+      onRemoveItem(index);
     }
   }
 
-  function applyDiscountValue(
-    index: number,
-    item: any,
-    rawValue: string,
-    mode: DiscountMode,
-  ) {
-    const quantity = Math.max(Number(item.quantity || 0), 0)
-    const unitPrice = Math.max(Number(item.unitPrice || 0), 0)
-    const lineBasePrice = quantity * unitPrice
-    const parsed = Number(rawValue)
+  function applyDiscountValue(index: number, item: any, rawValue: string, mode: DiscountMode) {
+    const quantity = Math.max(Number(item.quantity || 0), 0);
+    const unitPrice = Math.max(Number(item.unitPrice || 0), 0);
+    const lineBasePrice = quantity * unitPrice;
+    const parsed = Number(rawValue);
 
-    if (Number.isNaN(parsed)) return
+    if (Number.isNaN(parsed)) return;
 
-    let safeValue: number
+    let safeValue: number;
     if (mode === 'percent') {
-      const clampedPercent = Math.max(0, Math.min(parsed, 100))
-      safeValue = Math.round(lineBasePrice * clampedPercent / 100)
+      const clampedPercent = Math.max(0, Math.min(parsed, 100));
+      safeValue = Math.round((lineBasePrice * clampedPercent) / 100);
     } else {
-      safeValue = parsed
+      safeValue = parsed;
     }
 
     if (safeValue < 0) {
-      return
+      return;
     }
 
-    onChangeItemDiscount(index, String(clampLineDiscount(safeValue, lineBasePrice)))
+    onChangeItemDiscount(index, String(clampLineDiscount(safeValue, lineBasePrice)));
   }
 
   return (
@@ -162,34 +164,35 @@ export function OrderItemsTable({
       ) : (
         <div className="flex-1 overflow-y-auto custom-scrollbar">
           {items.map((item, index) => {
-            const quantity = Math.max(Number(item.quantity || 0), 0)
-            const unitPrice = Math.max(Number(item.unitPrice || 0), 0)
-            const lineBasePrice = quantity * unitPrice
-            const quantityStep = getCartQuantityStep(item)
-            const itemDiscount = clampLineDiscount(Number(item.discountItem || 0), lineBasePrice)
-            const itemTotal = Math.max(0, lineBasePrice - itemDiscount)
-            const isSelected = selectedRowIndex === index
-            const effectiveUnitPrice = quantity > 0 ? itemTotal / quantity : unitPrice
-            const activeDiscountMode = discountModes[index] ?? 'amount'
+            const quantity = Math.max(Number(item.quantity || 0), 0);
+            const unitPrice = Math.max(Number(item.unitPrice || 0), 0);
+            const lineBasePrice = quantity * unitPrice;
+            const quantityStep = getCartQuantityStep(item);
+            const itemDiscount = clampLineDiscount(Number(item.discountItem || 0), lineBasePrice);
+            const itemTotal = Math.max(0, lineBasePrice - itemDiscount);
+            const isSelected = selectedRowIndex === index;
+            const effectiveUnitPrice = quantity > 0 ? itemTotal / quantity : unitPrice;
+            const activeDiscountMode = discountModes[index] ?? 'amount';
             const currentDiscountValue =
               activeDiscountMode === 'percent'
                 ? Number(getDiscountPercent(item).toFixed(2))
-                : itemDiscount
+                : itemDiscount;
 
             return (
               <div
                 key={`${item.id}-${index}`}
                 ref={(element) => {
-                  rowRefs.current[index] = element
+                  rowRefs.current[index] = element;
                 }}
                 tabIndex={0}
                 onClick={() => onSelectRow(index)}
                 onFocus={() => onSelectRow(index)}
                 onKeyDown={(event) => handleRowKeyDown(event, index, item)}
-                className={`group grid items-center border-b border-border px-2 py-3 transition-colors last:border-b-0 ${isSelected
-                  ? 'bg-primary-500/8 ring-1 ring-inset ring-primary-500/35'
-                  : 'hover:bg-background-secondary/30'
-                  }`}
+                className={`group grid items-center border-b border-border px-2 py-3 transition-colors last:border-b-0 ${
+                  isSelected
+                    ? 'bg-primary-500/8 ring-1 ring-inset ring-primary-500/35'
+                    : 'hover:bg-background-secondary/30'
+                }`}
                 style={{ gridTemplateColumns: tableColumns }}
               >
                 {isEditing ? (
@@ -204,13 +207,22 @@ export function OrderItemsTable({
                   </div>
                 ) : null}
 
-                <div className="text-center text-sm font-medium text-foreground-muted">{index + 1}</div>
+                <div className="text-center text-sm font-medium text-foreground-muted">
+                  {index + 1}
+                </div>
 
                 <div className="flex justify-center">
                   <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-border bg-background text-foreground-muted">
                     {item.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <Image src={item.image} alt={item.description} className="h-full w-full object-cover" width={400} height={400} unoptimized />
+                      <Image
+                        src={item.image}
+                        alt={item.description}
+                        className="h-full w-full object-cover"
+                        width={400}
+                        height={400}
+                        unoptimized
+                      />
                     ) : (
                       <Package2 size={16} />
                     )}
@@ -225,13 +237,19 @@ export function OrderItemsTable({
 
                 <div className="min-w-0 pr-3">
                   <div className="flex items-start gap-1">
-                    <div className="truncate text-sm font-semibold text-foreground" title={item.description}>
+                    <div
+                      className="truncate text-sm font-semibold text-foreground"
+                      title={item.description}
+                    >
                       {item.description}
                     </div>
                     {item.isTemp && onSwapItem && (
                       <button
                         type="button"
-                        onClick={(e) => { e.stopPropagation(); onSwapItem(item) }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSwapItem(item);
+                        }}
                         title="Đổi sang sản phẩm thật"
                         className="shrink-0 inline-flex items-center justify-center h-5 w-5 rounded-md bg-primary-50 text-primary-600 hover:bg-primary-100 transition-colors border border-primary-200"
                       >
@@ -294,17 +312,17 @@ export function OrderItemsTable({
                       <button
                         type="button"
                         onClick={() => {
-                          onSelectRow(index)
+                          onSelectRow(index);
                           setEditingDiscountIndex((current) => {
-                            const nextValue = current === index ? null : index
+                            const nextValue = current === index ? null : index;
                             if (nextValue === index) {
                               setDiscountModes((currentModes) => ({
                                 ...currentModes,
                                 [index]: currentModes[index] ?? 'amount',
-                              }))
+                              }));
                             }
-                            return nextValue
-                          })
+                            return nextValue;
+                          });
                         }}
                         className="flex h-12 w-full flex-col items-end justify-center rounded-xl border border-border bg-background px-3 text-right transition-colors hover:border-primary-500/40"
                       >
@@ -336,21 +354,27 @@ export function OrderItemsTable({
                           <div className="flex items-center gap-2 rounded-xl bg-background-secondary p-1">
                             <button
                               type="button"
-                              onClick={() => setDiscountModes((current) => ({ ...current, [index]: 'amount' }))}
-                              className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg text-sm font-semibold transition-colors ${activeDiscountMode === 'amount'
-                                ? 'bg-background text-foreground shadow-sm'
-                                : 'text-foreground-muted hover:text-foreground'
-                                }`}
+                              onClick={() =>
+                                setDiscountModes((current) => ({ ...current, [index]: 'amount' }))
+                              }
+                              className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg text-sm font-semibold transition-colors ${
+                                activeDiscountMode === 'amount'
+                                  ? 'bg-background text-foreground shadow-sm'
+                                  : 'text-foreground-muted hover:text-foreground'
+                              }`}
                             >
                               Theo tiền
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDiscountModes((current) => ({ ...current, [index]: 'percent' }))}
-                              className={`inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-lg text-sm font-semibold transition-colors ${activeDiscountMode === 'percent'
-                                ? 'bg-background text-foreground shadow-sm'
-                                : 'text-foreground-muted hover:text-foreground'
-                                }`}
+                              onClick={() =>
+                                setDiscountModes((current) => ({ ...current, [index]: 'percent' }))
+                              }
+                              className={`inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-lg text-sm font-semibold transition-colors ${
+                                activeDiscountMode === 'percent'
+                                  ? 'bg-background text-foreground shadow-sm'
+                                  : 'text-foreground-muted hover:text-foreground'
+                              }`}
                             >
                               <Percent size={13} />
                               Theo %
@@ -369,7 +393,12 @@ export function OrderItemsTable({
                                 step={activeDiscountMode === 'percent' ? 0.01 : 1000}
                                 value={currentDiscountValue}
                                 onChange={(event) =>
-                                  applyDiscountValue(index, item, event.target.value, activeDiscountMode)
+                                  applyDiscountValue(
+                                    index,
+                                    item,
+                                    event.target.value,
+                                    activeDiscountMode,
+                                  )
                                 }
                                 className="h-10 w-full rounded-xl border border-border bg-background-secondary px-3 pr-10 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
                               />
@@ -402,10 +431,10 @@ export function OrderItemsTable({
                   {formatCurrency(itemTotal)}
                 </div>
               </div>
-            )
+            );
           })}
         </div>
       )}
     </div>
-  )
+  );
 }

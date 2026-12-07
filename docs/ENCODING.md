@@ -74,11 +74,11 @@ if (status === OrderStatus.COMPLETED) { ... }
 
 ```typescript
 // ❌ NEVER use magic string labels in code
-throw new Error('Không tìm thấy đơn hàng') // buried in business logic
+throw new Error('Không tìm thấy đơn hàng'); // buried in business logic
 
 // ✅ DO centralize messages
-import { MSG } from '@/constants/messages'
-throw new Error(MSG.ORDER_NOT_FOUND)
+import { MSG } from '@/constants/messages';
+throw new Error(MSG.ORDER_NOT_FOUND);
 ```
 
 ```python

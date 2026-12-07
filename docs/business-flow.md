@@ -9,18 +9,19 @@
 
 ## Modes
 
-| Input | Mode | What to do |
-|-------|------|------------|
-| `form` or empty | **Form** | Write the blank intake form (Template A) to `<docs-dir>/flows/_phieu-yeu-cau.md`, reply with how to fill it. Stop. |
-| Path to a `.md` file | **From form** | Read the filled form, then run Steps 1-5 |
-| Free text | **From text** | Treat the text as the answers to the form, then run Steps 1-5 |
-| `existing <feature>` | **Reverse** | Trace the feature from code (not from a request) and document the as-is flow. Mark mismatches with ⚠ |
+| Input                | Mode          | What to do                                                                                                         |
+| -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `form` or empty      | **Form**      | Write the blank intake form (Template A) to `<docs-dir>/flows/_phieu-yeu-cau.md`, reply with how to fill it. Stop. |
+| Path to a `.md` file | **From form** | Read the filled form, then run Steps 1-5                                                                           |
+| Free text            | **From text** | Treat the text as the answers to the form, then run Steps 1-5                                                      |
+| `existing <feature>` | **Reverse**   | Trace the feature from code (not from a request) and document the as-is flow. Mark mismatches with ⚠               |
 
 ---
 
 ## Step 1 - Learn the project (silent, do not print findings)
 
 Build a private project dictionary. Read on demand, cheapest first, stop when enough:
+
 1. `CLAUDE.md`, `README*`, `docs/` index, existing `docs/**/flows/*` (reuse their codes and style).
 2. Data model: Prisma / SQL migrations / ORM models / TypeORM entities / Django models / GORM structs.
 3. Roles and permissions: seed files, RBAC middleware, enums, policy files.
@@ -28,6 +29,7 @@ Build a private project dictionary. Read on demand, cheapest first, stop when en
 5. Cross-cutting behavior: realtime (socket, SSE), notifications (email, push, in-app), audit log, background jobs.
 
 Produce internally:
+
 - **Glossary**: everyday word -> system term (e.g. "thẻ" -> `Card`).
 - **Role table**: role key, rank, what it may do.
 - **Existing features list**: to label parts of the request as "Đã có" or "Mới".
@@ -41,6 +43,7 @@ Use a subagent (Explore) when learning needs more than 3 searches.
 Required: **who acts**, **what starts it**, **what the result is**. Also check: permissions, failure cases, who gets notified.
 
 If any required item is missing or ambiguous, ask with `AskUserQuestion`:
+
 - Max 5 questions, Vietnamese, plain words, no jargon.
 - Offer concrete options derived from the project (real role names, real screens).
 - Put the recommended option first with "(Khuyến nghị)".
@@ -50,6 +53,7 @@ Do not ask about things the code already answers. Anything still unknown after a
 ## Step 3 - Write the spec
 
 Fill **Template B** exactly. Rules:
+
 1. **No invention.** Facts not in the request or code go to `GD-xx` (assumption) or `Q-xx` (open question).
 2. **Use project terms** from the glossary. Never invent role names.
 3. **One action per step**: who - does what - system responds how.
@@ -80,7 +84,7 @@ Fill **Template B** exactly. Rules:
 
 ## Template A - Phiếu yêu cầu (cho người không chuyên)
 
-````markdown
+```markdown
 # Phiếu yêu cầu tính năng
 
 > Viết như đang kể cho đồng nghiệp. Chỗ nào không biết ghi `Chưa rõ`, đừng bỏ trống.
@@ -99,15 +103,18 @@ Fill **Template B** exactly. Rules:
 ...
 
 **5. Các bước bạn hình dung** (theo thứ tự)
+
 - ...
 
 **6. Kết quả mong muốn khi xong**
 ...
 
 **7. Luật / điều kiện** (ai được làm, ai không, giới hạn, thời hạn...)
+
 - ...
 
 **8. Trường hợp đặc biệt / có thể sai** (nhập sai, đã tồn tại, hết hạn, không có quyền, mất mạng...)
+
 - ...
 
 **9. Ai cần được báo?** (trong app, email, tin nhắn, lúc nào)
@@ -123,7 +130,7 @@ Fill **Template B** exactly. Rules:
 
 **13. Câu hỏi bạn còn phân vân**
 ...
-````
+```
 
 ---
 
@@ -132,30 +139,35 @@ Fill **Template B** exactly. Rules:
 ````markdown
 # [QT-nn] Tên quy trình
 
-| Mục | Giá trị |
-|-----|---------|
-| Dự án | ... |
-| Phiên bản | 1.0 - YYYY-MM-DD |
-| Người yêu cầu | ... |
-| Ưu tiên | Gấp / Bình thường / Để sau |
-| Loại | Mới / Sửa tính năng có sẵn / Mô tả hiện trạng |
+| Mục           | Giá trị                                       |
+| ------------- | --------------------------------------------- |
+| Dự án         | ...                                           |
+| Phiên bản     | 1.0 - YYYY-MM-DD                              |
+| Người yêu cầu | ...                                           |
+| Ưu tiên       | Gấp / Bình thường / Để sau                    |
+| Loại          | Mới / Sửa tính năng có sẵn / Mô tả hiện trạng |
 
 ## 1. Tóm tắt
+
 2-3 câu: ai, làm gì, để được gì.
 
 ## 2. Tác nhân & quyền
+
 | Tác nhân | Vai trò hệ thống | Được làm gì trong quy trình |
-|----------|-----------------|-----------------------------|
+| -------- | ---------------- | --------------------------- |
 
 ## 3. Điều kiện trước
+
 - ...
 
 ## 4. Luồng chính
-| Bước | Ai | Hành động | Hệ thống xử lý | Kết quả người dùng thấy | Đã có / Mới |
-|------|----|-----------|----------------|--------------------------|-------------|
-| 1 | | | | | |
+
+| Bước | Ai  | Hành động | Hệ thống xử lý | Kết quả người dùng thấy | Đã có / Mới |
+| ---- | --- | --------- | -------------- | ----------------------- | ----------- |
+| 1    |     |           |                |                         |             |
 
 ## 5. Sơ đồ
+
 ```mermaid
 flowchart TD
   A[Bắt đầu] --> B{Có quyền?}
@@ -165,57 +177,68 @@ flowchart TD
 ```
 
 ## 6. Luồng phụ & lỗi
-| Mã | Tình huống | Hệ thống phản hồi | Thông báo cho người dùng |
-|----|-----------|-------------------|--------------------------|
-| E1 | Không có quyền | | |
-| E2 | Không tìm thấy | | |
-| E3 | Dữ liệu không hợp lệ | | |
+
+| Mã  | Tình huống           | Hệ thống phản hồi | Thông báo cho người dùng |
+| --- | -------------------- | ----------------- | ------------------------ |
+| E1  | Không có quyền       |                   |                          |
+| E2  | Không tìm thấy       |                   |                          |
+| E3  | Dữ liệu không hợp lệ |                   |                          |
 
 ## 7. Trạng thái (bỏ mục này nếu không có vòng đời)
+
 ```mermaid
 stateDiagram-v2
   [*] --> A
   A --> B: sự kiện
 ```
-| Từ | Sang | Khi nào | Ai được làm |
-|----|------|---------|-------------|
+| Từ  | Sang | Khi nào | Ai được làm |
+| --- | ---- | ------- | ----------- |
 
 ## 8. Quy tắc nghiệp vụ
-| Mã | Quy tắc |
-|----|---------|
-| BR-01 | |
+
+| Mã    | Quy tắc |
+| ----- | ------- |
+| BR-01 |         |
 
 ## 9. Thông báo, realtime & nhật ký
+
 | Sự kiện | Ai nhận | Kênh | Nội dung | Ghi audit? |
-|---------|---------|------|----------|:----------:|
+| ------- | ------- | ---- | -------- | :--------: |
 
 ## 10. Dữ liệu
+
 | Thông tin | Bắt buộc | Ràng buộc | Ví dụ |
-|-----------|----------|-----------|-------|
+| --------- | -------- | --------- | ----- |
 
 ## 11. Màn hình liên quan
+
 - ...
 
 ## 12. Tiêu chí nghiệm thu
+
 - **AC-01**: Cho ... / Khi ... / Thì ...
 - **AC-02**: Cho người không có quyền / Khi ... / Thì bị từ chối ...
 
 ## 13. Ảnh hưởng tới phần có sẵn
+
 - ...
 
 ## 14. Giả định & câu hỏi mở
-| Mã | Nội dung | Cần ai trả lời |
-|----|----------|----------------|
-| GD-01 | | |
-| Q-01 | | |
+
+| Mã    | Nội dung | Cần ai trả lời |
+| ----- | -------- | -------------- |
+| GD-01 |          |                |
+| Q-01  |          |                |
 
 ## 15. Ghi chú kỹ thuật cho dev
+
 - API, bảng dữ liệu, sự kiện realtime, job nền, file liên quan (`path:line`).
 
 ## Lịch sử thay đổi
-| Phiên bản | Ngày | Thay đổi |
-|-----------|------|----------|
-| 1.0 | YYYY-MM-DD | Tạo mới |
+
+| Phiên bản | Ngày       | Thay đổi |
+| --------- | ---------- | -------- |
+| 1.0       | YYYY-MM-DD | Tạo mới  |
 ````
 
 ---

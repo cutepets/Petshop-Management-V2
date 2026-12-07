@@ -1,19 +1,19 @@
-'use client'
+'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import dynamic from 'next/dynamic'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import {
   hotelApi,
   HotelStay,
   type HotelLineType,
   type HotelPaymentStatus,
   type HotelStatus,
-} from '@/lib/api/hotel.api'
-import { format } from 'date-fns'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
-import { useAuthorization } from '@/hooks/useAuthorization'
+} from '@/lib/api/hotel.api';
+import { format } from 'date-fns';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   DataListBulkBar,
   DataListShell,
@@ -28,13 +28,13 @@ import {
   filterInputClass,
   filterSelectClass,
   toolbarSelectClass,
-} from '@petshop/ui/data-list'
-import { CalendarDays, CreditCard, Home, MapPin, Pin, PinOff, Tag, Trash2 } from 'lucide-react'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { HotelQuickPreviewTool } from '@/components/hotel-quick-preview/HotelQuickPreviewTool'
-import { getHotelStayDisplayDays, getHotelStayPaymentStatus } from './stay-list.utils'
+} from '@petshop/ui/data-list';
+import { CalendarDays, CreditCard, Home, MapPin, Pin, PinOff, Tag, Trash2 } from 'lucide-react';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { HotelQuickPreviewTool } from '@/components/hotel-quick-preview/HotelQuickPreviewTool';
+import { getHotelStayDisplayDays, getHotelStayPaymentStatus } from './stay-list.utils';
 
-const StayDetailsDialog = dynamic(() => import('./StayDetailsDialog'), { ssr: false })
+const StayDetailsDialog = dynamic(() => import('./StayDetailsDialog'), { ssr: false });
 
 type DisplayColumnId =
   | 'code'
@@ -46,17 +46,17 @@ type DisplayColumnId =
   | 'checkOut'
   | 'days'
   | 'payment'
-  | 'status'
-type PinFilterId = 'status' | 'branch' | 'payment'
-type HotelListViewMode = 'kanban' | 'list'
+  | 'status';
+type PinFilterId = 'status' | 'branch' | 'payment';
+type HotelListViewMode = 'kanban' | 'list';
 
 const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  sortable?: boolean
-  width?: string
-  minWidth?: string
-  align?: 'left' | 'center' | 'right'
+  id: DisplayColumnId;
+  label: string;
+  sortable?: boolean;
+  width?: string;
+  minWidth?: string;
+  align?: 'left' | 'center' | 'right';
 }> = [
   { id: 'code', label: 'Mã lưu trú', sortable: false, width: 'w-24' },
   { id: 'pet', label: 'Thú cưng', sortable: false, minWidth: 'min-w-[150px]' },
@@ -68,9 +68,9 @@ const COLUMN_OPTIONS: Array<{
   { id: 'days', label: 'Số ngày', sortable: false, width: 'w-24', align: 'center' },
   { id: 'payment', label: 'Thanh toán', sortable: false, width: 'w-32' },
   { id: 'status', label: 'Trạng thái', sortable: false, width: 'w-32' },
-]
+];
 
-const SORTABLE_COLUMNS = new Set<DisplayColumnId>([])
+const SORTABLE_COLUMNS = new Set<DisplayColumnId>([]);
 
 export default function StayList({
   initialSearch = '',
@@ -78,27 +78,27 @@ export default function StayList({
   viewMode = 'list',
   onViewModeChange,
 }: {
-  initialSearch?: string
-  focusStayId?: string
-  viewMode?: HotelListViewMode
-  onViewModeChange?: (mode: HotelListViewMode) => void
+  initialSearch?: string;
+  focusStayId?: string;
+  viewMode?: HotelListViewMode;
+  onViewModeChange?: (mode: HotelListViewMode) => void;
 }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { hasPermission, isSuperAdmin, allowedBranches } = useAuthorization()
-  const canCheckout = hasPermission('hotel.checkout')
-  const autoOpenedStayIdRef = useRef<string | null>(null)
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { hasPermission, isSuperAdmin, allowedBranches } = useAuthorization();
+  const canCheckout = hasPermission('hotel.checkout');
+  const autoOpenedStayIdRef = useRef<string | null>(null);
 
-  const [search, setSearch] = useState(initialSearch)
-  const [stayStatus, setStayStatus] = useState<HotelStatus | ''>('')
-  const [branchFilter, setBranchFilter] = useState('')
-  const [paymentStatus, setPaymentStatus] = useState<HotelPaymentStatus | ''>('')
-  const [cageFilter, setCageFilter] = useState('')
-  const [lineTypeFilter, setLineTypeFilter] = useState<HotelLineType | ''>('')
-  const [dateFilter, setDateFilter] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [selectedStay, setSelectedStay] = useState<HotelStay | null>(null)
+  const [search, setSearch] = useState(initialSearch);
+  const [stayStatus, setStayStatus] = useState<HotelStatus | ''>('');
+  const [branchFilter, setBranchFilter] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState<HotelPaymentStatus | ''>('');
+  const [cageFilter, setCageFilter] = useState('');
+  const [lineTypeFilter, setLineTypeFilter] = useState<HotelLineType | ''>('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [selectedStay, setSelectedStay] = useState<HotelStay | null>(null);
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
@@ -115,7 +115,7 @@ export default function StayList({
       'status',
     ],
     initialTopFilterVisibility: { status: true, branch: true, payment: true },
-  })
+  });
 
   const {
     topFilterVisibility,
@@ -124,55 +124,55 @@ export default function StayList({
     visibleColumns,
     columnOrder,
     draggingColumnId,
-  } = dataListState
+  } = dataListState;
 
   useEffect(() => {
-    setSearch(initialSearch)
-    setPage(1)
-  }, [initialSearch])
+    setSearch(initialSearch);
+    setPage(1);
+  }, [initialSearch]);
 
   const { data: stays, isLoading } = useQuery({
     queryKey: ['stays', 'all-branches'],
     queryFn: () => hotelApi.getStayList({ omitBranchId: true, limit: 500 }),
-  })
+  });
 
-  const allStays = useMemo(() => stays?.items || [], [stays?.items])
+  const allStays = useMemo(() => stays?.items || [], [stays?.items]);
   const branchOptions = useMemo(() => {
-    const branchMap = new Map<string, { id: string; name: string; code?: string | null }>()
+    const branchMap = new Map<string, { id: string; name: string; code?: string | null }>();
 
     allowedBranches.forEach((branch) => {
-      branchMap.set(branch.id, { id: branch.id, name: branch.name })
-    })
+      branchMap.set(branch.id, { id: branch.id, name: branch.name });
+    });
     allStays.forEach((stay) => {
-      if (!stay.branchId) return
+      if (!stay.branchId) return;
       branchMap.set(stay.branchId, {
         id: stay.branchId,
         name: stay.branch?.name ?? stay.branchId,
         code: stay.branch?.code,
-      })
-    })
+      });
+    });
 
     return Array.from(branchMap.values()).sort((left, right) =>
       left.name.localeCompare(right.name, 'vi'),
-    )
-  }, [allStays, allowedBranches])
+    );
+  }, [allStays, allowedBranches]);
   const cageOptions = useMemo(() => {
-    const cageMap = new Map<string, string>()
+    const cageMap = new Map<string, string>();
 
     allStays.forEach((stay) => {
-      if (!stay.cageId) return
-      cageMap.set(stay.cageId, stay.cage?.name ?? stay.cageId)
-    })
+      if (!stay.cageId) return;
+      cageMap.set(stay.cageId, stay.cage?.name ?? stay.cageId);
+    });
 
     return Array.from(cageMap.entries())
       .map(([id, name]) => ({ id, name }))
-      .sort((left, right) => left.name.localeCompare(right.name, 'vi'))
-  }, [allStays])
+      .sort((left, right) => left.name.localeCompare(right.name, 'vi'));
+  }, [allStays]);
 
   const visibleStays = useMemo(() => {
-    let filtered = allStays
+    let filtered = allStays;
     if (search) {
-      const normalizedSearch = search.toLowerCase()
+      const normalizedSearch = search.toLowerCase();
       filtered = filtered.filter(
         (stay) =>
           stay.pet?.name?.toLowerCase().includes(normalizedSearch) ||
@@ -186,29 +186,29 @@ export default function StayList({
           stay.branch?.name?.toLowerCase().includes(normalizedSearch) ||
           stay.branch?.code?.toLowerCase().includes(normalizedSearch) ||
           stay.cage?.name?.toLowerCase().includes(normalizedSearch),
-      )
+      );
     }
     if (stayStatus) {
-      filtered = filtered.filter((stay) => stay.status === stayStatus)
+      filtered = filtered.filter((stay) => stay.status === stayStatus);
     }
     if (branchFilter) {
-      filtered = filtered.filter((stay) => stay.branchId === branchFilter)
+      filtered = filtered.filter((stay) => stay.branchId === branchFilter);
     }
     if (paymentStatus) {
-      filtered = filtered.filter((stay) => getHotelStayPaymentStatus(stay) === paymentStatus)
+      filtered = filtered.filter((stay) => getHotelStayPaymentStatus(stay) === paymentStatus);
     }
     if (cageFilter) {
-      filtered = filtered.filter((stay) => stay.cageId === cageFilter)
+      filtered = filtered.filter((stay) => stay.cageId === cageFilter);
     }
     if (lineTypeFilter) {
-      filtered = filtered.filter((stay) => stay.lineType === lineTypeFilter)
+      filtered = filtered.filter((stay) => stay.lineType === lineTypeFilter);
     }
     if (dateFilter) {
       filtered = filtered.filter(
         (stay) => format(new Date(stay.checkIn), 'yyyy-MM-dd') === dateFilter,
-      )
+      );
     }
-    return filtered
+    return filtered;
   }, [
     allStays,
     branchFilter,
@@ -218,71 +218,72 @@ export default function StayList({
     paymentStatus,
     search,
     stayStatus,
-  ])
+  ]);
 
   const paginatedStays = useMemo(() => {
-    const start = (page - 1) * pageSize
-    return visibleStays.slice(start, start + pageSize)
-  }, [page, pageSize, visibleStays])
+    const start = (page - 1) * pageSize;
+    return visibleStays.slice(start, start + pageSize);
+  }, [page, pageSize, visibleStays]);
 
   const visibleRowIds = useMemo(
     () => paginatedStays.map((stay) => `stay:${stay.id}`),
     [paginatedStays],
-  )
+  );
   const {
     selectedRowIds,
     allVisibleSelected,
     toggleRowSelection,
     toggleSelectAllVisible,
     clearSelection,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
 
   const selectedStayIds = useMemo(
     () => Array.from(selectedRowIds).map((rowId) => rowId.replace('stay:', '')),
     [selectedRowIds],
-  )
+  );
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => hotelApi.bulkDeleteStays(ids),
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
-      clearSelection()
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
+      clearSelection();
       if (result.deletedIds.length > 0)
-        toast.success(`Da xoa ${result.deletedIds.length} luot lưu trú`)
+        toast.success(`Da xoa ${result.deletedIds.length} luot lưu trú`);
       if (result.blocked.length > 0)
-        toast.error(`${result.blocked.length} luot lưu trú không the xoa`)
+        toast.error(`${result.blocked.length} luot lưu trú không the xoa`);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không the xoa hàng loạt lưu trú')
+      toast.error(error?.response?.data?.message || 'Không the xoa hàng loạt lưu trú');
     },
-  })
+  });
 
   const handleNavigateDetail = (stay: HotelStay) => {
-    setSelectedStay(stay)
-  }
+    setSelectedStay(stay);
+  };
 
   useEffect(() => {
-    if (!focusStayId || autoOpenedStayIdRef.current === focusStayId || allStays.length === 0) return
-    const matchedStay = allStays.find((stay) => stay.id === focusStayId)
-    if (!matchedStay) return
-    autoOpenedStayIdRef.current = focusStayId
-    setSelectedStay(matchedStay)
-  }, [allStays, focusStayId])
+    if (!focusStayId || autoOpenedStayIdRef.current === focusStayId || allStays.length === 0)
+      return;
+    const matchedStay = allStays.find((stay) => stay.id === focusStayId);
+    if (!matchedStay) return;
+    autoOpenedStayIdRef.current = focusStayId;
+    setSelectedStay(matchedStay);
+  }, [allStays, focusStayId]);
 
   const getStatusBadge = (status: HotelStay['status']) => {
     switch (status) {
       case 'BOOKED':
-        return <span className="badge badge-info badge-sm">Đã đặt</span>
+        return <span className="badge badge-info badge-sm">Đã đặt</span>;
       case 'CHECKED_IN':
-        return <span className="badge badge-warning badge-sm">Đang ở</span>
+        return <span className="badge badge-warning badge-sm">Đang ở</span>;
       case 'CHECKED_OUT':
-        return <span className="badge badge-success badge-sm">Đã trả</span>
+        return <span className="badge badge-success badge-sm">Đã trả</span>;
       case 'CANCELLED':
-        return <span className="badge badge-error badge-sm">Đã hủy</span>
+        return <span className="badge badge-error badge-sm">Đã hủy</span>;
       default:
-        return <span className="badge badge-ghost badge-sm">{status}</span>
+        return <span className="badge badge-ghost badge-sm">{status}</span>;
     }
-  }
+  };
 
   const getPaymentStatusBadge = (
     status: HotelStay['paymentStatus'] | string | null | undefined,
@@ -290,38 +291,38 @@ export default function StayList({
     switch (status) {
       case 'PAID':
       case 'COMPLETED':
-        return <span className="badge badge-success badge-sm">Đã thanh toán</span>
+        return <span className="badge badge-success badge-sm">Đã thanh toán</span>;
       case 'PARTIAL':
-        return <span className="badge badge-warning badge-sm">Thanh toán một phần</span>
+        return <span className="badge badge-warning badge-sm">Thanh toán một phần</span>;
       case 'UNPAID':
-        return <span className="badge badge-error badge-sm">Chưa thanh toán</span>
+        return <span className="badge badge-error badge-sm">Chưa thanh toán</span>;
       default:
-        return <span className="badge badge-ghost badge-sm">{status}</span>
+        return <span className="badge badge-ghost badge-sm">{status}</span>;
     }
-  }
+  };
 
   const handleSearch = (value: string) => {
-    setSearch(value)
-    setPage(1)
-  }
+    setSearch(value);
+    setPage(1);
+  };
 
   const clearFilters = () => {
-    setStayStatus('')
-    setBranchFilter('')
-    setPaymentStatus('')
-    setCageFilter('')
-    setLineTypeFilter('')
-    setDateFilter('')
-    setSearch('')
-    setPage(1)
-  }
+    setStayStatus('');
+    setBranchFilter('');
+    setPaymentStatus('');
+    setCageFilter('');
+    setLineTypeFilter('');
+    setDateFilter('');
+    setSearch('');
+    setPage(1);
+  };
 
   const renderActiveColumns = () => {
     return orderedVisibleColumns.map((id) => {
-      const col = COLUMN_OPTIONS.find((c) => c.id === id)!
-      return { ...col, id: id as DisplayColumnId }
-    })
-  }
+      const col = COLUMN_OPTIONS.find((c) => c.id === id)!;
+      return { ...col, id: id as DisplayColumnId };
+    });
+  };
 
   return (
     <>
@@ -339,8 +340,8 @@ export default function StayList({
                   className={toolbarSelectClass}
                   value={stayStatus}
                   onChange={(e) => {
-                    setStayStatus(e.target.value as HotelStatus | '')
-                    setPage(1)
+                    setStayStatus(e.target.value as HotelStatus | '');
+                    setPage(1);
                   }}
                 >
                   <option value="">Trạng thái (Tất cả)</option>
@@ -355,8 +356,8 @@ export default function StayList({
                   className={toolbarSelectClass}
                   value={branchFilter}
                   onChange={(e) => {
-                    setBranchFilter(e.target.value)
-                    setPage(1)
+                    setBranchFilter(e.target.value);
+                    setPage(1);
                   }}
                 >
                   <option value="">Tất cả chi nhánh</option>
@@ -372,8 +373,8 @@ export default function StayList({
                   className={toolbarSelectClass}
                   value={paymentStatus}
                   onChange={(e) => {
-                    setPaymentStatus(e.target.value as HotelPaymentStatus | '')
-                    setPage(1)
+                    setPaymentStatus(e.target.value as HotelPaymentStatus | '');
+                    setPage(1);
                   }}
                 >
                   <option value="">Tất cả thanh toán</option>
@@ -430,8 +431,8 @@ export default function StayList({
             <select
               value={branchFilter}
               onChange={(e) => {
-                setBranchFilter(e.target.value)
-                setPage(1)
+                setBranchFilter(e.target.value);
+                setPage(1);
               }}
               className={filterSelectClass}
             >
@@ -460,8 +461,8 @@ export default function StayList({
             <select
               value={paymentStatus}
               onChange={(e) => {
-                setPaymentStatus(e.target.value as HotelPaymentStatus | '')
-                setPage(1)
+                setPaymentStatus(e.target.value as HotelPaymentStatus | '');
+                setPage(1);
               }}
               className={filterSelectClass}
             >
@@ -480,8 +481,8 @@ export default function StayList({
             <select
               value={cageFilter}
               onChange={(e) => {
-                setCageFilter(e.target.value)
-                setPage(1)
+                setCageFilter(e.target.value);
+                setPage(1);
               }}
               className={filterSelectClass}
             >
@@ -501,8 +502,8 @@ export default function StayList({
             <select
               value={lineTypeFilter}
               onChange={(e) => {
-                setLineTypeFilter(e.target.value as HotelLineType | '')
-                setPage(1)
+                setLineTypeFilter(e.target.value as HotelLineType | '');
+                setPage(1);
               }}
               className={filterSelectClass}
             >
@@ -520,8 +521,8 @@ export default function StayList({
               type="date"
               value={dateFilter}
               onChange={(e) => {
-                setDateFilter(e.target.value)
-                setPage(1)
+                setDateFilter(e.target.value);
+                setPage(1);
               }}
               className={filterInputClass}
             />
@@ -544,8 +545,8 @@ export default function StayList({
             <select
               value={stayStatus}
               onChange={(e) => {
-                setStayStatus(e.target.value as HotelStatus | '')
-                setPage(1)
+                setStayStatus(e.target.value as HotelStatus | '');
+                setPage(1);
               }}
               className={filterSelectClass}
             >
@@ -595,7 +596,7 @@ export default function StayList({
                       if (
                         await confirmDialog(`Xóa ${selectedStayIds.length} luot lưu trú da chon?`)
                       ) {
-                        bulkDeleteMutation.mutate(selectedStayIds)
+                        bulkDeleteMutation.mutate(selectedStayIds);
                       }
                     }}
                     disabled={bulkDeleteMutation.isPending}
@@ -613,8 +614,8 @@ export default function StayList({
           }
         >
           {paginatedStays.map((stay) => {
-            const rowId = `stay:${stay.id}`
-            const isSelected = selectedRowIds.has(rowId)
+            const rowId = `stay:${stay.id}`;
+            const isSelected = selectedRowIds.has(rowId);
             return (
               <tr
                 key={stay.id}
@@ -633,7 +634,7 @@ export default function StayList({
                       ? 'text-right'
                       : COLUMN_OPTIONS.find((c) => c.id === colId)?.align === 'center'
                         ? 'text-center'
-                        : 'text-left'
+                        : 'text-left';
 
                   return (
                     <td key={colId} className={`whitespace-nowrap px-3 py-1.5 ${alignClass}`}>
@@ -697,10 +698,10 @@ export default function StayList({
                       )}
                       {colId === 'status' && <div>{getStatusBadge(stay.status)}</div>}
                     </td>
-                  )
+                  );
                 })}
               </tr>
-            )
+            );
           })}
         </DataListTable>
       </DataListShell>
@@ -709,14 +710,14 @@ export default function StayList({
           stay={selectedStay}
           isOpen={!!selectedStay}
           onClose={() => {
-            setSelectedStay(null)
+            setSelectedStay(null);
             // If opened via deep-link (focusStayId), clear URL params so workspace returns to kanban
             if (focusStayId) {
-              router.replace('/hotel', { scroll: false })
+              router.replace('/hotel', { scroll: false });
             }
           }}
         />
       ) : null}
     </>
-  )
+  );
 }

@@ -8,6 +8,7 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [Unreleased] - 2026-09-20
 
 ### Changed
+
 - Hop nhat tai lieu kien truc, SaaS tenant model, AI platform va release runbook thanh bo canonical trong `docs/`.
 - Loai bo cac roadmap, checklist, code map va migration snapshot da loi thoi sau khi chuyen thong tin con gia tri vao master plan.
 - Chot huong modular monolith + worker BullMQ/Redis; chua tach microservices trong dot chuan hoa nay.
@@ -20,6 +21,7 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [2.6.1] - 2026-05-17
 
 ### Added / Changed / Fixed / Removed
+
 - **Sapo Integration**: Cập nhật logic sync, mapper và các type liên quan.
 - **Settings**: Sửa đổi settings service và các UI component `TabBranches`, `TabSapoIntegration` để hỗ trợ module tích hợp SAPO.
 - **Refactor**: Dọn dẹp codebase, fix một số lỗi cấu hình Webhook-SAPO và AGENTS.md, CLAUDE.md.
@@ -27,11 +29,13 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [2.6.0] - 2026-05-10
 
 ### Added
+
 - **Loyalty System**: Thêm `order-loyalty.application.ts` — tính điểm thưởng, hỗ trợ flag `excludeDiscountedItems` qua migration `20260508000000_add_loyalty_exclude_discounted_items`
 - **Grooming utils**: Tách logic sang `grooming-board.utils.ts` và `grooming-session-dialog.utils.ts` kèm unit test
 - **Hotel utils**: Tách logic sang `stay-details-dialog.utils.ts` và `stay-list.utils.ts` kèm unit test
 
 ### Changed
+
 - **Hotel service**: Refactor `hotel.service.ts` — cải thiện xử lý stay và validation logic
 - **Grooming handler**: Cập nhật `update-grooming.handler.ts` theo luồng CQRS chuẩn
 - **Customer module**: Nâng cao `customer.service.ts` — filter, CRM enrichment, phân loại khách hàng
@@ -41,6 +45,7 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 - **POS Store**: Refactor `pos.store.ts` — tối ưu state management cho màn hình bán hàng
 
 ### Fixed
+
 - Customer list và form modal cải thiện UX dark mode
 - Staff page layout và hiển thị thông tin
 
@@ -49,6 +54,7 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [2.5.4+3134072] - 2026-05-07
 
 ### Release
+
 - Dong goi ban rollout dua tren commit `3134072`.
 - Cap nhat metadata release de API tra ve dung version va build co the gan voi commit deploy.
 
@@ -57,6 +63,7 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [2.5.3+6f56572] - 2026-05-02
 
 ### Release
+
 - Dong goi ban rollout dua tren commit `6f56572`.
 - Cap nhat metadata release de API tra ve dung version va build co the gan voi commit deploy.
 
@@ -65,6 +72,7 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [2.5.2+191488b] - 2026-05-02
 
 ### Release
+
 - Dong goi ban rollout dua tren commit `191488b`.
 - Cap nhat metadata release de API tra ve dung version va build co the gan voi commit deploy.
 
@@ -73,15 +81,18 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [2.5.1] - 2026-05-01
 
 ### Documentation & Release
+
 - Map lại hệ thống, CODEMAPS và giới thiệu trong Settings.
 - Cập nhật tài liệu vận hành Docker Compose production và luồng deploy VPS.
 
 ### Customer / CRM
+
 - Cập nhật hồ sơ khách hàng với ngày sinh, lịch sử điểm và dữ liệu chăm sóc chi tiết hơn.
 - Hoàn thiện nhập xuất CRM, kiểm tra dữ liệu Excel và bộ test liên quan.
 - Chuẩn hóa phân loại khách hàng, nhà cung cấp và staff trên API, shared DTO và frontend.
 
 ### DevOps
+
 - Chuẩn bị đóng gói Docker production cho API/Web và deploy qua VPS script.
 
 ---
@@ -89,40 +100,48 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [2.5.0] - 2026-04-25
 
 ### 🏨 Hotel Module
+
 - Thêm overlap validation — chặn tạo stay trùng lịch cho cùng pet
 - Thêm trường `secondaryPhone` trên hotel stay
 - Auto-assign cage slot cho stay từ POS (không cần chọn cage thủ công)
 - Cải thiện StayDetailsDialog UX, inline edit phone
 
 ### 🔄 Return / Exchange
+
 - Sync DTO frontend ↔ backend (`CreateReturnRequestDto`)
 - Logic stock restoration khi hoàn hàng
 - Dark mode compatibility cho OrderReturnModal
 
 ### 🛒 POS
+
 - Fix branch selection dropdown bị clip bởi overflow-hidden
 - Fix "missing stock" error cho simple products (productVariantId matching)
 
 ### 📦 Storage
+
 - Public asset endpoint — không cần auth để xem ảnh
 - Image proxy rewrite trong Next.js config
 
 ### ⚙️ Settings
+
 - Redesign Google Drive settings UI (file picker, inline guide)
 - Backup registry cập nhật
 
 ### 🔐 Auth & Security
+
 - ThrottlerGuard global binding
 - Helmet security headers
 - Auth rate limits hardening
 
 ### 🏗️ DevOps
+
 - Tạo `deploy.sh` — script deploy chuẩn 6 bước
 - Fix Dockerfile: prisma generate (pnpm exec + dummy DATABASE_URL)
 - Sửa VPS build context → `./Petshop_Management_V2`
 - Tạo skill `vps-docker-deploy`
 
 ### 🗃️ Database
+
 - Migration: `add_order_return_window`
 - Migration: `remove_hotel_daycare_combo`
 
@@ -131,6 +150,7 @@ Format theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semant
 ## [2.0.0] - 2026-04-10
 
 ### Initial V2 Release
+
 - Turborepo monorepo architecture
 - NestJS API + Next.js 15 Web
 - PostgreSQL + Redis + Docker Compose

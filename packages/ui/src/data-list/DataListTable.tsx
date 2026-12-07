@@ -1,50 +1,50 @@
-'use client'
+'use client';
 
-import type { ReactNode } from 'react'
-import { useId } from 'react'
-import { useDataList } from './DataListShell'
-import { TableCheckbox } from './TableCheckbox'
+import type { ReactNode } from 'react';
+import { useId } from 'react';
+import { useDataList } from './DataListShell';
+import { TableCheckbox } from './TableCheckbox';
 
 interface ColDef {
-  id: string
-  label: string
-  width?: string
-  minWidth?: string
-  align?: 'left' | 'center' | 'right'
+  id: string;
+  label: string;
+  width?: string;
+  minWidth?: string;
+  align?: 'left' | 'center' | 'right';
 }
 
 interface DataListTableProps {
-  columns: ColDef[]
-  isLoading?: boolean
-  isEmpty?: boolean
-  emptyText?: string
-  loadingText?: string
-  bulkBar?: ReactNode
-  allSelected?: boolean
-  someSelected?: boolean
-  onSelectAll?: () => void
-  children: ReactNode
-  footer?: ReactNode
-  className?: string
+  columns: ColDef[];
+  isLoading?: boolean;
+  isEmpty?: boolean;
+  emptyText?: string;
+  loadingText?: string;
+  bulkBar?: ReactNode;
+  allSelected?: boolean;
+  someSelected?: boolean;
+  onSelectAll?: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  className?: string;
 }
 
 function normalizeColumnToken(value: string) {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+    .toLowerCase();
 }
 
 function inferColumnAlign(col: ColDef): ColDef['align'] {
-  if (col.align) return col.align
+  if (col.align) return col.align;
 
-  const token = normalizeColumnToken(`${col.id} ${col.label}`)
+  const token = normalizeColumnToken(`${col.id} ${col.label}`);
   const looksLikeMoney =
     /(amount|price|cost|debt|salary|spent|paid|total|revenue|commission|discount|fee)/.test(
       token,
-    ) || /(gia|tien|luong|no|cong no|chi tieu|doanh thu|hoa hong|tong tien|thanh tien)/.test(token)
+    ) || /(gia|tien|luong|no|cong no|chi tieu|doanh thu|hoa hong|tong tien|thanh tien)/.test(token);
 
-  return looksLikeMoney ? 'right' : undefined
+  return looksLikeMoney ? 'right' : undefined;
 }
 
 export function DataListTable({
@@ -60,11 +60,11 @@ export function DataListTable({
   footer,
   className,
 }: DataListTableProps) {
-  const { variant } = useDataList()
-  const colSpan = columns.length + 1
-  const isPageVariant = variant === 'page'
-  const tableScopeClass = `data-list-table-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const bodyColumnOffset = 1
+  const { variant } = useDataList();
+  const colSpan = columns.length + 1;
+  const isPageVariant = variant === 'page';
+  const tableScopeClass = `data-list-table-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const bodyColumnOffset = 1;
   const rightAlignedBodySelectors = columns
     .map((col, index) =>
       inferColumnAlign(col) === 'right'
@@ -72,7 +72,7 @@ export function DataListTable({
         : null,
     )
     .filter(Boolean)
-    .join(', ')
+    .join(', ');
 
   const scopedStyles = [
     rightAlignedBodySelectors ? `${rightAlignedBodySelectors}{text-align:right}` : '',
@@ -81,7 +81,7 @@ export function DataListTable({
     `.${tableScopeClass} tbody tr[data-selected="true"]:hover{background-color:var(--table-row-selected-hover-bg,#e2f2e8)}`,
   ]
     .filter(Boolean)
-    .join('\n')
+    .join('\n');
 
   return (
     <div
@@ -108,7 +108,7 @@ export function DataListTable({
                 </th>
 
                 {columns.map((col) => {
-                  const align = inferColumnAlign(col)
+                  const align = inferColumnAlign(col);
                   return (
                     <th
                       key={col.id}
@@ -122,7 +122,7 @@ export function DataListTable({
                     >
                       {col.label}
                     </th>
-                  )
+                  );
                 })}
               </tr>
             )}
@@ -155,5 +155,5 @@ export function DataListTable({
       </div>
       {footer}
     </div>
-  )
+  );
 }

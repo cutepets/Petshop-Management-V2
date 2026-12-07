@@ -1,9 +1,9 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import Image from 'next/image'
-import React, { useState, useEffect, useRef } from 'react'
-import { Staff } from '@/lib/api/staff.api'
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import React, { useState, useEffect, useRef } from 'react';
+import { Staff } from '@/lib/api/staff.api';
 import {
   Camera,
   User,
@@ -16,10 +16,10 @@ import {
   Check,
   MapPin,
   ChevronDown,
-} from 'lucide-react'
-import { uploadApi } from '@/lib/api'
-import { normalizeShiftTime } from './shift-time'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { uploadApi } from '@/lib/api';
+import { normalizeShiftTime } from './shift-time';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -28,33 +28,33 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 const AvatarCropperModal = dynamic(
   () => import('./AvatarCropperModal').then((mod) => ({ default: mod.AvatarCropperModal })),
   { ssr: false },
-)
+);
 
 const dataUrlToFile = async (dataUrl: string, fileName: string) => {
-  const response = await fetch(dataUrl)
-  const blob = await response.blob()
-  return new File([blob], fileName, { type: blob.type || 'image/png' })
-}
+  const response = await fetch(dataUrl);
+  const blob = await response.blob();
+  return new File([blob], fileName, { type: blob.type || 'image/png' });
+};
 
 interface StaffFormModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onSave: (data: any) => Promise<void>
-  initialData?: Staff | null
-  roles: any[]
-  branches: BranchOption[]
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data: any) => Promise<void>;
+  initialData?: Staff | null;
+  roles: any[];
+  branches: BranchOption[];
 }
 
 interface BranchOption {
-  id: string
-  name: string
-  address?: string | null
+  id: string;
+  name: string;
+  address?: string | null;
 }
 
 export function StaffFormModal({
@@ -65,7 +65,7 @@ export function StaffFormModal({
   roles,
   branches,
 }: StaffFormModalProps) {
-  const isEditing = !!initialData
+  const isEditing = !!initialData;
 
   const [formData, setFormData] = useState({
     username: '',
@@ -91,56 +91,56 @@ export function StaffFormModal({
     shiftStart: '08:00',
     shiftEnd: '17:00',
     spaCommissionRate: '',
-  })
+  });
 
-  const [avatarBase64, setAvatarBase64] = useState<string | null>(null)
-  const [cropImageObj, setCropImageObj] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [avatarBase64, setAvatarBase64] = useState<string | null>(null);
+  const [cropImageObj, setCropImageObj] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false)
-  const roleDropdownRef = useRef<HTMLDivElement>(null)
+  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
+  const roleDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (roleDropdownRef.current && !roleDropdownRef.current.contains(e.target as Node)) {
-        setRoleDropdownOpen(false)
+        setRoleDropdownOpen(false);
       }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isEditing || !isOpen || branches.length === 0) return
+    if (isEditing || !isOpen || branches.length === 0) return;
 
-    const firstBranchId = branches[0].id
+    const firstBranchId = branches[0].id;
     setFormData((prev) => {
-      if (prev.branchId) return prev
+      if (prev.branchId) return prev;
       return {
         ...prev,
         branchId: firstBranchId,
         authorizedBranchIds: prev.authorizedBranchIds.includes(firstBranchId)
           ? prev.authorizedBranchIds
           : [...prev.authorizedBranchIds, firstBranchId],
-      }
-    })
-  }, [branches, isEditing, isOpen])
+      };
+    });
+  }, [branches, isEditing, isOpen]);
 
   const handleFullNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawVal = e.target.value
+    const rawVal = e.target.value;
     // Auto capitalize words
     const capitalized = rawVal.replace(/(?:^|\s)\S/g, function (a) {
-      return a.toUpperCase()
-    })
+      return a.toUpperCase();
+    });
 
     setFormData((prev) => {
-      const next = { ...prev, fullName: capitalized }
+      const next = { ...prev, fullName: capitalized };
       if (!isEditing) {
         if (!capitalized) {
-          next.username = ''
+          next.username = '';
         } else {
           const normalized = capitalized
             .normalize('NFD')
@@ -148,21 +148,21 @@ export function StaffFormModal({
             .replace(/đ/g, 'd')
             .replace(/Đ/g, 'D')
             .toLowerCase()
-            .trim()
+            .trim();
 
-          const words = normalized.split(/\s+/).filter(Boolean)
+          const words = normalized.split(/\s+/).filter(Boolean);
           if (words.length === 1) {
-            next.username = words[0]
+            next.username = words[0];
           } else if (words.length > 1) {
-            const lastWord = words.pop()
-            const initials = words.map((w) => w.charAt(0)).join('')
-            next.username = initials + lastWord
+            const lastWord = words.pop();
+            const initials = words.map((w) => w.charAt(0)).join('');
+            next.username = initials + lastWord;
           }
         }
       }
-      return next
-    })
-  }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (initialData && isOpen) {
@@ -192,9 +192,9 @@ export function StaffFormModal({
         spaCommissionRate: initialData.spaCommissionRate
           ? String(initialData.spaCommissionRate)
           : '',
-      })
-      setAvatarBase64(initialData.avatar || null)
-      setError(null)
+      });
+      setAvatarBase64(initialData.avatar || null);
+      setError(null);
     } else if (isOpen) {
       setFormData({
         username: '',
@@ -220,31 +220,31 @@ export function StaffFormModal({
         shiftStart: '08:00',
         shiftEnd: '17:00',
         spaCommissionRate: '',
-      })
-      setAvatarBase64(null)
-      setError(null)
+      });
+      setAvatarBase64(null);
+      setError(null);
     }
-  }, [initialData, isOpen, roles])
+  }, [initialData, isOpen, roles]);
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      const reader = new FileReader()
-      reader.addEventListener('load', () => setCropImageObj(reader.result?.toString() || null))
-      reader.readAsDataURL(e.target.files[0])
+      const reader = new FileReader();
+      reader.addEventListener('load', () => setCropImageObj(reader.result?.toString() || null));
+      reader.readAsDataURL(e.target.files[0]);
     }
-  }
+  };
 
   const toggleBranch = (branchId: string) => {
     setFormData((prev) => {
-      const current = prev.authorizedBranchIds
+      const current = prev.authorizedBranchIds;
       const next = current.includes(branchId)
         ? current.filter((id) => id !== branchId)
-        : [...current, branchId]
-      return { ...prev, authorizedBranchIds: next }
-    })
-  }
+        : [...current, branchId];
+      return { ...prev, authorizedBranchIds: next };
+    });
+  };
 
   const selectPrimaryBranch = (branchId: string) => {
     setFormData((prev) => ({
@@ -254,28 +254,28 @@ export function StaffFormModal({
         branchId && !prev.authorizedBranchIds.includes(branchId)
           ? [...prev.authorizedBranchIds, branchId]
           : prev.authorizedBranchIds,
-    }))
-  }
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
 
     try {
-      let avatarUrl = avatarBase64 || undefined
+      let avatarUrl = avatarBase64 || undefined;
       if (avatarBase64?.startsWith('data:')) {
         const avatarFile = await dataUrlToFile(
           avatarBase64,
           `${formData.username || initialData?.username || 'staff'}-avatar.png`,
-        )
+        );
         avatarUrl = await uploadApi.uploadImage(avatarFile, {
           scope: 'staff',
           ownerType: 'STAFF',
           ownerId: initialData?.id || formData.username || 'draft',
           fieldName: 'avatar',
           displayName: formData.fullName || formData.username || initialData?.fullName || 'staff',
-        })
+        });
       }
 
       const payload: any = {
@@ -303,29 +303,29 @@ export function StaffFormModal({
           ? Number(formData.spaCommissionRate)
           : undefined,
         avatar: avatarUrl,
-      }
+      };
 
       if (isEditing) {
-        payload.status = formData.status
+        payload.status = formData.status;
       } else {
-        payload.username = formData.username
+        payload.username = formData.username;
       }
 
-      await onSave(payload)
-      onClose()
+      await onSave(payload);
+      onClose();
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Có lỗi xảy ra khi lưu nhân viên')
+      setError(err?.response?.data?.message || 'Có lỗi xảy ra khi lưu nhân viên');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <>
       <AppDialog
         open={isOpen}
         onOpenChange={(open) => {
-          if (!open) onClose()
+          if (!open) onClose();
         }}
         title={isEditing ? 'Cập nhật nhân viên' : 'Thêm nhân viên mới'}
         description="Điền đầy đủ thông tin bên dưới để tiếp tục"
@@ -408,8 +408,8 @@ export function StaffFormModal({
                       <button
                         type="button"
                         onClick={(e) => {
-                          e.stopPropagation()
-                          setCropImageObj(avatarBase64)
+                          e.stopPropagation();
+                          setCropImageObj(avatarBase64);
                         }}
                         className="hover:text-primary-300 flex items-center gap-1.5 text-xs font-medium text-white"
                       >
@@ -598,8 +598,8 @@ export function StaffFormModal({
                           : ''
                       }
                       onChange={(e) => {
-                        const raw = e.target.value.replace(/\D/g, '')
-                        setFormData({ ...formData, baseSalary: raw })
+                        const raw = e.target.value.replace(/\D/g, '');
+                        setFormData({ ...formData, baseSalary: raw });
                       }}
                       className={cn(uiInputClass, 'pr-12 text-right tabular-nums')}
                       placeholder="5.000.000"
@@ -698,14 +698,14 @@ export function StaffFormModal({
                   {roleDropdownOpen ? (
                     <div className="border-border bg-background-secondary absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-48 overflow-y-auto rounded-xl border p-1 shadow-lg">
                       {roles.map((r) => {
-                        const isActive = formData.role === r.id
+                        const isActive = formData.role === r.id;
                         return (
                           <button
                             key={r.id}
                             type="button"
                             onClick={() => {
-                              setFormData({ ...formData, role: r.id })
-                              setRoleDropdownOpen(false)
+                              setFormData({ ...formData, role: r.id });
+                              setRoleDropdownOpen(false);
                             }}
                             className={cn(
                               'flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] transition-colors',
@@ -717,7 +717,7 @@ export function StaffFormModal({
                             <span className="truncate">{r.name}</span>
                             {isActive ? <Check size={14} className="shrink-0" /> : null}
                           </button>
-                        )
+                        );
                       })}
                       {roles.length === 0 ? (
                         <p className="text-foreground-muted px-3 py-2 text-center text-xs">
@@ -760,7 +760,7 @@ export function StaffFormModal({
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {branches.map((branch) => {
-                    const isSelected = formData.authorizedBranchIds.includes(branch.id)
+                    const isSelected = formData.authorizedBranchIds.includes(branch.id);
                     return (
                       <button
                         key={branch.id}
@@ -799,7 +799,7 @@ export function StaffFormModal({
                           {isSelected ? <Check size={11} strokeWidth={3} /> : null}
                         </div>
                       </button>
-                    )
+                    );
                   })}
                   {branches.length === 0 ? (
                     <p className="text-foreground-muted col-span-2 py-3 text-center text-xs">
@@ -819,11 +819,11 @@ export function StaffFormModal({
           onClose={() => setCropImageObj(null)}
           imageSrc={cropImageObj}
           onCropCompleteAction={(base64) => {
-            setAvatarBase64(base64)
-            setCropImageObj(null)
+            setAvatarBase64(base64);
+            setCropImageObj(null);
           }}
         />
       ) : null}
     </>
-  )
+  );
 }

@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import React, { useMemo, useState, useTransition } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import React, { useMemo, useState, useTransition } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
   AlertTriangle,
@@ -14,62 +14,62 @@ import {
   Save,
   Trash2,
   Upload,
-} from 'lucide-react'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonDangerClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 import {
   settingsApi,
   type BackupCatalogEntry,
   type BackupDataBlockCatalogEntry,
   type BackupInspectModuleResult,
   type BackupInspectResult,
-} from '@/lib/api/settings.api'
+} from '@/lib/api/settings.api';
 
 function expandModules(
   selected: string[],
   modules: Array<Pick<BackupCatalogEntry, 'moduleId' | 'dependencies'>>,
 ) {
-  const map = new Map(modules.map((entry) => [entry.moduleId, entry]))
-  const visited = new Set<string>()
-  const ordered: string[] = []
+  const map = new Map(modules.map((entry) => [entry.moduleId, entry]));
+  const visited = new Set<string>();
+  const ordered: string[] = [];
 
   const visit = (moduleId: string) => {
-    if (visited.has(moduleId)) return
-    visited.add(moduleId)
+    if (visited.has(moduleId)) return;
+    visited.add(moduleId);
 
-    const current = map.get(moduleId)
-    if (!current) return
+    const current = map.get(moduleId);
+    if (!current) return;
 
-    current.dependencies.forEach(visit)
-    ordered.push(moduleId)
-  }
+    current.dependencies.forEach(visit);
+    ordered.push(moduleId);
+  };
 
-  selected.forEach(visit)
-  return ordered
+  selected.forEach(visit);
+  return ordered;
 }
 
 function collectRestoreBlockers(selected: string[], modules: BackupInspectModuleResult[]) {
-  const selectedSet = new Set(selected)
+  const selectedSet = new Set(selected);
   return selected
     .map((moduleId) => {
-      const current = modules.find((entry) => entry.moduleId === moduleId)
-      const blockers = (current?.requiredBy ?? []).filter((entry) => !selectedSet.has(entry))
+      const current = modules.find((entry) => entry.moduleId === moduleId);
+      const blockers = (current?.requiredBy ?? []).filter((entry) => !selectedSet.has(entry));
       return {
         moduleId,
         blockers,
-      }
+      };
     })
-    .filter((entry) => entry.blockers.length > 0)
+    .filter((entry) => entry.blockers.length > 0);
 }
 
 function sumRecordCounts(recordCounts: Record<string, number>) {
-  return Object.values(recordCounts).reduce((total, value) => total + value, 0)
+  return Object.values(recordCounts).reduce((total, value) => total + value, 0);
 }
 
 function modulesFromBlocks(
@@ -77,93 +77,93 @@ function modulesFromBlocks(
   dataBlocks: BackupDataBlockCatalogEntry[],
   availableModuleIds?: Set<string>,
 ) {
-  const blockMap = new Map(dataBlocks.map((entry) => [entry.blockId, entry]))
-  const selected = new Set<string>()
+  const blockMap = new Map(dataBlocks.map((entry) => [entry.blockId, entry]));
+  const selected = new Set<string>();
 
   for (const blockId of blockIds) {
-    const block = blockMap.get(blockId as BackupDataBlockCatalogEntry['blockId'])
-    if (!block) continue
+    const block = blockMap.get(blockId as BackupDataBlockCatalogEntry['blockId']);
+    if (!block) continue;
 
     for (const moduleId of block.moduleIds) {
       if (!availableModuleIds || availableModuleIds.has(moduleId)) {
-        selected.add(moduleId)
+        selected.add(moduleId);
       }
     }
   }
 
-  return [...selected]
+  return [...selected];
 }
 
 function isBlockAvailableForRestore(
   block: BackupDataBlockCatalogEntry,
   availableModuleIds: Set<string>,
 ) {
-  return block.moduleIds.some((moduleId) => availableModuleIds.has(moduleId))
+  return block.moduleIds.some((moduleId) => availableModuleIds.has(moduleId));
 }
 
-const inputClassName = uiInputClass
+const inputClassName = uiInputClass;
 
-const EMPTY_CATALOG_MODULES: BackupCatalogEntry[] = []
-const EMPTY_DATA_BLOCKS: BackupDataBlockCatalogEntry[] = []
+const EMPTY_CATALOG_MODULES: BackupCatalogEntry[] = [];
+const EMPTY_DATA_BLOCKS: BackupDataBlockCatalogEntry[] = [];
 
 export function TabBackup() {
-  const { isSuperAdmin } = useAuthorization()
-  const canManageBackup = isSuperAdmin()
-  const [exportBlocks, setExportBlocks] = useState<string[]>([])
-  const [destination, setDestination] = useState<'download' | 'google_drive'>('download')
-  const [exportPassword, setExportPassword] = useState('')
-  const [exportPasswordConfirm, setExportPasswordConfirm] = useState('')
-  const [backupFile, setBackupFile] = useState<File | null>(null)
-  const [restorePassword, setRestorePassword] = useState('')
-  const [inspectedBackup, setInspectedBackup] = useState<BackupInspectResult | null>(null)
-  const [restoreBlocks, setRestoreBlocks] = useState<string[]>([])
-  const [isApplyingInspectResult, startInspectTransition] = useTransition()
+  const { isSuperAdmin } = useAuthorization();
+  const canManageBackup = isSuperAdmin();
+  const [exportBlocks, setExportBlocks] = useState<string[]>([]);
+  const [destination, setDestination] = useState<'download' | 'google_drive'>('download');
+  const [exportPassword, setExportPassword] = useState('');
+  const [exportPasswordConfirm, setExportPasswordConfirm] = useState('');
+  const [backupFile, setBackupFile] = useState<File | null>(null);
+  const [restorePassword, setRestorePassword] = useState('');
+  const [inspectedBackup, setInspectedBackup] = useState<BackupInspectResult | null>(null);
+  const [restoreBlocks, setRestoreBlocks] = useState<string[]>([]);
+  const [isApplyingInspectResult, startInspectTransition] = useTransition();
 
   const catalogQuery = useQuery({
     queryKey: ['settings', 'backup-catalog'],
     queryFn: async () => settingsApi.getBackupCatalog(),
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   const configQuery = useQuery({
     queryKey: ['settings', 'backup-configs'],
     queryFn: async () => settingsApi.getConfigs(),
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
-  const catalogModules = catalogQuery.data?.modules ?? EMPTY_CATALOG_MODULES
-  const catalogDataBlocks = catalogQuery.data?.dataBlocks ?? EMPTY_DATA_BLOCKS
+  const catalogModules = catalogQuery.data?.modules ?? EMPTY_CATALOG_MODULES;
+  const catalogDataBlocks = catalogQuery.data?.dataBlocks ?? EMPTY_DATA_BLOCKS;
 
   const exportModules = useMemo(
     () => modulesFromBlocks(exportBlocks, catalogDataBlocks),
     [catalogDataBlocks, exportBlocks],
-  )
+  );
 
   const exportModulePreview = useMemo(
     () => expandModules(exportModules, catalogModules),
     [catalogModules, exportModules],
-  )
+  );
 
   const inspectedModuleIds = useMemo(
     () => new Set((inspectedBackup?.modules ?? []).map((entry) => entry.moduleId)),
     [inspectedBackup?.modules],
-  )
+  );
 
   const restoreModules = useMemo(
     () => modulesFromBlocks(restoreBlocks, catalogDataBlocks, inspectedModuleIds),
     [catalogDataBlocks, inspectedModuleIds, restoreBlocks],
-  )
+  );
 
   const restoreModulePreview = useMemo(
     () => expandModules(restoreModules, inspectedBackup?.modules ?? []),
     [inspectedBackup?.modules, restoreModules],
-  )
+  );
 
   const restoreBlockers = useMemo(
     () =>
       inspectedBackup ? collectRestoreBlockers(restoreModulePreview, inspectedBackup.modules) : [],
     [inspectedBackup, restoreModulePreview],
-  )
+  );
 
   const incompatibleRestoreModules = useMemo(
     () =>
@@ -171,7 +171,7 @@ export function TabBackup() {
         .filter((entry) => restoreModulePreview.includes(entry.moduleId) && !entry.compatible)
         .map((entry) => entry.moduleId),
     [inspectedBackup?.modules, restoreModulePreview],
-  )
+  );
 
   const exportMutation = useMutation({
     mutationFn: async () =>
@@ -182,57 +182,57 @@ export function TabBackup() {
       }),
     onSuccess: (result) => {
       if (result.kind === 'download') {
-        const href = URL.createObjectURL(result.blob)
-        const anchor = document.createElement('a')
-        anchor.href = href
-        anchor.download = result.fileName
-        anchor.click()
-        URL.revokeObjectURL(href)
-        toast.success('Đã tạo file backup .appbak để tải xuống')
-        return
+        const href = URL.createObjectURL(result.blob);
+        const anchor = document.createElement('a');
+        anchor.href = href;
+        anchor.download = result.fileName;
+        anchor.click();
+        URL.revokeObjectURL(href);
+        toast.success('Đã tạo file backup .appbak để tải xuống');
+        return;
       }
 
-      toast.success(`Đã lưu backup lên Google Drive: ${result.data.fileName}`)
+      toast.success(`Đã lưu backup lên Google Drive: ${result.data.fileName}`);
     },
     onError: (error: any) => {
-      toast.error(error?.message || 'Không tạo được file backup')
+      toast.error(error?.message || 'Không tạo được file backup');
     },
-  })
+  });
 
   const inspectMutation = useMutation({
     mutationFn: async () => {
       if (!backupFile) {
-        throw new Error('Cần chọn file backup để kiểm tra')
+        throw new Error('Cần chọn file backup để kiểm tra');
       }
-      return settingsApi.inspectBackup(backupFile, restorePassword)
+      return settingsApi.inspectBackup(backupFile, restorePassword);
     },
     onSuccess: (result) => {
       startInspectTransition(() => {
-        setInspectedBackup(result)
+        setInspectedBackup(result);
         const compatibleModuleIds = new Set(
           result.modules.filter((entry) => entry.compatible).map((entry) => entry.moduleId),
-        )
+        );
         setRestoreBlocks(
           catalogDataBlocks
             .filter((block) =>
               block.moduleIds.some((moduleId) => compatibleModuleIds.has(moduleId)),
             )
             .map((block) => block.blockId),
-        )
-      })
-      toast.success('Đã giải mã file backup và đọc được manifest')
+        );
+      });
+      toast.success('Đã giải mã file backup và đọc được manifest');
     },
     onError: (error: any) => {
-      setInspectedBackup(null)
-      setRestoreBlocks([])
-      toast.error(error?.message || 'Không đọc được file backup')
+      setInspectedBackup(null);
+      setRestoreBlocks([]);
+      toast.error(error?.message || 'Không đọc được file backup');
     },
-  })
+  });
 
   const restoreMutation = useMutation({
     mutationFn: async () => {
       if (!backupFile) {
-        throw new Error('Cần chọn file backup để khôi phục')
+        throw new Error('Cần chọn file backup để khôi phục');
       }
 
       return settingsApi.restoreBackup({
@@ -240,91 +240,91 @@ export function TabBackup() {
         password: restorePassword,
         modules: restoreModules,
         strategy: 'replace_selected',
-      })
+      });
     },
     onSuccess: (result) => {
-      toast.success(`Đã khôi phục ${result.restoredModules.length} module`)
+      toast.success(`Đã khôi phục ${result.restoredModules.length} module`);
     },
     onError: (error: any) => {
-      toast.error(error?.message || 'Khôi phục thất bại')
+      toast.error(error?.message || 'Khôi phục thất bại');
     },
-  })
+  });
 
   const toggleExportBlock = (blockId: string) => {
-    if (!canManageBackup) return
+    if (!canManageBackup) return;
     setExportBlocks((current) =>
       current.includes(blockId)
         ? current.filter((entry) => entry !== blockId)
         : [...current, blockId],
-    )
-  }
+    );
+  };
 
   const toggleRestoreBlock = (blockId: string) => {
-    if (!canManageBackup) return
+    if (!canManageBackup) return;
     setRestoreBlocks((current) =>
       current.includes(blockId)
         ? current.filter((entry) => entry !== blockId)
         : [...current, blockId],
-    )
-  }
+    );
+  };
 
   const handleExport = () => {
-    if (!canManageBackup) return
+    if (!canManageBackup) return;
     if (exportModules.length === 0) {
-      toast.error('Cần chọn ít nhất 1 khối dữ liệu để backup')
-      return
+      toast.error('Cần chọn ít nhất 1 khối dữ liệu để backup');
+      return;
     }
     if (exportPassword.length < 8) {
-      toast.error('Mật khẩu backup phải có ít nhất 8 ký tự')
-      return
+      toast.error('Mật khẩu backup phải có ít nhất 8 ký tự');
+      return;
     }
     if (exportPassword !== exportPasswordConfirm) {
-      toast.error('Mật khẩu xác nhận chưa khớp')
-      return
+      toast.error('Mật khẩu xác nhận chưa khớp');
+      return;
     }
     if (destination === 'google_drive' && !configQuery.data?.googleDriveEnabled) {
-      toast.error('Google Drive chưa được bật trong cấu hình hệ thống')
-      return
+      toast.error('Google Drive chưa được bật trong cấu hình hệ thống');
+      return;
     }
 
-    exportMutation.mutate()
-  }
+    exportMutation.mutate();
+  };
 
   const handleInspect = () => {
-    if (!canManageBackup) return
+    if (!canManageBackup) return;
     if (!backupFile) {
-      toast.error('Cần chọn file .appbak')
-      return
+      toast.error('Cần chọn file .appbak');
+      return;
     }
     if (restorePassword.length < 8) {
-      toast.error('Mật khẩu backup phải có ít nhất 8 ký tự')
-      return
+      toast.error('Mật khẩu backup phải có ít nhất 8 ký tự');
+      return;
     }
 
-    inspectMutation.mutate()
-  }
+    inspectMutation.mutate();
+  };
 
   const handleRestore = () => {
-    if (!canManageBackup) return
+    if (!canManageBackup) return;
     if (!inspectedBackup) {
-      toast.error('Cần inspect file backup trước khi khôi phục')
-      return
+      toast.error('Cần inspect file backup trước khi khôi phục');
+      return;
     }
     if (restoreModules.length === 0) {
-      toast.error('Cần chọn ít nhất 1 khối dữ liệu để khôi phục')
-      return
+      toast.error('Cần chọn ít nhất 1 khối dữ liệu để khôi phục');
+      return;
     }
     if (restoreBlockers.length > 0) {
-      toast.error('Tập module khôi phục hiện tại chưa hợp lệ vì thiếu module phụ thuộc ngược')
-      return
+      toast.error('Tập module khôi phục hiện tại chưa hợp lệ vì thiếu module phụ thuộc ngược');
+      return;
     }
     if (incompatibleRestoreModules.length > 0) {
-      toast.error('Có module không tương thích với app hiện tại')
-      return
+      toast.error('Có module không tương thích với app hiện tại');
+      return;
     }
 
-    restoreMutation.mutate()
-  }
+    restoreMutation.mutate();
+  };
 
   if (!canManageBackup) {
     return (
@@ -332,7 +332,7 @@ export function TabBackup() {
         <AlertCircle size={18} />
         Tính năng backup chỉ dành cho SUP.
       </div>
-    )
+    );
   }
 
   return (
@@ -380,7 +380,7 @@ export function TabBackup() {
           ) : (
             <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
               {catalogDataBlocks.map((entry) => {
-                const checked = exportBlocks.includes(entry.blockId)
+                const checked = exportBlocks.includes(entry.blockId);
                 return (
                   <label
                     key={entry.blockId}
@@ -406,7 +406,7 @@ export function TabBackup() {
                       </div>
                     </div>
                   </label>
-                )
+                );
               })}
             </div>
           )}
@@ -526,10 +526,10 @@ export function TabBackup() {
                   accept=".appbak"
                   className="hidden"
                   onChange={(event) => {
-                    const file = event.target.files?.[0] ?? null
-                    setBackupFile(file)
-                    setInspectedBackup(null)
-                    setRestoreBlocks([])
+                    const file = event.target.files?.[0] ?? null;
+                    setBackupFile(file);
+                    setInspectedBackup(null);
+                    setRestoreBlocks([]);
                   }}
                 />
               </label>
@@ -601,16 +601,16 @@ export function TabBackup() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {catalogDataBlocks.map((entry) => {
-                    const available = isBlockAvailableForRestore(entry, inspectedModuleIds)
-                    const checked = restoreBlocks.includes(entry.blockId)
+                    const available = isBlockAvailableForRestore(entry, inspectedModuleIds);
+                    const checked = restoreBlocks.includes(entry.blockId);
                     const blockModules = inspectedBackup.modules.filter((moduleEntry) =>
                       entry.moduleIds.includes(moduleEntry.moduleId),
-                    )
-                    const compatible = blockModules.some((moduleEntry) => moduleEntry.compatible)
+                    );
+                    const compatible = blockModules.some((moduleEntry) => moduleEntry.compatible);
                     const totalRecords = blockModules.reduce(
                       (total, moduleEntry) => total + sumRecordCounts(moduleEntry.recordCounts),
                       0,
-                    )
+                    );
 
                     return (
                       <label
@@ -655,7 +655,7 @@ export function TabBackup() {
                           </div>
                         </div>
                       </label>
-                    )
+                    );
                   })}
                 </div>
               </div>
@@ -727,7 +727,7 @@ export function TabBackup() {
         <PurgeSection />
       </div>
     </div>
-  )
+  );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -736,7 +736,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <label className="text-foreground-base text-sm font-bold">{label}</label>
       {children}
     </div>
-  )
+  );
 }
 
 function InfoTile({ label, value }: { label: string; value: string }) {
@@ -747,32 +747,32 @@ function InfoTile({ label, value }: { label: string; value: string }) {
       </div>
       <div className="text-foreground-base mt-2 text-sm font-semibold">{value}</div>
     </div>
-  )
+  );
 }
 
 function PurgeSection() {
-  const [superAdminPassword, setSuperAdminPassword] = useState('')
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false)
+  const [superAdminPassword, setSuperAdminPassword] = useState('');
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   const purgeMutation = useMutation({
     mutationFn: () => settingsApi.purgeData(superAdminPassword),
     onSuccess: (result) => {
-      toast.success(`Đã xóa toàn bộ dữ liệu (${result.purgedModules.length} module)`)
-      setSuperAdminPassword('')
-      setShowConfirmDialog(false)
+      toast.success(`Đã xóa toàn bộ dữ liệu (${result.purgedModules.length} module)`);
+      setSuperAdminPassword('');
+      setShowConfirmDialog(false);
     },
     onError: (error: any) => {
-      toast.error(error?.message || 'Xóa dữ liệu thất bại')
+      toast.error(error?.message || 'Xóa dữ liệu thất bại');
     },
-  })
+  });
 
   const handlePurge = () => {
     if (!superAdminPassword.trim()) {
-      toast.error('Cần nhập mật khẩu để xóa toàn bộ dữ liệu')
-      return
+      toast.error('Cần nhập mật khẩu để xóa toàn bộ dữ liệu');
+      return;
     }
-    purgeMutation.mutate()
-  }
+    purgeMutation.mutate();
+  };
 
   return (
     <section>
@@ -791,8 +791,8 @@ function PurgeSection() {
       <AppDialog
         open={showConfirmDialog}
         onOpenChange={(open) => {
-          setShowConfirmDialog(open)
-          if (!open) setSuperAdminPassword('')
+          setShowConfirmDialog(open);
+          if (!open) setSuperAdminPassword('');
         }}
         title="Xác nhận xóa toàn bộ dữ liệu"
         description="Hành động này không thể hoàn tác."
@@ -807,8 +807,8 @@ function PurgeSection() {
             <button
               type="button"
               onClick={() => {
-                setShowConfirmDialog(false)
-                setSuperAdminPassword('')
+                setShowConfirmDialog(false);
+                setSuperAdminPassword('');
               }}
               className={uiButtonSecondaryClass}
             >
@@ -849,5 +849,5 @@ function PurgeSection() {
         </div>
       </AppDialog>
     </section>
-  )
+  );
 }

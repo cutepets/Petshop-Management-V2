@@ -1,32 +1,32 @@
-'use client'
+'use client';
 
-import type { CSSProperties } from 'react'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
-import Script from 'next/script'
-import { useQuery } from '@tanstack/react-query'
-import { motion } from 'framer-motion'
-import { API_URL } from '@/lib/api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { useAuthStore } from '@/stores/auth.store'
+import type { CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Script from 'next/script';
+import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
+import { API_URL } from '@/lib/api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { useAuthStore } from '@/stores/auth.store';
 
 type GoogleAuthStatus = {
-  enabled: boolean
-  configured: boolean
-  clientId: string | null
-  allowedDomain: string | null
-  webAppBaseUrl: string
-  callbackUrl: string
-}
+  enabled: boolean;
+  configured: boolean;
+  clientId: string | null;
+  allowedDomain: string | null;
+  webAppBaseUrl: string;
+  callbackUrl: string;
+};
 
 type GoogleCodeResponse = {
-  code?: string
-  error?: string
-}
+  code?: string;
+  error?: string;
+};
 
 type GoogleCodeClient = {
-  requestCode: () => void
-}
+  requestCode: () => void;
+};
 
 declare global {
   interface Window {
@@ -34,38 +34,38 @@ declare global {
       accounts?: {
         oauth2?: {
           initCodeClient: (config: {
-            client_id: string
-            scope: string
-            ux_mode: 'popup'
-            callback: (response: GoogleCodeResponse) => void
-            error_callback?: (error: unknown) => void
-          }) => GoogleCodeClient
-        }
-      }
-    }
+            client_id: string;
+            scope: string;
+            ux_mode: 'popup';
+            callback: (response: GoogleCodeResponse) => void;
+            error_callback?: (error: unknown) => void;
+          }) => GoogleCodeClient;
+        };
+      };
+    };
   }
 }
 
 export function LoginForm() {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [isGoogleScriptReady, setIsGoogleScriptReady] = useState(false)
-  const [isGooglePending, setIsGooglePending] = useState(false)
-  const [googlePopupError, setGooglePopupError] = useState<string | null>(null)
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isGoogleScriptReady, setIsGoogleScriptReady] = useState(false);
+  const [isGooglePending, setIsGooglePending] = useState(false);
+  const [googlePopupError, setGooglePopupError] = useState<string | null>(null);
 
-  const { login, error, clearError, isLoading } = useAuthStore()
-  const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') ?? '/dashboard'
-  const googleError = searchParams.get('error')
-  const googleMessage = searchParams.get('message')
+  const { login, error, clearError, isLoading } = useAuthStore();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get('redirect') ?? '/dashboard';
+  const googleError = searchParams.get('error');
+  const googleMessage = searchParams.get('message');
   const googleStatusQuery = useQuery({
     queryKey: ['auth', 'google-status'],
     queryFn: async () => {
       const response = await fetch(`${API_URL}/api/auth/google/status`, {
         credentials: 'include',
-      })
-      const payload = await response.json()
+      });
+      const payload = await response.json();
       return (payload?.data ?? {
         enabled: false,
         configured: false,
@@ -73,61 +73,63 @@ export function LoginForm() {
         allowedDomain: null,
         webAppBaseUrl: '',
         callbackUrl: '',
-      }) as GoogleAuthStatus
+      }) as GoogleAuthStatus;
     },
     staleTime: 5 * 60 * 1000,
     retry: 1,
-  })
+  });
 
   const externalError = useMemo(() => {
     if (googleError !== 'google_auth_failed') {
-      return null
+      return null;
     }
-    return googleMessage || 'Đăng nhập Google thất bại'
-  }, [googleError, googleMessage])
+    return googleMessage || 'Đăng nhập Google thất bại';
+  }, [googleError, googleMessage]);
 
-  const googleStatus = googleStatusQuery.data
-  const canUseGoogleLogin = Boolean(googleStatus?.enabled && googleStatus?.configured)
-  const canUseGooglePopup = Boolean(canUseGoogleLogin && googleStatus?.clientId && isGoogleScriptReady)
-  const loading = isLoading || isGooglePending
-  const visibleError = error || externalError || googlePopupError
+  const googleStatus = googleStatusQuery.data;
+  const canUseGoogleLogin = Boolean(googleStatus?.enabled && googleStatus?.configured);
+  const canUseGooglePopup = Boolean(
+    canUseGoogleLogin && googleStatus?.clientId && isGoogleScriptReady,
+  );
+  const loading = isLoading || isGooglePending;
+  const visibleError = error || externalError || googlePopupError;
 
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    clearError()
+    event.preventDefault();
+    clearError();
 
     try {
-      await login(username, password)
-      toast.success('Đăng nhập thành công')
-      window.location.href = redirect
+      await login(username, password);
+      toast.success('Đăng nhập thành công');
+      window.location.href = redirect;
     } catch {
       // store handles the error message
     }
-  }
+  };
 
   const startGoogleRedirectLogin = () => {
-    const target = `${API_URL}/api/auth/google?redirect=${encodeURIComponent(redirect)}`
-    window.location.href = target
-  }
+    const target = `${API_URL}/api/auth/google?redirect=${encodeURIComponent(redirect)}`;
+    window.location.href = target;
+  };
 
   const handleGoogleLogin = () => {
-    setGooglePopupError(null)
+    setGooglePopupError(null);
 
     if (!googleStatus?.clientId || !window.google?.accounts?.oauth2) {
-      startGoogleRedirectLogin()
-      return
+      startGoogleRedirectLogin();
+      return;
     }
 
-    setIsGooglePending(true)
+    setIsGooglePending(true);
     const client = window.google.accounts.oauth2.initCodeClient({
       client_id: googleStatus.clientId,
       scope: 'openid email profile',
       ux_mode: 'popup',
       callback: async (response) => {
         if (!response.code) {
-          setIsGooglePending(false)
-          setGooglePopupError(response.error || 'Google popup did not return a login code')
-          return
+          setIsGooglePending(false);
+          setGooglePopupError(response.error || 'Google popup did not return a login code');
+          return;
         }
 
         try {
@@ -142,30 +144,30 @@ export function LoginForm() {
               code: response.code,
               redirect,
             }),
-          })
-          const payload = await result.json().catch(() => null)
+          });
+          const payload = await result.json().catch(() => null);
 
           if (!result.ok || !payload?.success) {
-            throw new Error(payload?.message || payload?.error || 'Google login failed')
+            throw new Error(payload?.message || payload?.error || 'Google login failed');
           }
 
-          toast.success('Đăng nhập Google thành công')
-          window.location.href = payload.redirect || redirect
+          toast.success('Đăng nhập Google thành công');
+          window.location.href = payload.redirect || redirect;
         } catch (popupError: any) {
-          setIsGooglePending(false)
-          setGooglePopupError(popupError?.message || 'Google login failed')
+          setIsGooglePending(false);
+          setGooglePopupError(popupError?.message || 'Google login failed');
         }
       },
       error_callback: (popupError) => {
-        setIsGooglePending(false)
+        setIsGooglePending(false);
         setGooglePopupError(
           popupError instanceof Error ? popupError.message : 'Google popup was closed or blocked',
-        )
+        );
       },
-    })
+    });
 
-    client.requestCode()
-  }
+    client.requestCode();
+  };
 
   return (
     <>
@@ -175,8 +177,10 @@ export function LoginForm() {
           strategy="afterInteractive"
           onLoad={() => setIsGoogleScriptReady(true)}
           onError={() => {
-            setIsGoogleScriptReady(false)
-            setGooglePopupError('Không tải được Google Identity script, có thể dùng redirect flow.')
+            setIsGoogleScriptReady(false);
+            setGooglePopupError(
+              'Không tải được Google Identity script, có thể dùng redirect flow.',
+            );
           }}
         />
       ) : null}
@@ -192,7 +196,15 @@ export function LoginForm() {
           padding: 40,
         }}
       >
-        <div style={{ marginBottom: 32, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+        <div
+          style={{
+            marginBottom: 32,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+          }}
+        >
           <motion.div
             whileHover={{ scale: 1.05, rotate: 5 }}
             whileTap={{ scale: 0.95 }}
@@ -200,7 +212,8 @@ export function LoginForm() {
               width: 56,
               height: 56,
               borderRadius: 16,
-              background: 'linear-gradient(135deg, var(--color-primary-500), var(--color-primary-700))',
+              background:
+                'linear-gradient(135deg, var(--color-primary-500), var(--color-primary-700))',
               boxShadow: '0 8px 16px color-mix(in srgb, var(--color-primary-500) 40%, transparent)',
               display: 'flex',
               alignItems: 'center',
@@ -211,7 +224,15 @@ export function LoginForm() {
           >
             P
           </motion.div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--color-foreground-base)', marginBottom: 0, letterSpacing: '-0.02em' }}>
+          <h1
+            style={{
+              fontSize: 26,
+              fontWeight: 800,
+              color: 'var(--color-foreground-base)',
+              marginBottom: 0,
+              letterSpacing: '-0.02em',
+            }}
+          >
             Đăng nhập
           </h1>
         </div>
@@ -233,7 +254,9 @@ export function LoginForm() {
             role="alert"
           >
             <span style={{ fontSize: 16 }}>!</span>
-            <span style={{ color: 'var(--color-error)', fontSize: 14, fontWeight: 500 }}>{visibleError}</span>
+            <span style={{ color: 'var(--color-error)', fontSize: 14, fontWeight: 500 }}>
+              {visibleError}
+            </span>
           </motion.div>
         )}
 
@@ -270,7 +293,9 @@ export function LoginForm() {
           <div className="mb-4 rounded-xl border border-border/60 bg-background-base px-4 py-3 text-sm text-foreground-muted">
             Đăng nhập Google hiện chưa sẵn sàng.
             {googleStatus?.enabled && !googleStatus?.configured ? (
-              <span className="mt-1 block">Admin cần hoàn tất client ID, client secret và redirect URI.</span>
+              <span className="mt-1 block">
+                Admin cần hoàn tất client ID, client secret và redirect URI.
+              </span>
             ) : null}
             {googleStatus?.allowedDomain ? (
               <span className="mt-1 block">Domain được phép: {googleStatus.allowedDomain}</span>
@@ -288,7 +313,13 @@ export function LoginForm() {
           <div style={{ marginBottom: 20 }}>
             <label
               htmlFor="username"
-              style={{ display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--color-foreground-secondary)', marginBottom: 8 }}
+              style={{
+                display: 'block',
+                fontSize: 14,
+                fontWeight: 600,
+                color: 'var(--color-foreground-secondary)',
+                marginBottom: 8,
+              }}
             >
               Tên đăng nhập hoặc SĐT
             </label>
@@ -308,7 +339,13 @@ export function LoginForm() {
           <div style={{ marginBottom: 32 }}>
             <label
               htmlFor="password"
-              style={{ display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--color-foreground-secondary)', marginBottom: 8 }}
+              style={{
+                display: 'block',
+                fontSize: 14,
+                fontWeight: 600,
+                color: 'var(--color-foreground-secondary)',
+                marginBottom: 8,
+              }}
             >
               Mật khẩu
             </label>
@@ -350,13 +387,14 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={loading || !username || !password}
-            className={(!username || !password || loading) ? '' : 'liquid-button'}
+            className={!username || !password || loading ? '' : 'liquid-button'}
             style={{
               width: '100%',
               padding: '14px',
-              background: loading || (!username || !password)
-                ? 'color-mix(in srgb, var(--color-primary-500) 40%, var(--color-background-tertiary))'
-                : undefined,
+              background:
+                loading || !username || !password
+                  ? 'color-mix(in srgb, var(--color-primary-500) 40%, var(--color-background-tertiary))'
+                  : undefined,
               color: 'white',
               border: 'none',
               borderRadius: 14,
@@ -414,7 +452,7 @@ export function LoginForm() {
         )}
       </motion.div>
     </>
-  )
+  );
 }
 
 function inputStyle(loading: boolean): CSSProperties {
@@ -429,5 +467,5 @@ function inputStyle(loading: boolean): CSSProperties {
     color: 'var(--color-foreground-base)',
     background: loading ? 'var(--color-background-tertiary)' : 'var(--color-background-base)',
     boxShadow: '0 2px 4px rgba(0,0,0,0.02) inset',
-  }
+  };
 }

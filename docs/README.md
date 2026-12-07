@@ -4,17 +4,17 @@
 
 ## Tai lieu chuan
 
-| Tai lieu                        | Muc dich                                               | Trang thai                      |
-| ------------------------------- | ------------------------------------------------------ | ------------------------------- |
-| `SYSTEM_OVERVIEW.md`            | Kien truc hien tai, kien truc SaaS dich va so do luong | Canonical                       |
-| `implementation-master-plan.md` | Lo trinh chuan hoa app, multi-tenant va AI             | Canonical                       |
-| `AI_PLATFORM.md`                | Hop dong, security boundary va lo trinh AI/WebMCP      | Canonical                       |
+| Tai lieu                        | Muc dich                                                | Trang thai                      |
+| ------------------------------- | ------------------------------------------------------- | ------------------------------- |
+| `SYSTEM_OVERVIEW.md`            | Kien truc hien tai, kien truc SaaS dich va so do luong  | Canonical                       |
+| `implementation-master-plan.md` | Lo trinh chuan hoa app, multi-tenant va AI              | Canonical                       |
+| `AI_PLATFORM.md`                | Hop dong, security boundary va lo trinh AI/WebMCP       | Canonical                       |
 | `product-catalog-combo-spec.md` | Dac ta chot cho Product, Service, Combo, POS va ton kho | Canonical feature specification |
-| `release-runbook.md`            | Local, staging, production, rollback va quality gates  | Canonical                       |
-| `PROJECT_COMPLETION_LOG.md`     | Log tong ket P0-P7, verification va launch residuals   | Historical completion record    |
-| `../CHANGELOG.md`               | Lich su phat hanh da merge                             | Historical                      |
-| `../ERRORS.md`                  | Incident va bai hoc van hanh                           | Historical; khong dung lam spec |
-| `../AGENTS.md`, `../CLAUDE.md`  | Quy dinh cho agent va code intelligence                | Operational                     |
+| `release-runbook.md`            | Local, staging, production, rollback va quality gates   | Canonical                       |
+| `PROJECT_COMPLETION_LOG.md`     | Log tong ket P0-P7, verification va launch residuals    | Historical completion record    |
+| `../CHANGELOG.md`               | Lich su phat hanh da merge                              | Historical                      |
+| `../ERRORS.md`                  | Incident va bai hoc van hanh                            | Historical; khong dung lam spec |
+| `../AGENTS.md`, `../CLAUDE.md`  | Quy dinh cho agent va code intelligence                 | Operational                     |
 
 ## Quy tac doc
 

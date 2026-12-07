@@ -3,13 +3,13 @@
  * Dynamically imports `exceljs` only when users actually export or import .xlsx files,
  * removing ~900KB+ from initial page bundles.
  */
-import type ExcelJS from 'exceljs'
+import type ExcelJS from 'exceljs';
 
-type Row = Record<string, string | number | boolean | null | undefined>
+type Row = Record<string, string | number | boolean | null | undefined>;
 
 async function loadExcelJs() {
-  const mod = await import('exceljs')
-  return mod.default
+  const mod = await import('exceljs');
+  return mod.default;
 }
 
 /**
@@ -20,20 +20,20 @@ export async function exportJsonToExcel(
   sheetName: string,
   fileName: string,
 ): Promise<void> {
-  if (rows.length === 0) return
+  if (rows.length === 0) return;
 
-  const Excel = await loadExcelJs()
-  const workbook = new Excel.Workbook()
-  const sheet = workbook.addWorksheet(sheetName)
+  const Excel = await loadExcelJs();
+  const workbook = new Excel.Workbook();
+  const sheet = workbook.addWorksheet(sheetName);
 
-  const headers = Object.keys(rows[0]!)
-  sheet.addRow(headers)
+  const headers = Object.keys(rows[0]!);
+  sheet.addRow(headers);
 
   for (const row of rows) {
-    sheet.addRow(headers.map((h) => row[h] ?? ''))
+    sheet.addRow(headers.map((h) => row[h] ?? ''));
   }
 
-  await triggerDownload(workbook, fileName)
+  await triggerDownload(workbook, fileName);
 }
 
 /**
@@ -43,20 +43,20 @@ export async function exportMultiSheetToExcel(
   sheets: Array<{ name: string; rows: Row[] }>,
   fileName: string,
 ): Promise<void> {
-  const Excel = await loadExcelJs()
-  const workbook = new Excel.Workbook()
+  const Excel = await loadExcelJs();
+  const workbook = new Excel.Workbook();
 
   for (const { name, rows } of sheets) {
-    const sheet = workbook.addWorksheet(name)
-    if (rows.length === 0) continue
-    const headers = Object.keys(rows[0]!)
-    sheet.addRow(headers)
+    const sheet = workbook.addWorksheet(name);
+    if (rows.length === 0) continue;
+    const headers = Object.keys(rows[0]!);
+    sheet.addRow(headers);
     for (const row of rows) {
-      sheet.addRow(headers.map((h) => row[h] ?? ''))
+      sheet.addRow(headers.map((h) => row[h] ?? ''));
     }
   }
 
-  await triggerDownload(workbook, fileName)
+  await triggerDownload(workbook, fileName);
 }
 
 /**
@@ -68,83 +68,83 @@ export async function exportAoaToExcel(
   fileName: string,
   colWidths?: number[],
 ): Promise<void> {
-  const Excel = await loadExcelJs()
-  const workbook = new Excel.Workbook()
-  const sheet = workbook.addWorksheet(sheetName)
+  const Excel = await loadExcelJs();
+  const workbook = new Excel.Workbook();
+  const sheet = workbook.addWorksheet(sheetName);
 
   for (const row of data) {
-    sheet.addRow(row)
+    sheet.addRow(row);
   }
 
   if (colWidths) {
-    sheet.columns = colWidths.map((width) => ({ width }))
+    sheet.columns = colWidths.map((width) => ({ width }));
   }
 
-  await triggerDownload(workbook, fileName)
+  await triggerDownload(workbook, fileName);
 }
 
 /**
  * Read the first sheet of an Excel File into an Array of Arrays.
  */
 export async function importExcelToAoa(file: File): Promise<any[][]> {
-  const [Excel, arrayBuffer] = await Promise.all([loadExcelJs(), file.arrayBuffer()])
-  const workbook = new Excel.Workbook()
-  await workbook.xlsx.load(arrayBuffer)
+  const [Excel, arrayBuffer] = await Promise.all([loadExcelJs(), file.arrayBuffer()]);
+  const workbook = new Excel.Workbook();
+  await workbook.xlsx.load(arrayBuffer);
 
-  const worksheet = workbook.worksheets[0]
-  if (!worksheet) return []
+  const worksheet = workbook.worksheets[0];
+  if (!worksheet) return [];
 
-  const result: any[][] = []
+  const result: any[][] = [];
 
   worksheet.eachRow({ includeEmpty: false }, (row) => {
-    const rowValues = Array.isArray(row.values) ? row.values.slice(1) : []
+    const rowValues = Array.isArray(row.values) ? row.values.slice(1) : [];
     const mapped = rowValues.map((cell: any) => {
       if (cell && typeof cell === 'object' && cell.result !== undefined) {
-        return cell.result
+        return cell.result;
       }
-      return cell
-    })
+      return cell;
+    });
 
     if (mapped.length > 0) {
-      result.push(mapped)
+      result.push(mapped);
     }
-  })
+  });
 
-  return result
+  return result;
 }
 
 export async function importExcelSheetsToAoa(file: File): Promise<Record<string, any[][]>> {
-  const [Excel, arrayBuffer] = await Promise.all([loadExcelJs(), file.arrayBuffer()])
-  const workbook = new Excel.Workbook()
-  await workbook.xlsx.load(arrayBuffer)
-  const result: Record<string, any[][]> = {}
+  const [Excel, arrayBuffer] = await Promise.all([loadExcelJs(), file.arrayBuffer()]);
+  const workbook = new Excel.Workbook();
+  await workbook.xlsx.load(arrayBuffer);
+  const result: Record<string, any[][]> = {};
 
   for (const worksheet of workbook.worksheets) {
-    const rows: any[][] = []
+    const rows: any[][] = [];
     worksheet.eachRow({ includeEmpty: false }, (row) => {
-      const values = Array.isArray(row.values) ? row.values.slice(1) : []
+      const values = Array.isArray(row.values) ? row.values.slice(1) : [];
       const mapped = values.map((cell: any) =>
         cell && typeof cell === 'object' && cell.result !== undefined ? cell.result : cell,
-      )
-      if (mapped.length > 0) rows.push(mapped)
-    })
-    result[worksheet.name] = rows
+      );
+      if (mapped.length > 0) rows.push(mapped);
+    });
+    result[worksheet.name] = rows;
   }
 
-  return result
+  return result;
 }
 
 // ── Internal ────────────────────────────────────────────────────────────────
 
 async function triggerDownload(workbook: ExcelJS.Workbook, fileName: string): Promise<void> {
-  const buffer = await workbook.xlsx.writeBuffer()
+  const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  a.click()
-  URL.revokeObjectURL(url)
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
 }

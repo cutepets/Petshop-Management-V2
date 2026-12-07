@@ -1,3 +1,3 @@
 export class ReorderCagesCommand {
-    constructor(public readonly cageIds: string[]) { }
+  constructor(public readonly cageIds: string[]) {}
 }

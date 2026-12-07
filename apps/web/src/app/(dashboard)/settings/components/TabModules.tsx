@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import React from 'react'
+import React from 'react';
 import {
   AlertCircle,
   BadgePercent,
@@ -12,24 +12,24 @@ import {
   Package,
   PawPrint,
   Scissors,
-} from 'lucide-react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { cn } from '@/lib/utils'
-import { api } from '@/lib/api'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { FormGrid, FormSection } from '@/components/ui/form-layout'
+} from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { cn } from '@/lib/utils';
+import { api } from '@/lib/api';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { FormGrid, FormSection } from '@/components/ui/form-layout';
 
 type ModuleConfig = {
-  key: string
-  displayName: string
-  description: string
-  isActive: boolean
-  isCore: boolean
-  icon: string
-  sortOrder: number
-  version: string
-}
+  key: string;
+  displayName: string;
+  description: string;
+  isActive: boolean;
+  isCore: boolean;
+  icon: string;
+  sortOrder: number;
+  version: string;
+};
 
 const MODULE_ICON_BY_KEY = {
   pet: PawPrint,
@@ -37,7 +37,7 @@ const MODULE_ICON_BY_KEY = {
   grooming: Scissors,
   equipment: MonitorSmartphone,
   promotions: BadgePercent,
-} as const
+} as const;
 
 const MODULE_ICON_BY_NAME = {
   BadgePercent,
@@ -47,19 +47,19 @@ const MODULE_ICON_BY_NAME = {
   Package,
   PawPrint,
   Scissors,
-} as const
+} as const;
 
 function resolveModuleIcon(module: ModuleConfig) {
-  const iconName = String(module.icon ?? '').trim()
+  const iconName = String(module.icon ?? '').trim();
   const Icon =
     MODULE_ICON_BY_NAME[iconName as keyof typeof MODULE_ICON_BY_NAME] ??
-    MODULE_ICON_BY_KEY[module.key as keyof typeof MODULE_ICON_BY_KEY]
+    MODULE_ICON_BY_KEY[module.key as keyof typeof MODULE_ICON_BY_KEY];
 
   if (Icon) {
-    return <Icon size={20} strokeWidth={1.9} />
+    return <Icon size={20} strokeWidth={1.9} />;
   }
 
-  return <span className="text-base">{iconName || '📦'}</span>
+  return <span className="text-base">{iconName || '📦'}</span>;
 }
 
 function ModuleCard({
@@ -67,9 +67,9 @@ function ModuleCard({
   onToggle,
   isToggling,
 }: {
-  module: ModuleConfig
-  onToggle: (key: string, isActive: boolean) => void
-  isToggling: boolean
+  module: ModuleConfig;
+  onToggle: (key: string, isActive: boolean) => void;
+  isToggling: boolean;
 }) {
   return (
     <div
@@ -150,12 +150,12 @@ function ModuleCard({
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 export function TabModules() {
-  const queryClient = useQueryClient()
-  const [togglingKey, setTogglingKey] = React.useState<string | null>(null)
+  const queryClient = useQueryClient();
+  const [togglingKey, setTogglingKey] = React.useState<string | null>(null);
 
   const {
     data: modules = [],
@@ -164,15 +164,15 @@ export function TabModules() {
   } = useQuery({
     queryKey: ['settings', 'modules'],
     queryFn: async () => {
-      const response = await api.get('/settings/modules')
-      return response.data.data as ModuleConfig[]
+      const response = await api.get('/settings/modules');
+      return response.data.data as ModuleConfig[];
     },
-  })
+  });
 
   const mutationToggle = useMutation({
     mutationFn: async ({ key, isActive }: { key: string; isActive: boolean }) => {
-      const response = await api.patch(`/settings/modules/${key}`, { isActive })
-      return response.data.data as ModuleConfig
+      const response = await api.patch(`/settings/modules/${key}`, { isActive });
+      return response.data.data as ModuleConfig;
     },
     onMutate: ({ key }) => setTogglingKey(key),
     onSuccess: (updated) => {
@@ -180,30 +180,30 @@ export function TabModules() {
         updated.isActive
           ? `Đã bật module "${updated.displayName}"`
           : `Đã tắt module "${updated.displayName}"`,
-      )
-      queryClient.invalidateQueries({ queryKey: ['settings', 'modules'] })
+      );
+      queryClient.invalidateQueries({ queryKey: ['settings', 'modules'] });
     },
     onError: () => {
-      toast.error('Không thể thay đổi trạng thái module. Vui lòng thử lại.')
+      toast.error('Không thể thay đổi trạng thái module. Vui lòng thử lại.');
     },
     onSettled: () => setTogglingKey(null),
-  })
+  });
 
   const handleToggle = async (key: string, isActive: boolean) => {
-    if (togglingKey) return
+    if (togglingKey) return;
     if (
       !isActive &&
       !(await confirmDialog(
         'Bạn chắc chắn muốn TẮT module này? Tất cả chức năng liên quan sẽ ngừng hoạt động.',
       ))
     ) {
-      return
+      return;
     }
-    mutationToggle.mutate({ key, isActive })
-  }
+    mutationToggle.mutate({ key, isActive });
+  };
 
-  const activeCount = modules.filter((m) => m.isActive && !m.isCore).length
-  const totalCount = modules.filter((m) => !m.isCore).length
+  const activeCount = modules.filter((m) => m.isActive && !m.isCore).length;
+  const totalCount = modules.filter((m) => !m.isCore).length;
 
   return (
     <FormSection
@@ -256,5 +256,5 @@ export function TabModules() {
         </div>
       ) : null}
     </FormSection>
-  )
+  );
 }

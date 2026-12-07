@@ -17,52 +17,51 @@ export async function createVietQrPaymentRequest(amount: number, orderNote: stri
   try {
     console.log(`[1] Đang tạo đơn hàng tạm trên Sapo với số tiền ${amount}...`);
     // BƯỚC 1: TẠO ĐƠN HÀNG (Dùng OpenAPI)
-    const createOrderResponse = await fetch(
-      `${SAPO_API_URL}/orders.json`,
-      {
-        method: 'POST',
-        headers: {
-          'X-Sapo-Access-Token': ACCESS_TOKEN,
-          'Content-Type': 'application/json',
+    const createOrderResponse = await fetch(`${SAPO_API_URL}/orders.json`, {
+      method: 'POST',
+      headers: {
+        'X-Sapo-Access-Token': ACCESS_TOKEN,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        order: {
+          note: orderNote,
+          location_id: LOCATION_ID,
+          // Đơn mồi, tạo line item giả có giá trị bằng amount
+          order_line_items: [
+            {
+              quantity: 1,
+              price: amount,
+              note: 'App Payment Request',
+            },
+          ],
+          prepayments: [
+            {
+              payment_method_id: 3651010, // ID của BIDV VietQR
+              payment_method_name: 'BIDV VietQR',
+              amount: amount,
+              paid_amount: amount,
+            },
+          ],
         },
-        body: JSON.stringify({
-          order: {
-            note: orderNote,
-            location_id: LOCATION_ID,
-            // Đơn mồi, tạo line item giả có giá trị bằng amount
-            order_line_items: [
-              {
-                quantity: 1,
-                price: amount,
-                note: 'App Payment Request',
-              },
-            ],
-            prepayments: [
-              {
-                payment_method_id: 3651010, // ID của BIDV VietQR
-                payment_method_name: 'BIDV VietQR',
-                amount: amount,
-                paid_amount: amount,
-              },
-            ],
-          },
-        }),
-      }
-    );
+      }),
+    });
 
     if (!createOrderResponse.ok) {
       const errorText = await createOrderResponse.text();
       throw new Error(`Sapo API Error: ${errorText}`);
     }
 
-    const { order: orderData } = await createOrderResponse.json() as any;
+    const { order: orderData } = (await createOrderResponse.json()) as any;
     const orderId = orderData.id;
     // Giả sử prepayment đầu tiên là VietQR
     const paymentId = orderData.prepayments[0]?.id;
 
     if (!paymentId) throw new Error('Không tìm thấy prepayment ID trong response');
 
-    console.log(`[2] Tạo đơn thành công! OrderID: ${orderId}, PaymentID: ${paymentId}. Đang lấy chuỗi QR...`);
+    console.log(
+      `[2] Tạo đơn thành công! OrderID: ${orderId}, PaymentID: ${paymentId}. Đang lấy chuỗi QR...`,
+    );
 
     // BƯỚC 2: GỌI API ĐỂ LẤY CHUỖI QR TỪ ORDER_ID & PAYMENT_ID
     const qrResponse = await fetch(
@@ -71,7 +70,7 @@ export async function createVietQrPaymentRequest(amount: number, orderNote: stri
         headers: {
           'X-Sapo-Access-Token': ACCESS_TOKEN,
         },
-      }
+      },
     );
 
     if (!qrResponse.ok) {
@@ -79,19 +78,18 @@ export async function createVietQrPaymentRequest(amount: number, orderNote: stri
       throw new Error(`Sapo QR API Error: ${errorText}`);
     }
 
-    const qrData = await qrResponse.json() as any;
+    const qrData = (await qrResponse.json()) as any;
     console.log('[3] Thành công lấy mã QR!');
-    
+
     return {
       success: true,
       orderId,
       paymentId,
-      qrUrl: qrData.qr_url,          // Chuỗi "000201010212..." hoặc URL
+      qrUrl: qrData.qr_url, // Chuỗi "000201010212..." hoặc URL
       bankAccount: qrData.bank_account,
       bankName: qrData.bank_name,
       transferContent: qrData.transfer_content, // Nội dung chuyển khoản theo chuẩn Sapo sinh ra
     };
-
   } catch (error: any) {
     console.error('Lỗi khi tạo Payment Request:', error.message);
     return { success: false, error: error.message };
@@ -112,7 +110,7 @@ export async function listPaidOrders(sinceDate?: string, limit = 50) {
   const fromDate = sinceDate ?? new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
   const params = new URLSearchParams({
     financial_status: 'paid',
-    tag: 'App_Payment',         // Chỉ lấy đơn mồi do App tạo
+    tag: 'App_Payment', // Chỉ lấy đơn mồi do App tạo
     created_at_min: fromDate,
     limit: String(limit),
     fields: 'id,financial_status,total_price,note,prepayments,created_at,tags',
@@ -127,7 +125,7 @@ export async function listPaidOrders(sinceDate?: string, limit = 50) {
     throw new Error(`Sapo listPaidOrders Error: ${err}`);
   }
 
-  const { orders } = await response.json() as any;
+  const { orders } = (await response.json()) as any;
   console.log(`[listPaidOrders] Tìm thấy ${orders.length} đơn đã thanh toán từ ${fromDate}`);
 
   // Map lại thông tin cần thiết
@@ -152,7 +150,7 @@ export async function listPaidOrders(sinceDate?: string, limit = 50) {
 export async function checkSinglePayment(orderId: number, paymentId: number) {
   const response = await fetch(
     `${SAPO_API_URL}/orders/${orderId}/prepayments/${paymentId}.json?check_cancel_order=true`,
-    { headers: { 'X-Sapo-Access-Token': ACCESS_TOKEN } }
+    { headers: { 'X-Sapo-Access-Token': ACCESS_TOKEN } },
   );
 
   if (!response.ok) {
@@ -160,13 +158,13 @@ export async function checkSinglePayment(orderId: number, paymentId: number) {
     throw new Error(`Sapo checkPayment Error: ${err}`);
   }
 
-  const data = await response.json() as any;
+  const data = (await response.json()) as any;
   const prepayment = data.prepayment;
 
   return {
     orderId,
     paymentId,
-    status: prepayment?.status,            // "pending" | "paid" | "cancelled"
+    status: prepayment?.status, // "pending" | "paid" | "cancelled"
     amount: prepayment?.amount,
     paidAmount: prepayment?.paid_amount,
     isPaid: prepayment?.status === 'paid',
@@ -178,10 +176,7 @@ export async function checkSinglePayment(orderId: number, paymentId: number) {
 // ==========================================
 export function verifySapoWebhook(rawBody: string, sapoHmacHeader: string): boolean {
   // Sapo dùng Secret Key (ở đây là API Key / Shared Secret) để hash chuẩn sha256 base64
-  const generatedSignature = crypto
-    .createHmac('sha256', API_KEY)
-    .update(rawBody)
-    .digest('base64');
+  const generatedSignature = crypto.createHmac('sha256', API_KEY).update(rawBody).digest('base64');
 
   // Khớp với Header từ Sapo đẩy sang (X-Sapo-Hmac-Sha256)
   return generatedSignature === sapoHmacHeader;

@@ -26,7 +26,10 @@ export const groomingOrderItemsInclude = {
 } as const;
 
 function normalizeExtraServicesSnapshot(pricingSnapshot: unknown) {
-  const snapshot = ((pricingSnapshot as Record<string, unknown> | null) ?? {}) as Record<string, unknown>;
+  const snapshot = ((pricingSnapshot as Record<string, unknown> | null) ?? {}) as Record<
+    string,
+    unknown
+  >;
   return Array.isArray(snapshot.extraServices) ? snapshot.extraServices : [];
 }
 

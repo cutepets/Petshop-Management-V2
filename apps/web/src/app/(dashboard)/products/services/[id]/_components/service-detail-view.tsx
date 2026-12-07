@@ -1,14 +1,14 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Clock3, ImagePlus, Loader2, Pencil, Trash2 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
-import { PageContainer } from '@/components/layout/PageLayout'
-import { AppDialog } from '@/components/ui/app-dialog'
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Clock3, ImagePlus, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { PageContainer } from '@/components/layout/PageLayout';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonDangerClass,
   uiButtonPrimaryClass,
@@ -16,24 +16,24 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { uploadApi } from '@/lib/api'
-import { inventoryApi } from '@/lib/api/inventory.api'
+} from '@/components/ui/form-layout';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { uploadApi } from '@/lib/api';
+import { inventoryApi } from '@/lib/api/inventory.api';
 
 type ServiceDraft = {
-  name: string
-  code: string
-  price: string
-  costPrice: string
-  vat: string
-  unit: string
-  categoryId: string
-  description: string
-  durationMinutes: string
-  image: string
-}
+  name: string;
+  code: string;
+  price: string;
+  costPrice: string;
+  vat: string;
+  unit: string;
+  categoryId: string;
+  description: string;
+  durationMinutes: string;
+  image: string;
+};
 
 const emptyDraft: ServiceDraft = {
   name: '',
@@ -46,7 +46,7 @@ const emptyDraft: ServiceDraft = {
   description: '',
   durationMinutes: '',
   image: '',
-}
+};
 
 function toDraft(service: any): ServiceDraft {
   return {
@@ -60,44 +60,44 @@ function toDraft(service: any): ServiceDraft {
     description: service.description ?? '',
     durationMinutes: String(service.durationMinutes ?? service.duration ?? ''),
     image: service.image ?? '',
-  }
+  };
 }
 
 function formatMoney(value: number) {
-  return `${value.toLocaleString('vi-VN')} đ`
+  return `${value.toLocaleString('vi-VN')} đ`;
 }
 
 export function ServiceDetailView({ serviceId }: { serviceId: string }) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { hasAnyPermission, isLoading: authLoading } = useAuthorization()
-  const canRead = hasAnyPermission(['service.read'])
-  const canUpdate = hasAnyPermission(['service.update'])
-  const canDelete = hasAnyPermission(['service.delete'])
-  const [isEditOpen, setIsEditOpen] = useState(false)
-  const [draft, setDraft] = useState<ServiceDraft>(emptyDraft)
-  const [imageUploading, setImageUploading] = useState(false)
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { hasAnyPermission, isLoading: authLoading } = useAuthorization();
+  const canRead = hasAnyPermission(['service.read']);
+  const canUpdate = hasAnyPermission(['service.update']);
+  const canDelete = hasAnyPermission(['service.delete']);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [draft, setDraft] = useState<ServiceDraft>(emptyDraft);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const serviceQuery = useQuery({
     queryKey: ['service-detail', serviceId],
     queryFn: () => inventoryApi.getService(serviceId),
     enabled: canRead,
-  })
+  });
   const categoriesQuery = useQuery({
     queryKey: ['catalog-categories'],
     queryFn: () => inventoryApi.getCategories(),
     enabled: isEditOpen,
-  })
-  const service = serviceQuery.data?.data
-  const categories = categoriesQuery.data?.data ?? categoriesQuery.data ?? []
+  });
+  const service = serviceQuery.data?.data;
+  const categories = categoriesQuery.data?.data ?? categoriesQuery.data ?? [];
 
   useEffect(() => {
-    if (service) setDraft(toDraft(service))
-  }, [service])
+    if (service) setDraft(toDraft(service));
+  }, [service]);
 
   useEffect(() => {
-    if (!authLoading && !canRead) router.replace('/dashboard')
-  }, [authLoading, canRead, router])
+    if (!authLoading && !canRead) router.replace('/dashboard');
+  }, [authLoading, canRead, router]);
 
   const updateMutation = useMutation({
     mutationFn: () =>
@@ -115,33 +115,33 @@ export function ServiceDetailView({ serviceId }: { serviceId: string }) {
         image: draft.image || undefined,
       }),
     onSuccess: () => {
-      toast.success('Đã cập nhật dịch vụ')
-      queryClient.invalidateQueries({ queryKey: ['service-detail', serviceId] })
-      queryClient.invalidateQueries({ queryKey: ['catalog-services'] })
-      setIsEditOpen(false)
+      toast.success('Đã cập nhật dịch vụ');
+      queryClient.invalidateQueries({ queryKey: ['service-detail', serviceId] });
+      queryClient.invalidateQueries({ queryKey: ['catalog-services'] });
+      setIsEditOpen(false);
     },
     onError: (error: any) =>
       toast.error(error?.response?.data?.message ?? 'Không thể cập nhật dịch vụ'),
-  })
+  });
 
   const deleteMutation = useMutation({
     mutationFn: () => inventoryApi.deleteService(serviceId),
     onSuccess: () => {
-      toast.success('Đã lưu trữ dịch vụ')
-      queryClient.invalidateQueries({ queryKey: ['catalog-services'] })
-      router.push('/products/services')
+      toast.success('Đã lưu trữ dịch vụ');
+      queryClient.invalidateQueries({ queryKey: ['catalog-services'] });
+      router.push('/products/services');
     },
     onError: (error: any) =>
       toast.error(error?.response?.data?.message ?? 'Không thể lưu trữ dịch vụ'),
-  })
+  });
 
   const handleDelete = async () => {
     if (service && (await confirmDialog(`Lưu trữ dịch vụ "${service.name}"?`)))
-      deleteMutation.mutate()
-  }
+      deleteMutation.mutate();
+  };
 
   const uploadImage = async (file: File) => {
-    setImageUploading(true)
+    setImageUploading(true);
     try {
       const image = await uploadApi.uploadImage(file, {
         scope: 'services',
@@ -149,25 +149,25 @@ export function ServiceDetailView({ serviceId }: { serviceId: string }) {
         ownerId: serviceId,
         fieldName: 'image',
         displayName: draft.name || service?.name || 'service',
-      })
-      setDraft((current) => ({ ...current, image }))
+      });
+      setDraft((current) => ({ ...current, image }));
     } catch (error: any) {
-      toast.error(error?.message || 'Không thể tải ảnh')
+      toast.error(error?.message || 'Không thể tải ảnh');
     } finally {
-      setImageUploading(false)
+      setImageUploading(false);
     }
-  }
+  };
 
-  if (authLoading || !canRead) return null
+  if (authLoading || !canRead) return null;
   if (serviceQuery.isLoading)
     return (
       <div className="text-foreground-muted flex h-40 items-center justify-center">
         <Loader2 className="animate-spin" size={22} />
       </div>
-    )
-  if (!service) return <div className="text-error p-6 text-center">Không tìm thấy dịch vụ</div>
+    );
+  if (!service) return <div className="text-error p-6 text-center">Không tìm thấy dịch vụ</div>;
 
-  const duration = service.durationMinutes ?? service.duration
+  const duration = service.durationMinutes ?? service.duration;
 
   return (
     <PageContainer maxWidth="full" className="min-w-0 overflow-auto p-3 md:p-4">
@@ -298,7 +298,7 @@ export function ServiceDetailView({ serviceId }: { serviceId: string }) {
       <AppDialog
         open={isEditOpen}
         onOpenChange={(open) => {
-          if (!open) setIsEditOpen(false)
+          if (!open) setIsEditOpen(false);
         }}
         title="Sửa dịch vụ"
         description="Cập nhật thông tin dịch vụ và bảng giá."
@@ -450,9 +450,9 @@ export function ServiceDetailView({ serviceId }: { serviceId: string }) {
                   className="hidden"
                   disabled={imageUploading}
                   onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    event.target.value = ''
-                    if (file) void uploadImage(file)
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (file) void uploadImage(file);
                   }}
                 />
               </label>
@@ -471,7 +471,7 @@ export function ServiceDetailView({ serviceId }: { serviceId: string }) {
         </div>
       </AppDialog>
     </PageContainer>
-  )
+  );
 }
 
 function InfoItem({ label, value }: { label: string; value: string }) {
@@ -482,5 +482,5 @@ function InfoItem({ label, value }: { label: string; value: string }) {
         {value}
       </div>
     </div>
-  )
+  );
 }

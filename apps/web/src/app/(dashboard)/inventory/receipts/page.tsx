@@ -1,14 +1,14 @@
-import { Metadata } from 'next'
-import { Suspense } from 'react'
-import { ReceiptList } from './_components/receipt-list'
+import { Metadata } from 'next';
+import { Suspense } from 'react';
+import { ReceiptList } from './_components/receipt-list';
 
 export const metadata: Metadata = {
   title: 'Phiếu nhập',
   description: 'Quản lý phiếu nhập kho',
-}
+};
 
 function ReceiptListLoading() {
-  return <div className="p-4">Đang tải...</div>
+  return <div className="p-4">Đang tải...</div>;
 }
 
 export default function ReceiptsPage() {
@@ -18,5 +18,5 @@ export default function ReceiptsPage() {
         <ReceiptList />
       </Suspense>
     </>
-  )
+  );
 }

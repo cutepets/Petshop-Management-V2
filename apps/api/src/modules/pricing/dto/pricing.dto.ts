@@ -1,241 +1,250 @@
-import { IsArray, IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator'
-import { Type } from 'class-transformer'
+import {
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
-export type PricingServiceType = 'GROOMING' | 'HOTEL'
-export type PricingDayType = 'REGULAR' | 'HOLIDAY'
+export type PricingServiceType = 'GROOMING' | 'HOTEL';
+export type PricingDayType = 'REGULAR' | 'HOLIDAY';
 
 export class PricingQueryDto {
   @IsIn(['GROOMING', 'HOTEL'])
   @IsOptional()
-  serviceType?: PricingServiceType
+  serviceType?: PricingServiceType;
 
   @IsString()
   @IsOptional()
-  species?: string
+  species?: string;
 
   @IsNumber()
   @IsOptional()
-  year?: number
+  year?: number;
 
   @IsIn(['REGULAR', 'HOLIDAY'])
   @IsOptional()
-  dayType?: PricingDayType
+  dayType?: PricingDayType;
 }
 
 export class UpsertWeightBandDto {
   @IsString()
   @IsOptional()
-  id?: string
+  id?: string;
 
   @IsIn(['GROOMING', 'HOTEL'])
-  serviceType!: PricingServiceType
+  serviceType!: PricingServiceType;
 
   @IsString()
   @IsOptional()
-  species?: string | null
+  species?: string | null;
 
   @IsString()
-  label!: string
+  label!: string;
 
   @IsNumber()
-  minWeight!: number
-
-  @IsNumber()
-  @IsOptional()
-  maxWeight?: number | null
+  minWeight!: number;
 
   @IsNumber()
   @IsOptional()
-  sortOrder?: number
+  maxWeight?: number | null;
+
+  @IsNumber()
+  @IsOptional()
+  sortOrder?: number;
 
   @IsBoolean()
   @IsOptional()
-  isActive?: boolean
+  isActive?: boolean;
 }
 
 export class CreatePresetWeightBandsDto {
   @IsIn(['GROOMING', 'HOTEL'])
-  serviceType!: PricingServiceType
+  serviceType!: PricingServiceType;
 
   @IsString()
   @IsOptional()
-  species?: string
+  species?: string;
 }
 
 export class SpaRuleInputDto {
   @IsString()
   @IsOptional()
-  id?: string
+  id?: string;
 
   @IsString()
   @IsOptional()
-  sku?: string | null
+  sku?: string | null;
 
   @IsString()
   @IsOptional()
-  imageUrl?: string | null
+  imageUrl?: string | null;
 
   @IsString()
   @IsOptional()
-  species?: string | null
+  species?: string | null;
 
   @IsString()
-  packageCode!: string
-
-  @IsString()
-  @IsOptional()
-  label?: string | null
+  packageCode!: string;
 
   @IsString()
   @IsOptional()
-  weightBandId?: string | null
+  label?: string | null;
+
+  @IsString()
+  @IsOptional()
+  weightBandId?: string | null;
 
   @IsNumber()
   @IsOptional()
-  minWeight?: number | null
+  minWeight?: number | null;
 
   @IsNumber()
   @IsOptional()
-  maxWeight?: number | null
+  maxWeight?: number | null;
 
   @IsNumber()
-  price!: number
+  price!: number;
 
   @IsNumber()
   @IsOptional()
-  durationMinutes?: number | null
+  durationMinutes?: number | null;
 
   @IsBoolean()
   @IsOptional()
-  isActive?: boolean
+  isActive?: boolean;
 }
 
 export class BulkUpsertSpaRulesDto {
   @IsString()
   @IsOptional()
-  species?: string | null
+  species?: string | null;
 
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SpaRuleInputDto)
-  rules!: SpaRuleInputDto[]
+  rules!: SpaRuleInputDto[];
 }
 
 export class HotelRuleInputDto {
   @IsString()
   @IsOptional()
-  id?: string
+  id?: string;
 
   @IsString()
   @IsOptional()
-  sku?: string | null
+  sku?: string | null;
 
   @IsNumber()
-  year!: number
+  year!: number;
 
   @IsString()
   @IsOptional()
-  species?: string | null
+  species?: string | null;
 
   @IsString()
-  weightBandId!: string
+  weightBandId!: string;
 
   @IsIn(['REGULAR', 'HOLIDAY'])
-  dayType!: PricingDayType
+  dayType!: PricingDayType;
 
   @IsNumber()
-  fullDayPrice!: number
+  fullDayPrice!: number;
 
   @IsBoolean()
   @IsOptional()
-  isActive?: boolean
+  isActive?: boolean;
 }
 
 export class BulkUpsertHotelRulesDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => HotelRuleInputDto)
-  rules!: HotelRuleInputDto[]
+  rules!: HotelRuleInputDto[];
 }
 
 export class HotelExtraServiceInputDto {
   @IsString()
   @IsOptional()
-  sku?: string | null
+  sku?: string | null;
 
   @IsString()
   @IsOptional()
-  imageUrl?: string | null
+  imageUrl?: string | null;
 
   @IsString()
-  name!: string
+  name!: string;
 
   @IsNumber()
   @IsOptional()
-  minWeight?: number | null
+  minWeight?: number | null;
 
   @IsNumber()
   @IsOptional()
-  maxWeight?: number | null
+  maxWeight?: number | null;
 
   @IsNumber()
-  price!: number
+  price!: number;
 }
 
 export class BulkUpsertHotelExtraServicesDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => HotelExtraServiceInputDto)
-  services!: HotelExtraServiceInputDto[]
+  services!: HotelExtraServiceInputDto[];
 }
 
 export class CreateHolidayDto {
   @IsDateString()
   @IsOptional()
-  date?: string
+  date?: string;
 
   @IsDateString()
   @IsOptional()
-  startDate?: string
+  startDate?: string;
 
   @IsDateString()
   @IsOptional()
-  endDate?: string
+  endDate?: string;
 
   @IsString()
-  name!: string
+  name!: string;
 
   @IsBoolean()
   @IsOptional()
-  isRecurring?: boolean
+  isRecurring?: boolean;
 
   @IsBoolean()
   @IsOptional()
-  isActive?: boolean
+  isActive?: boolean;
 }
 
 export class UpdateHolidayDto {
   @IsDateString()
   @IsOptional()
-  date?: string
+  date?: string;
 
   @IsDateString()
   @IsOptional()
-  startDate?: string
+  startDate?: string;
 
   @IsDateString()
   @IsOptional()
-  endDate?: string
+  endDate?: string;
 
   @IsString()
   @IsOptional()
-  name?: string
+  name?: string;
 
   @IsBoolean()
   @IsOptional()
-  isRecurring?: boolean
+  isRecurring?: boolean;
 
   @IsBoolean()
   @IsOptional()
-  isActive?: boolean
+  isActive?: boolean;
 }

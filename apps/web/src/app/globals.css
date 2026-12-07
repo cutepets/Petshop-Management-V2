@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 @source "../";
 @source "../../../../packages/ui/src";
@@ -150,9 +150,9 @@
   }
 
   /* Dark-theme overrides for native browser inputs */
-  .dark input[type='date'],
-  .dark input[type='time'],
-  .dark input[type='datetime-local'],
+  .dark input[type="date"],
+  .dark input[type="time"],
+  .dark input[type="datetime-local"],
   .dark select {
     color-scheme: dark;
   }
@@ -167,7 +167,7 @@
      IMPORTANT: Tailwind v4 @theme resolves hsl(var(--bg)) into static values on :root.
      So overriding --bg alone is NOT enough — must override the computed --color-* vars.
   */
-  body[data-pos-theme='dark'] {
+  body[data-pos-theme="dark"] {
     color-scheme: dark;
     /* raw tokens */
     --bg: 222 47% 11%;
@@ -200,7 +200,7 @@
     --color-surface-hover: hsl(222 47% 16%);
   }
 
-  body[data-pos-theme='light'] {
+  body[data-pos-theme="light"] {
     color-scheme: light;
     /* raw tokens */
     --bg: 210 40% 98%;

@@ -1,68 +1,68 @@
-import { BadRequestException } from '@nestjs/common'
-import { decryptSecret, encryptSecret } from '../../../common/utils/secret-box.util.js'
+import { BadRequestException } from '@nestjs/common';
+import { decryptSecret, encryptSecret } from '../../../common/utils/secret-box.util.js';
 import type {
   BackupCatalogEntry,
   BackupDataBlockCatalogEntry,
   BackupModuleId,
-} from './backup.types.js'
+} from './backup.types.js';
 
-type BackupDbClient = Record<string, any>
-export type BackupScope = { workspaceId: string }
+type BackupDbClient = Record<string, any>;
+export type BackupScope = { workspaceId: string };
 
 type BackupModelSpec = {
-  dataset: string
-  delegate: string
-  where?: Record<string, unknown>
-  exportTransform?: (record: any) => any
-  restoreTransform?: (record: any) => any
-}
+  dataset: string;
+  delegate: string;
+  where?: Record<string, unknown>;
+  exportTransform?: (record: any) => any;
+  restoreTransform?: (record: any) => any;
+};
 
 type BackupModuleExportResult = {
-  datasets: Record<string, unknown[]>
-  recordCounts: Record<string, number>
-  containsSecrets: boolean
-}
+  datasets: Record<string, unknown[]>;
+  recordCounts: Record<string, number>;
+  containsSecrets: boolean;
+};
 
 export interface BackupModuleDefinition {
-  moduleId: BackupModuleId
-  label: string
-  moduleVersion: number
-  dependencies: BackupModuleId[]
-  keepsFileRefs: boolean
-  supportedImportVersions: number[]
-  export(db: BackupDbClient, scope?: BackupScope): Promise<BackupModuleExportResult>
-  clearForRestore(db: BackupDbClient, scope?: BackupScope): Promise<void>
+  moduleId: BackupModuleId;
+  label: string;
+  moduleVersion: number;
+  dependencies: BackupModuleId[];
+  keepsFileRefs: boolean;
+  supportedImportVersions: number[];
+  export(db: BackupDbClient, scope?: BackupScope): Promise<BackupModuleExportResult>;
+  clearForRestore(db: BackupDbClient, scope?: BackupScope): Promise<void>;
   restore(
     db: BackupDbClient,
     moduleVersion: number,
     datasets: Record<string, unknown[]>,
-  ): Promise<void>
+  ): Promise<void>;
 }
 
 function getDelegate(db: BackupDbClient, delegate: string) {
-  const target = db[delegate]
+  const target = db[delegate];
   if (!target) {
-    throw new BadRequestException(`Không tìm thấy delegate Prisma cho ${delegate}`)
+    throw new BadRequestException(`Không tìm thấy delegate Prisma cho ${delegate}`);
   }
-  return target
+  return target;
 }
 
 function cloneRecord<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T
+  return JSON.parse(JSON.stringify(value)) as T;
 }
 
 function createPrismaBackedModule(config: {
-  moduleId: BackupModuleId
-  label: string
-  moduleVersion: number
-  dependencies: BackupModuleId[]
-  keepsFileRefs?: boolean
-  models: BackupModelSpec[]
+  moduleId: BackupModuleId;
+  label: string;
+  moduleVersion: number;
+  dependencies: BackupModuleId[];
+  keepsFileRefs?: boolean;
+  models: BackupModelSpec[];
 }) {
   const tenantWhere = (delegate: string, scope?: BackupScope) => {
-    if (!scope) return undefined
+    if (!scope) return undefined;
 
-    const workspace = { workspaceId: scope.workspaceId }
+    const workspace = { workspaceId: scope.workspaceId };
     const directWorkspaceDelegates = new Set([
       'bankTransferAccount',
       'cashbookCategory',
@@ -82,7 +82,7 @@ function createPrismaBackedModule(config: {
       'brand',
       'unit',
       'pet',
-    ])
+    ]);
     const branchDelegates = new Set([
       'branch',
       'order',
@@ -106,7 +106,7 @@ function createPrismaBackedModule(config: {
       'productSalesDaily',
       'promotionRedemption',
       'hotelPriceRule',
-    ])
+    ]);
     const relationScopes: Record<string, Record<string, unknown>> = {
       petWeightLog: { pet: workspace },
       petVaccination: { pet: workspace },
@@ -131,22 +131,22 @@ function createPrismaBackedModule(config: {
       supplierReturnItem: { supplierReturn: { branch: workspace } },
       storedAssetReference: { asset: workspace },
       customerPointHistory: { customer: workspace },
-    }
+    };
 
-    if (directWorkspaceDelegates.has(delegate)) return workspace
-    if (branchDelegates.has(delegate)) return { branch: workspace }
-    if (relationScopes[delegate]) return relationScopes[delegate]
+    if (directWorkspaceDelegates.has(delegate)) return workspace;
+    if (branchDelegates.has(delegate)) return { branch: workspace };
+    if (relationScopes[delegate]) return relationScopes[delegate];
 
-    throw new BadRequestException(`Backup module chua co tenant scope cho dataset ${delegate}`)
-  }
+    throw new BadRequestException(`Backup module chua co tenant scope cho dataset ${delegate}`);
+  };
 
   const scopedArgs = (model: BackupModelSpec, scope?: BackupScope) => {
-    const where = tenantWhere(model.delegate, scope)
-    if (!model.where && !where) return undefined
-    if (!where) return { where: model.where }
-    if (!model.where) return { where }
-    return { where: { AND: [model.where, where] } }
-  }
+    const where = tenantWhere(model.delegate, scope);
+    if (!model.where && !where) return undefined;
+    if (!where) return { where: model.where };
+    if (!model.where) return { where };
+    return { where: { AND: [model.where, where] } };
+  };
 
   const definition: BackupModuleDefinition = {
     moduleId: config.moduleId,
@@ -156,106 +156,106 @@ function createPrismaBackedModule(config: {
     keepsFileRefs: config.keepsFileRefs ?? false,
     supportedImportVersions: [config.moduleVersion],
     async export(db, scope) {
-      const datasets: Record<string, unknown[]> = {}
-      const recordCounts: Record<string, number> = {}
-      let containsSecrets = false
+      const datasets: Record<string, unknown[]> = {};
+      const recordCounts: Record<string, number> = {};
+      let containsSecrets = false;
 
       for (const model of config.models) {
-        const delegate = getDelegate(db, model.delegate)
-        const records = await delegate.findMany(scopedArgs(model, scope))
+        const delegate = getDelegate(db, model.delegate);
+        const records = await delegate.findMany(scopedArgs(model, scope));
         const normalized = records.map((record: any) => {
           const transformed = model.exportTransform
             ? model.exportTransform(record)
-            : cloneRecord(record)
+            : cloneRecord(record);
 
           if (
             transformed &&
             (transformed.googleAuthClientSecret || transformed.googleDriveServiceAccountJson)
           ) {
-            containsSecrets = true
+            containsSecrets = true;
           }
 
-          return transformed
-        })
+          return transformed;
+        });
 
-        datasets[model.dataset] = normalized
-        recordCounts[model.dataset] = normalized.length
+        datasets[model.dataset] = normalized;
+        recordCounts[model.dataset] = normalized.length;
       }
 
       return {
         datasets,
         recordCounts,
         containsSecrets,
-      }
+      };
     },
     async clearForRestore(db, scope) {
       for (const model of [...config.models].reverse()) {
-        const delegate = getDelegate(db, model.delegate)
-        await delegate.deleteMany(scopedArgs(model, scope))
+        const delegate = getDelegate(db, model.delegate);
+        await delegate.deleteMany(scopedArgs(model, scope));
       }
     },
     async restore(db, moduleVersion, datasets) {
       if (!definition.supportedImportVersions.includes(moduleVersion)) {
         throw new BadRequestException(
           `Module ${config.moduleId} version ${moduleVersion} không được hỗ trợ`,
-        )
+        );
       }
 
       for (const model of config.models) {
-        const delegate = getDelegate(db, model.delegate)
+        const delegate = getDelegate(db, model.delegate);
         const rawRecords = Array.isArray(datasets[model.dataset])
           ? (datasets[model.dataset] as any[])
-          : []
+          : [];
 
         if (rawRecords.length === 0) {
-          continue
+          continue;
         }
 
         const data = rawRecords.map((record) =>
           model.restoreTransform ? model.restoreTransform(record) : cloneRecord(record),
-        )
+        );
 
-        await delegate.createMany({ data })
+        await delegate.createMany({ data });
       }
     },
-  }
+  };
 
-  return definition
+  return definition;
 }
 
 function exportSystemConfig(record: any) {
-  const cloned = cloneRecord(record)
+  const cloned = cloneRecord(record);
   const googleAuthClientSecret = cloned.googleAuthClientSecretEnc
     ? decryptSecret(cloned.googleAuthClientSecretEnc)
-    : null
+    : null;
   const googleDriveServiceAccountJson = cloned.googleDriveServiceAccountEnc
     ? decryptSecret(cloned.googleDriveServiceAccountEnc)
-    : null
+    : null;
   const googleDriveOAuthRefreshToken = cloned.googleDriveOAuthRefreshTokenEnc
     ? decryptSecret(cloned.googleDriveOAuthRefreshTokenEnc)
-    : null
+    : null;
 
-  delete cloned.googleAuthClientSecretEnc
-  delete cloned.googleDriveServiceAccountEnc
-  delete cloned.googleDriveOAuthRefreshTokenEnc
+  delete cloned.googleAuthClientSecretEnc;
+  delete cloned.googleDriveServiceAccountEnc;
+  delete cloned.googleDriveOAuthRefreshTokenEnc;
 
   return {
     ...cloned,
     googleAuthClientSecret,
     googleDriveServiceAccountJson,
     googleDriveOAuthRefreshToken,
-  }
+  };
 }
 
 function restoreSystemConfig(record: any) {
-  const cloned = cloneRecord(record)
-  const googleAuthClientSecret = cloned.googleAuthClientSecret ?? null
-  const googleDriveServiceAccountJson = cloned.googleDriveServiceAccountJson ?? null
-  const googleDriveOAuthRefreshToken = cloned.googleDriveOAuthRefreshToken ?? null
+  const cloned = cloneRecord(record);
+  const googleAuthClientSecret = cloned.googleAuthClientSecret ?? null;
+  const googleDriveServiceAccountJson = cloned.googleDriveServiceAccountJson ?? null;
+  const googleDriveOAuthRefreshToken = cloned.googleDriveOAuthRefreshToken ?? null;
 
-  delete cloned.googleAuthClientSecret
-  delete cloned.googleDriveServiceAccountJson
-  delete cloned.googleDriveOAuthRefreshToken
+  delete cloned.googleAuthClientSecret;
+  delete cloned.googleDriveServiceAccountJson;
+  delete cloned.googleDriveOAuthRefreshToken;
 
   return {
     ...cloned,
@@ -268,7 +268,7 @@ function restoreSystemConfig(record: any) {
     googleDriveOAuthRefreshTokenEnc: googleDriveOAuthRefreshToken
       ? encryptSecret(String(googleDriveOAuthRefreshToken))
       : null,
-  }
+  };
 }
 
 const registry = [
@@ -436,7 +436,7 @@ const registry = [
       { dataset: 'equipmentHistory', delegate: 'equipmentHistory' },
     ],
   }),
-] satisfies BackupModuleDefinition[]
+] satisfies BackupModuleDefinition[];
 
 const dataBlocks = [
   {
@@ -466,27 +466,30 @@ const dataBlocks = [
       'Đơn hàng, thanh toán, thu chi, giao dịch ngân hàng, grooming, hotel, trả hàng, timeline và két tiền.',
     moduleIds: ['operations.commerce'],
   },
-] satisfies BackupDataBlockCatalogEntry[]
+] satisfies BackupDataBlockCatalogEntry[];
 
-const registryMap = new Map(registry.map((entry) => [entry.moduleId, entry]))
+const registryMap = new Map(registry.map((entry) => [entry.moduleId, entry]));
 
 const reverseDependencyMap = registry.reduce<Record<string, BackupModuleId[]>>((acc, entry) => {
-  acc[entry.moduleId] = []
-  return acc
-}, {})
+  acc[entry.moduleId] = [];
+  return acc;
+}, {});
 
 for (const entry of registry) {
   for (const dependency of entry.dependencies) {
-    reverseDependencyMap[dependency] = [...(reverseDependencyMap[dependency] ?? []), entry.moduleId]
+    reverseDependencyMap[dependency] = [
+      ...(reverseDependencyMap[dependency] ?? []),
+      entry.moduleId,
+    ];
   }
 }
 
 export function getBackupModuleRegistry() {
-  return registry
+  return registry;
 }
 
 export function getBackupModuleDefinition(moduleId: string) {
-  return registryMap.get(moduleId as BackupModuleId) ?? null
+  return registryMap.get(moduleId as BackupModuleId) ?? null;
 }
 
 export function getBackupCatalogEntries(): BackupCatalogEntry[] {
@@ -498,7 +501,7 @@ export function getBackupCatalogEntries(): BackupCatalogEntry[] {
     requiredBy: [...(reverseDependencyMap[entry.moduleId] ?? [])],
     keepsFileRefs: entry.keepsFileRefs,
     supportedImportVersions: [...entry.supportedImportVersions],
-  }))
+  }));
 }
 
 export function getBackupDataBlockCatalogEntries(): BackupDataBlockCatalogEntry[] {
@@ -507,9 +510,9 @@ export function getBackupDataBlockCatalogEntries(): BackupDataBlockCatalogEntry[
     label: entry.label,
     description: entry.description,
     moduleIds: [...entry.moduleIds],
-  }))
+  }));
 }
 
 export function getReverseDependencies(moduleId: string) {
-  return [...(reverseDependencyMap[moduleId] ?? [])]
+  return [...(reverseDependencyMap[moduleId] ?? [])];
 }

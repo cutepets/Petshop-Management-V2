@@ -1,13 +1,13 @@
-import { GoogleDriveStorageProvider } from './google-drive-storage.provider'
-import { google } from 'googleapis'
+import { GoogleDriveStorageProvider } from './google-drive-storage.provider';
+import { google } from 'googleapis';
 
 describe('GoogleDriveStorageProvider', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
-  })
+    jest.restoreAllMocks();
+  });
 
   it('uploads scoped images into the matching child folder under the image root', async () => {
-    const provider = new GoogleDriveStorageProvider({} as any)
+    const provider = new GoogleDriveStorageProvider({} as any);
     const drive = {
       files: {
         create: jest.fn().mockResolvedValue({
@@ -19,7 +19,7 @@ describe('GoogleDriveStorageProvider', () => {
           },
         }),
       },
-    }
+    };
 
     jest.spyOn(provider as any, 'createDriveClient').mockResolvedValue({
       drive,
@@ -32,10 +32,10 @@ describe('GoogleDriveStorageProvider', () => {
         documentFolderId: 'doc-root-1',
         backupFolderId: 'backup-root-1',
       },
-    })
+    });
     const findOrCreateChildFolderSpy = jest
       .spyOn(provider as any, 'findOrCreateChildFolder')
-      .mockResolvedValue('equipment-folder-1')
+      .mockResolvedValue('equipment-folder-1');
 
     const result = await provider.uploadFile({
       category: 'image',
@@ -46,14 +46,14 @@ describe('GoogleDriveStorageProvider', () => {
         size: 123,
         buffer: Buffer.from('file'),
       },
-    })
+    });
 
     expect(findOrCreateChildFolderSpy).toHaveBeenCalledWith(
       drive,
       'image-root-1',
       'equipment',
       'shared-drive-1',
-    )
+    );
     expect(drive.files.create).toHaveBeenCalledWith(
       expect.objectContaining({
         supportsAllDrives: true,
@@ -66,12 +66,12 @@ describe('GoogleDriveStorageProvider', () => {
           }),
         }),
       }),
-    )
-    expect(result.fileId).toBe('drive-file-1')
-  })
+    );
+    expect(result.fileId).toBe('drive-file-1');
+  });
 
   it('explains that service account quota errors require a shared drive', async () => {
-    const provider = new GoogleDriveStorageProvider({} as any)
+    const provider = new GoogleDriveStorageProvider({} as any);
     const drive = {
       files: {
         create: jest.fn().mockRejectedValue({
@@ -86,7 +86,7 @@ describe('GoogleDriveStorageProvider', () => {
           },
         }),
       },
-    }
+    };
 
     await expect(
       (provider as any).createDriveFile(drive, 'my-drive-folder-1', {
@@ -95,16 +95,16 @@ describe('GoogleDriveStorageProvider', () => {
         size: 123,
         buffer: Buffer.from('file'),
       }),
-    ).rejects.toThrow('Shared Drive')
-  })
+    ).rejects.toThrow('Shared Drive');
+  });
 
   it('creates an OAuth Drive client from the stored refresh token', async () => {
-    const provider = new GoogleDriveStorageProvider({} as any)
-    const setCredentials = jest.fn()
-    const oauthClient = { setCredentials }
-    const driveClient = { files: {} }
-    const oauthSpy = jest.spyOn(google.auth as any, 'OAuth2').mockImplementation(() => oauthClient)
-    const driveSpy = jest.spyOn(google as any, 'drive').mockReturnValue(driveClient)
+    const provider = new GoogleDriveStorageProvider({} as any);
+    const setCredentials = jest.fn();
+    const oauthClient = { setCredentials };
+    const driveClient = { files: {} };
+    const oauthSpy = jest.spyOn(google.auth as any, 'OAuth2').mockImplementation(() => oauthClient);
+    const driveSpy = jest.spyOn(google as any, 'drive').mockReturnValue(driveClient);
 
     jest.spyOn(provider as any, 'loadRuntimeConfig').mockResolvedValue({
       authMode: 'OAUTH',
@@ -118,13 +118,13 @@ describe('GoogleDriveStorageProvider', () => {
       imageFolderId: null,
       documentFolderId: null,
       backupFolderId: null,
-    })
+    });
 
-    const result = await (provider as any).createDriveClient()
+    const result = await (provider as any).createDriveClient();
 
-    expect(oauthSpy).toHaveBeenCalledWith('google-client-id', 'google-client-secret')
-    expect(setCredentials).toHaveBeenCalledWith({ refresh_token: 'refresh-token-1' })
-    expect(driveSpy).toHaveBeenCalledWith({ version: 'v3', auth: oauthClient })
-    expect(result.drive).toBe(driveClient)
-  })
-})
+    expect(oauthSpy).toHaveBeenCalledWith('google-client-id', 'google-client-secret');
+    expect(setCredentials).toHaveBeenCalledWith({ refresh_token: 'refresh-token-1' });
+    expect(driveSpy).toHaveBeenCalledWith({ version: 'v3', auth: oauthClient });
+    expect(result.drive).toBe(driveClient);
+  });
+});

@@ -1,76 +1,79 @@
-'use client'
+'use client';
 
-import { toast } from 'sonner'
-import dayjs from 'dayjs'
-import type { HotelStay } from '@/lib/api/hotel.api'
-import type { PrintTemplate } from '@/lib/api/settings.api'
-import { escapeHtml, sanitizePrintHtml } from '@/lib/sanitize-print-html'
+import { toast } from 'sonner';
+import dayjs from 'dayjs';
+import type { HotelStay } from '@/lib/api/hotel.api';
+import type { PrintTemplate } from '@/lib/api/settings.api';
+import { escapeHtml, sanitizePrintHtml } from '@/lib/sanitize-print-html';
 
-type PaperSize = 'k80' | 'a4' | 'a5'
+type PaperSize = 'k80' | 'a4' | 'a5';
 
 interface HotelChargeLine {
-  id?: string
-  label?: string
-  quantityDays?: number
-  unitPrice?: number
-  subtotal?: number
+  id?: string;
+  label?: string;
+  quantityDays?: number;
+  unitPrice?: number;
+  subtotal?: number;
 }
 
 interface HotelBreakdownSnapshot {
-  chargeLines?: HotelChargeLine[]
-  totalDays?: number
+  chargeLines?: HotelChargeLine[];
+  totalDays?: number;
 }
 
 export interface HotelPrintData {
-  stay: HotelStay
-  shopName?: string
-  shopAddress?: string
-  shopPhone?: string
-  branchName?: string
+  stay: HotelStay;
+  shopName?: string;
+  shopAddress?: string;
+  shopPhone?: string;
+  branchName?: string;
 }
 
 function toSafeNumber(value: unknown, fallback = 0) {
-  const next = Number(value)
-  return Number.isFinite(next) ? next : fallback
+  const next = Number(value);
+  return Number.isFinite(next) ? next : fallback;
 }
 
 function vnd(amount: number | null | undefined): string {
-  if (amount == null || Number.isNaN(Number(amount))) return '-'
-  return `${Number(amount).toLocaleString('vi-VN')} đ`
+  if (amount == null || Number.isNaN(Number(amount))) return '-';
+  return `${Number(amount).toLocaleString('vi-VN')} đ`;
 }
 
 function dt(iso: string | null | undefined): string {
-  if (!iso) return '-'
-  return dayjs(iso).format('DD/MM/YYYY HH:mm')
+  if (!iso) return '-';
+  return dayjs(iso).format('DD/MM/YYYY HH:mm');
 }
 
 function getChargeLines(stay: HotelStay): HotelChargeLine[] {
   if (Array.isArray(stay.chargeLines) && stay.chargeLines.length > 0) {
-    return stay.chargeLines
+    return stay.chargeLines;
   }
 
-  const snapshot = stay.breakdownSnapshot as HotelBreakdownSnapshot | null | undefined
-  return Array.isArray(snapshot?.chargeLines) ? snapshot.chargeLines : []
+  const snapshot = stay.breakdownSnapshot as HotelBreakdownSnapshot | null | undefined;
+  return Array.isArray(snapshot?.chargeLines) ? snapshot.chargeLines : [];
 }
 
 function getTotalDays(stay: HotelStay, chargeLines: HotelChargeLine[]) {
-  const snapshot = stay.breakdownSnapshot as HotelBreakdownSnapshot | null | undefined
-  if (typeof snapshot?.totalDays === 'number') return snapshot.totalDays
+  const snapshot = stay.breakdownSnapshot as HotelBreakdownSnapshot | null | undefined;
+  if (typeof snapshot?.totalDays === 'number') return snapshot.totalDays;
 
-  const chargedDays = chargeLines.reduce((sum, line) => sum + toSafeNumber(line.quantityDays), 0)
-  if (chargedDays > 0) return chargedDays
+  const chargedDays = chargeLines.reduce((sum, line) => sum + toSafeNumber(line.quantityDays), 0);
+  if (chargedDays > 0) return chargedDays;
 
-  const checkIn = dayjs(stay.checkIn)
-  const checkOut = dayjs(stay.checkOutActual ?? stay.checkOut ?? stay.estimatedCheckOut)
+  const checkIn = dayjs(stay.checkIn);
+  const checkOut = dayjs(stay.checkOutActual ?? stay.checkOut ?? stay.estimatedCheckOut);
   if (checkIn.isValid() && checkOut.isValid()) {
-    return Math.max(1, Math.ceil(checkOut.diff(checkIn, 'hour') / 24))
+    return Math.max(1, Math.ceil(checkOut.diff(checkIn, 'hour') / 24));
   }
 
-  return 0
+  return 0;
 }
 
 function getLineSubtotal(line: HotelChargeLine) {
-  return toSafeNumber(line.subtotal, toSafeNumber(line.unitPrice) * toSafeNumber(line.quantityDays))
+  return toSafeNumber(
+    line.subtotal,
+    toSafeNumber(line.unitPrice) * toSafeNumber(line.quantityDays),
+  );
 }
 
 function buildRoomsHtml(stay: HotelStay, chargeLines: HotelChargeLine[]) {
@@ -84,12 +87,12 @@ function buildRoomsHtml(stay: HotelStay, chargeLines: HotelChargeLine[]) {
             unitPrice: stay.dailyRate,
             subtotal: stay.price ?? stay.totalPrice ?? stay.dailyRate,
           },
-        ]
+        ];
 
   return rows
     .map((line) => {
-      const quantityDays = toSafeNumber(line.quantityDays)
-      const unitPrice = toSafeNumber(line.unitPrice)
+      const quantityDays = toSafeNumber(line.quantityDays);
+      const unitPrice = toSafeNumber(line.unitPrice);
       return `
     <tr>
       <td style="padding:4px 0;vertical-align:top">
@@ -97,23 +100,23 @@ function buildRoomsHtml(stay: HotelStay, chargeLines: HotelChargeLine[]) {
         <div style="font-size:11px;color:#555">${quantityDays.toLocaleString('vi-VN')} ngay x ${escapeHtml(vnd(unitPrice))}</div>
       </td>
       <td style="padding:4px 0;text-align:right;vertical-align:top">${escapeHtml(vnd(getLineSubtotal(line)))}</td>
-    </tr>`
+    </tr>`;
     })
-    .join('')
+    .join('');
 }
 
 function applyTemplateVars(template: string, data: HotelPrintData): string {
-  const stay = data.stay
-  const chargeLines = getChargeLines(stay)
-  const subtotal = chargeLines.reduce((sum, line) => sum + getLineSubtotal(line), 0)
-  const totalAmount = subtotal || toSafeNumber(stay.price, toSafeNumber(stay.totalPrice))
-  const surcharge = toSafeNumber(stay.surcharge)
-  const promotion = toSafeNumber(stay.promotion)
-  const deposit = toSafeNumber(stay.depositAmount)
-  const finalAmount = toSafeNumber(stay.totalPrice, totalAmount + surcharge - promotion)
-  const receiptCode = stay.stayCode ?? stay.id.slice(0, 8).toUpperCase()
-  const checkoutDate = stay.checkOutActual ?? stay.checkOut ?? stay.estimatedCheckOut
-  const totalDays = getTotalDays(stay, chargeLines)
+  const stay = data.stay;
+  const chargeLines = getChargeLines(stay);
+  const subtotal = chargeLines.reduce((sum, line) => sum + getLineSubtotal(line), 0);
+  const totalAmount = subtotal || toSafeNumber(stay.price, toSafeNumber(stay.totalPrice));
+  const surcharge = toSafeNumber(stay.surcharge);
+  const promotion = toSafeNumber(stay.promotion);
+  const deposit = toSafeNumber(stay.depositAmount);
+  const finalAmount = toSafeNumber(stay.totalPrice, totalAmount + surcharge - promotion);
+  const receiptCode = stay.stayCode ?? stay.id.slice(0, 8).toUpperCase();
+  const checkoutDate = stay.checkOutActual ?? stay.checkOut ?? stay.estimatedCheckOut;
+  const totalDays = getTotalDays(stay, chargeLines);
 
   const textReplacements: Record<string, string> = {
     '{{shopName}}': data.shopName ?? '',
@@ -143,27 +146,27 @@ function applyTemplateVars(template: string, data: HotelPrintData): string {
     '{{paymentStatus}}': stay.paymentStatus ?? '-',
     '{{notes}}': stay.notes ?? '',
     '{{printTime}}': dayjs().format('DD/MM/YYYY HH:mm'),
-  }
+  };
 
   const htmlReplacements: Record<string, string> = {
     '{{rooms_html}}': buildRoomsHtml(stay, chargeLines),
     '{{items_html}}': buildRoomsHtml(stay, chargeLines),
-  }
+  };
 
-  let result = template
+  let result = template;
   for (const [key, value] of Object.entries(textReplacements)) {
-    result = result.replaceAll(key, escapeHtml(value))
+    result = result.replaceAll(key, escapeHtml(value));
   }
   for (const [key, value] of Object.entries(htmlReplacements)) {
-    result = result.replaceAll(key, value)
+    result = result.replaceAll(key, value);
   }
-  return result
+  return result;
 }
 
 function wrapPrintHtml(content: string, paperSize: PaperSize, title: string) {
-  const pageSize = paperSize === 'k80' ? '80mm auto' : paperSize.toUpperCase()
-  const pageWidth = paperSize === 'k80' ? '80mm' : paperSize === 'a5' ? '148mm' : '210mm'
-  const margin = paperSize === 'k80' ? '2mm 3mm' : '15mm 18mm'
+  const pageSize = paperSize === 'k80' ? '80mm auto' : paperSize.toUpperCase();
+  const pageWidth = paperSize === 'k80' ? '80mm' : paperSize === 'a5' ? '148mm' : '210mm';
+  const margin = paperSize === 'k80' ? '2mm 3mm' : '15mm 18mm';
 
   return `<!DOCTYPE html>
 <html lang="vi">
@@ -208,18 +211,18 @@ function wrapPrintHtml(content: string, paperSize: PaperSize, title: string) {
   </style>
 </head>
 <body>${content}</body>
-</html>`
+</html>`;
 }
 
 function buildFallbackHtml(data: HotelPrintData, paperSize: PaperSize) {
-  const stay = data.stay
-  const chargeLines = getChargeLines(stay)
-  const subtotal = chargeLines.reduce((sum, line) => sum + getLineSubtotal(line), 0)
-  const totalAmount = subtotal || toSafeNumber(stay.price, toSafeNumber(stay.totalPrice))
+  const stay = data.stay;
+  const chargeLines = getChargeLines(stay);
+  const subtotal = chargeLines.reduce((sum, line) => sum + getLineSubtotal(line), 0);
+  const totalAmount = subtotal || toSafeNumber(stay.price, toSafeNumber(stay.totalPrice));
   const finalAmount = toSafeNumber(
     stay.totalPrice,
     totalAmount + toSafeNumber(stay.surcharge) - toSafeNumber(stay.promotion),
-  )
+  );
   const content = `<div class="p-4 text-sm font-mono max-w-[80mm] mx-auto text-black">
   <div class="text-center font-bold text-xl mb-1">${escapeHtml(data.shopName || 'PHIEU HOTEL')}</div>
   ${data.shopAddress ? `<div class="text-center mb-1">${escapeHtml(data.shopAddress)}</div>` : ''}
@@ -241,28 +244,28 @@ function buildFallbackHtml(data: HotelPrintData, paperSize: PaperSize) {
     <span>Tong phải thu:</span>
     <span>${escapeHtml(vnd(finalAmount))}</span>
   </div>
-</div>`
+</div>`;
 
-  return wrapPrintHtml(content, paperSize, `Phieu hotel ${stay.stayCode ?? stay.id}`)
+  return wrapPrintHtml(content, paperSize, `Phieu hotel ${stay.stayCode ?? stay.id}`);
 }
 
 export function printHotelStay(data: HotelPrintData, template?: PrintTemplate | null) {
-  const paperSize = (template?.paperSize ?? 'k80') as PaperSize
-  const title = `Phieu hotel ${data.stay.stayCode ?? data.stay.id}`
+  const paperSize = (template?.paperSize ?? 'k80') as PaperSize;
+  const title = `Phieu hotel ${data.stay.stayCode ?? data.stay.id}`;
   const html = template?.content
     ? wrapPrintHtml(sanitizePrintHtml(applyTemplateVars(template.content, data)), paperSize, title)
-    : buildFallbackHtml(data, paperSize)
+    : buildFallbackHtml(data, paperSize);
 
-  const printWindow = window.open('', '_blank', 'width=900,height=720')
+  const printWindow = window.open('', '_blank', 'width=900,height=720');
   if (!printWindow) {
-    toast.error('Tr?nh duy?t ch?n popup. Vui l?ng cho ph?p popup ?? in phi?u.')
-    return
+    toast.error('Tr?nh duy?t ch?n popup. Vui l?ng cho ph?p popup ?? in phi?u.');
+    return;
   }
 
-  printWindow.document.write(html)
-  printWindow.document.close()
+  printWindow.document.write(html);
+  printWindow.document.close();
   printWindow.onload = () => {
-    printWindow.focus()
-    printWindow.print()
-  }
+    printWindow.focus();
+    printWindow.print();
+  };
 }

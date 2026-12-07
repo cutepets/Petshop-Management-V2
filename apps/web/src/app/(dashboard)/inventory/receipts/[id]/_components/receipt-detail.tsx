@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-import { CreateReceiptForm } from '../../_components/create-receipt-form'
+import { CreateReceiptForm } from '../../_components/create-receipt-form';
 
 type ReceiptDetailProps = {
-  id: string
-}
+  id: string;
+};
 
 export function ReceiptDetail({ id }: ReceiptDetailProps) {
-  return <CreateReceiptForm mode="edit" receiptId={id} />
+  return <CreateReceiptForm mode="edit" receiptId={id} />;
 }

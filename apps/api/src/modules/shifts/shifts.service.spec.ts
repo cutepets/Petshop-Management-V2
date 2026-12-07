@@ -1,8 +1,8 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common'
-import { ShiftsService } from './shifts.service'
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { ShiftsService } from './shifts.service';
 
 function makeShift(overrides: Record<string, any> = {}) {
-  const now = new Date()
+  const now = new Date();
   return {
     id: 'shift-1',
     branchId: 'branch-1',
@@ -18,7 +18,7 @@ function makeShift(overrides: Record<string, any> = {}) {
     branch: { id: 'branch-1', name: 'To Hieu' },
     staff: { id: 'staff-1', fullName: 'Pham Phu Trung' },
     ...overrides,
-  }
+  };
 }
 
 function makeDb(shift: Record<string, any>) {
@@ -38,21 +38,21 @@ function makeDb(shift: Record<string, any>) {
       findFirst: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue({ id: 'vault-1' }),
     },
-  }
+  };
 }
 
 describe('ShiftsService.updateShiftReview permissions', () => {
   it('allows the shift staff member to edit same-day pending cash amounts and employee note', async () => {
-    const shift = makeShift()
-    const db = makeDb(shift)
-    const service = new ShiftsService(db as any)
+    const shift = makeShift();
+    const db = makeDb(shift);
+    const service = new ShiftsService(db as any);
 
     await service.updateShiftReview(
       shift.id,
       { openAmount: 900_000, closeAmount: 5_700_000, employeeNote: 'dem lai tien' },
       'staff-1',
       { userId: 'staff-1', role: 'STAFF', permissions: ['order.pay'], branchId: 'branch-1' },
-    )
+    );
 
     expect(db.shiftSession.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -62,30 +62,30 @@ describe('ShiftsService.updateShiftReview permissions', () => {
           employeeNote: 'dem lai tien',
         }),
       }),
-    )
-  })
+    );
+  });
 
   it('rejects a staff member editing a cash shift from another day', async () => {
-    const yesterday = new Date()
-    yesterday.setDate(yesterday.getDate() - 1)
-    const shift = makeShift({ openedAt: yesterday, closedAt: yesterday })
-    const db = makeDb(shift)
-    const service = new ShiftsService(db as any)
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const shift = makeShift({ openedAt: yesterday, closedAt: yesterday });
+    const db = makeDb(shift);
+    const service = new ShiftsService(db as any);
 
     await expect(
-      service.updateShiftReview(
-        shift.id,
-        { closeAmount: 5_700_000 },
-        'staff-1',
-        { userId: 'staff-1', role: 'STAFF', permissions: ['order.pay'], branchId: 'branch-1' },
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException)
-  })
+      service.updateShiftReview(shift.id, { closeAmount: 5_700_000 }, 'staff-1', {
+        userId: 'staff-1',
+        role: 'STAFF',
+        permissions: ['order.pay'],
+        branchId: 'branch-1',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
 
   it('rejects a staff member changing review-only fields', async () => {
-    const shift = makeShift()
-    const db = makeDb(shift)
-    const service = new ShiftsService(db as any)
+    const shift = makeShift();
+    const db = makeDb(shift);
+    const service = new ShiftsService(db as any);
 
     await expect(
       service.updateShiftReview(
@@ -94,21 +94,26 @@ describe('ShiftsService.updateShiftReview permissions', () => {
         'staff-1',
         { userId: 'staff-1', role: 'STAFF', permissions: ['order.pay'], branchId: 'branch-1' },
       ),
-    ).rejects.toBeInstanceOf(ForbiddenException)
-  })
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
 
   it('rejects manager edits after the cash shift has been approved', async () => {
-    const shift = makeShift({ reviewStatus: 'APPROVED' })
-    const db = makeDb(shift)
-    const service = new ShiftsService(db as any)
+    const shift = makeShift({ reviewStatus: 'APPROVED' });
+    const db = makeDb(shift);
+    const service = new ShiftsService(db as any);
 
     await expect(
       service.updateShiftReview(
         shift.id,
         { closeAmount: 5_700_000, managerConclusion: 'sua lai' },
         'manager-1',
-        { userId: 'manager-1', role: 'MANAGER', permissions: ['report.cashbook'], branchId: 'branch-1' },
+        {
+          userId: 'manager-1',
+          role: 'MANAGER',
+          permissions: ['report.cashbook'],
+          branchId: 'branch-1',
+        },
       ),
-    ).rejects.toBeInstanceOf(BadRequestException)
-  })
-})
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});

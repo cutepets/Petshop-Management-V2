@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo } from 'react'
-import { useQueries } from '@tanstack/react-query'
-import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared'
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared';
 import {
   BarChart3,
   CalendarDays,
@@ -19,11 +19,11 @@ import {
   Truck,
   Users,
   Wallet,
-} from 'lucide-react'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
-import { FormSection, uiButtonPrimaryClass, uiSelectClass } from '@/components/ui/form-layout'
-import { exportMultiSheetToExcel } from '@/lib/excel'
-import { useAuthorization } from '@/hooks/useAuthorization'
+} from 'lucide-react';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
+import { FormSection, uiButtonPrimaryClass, uiSelectClass } from '@/components/ui/form-layout';
+import { exportMultiSheetToExcel } from '@/lib/excel';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   reportsApi,
   type CustomerDebtItem,
@@ -37,19 +37,19 @@ import {
   type SupplierAnalyticsResponse,
   type TopCustomer,
   type TopProduct,
-} from '@/lib/api/reports.api'
-import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/stores/auth.store'
+} from '@/lib/api/reports.api';
+import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/stores/auth.store';
 
-type ReportsTabId = 'sales' | 'customers' | 'purchase' | 'inventory' | 'debt' | 'cashbook'
-type RangePreset = 7 | 30 | 90
+type ReportsTabId = 'sales' | 'customers' | 'purchase' | 'inventory' | 'debt' | 'cashbook';
+type RangePreset = 7 | 30 | 90;
 
 type TabConfig = {
-  id: ReportsTabId
-  label: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  anyPermissions: string[]
-}
+  id: ReportsTabId;
+  label: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  anyPermissions: string[];
+};
 
 const REPORTS_TABS: TabConfig[] = [
   { id: 'sales', label: 'Bán hàng', icon: TrendingUp, anyPermissions: ['report.sales'] },
@@ -58,23 +58,23 @@ const REPORTS_TABS: TabConfig[] = [
   { id: 'inventory', label: 'Kho', icon: Package, anyPermissions: ['report.inventory'] },
   { id: 'debt', label: 'Công nợ', icon: Landmark, anyPermissions: ['report.debt'] },
   { id: 'cashbook', label: 'Sổ quỹ', icon: Wallet, anyPermissions: ['report.cashbook'] },
-]
+];
 
 const RANGE_OPTIONS: Array<{ label: string; value: RangePreset }> = [
   { label: '7 ngày', value: 7 },
   { label: '30 ngày', value: 30 },
   { label: '90 ngày', value: 90 },
-]
+];
 
-const DEFAULT_RANGE: RangePreset = 30
+const DEFAULT_RANGE: RangePreset = 30;
 
 function parseRangePreset(value: string | null): RangePreset | null {
-  const parsed = Number(value)
-  return RANGE_OPTIONS.some((option) => option.value === parsed) ? (parsed as RangePreset) : null
+  const parsed = Number(value);
+  return RANGE_OPTIONS.some((option) => option.value === parsed) ? (parsed as RangePreset) : null;
 }
 
 function isValidDateInput(value: string | null | undefined) {
-  return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value))
+  return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 }
 
 function formatCurrency(value: number) {
@@ -82,53 +82,53 @@ function formatCurrency(value: number) {
     style: 'currency',
     currency: 'VND',
     maximumFractionDigits: 0,
-  }).format(value)
+  }).format(value);
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat('vi-VN').format(value)
+  return new Intl.NumberFormat('vi-VN').format(value);
 }
 
 function getLowStockVariantLabel(item: LowStockSuggestion) {
-  if (!item.variant) return ''
-  const labels = resolveProductVariantLabels(item.product?.name, item.variant)
+  if (!item.variant) return '';
+  const labels = resolveProductVariantLabels(item.product?.name, item.variant);
   return (
     buildProductVariantName(null, labels.variantLabel, labels.unitLabel) || item.variant.name || ''
-  )
+  );
 }
 
 function formatCompactCurrency(value: number) {
   return new Intl.NumberFormat('vi-VN', {
     notation: 'compact',
     maximumFractionDigits: 1,
-  }).format(value)
+  }).format(value);
 }
 
 function formatShortDate(value: string) {
   return new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',
     month: '2-digit',
-  }).format(new Date(value))
+  }).format(new Date(value));
 }
 
 function todayString() {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function minusDays(days: number) {
-  const now = new Date()
-  now.setDate(now.getDate() - days + 1)
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const now = new Date();
+  now.setDate(now.getDate() - days + 1);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function countDaysInclusive(from: string, to: string) {
-  const start = new Date(`${from}T00:00:00`)
-  const end = new Date(`${to}T00:00:00`)
-  const diff = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1
-  return Math.max(diff, 1)
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
+  const diff = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  return Math.max(diff, 1);
 }
 
 function formatDateTimeForExport(value: string) {
@@ -138,7 +138,7 @@ function formatDateTimeForExport(value: string) {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(value))
+  }).format(new Date(value));
 }
 
 const ReportsRevenueChart = dynamic(
@@ -152,7 +152,7 @@ const ReportsRevenueChart = dynamic(
       <div className="border-border bg-background-tertiary/60 h-full w-full animate-pulse rounded-xl border" />
     ),
   },
-)
+);
 
 function SectionCard({
   title,
@@ -160,16 +160,16 @@ function SectionCard({
   children,
   action,
 }: {
-  title: string
-  description?: string
-  children: React.ReactNode
-  action?: React.ReactNode
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
 }) {
   return (
     <FormSection title={title} description={description} actions={action}>
       {children}
     </FormSection>
-  )
+  );
 }
 
 function MetricCard({
@@ -178,17 +178,17 @@ function MetricCard({
   hint,
   tone = 'primary',
 }: {
-  label: string
-  value: string
-  hint?: string
-  tone?: 'primary' | 'emerald' | 'amber' | 'blue'
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: 'primary' | 'emerald' | 'amber' | 'blue';
 }) {
   const palette = {
     primary: 'border-primary-500/20 bg-primary-500/10 text-primary-700 dark:text-primary-400',
     emerald: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     amber: 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400',
     blue: 'border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400',
-  }
+  };
 
   return (
     <div className="border-border bg-background-secondary min-w-0 rounded-xl border p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -209,7 +209,7 @@ function MetricCard({
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function EmptyState({ message }: { message: string }) {
@@ -217,7 +217,7 @@ function EmptyState({ message }: { message: string }) {
     <div className="border-border bg-background-base/50 text-foreground-muted flex h-40 items-center justify-center rounded-xl border border-dashed px-4 text-center text-[13px]">
       {message}
     </div>
-  )
+  );
 }
 
 function LoadingPanel({ message }: { message: string }) {
@@ -228,49 +228,49 @@ function LoadingPanel({ message }: { message: string }) {
         {message}
       </div>
     </div>
-  )
+  );
 }
 
 export function ReportsWorkspace() {
-  const pathname = usePathname()
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const { hasPermission, isLoading: isAuthLoading } = useAuthorization()
-  const activeBranchId = useAuthStore((state) => state.activeBranchId)
-  const allowedBranches = useAuthStore((state) => state.allowedBranches)
-  const switchBranch = useAuthStore((state) => state.switchBranch)
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { hasPermission, isLoading: isAuthLoading } = useAuthorization();
+  const activeBranchId = useAuthStore((state) => state.activeBranchId);
+  const allowedBranches = useAuthStore((state) => state.allowedBranches);
+  const switchBranch = useAuthStore((state) => state.switchBranch);
 
-  const canReadSales = hasPermission('report.sales')
-  const canReadCustomers = hasPermission('report.customer')
-  const canReadPurchase = hasPermission('report.purchase')
-  const canReadInventory = hasPermission('report.inventory')
-  const canReadDebt = hasPermission('report.debt')
-  const canReadCashbook = hasPermission('report.cashbook')
+  const canReadSales = hasPermission('report.sales');
+  const canReadCustomers = hasPermission('report.customer');
+  const canReadPurchase = hasPermission('report.purchase');
+  const canReadInventory = hasPermission('report.inventory');
+  const canReadDebt = hasPermission('report.debt');
+  const canReadCashbook = hasPermission('report.cashbook');
   const canAccessReports =
     canReadSales ||
     canReadCustomers ||
     canReadPurchase ||
     canReadInventory ||
     canReadDebt ||
-    canReadCashbook
+    canReadCashbook;
 
   const visibleTabs = useMemo(
     () =>
       REPORTS_TABS.filter((tab) => {
         switch (tab.id) {
           case 'customers':
-            return canReadCustomers
+            return canReadCustomers;
           case 'purchase':
-            return canReadPurchase
+            return canReadPurchase;
           case 'inventory':
-            return canReadInventory
+            return canReadInventory;
           case 'debt':
-            return canReadDebt
+            return canReadDebt;
           case 'cashbook':
-            return canReadCashbook
+            return canReadCashbook;
           case 'sales':
           default:
-            return canReadSales
+            return canReadSales;
         }
       }),
     [
@@ -281,108 +281,108 @@ export function ReportsWorkspace() {
       canReadPurchase,
       canReadSales,
     ],
-  )
+  );
 
-  const todayValue = useMemo(() => todayString(), [])
-  const requestedTab = searchParams.get('tab')
-  const requestedRange = searchParams.get('range')
-  const requestedDateFrom = searchParams.get('dateFrom')
-  const requestedDateTo = searchParams.get('dateTo')
-  const requestedBranchId = searchParams.get('branchId')?.trim() ?? ''
+  const todayValue = useMemo(() => todayString(), []);
+  const requestedTab = searchParams.get('tab');
+  const requestedRange = searchParams.get('range');
+  const requestedDateFrom = searchParams.get('dateFrom');
+  const requestedDateTo = searchParams.get('dateTo');
+  const requestedBranchId = searchParams.get('branchId')?.trim() ?? '';
   const hasValidCustomRange =
     isValidDateInput(requestedDateFrom) &&
     isValidDateInput(requestedDateTo) &&
-    String(requestedDateFrom) <= String(requestedDateTo)
+    String(requestedDateFrom) <= String(requestedDateTo);
   const activeTab = useMemo<ReportsTabId>(() => {
     if (requestedTab && visibleTabs.some((tab) => tab.id === requestedTab)) {
-      return requestedTab as ReportsTabId
+      return requestedTab as ReportsTabId;
     }
-    return visibleTabs[0]?.id ?? 'sales'
-  }, [requestedTab, visibleTabs])
-  const isCustomRange = requestedRange === 'custom' && hasValidCustomRange
-  const presetRange = parseRangePreset(requestedRange) ?? DEFAULT_RANGE
-  const dateFrom = isCustomRange ? String(requestedDateFrom) : minusDays(presetRange)
-  const dateTo = isCustomRange ? String(requestedDateTo) : todayValue
-  const rangeDays = isCustomRange ? countDaysInclusive(dateFrom, dateTo) : presetRange
+    return visibleTabs[0]?.id ?? 'sales';
+  }, [requestedTab, visibleTabs]);
+  const isCustomRange = requestedRange === 'custom' && hasValidCustomRange;
+  const presetRange = parseRangePreset(requestedRange) ?? DEFAULT_RANGE;
+  const dateFrom = isCustomRange ? String(requestedDateFrom) : minusDays(presetRange);
+  const dateTo = isCustomRange ? String(requestedDateTo) : todayValue;
+  const rangeDays = isCustomRange ? countDaysInclusive(dateFrom, dateTo) : presetRange;
   const resolvedBranchId = useMemo(() => {
     if (requestedBranchId && allowedBranches.some((branch) => branch.id === requestedBranchId)) {
-      return requestedBranchId
+      return requestedBranchId;
     }
-    return activeBranchId ?? ''
-  }, [activeBranchId, allowedBranches, requestedBranchId])
+    return activeBranchId ?? '';
+  }, [activeBranchId, allowedBranches, requestedBranchId]);
   const isBranchSyncing = Boolean(
     requestedBranchId &&
-    requestedBranchId !== activeBranchId &&
-    requestedBranchId === resolvedBranchId,
-  )
+      requestedBranchId !== activeBranchId &&
+      requestedBranchId === resolvedBranchId,
+  );
   const currentFilterLabel = useMemo(() => {
     if (isCustomRange) {
-      return 'Tùy chọn'
+      return 'Tùy chọn';
     }
-    const rangeOption = RANGE_OPTIONS.find((option) => option.value === presetRange)
-    return rangeOption?.label ?? `${rangeDays} ngày`
-  }, [isCustomRange, presetRange, rangeDays])
+    const rangeOption = RANGE_OPTIONS.find((option) => option.value === presetRange);
+    return rangeOption?.label ?? `${rangeDays} ngày`;
+  }, [isCustomRange, presetRange, rangeDays]);
   const detailQueryString = useMemo(() => {
-    const params = new URLSearchParams()
-    params.set('from', 'reports')
-    params.set('tab', activeTab)
-    params.set('range', isCustomRange ? 'custom' : String(presetRange))
-    params.set('dateFrom', dateFrom)
-    params.set('dateTo', dateTo)
+    const params = new URLSearchParams();
+    params.set('from', 'reports');
+    params.set('tab', activeTab);
+    params.set('range', isCustomRange ? 'custom' : String(presetRange));
+    params.set('dateFrom', dateFrom);
+    params.set('dateTo', dateTo);
     if (resolvedBranchId) {
-      params.set('branchId', resolvedBranchId)
+      params.set('branchId', resolvedBranchId);
     }
-    return params.toString()
-  }, [activeTab, dateFrom, dateTo, isCustomRange, presetRange, resolvedBranchId])
-  const detailHref = (path: string) => `${path}?${detailQueryString}`
+    return params.toString();
+  }, [activeTab, dateFrom, dateTo, isCustomRange, presetRange, resolvedBranchId]);
+  const detailHref = (path: string) => `${path}?${detailQueryString}`;
 
   const replaceSearchParams = useCallback(
     (updates: Record<string, string | null>) => {
-      const nextParams = new URLSearchParams(searchParams.toString())
+      const nextParams = new URLSearchParams(searchParams.toString());
       Object.entries(updates).forEach(([key, value]) => {
         if (value) {
-          nextParams.set(key, value)
+          nextParams.set(key, value);
         } else {
-          nextParams.delete(key)
+          nextParams.delete(key);
         }
-      })
+      });
 
-      const nextQuery = nextParams.toString()
-      const currentQuery = searchParams.toString()
+      const nextQuery = nextParams.toString();
+      const currentQuery = searchParams.toString();
       if (nextQuery !== currentQuery) {
-        router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false })
+        router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
       }
     },
     [pathname, router, searchParams],
-  )
+  );
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (resolvedBranchId && resolvedBranchId !== activeBranchId) {
-      switchBranch(resolvedBranchId)
+      switchBranch(resolvedBranchId);
     }
-  }, [activeBranchId, isAuthLoading, resolvedBranchId, switchBranch])
+  }, [activeBranchId, isAuthLoading, resolvedBranchId, switchBranch]);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
 
     if (!canAccessReports) {
-      router.replace('/dashboard')
-      return
+      router.replace('/dashboard');
+      return;
     }
-  }, [canAccessReports, isAuthLoading, router])
+  }, [canAccessReports, isAuthLoading, router]);
 
   useEffect(() => {
-    if (isAuthLoading || !canAccessReports) return
+    if (isAuthLoading || !canAccessReports) return;
 
-    const expectedRange = isCustomRange ? 'custom' : String(presetRange)
-    const expectedBranchId = resolvedBranchId || null
+    const expectedRange = isCustomRange ? 'custom' : String(presetRange);
+    const expectedBranchId = resolvedBranchId || null;
     const shouldNormalize =
       searchParams.get('tab') !== activeTab ||
       searchParams.get('range') !== expectedRange ||
       searchParams.get('dateFrom') !== dateFrom ||
       searchParams.get('dateTo') !== dateTo ||
-      (searchParams.get('branchId') ?? null) !== expectedBranchId
+      (searchParams.get('branchId') ?? null) !== expectedBranchId;
 
     if (shouldNormalize) {
       replaceSearchParams({
@@ -391,7 +391,7 @@ export function ReportsWorkspace() {
         dateFrom,
         dateTo,
         branchId: expectedBranchId,
-      })
+      });
     }
   }, [
     activeTab,
@@ -404,7 +404,7 @@ export function ReportsWorkspace() {
     replaceSearchParams,
     resolvedBranchId,
     searchParams,
-  ])
+  ]);
 
   const [
     dashboardQuery,
@@ -478,54 +478,55 @@ export function ReportsWorkspace() {
         staleTime: 60_000,
       },
     ],
-  })
+  });
 
-  const metrics = dashboardQuery.data
-  const revenuePoints = useMemo(() => revenueQuery.data ?? [], [revenueQuery.data])
-  const topCustomers = useMemo(() => customersQuery.data ?? [], [customersQuery.data])
-  const topProducts = productsQuery.data ?? []
-  const serviceRevenue = (serviceRevenueQuery.data as ServiceRevenueReport | undefined) ?? undefined
-  const cashbookSummary = cashbookQuery.data
+  const metrics = dashboardQuery.data;
+  const revenuePoints = useMemo(() => revenueQuery.data ?? [], [revenueQuery.data]);
+  const topCustomers = useMemo(() => customersQuery.data ?? [], [customersQuery.data]);
+  const topProducts = productsQuery.data ?? [];
+  const serviceRevenue =
+    (serviceRevenueQuery.data as ServiceRevenueReport | undefined) ?? undefined;
+  const cashbookSummary = cashbookQuery.data;
   const supplierAnalytics =
-    (suppliersQuery.data as SupplierAnalyticsResponse | undefined) ?? undefined
+    (suppliersQuery.data as SupplierAnalyticsResponse | undefined) ?? undefined;
   const inventorySuggestions = useMemo(
     () => (inventoryQuery.data as LowStockSuggestion[] | undefined) ?? [],
     [inventoryQuery.data],
-  )
-  const debtSummary = (customerDebtQuery.data as ReportsDebtSummary | undefined) ?? undefined
-  const customerDebtRows = useMemo(() => debtSummary?.customers ?? [], [debtSummary?.customers])
+  );
+  const debtSummary = (customerDebtQuery.data as ReportsDebtSummary | undefined) ?? undefined;
+  const customerDebtRows = useMemo(() => debtSummary?.customers ?? [], [debtSummary?.customers]);
   const currentBranchName =
-    allowedBranches.find((branch) => branch.id === resolvedBranchId)?.name ?? 'Chi nhánh đang chọn'
-  const salesKpis = useMemo(() => buildSalesKpis(metrics, revenuePoints), [metrics, revenuePoints])
+    allowedBranches.find((branch) => branch.id === resolvedBranchId)?.name ?? 'Chi nhánh đang chọn';
+  const salesKpis = useMemo(() => buildSalesKpis(metrics, revenuePoints), [metrics, revenuePoints]);
   const customerKpis = useMemo(
     () => buildCustomerKpis(metrics, topCustomers),
     [metrics, topCustomers],
-  )
+  );
   const handleSelectRangePreset = (value: RangePreset) => {
     replaceSearchParams({
       range: String(value),
       dateFrom: minusDays(value),
       dateTo: todayValue,
-    })
-  }
+    });
+  };
 
   const handleCustomDateFromChange = (value: string) => {
-    const nextDateTo = isValidDateInput(value) && value > dateTo ? value : dateTo
+    const nextDateTo = isValidDateInput(value) && value > dateTo ? value : dateTo;
     replaceSearchParams({
       range: 'custom',
       dateFrom: value,
       dateTo: nextDateTo,
-    })
-  }
+    });
+  };
 
   const handleCustomDateToChange = (value: string) => {
-    const nextDateFrom = isValidDateInput(value) && value < dateFrom ? value : dateFrom
+    const nextDateFrom = isValidDateInput(value) && value < dateFrom ? value : dateFrom;
     replaceSearchParams({
       range: 'custom',
       dateFrom: nextDateFrom,
       dateTo: value,
-    })
-  }
+    });
+  };
 
   const exportRows = useMemo(() => {
     switch (activeTab) {
@@ -536,7 +537,7 @@ export function ReportsWorkspace() {
           'Khách hàng': item.customer?.fullName ?? 'Khách lẻ / đã xóa',
           'Số đơn': item.orderCount,
           'Tổng chi tiêu': item.totalSpent,
-        }))
+        }));
       case 'purchase':
         return (supplierAnalytics?.data ?? []).map((supplier, index) => ({
           Hạng: index + 1,
@@ -547,7 +548,7 @@ export function ReportsWorkspace() {
           'Công nợ': supplier.stats.totalDebt,
           'Điểm đánh giá': supplier.evaluation.score,
           'Nhận xét': supplier.evaluation.label,
-        }))
+        }));
       case 'inventory':
         return inventorySuggestions.map((item, index) => ({
           Hạng: index + 1,
@@ -558,7 +559,7 @@ export function ReportsWorkspace() {
           'Tồn hiện tại': item.stock,
           'Min tồn': item.minStock,
           'Thiếu hụt': item.shortage,
-        }))
+        }));
       case 'debt':
         return [
           ...customerDebtRows.map((item, index) => ({
@@ -579,7 +580,7 @@ export function ReportsWorkspace() {
               'Giá trị công nợ': supplier.stats.totalDebt,
               'Ghi chú': `${supplier.evaluation.label} • ${formatNumber(supplier.stats.totalOrders)} phiếu`,
             })),
-        ]
+        ];
       case 'cashbook':
         return (cashbookSummary?.transactions ?? []).map((transaction, index) => ({
           Hạng: index + 1,
@@ -590,7 +591,7 @@ export function ReportsWorkspace() {
           Nguồn: transaction.source,
           'Thời gian': formatDateTimeForExport(transaction.date),
           'Chi nhánh': transaction.branchName ?? '',
-        }))
+        }));
       case 'sales':
       default:
         return revenuePoints.map((item, index) => ({
@@ -599,7 +600,7 @@ export function ReportsWorkspace() {
           'Doanh thu': item.revenue,
           'Doanh thu hôm nay': metrics?.todayRevenue ?? 0,
           'Doanh thu tháng': metrics?.monthRevenue ?? 0,
-        }))
+        }));
     }
   }, [
     activeTab,
@@ -611,23 +612,23 @@ export function ReportsWorkspace() {
     revenuePoints,
     supplierAnalytics?.data,
     topCustomers,
-  ])
+  ]);
 
   const handleExport = async () => {
-    if (exportRows.length === 0) return
+    if (exportRows.length === 0) return;
 
     const branchSlug = (currentBranchName || 'chi-nhanh')
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-    const fileName = `bao-cao-${activeTab}-${branchSlug || 'chi-nhanh'}-${todayString().replaceAll('-', '')}.xlsx`
+      .replace(/^-+|-+$/g, '');
+    const fileName = `bao-cao-${activeTab}-${branchSlug || 'chi-nhanh'}-${todayString().replaceAll('-', '')}.xlsx`;
 
     const sheets: Array<{
-      name: string
-      rows: Record<string, string | number | boolean | null | undefined>[]
-    }> = [{ name: 'Báo cáo', rows: exportRows }]
+      name: string;
+      rows: Record<string, string | number | boolean | null | undefined>[];
+    }> = [{ name: 'Báo cáo', rows: exportRows }];
 
     if (activeTab === 'sales' && serviceRevenue?.details?.length) {
       const serviceRows = serviceRevenue.details.map((item, index) => ({
@@ -645,24 +646,24 @@ export function ReportsWorkspace() {
         'Weight band': item.weightBandLabel,
         'Qty/days': item.quantity,
         Revenue: item.revenue,
-      }))
-      sheets.push({ name: 'Service revenue', rows: serviceRows })
+      }));
+      sheets.push({ name: 'Service revenue', rows: serviceRows });
     }
 
-    await exportMultiSheetToExcel(sheets, fileName)
-  }
+    await exportMultiSheetToExcel(sheets, fileName);
+  };
 
   const pageTabItems = useMemo<PageTabItem[]>(
     () => visibleTabs.map((tab) => ({ id: tab.id, label: tab.label, icon: tab.icon })),
     [visibleTabs],
-  )
+  );
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canAccessReports) {
@@ -670,7 +671,7 @@ export function ReportsWorkspace() {
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   return (
@@ -732,9 +733,9 @@ export function ReportsWorkspace() {
               <select
                 value={resolvedBranchId}
                 onChange={(event) => {
-                  const nextBranchId = event.target.value
-                  switchBranch(nextBranchId)
-                  replaceSearchParams({ branchId: nextBranchId || null })
+                  const nextBranchId = event.target.value;
+                  switchBranch(nextBranchId);
+                  replaceSearchParams({ branchId: nextBranchId || null });
                 }}
                 className={cn(uiSelectClass, 'h-8 w-auto min-w-[150px] text-[12.5px] font-medium')}
               >
@@ -822,7 +823,7 @@ export function ReportsWorkspace() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function SalesTab({
@@ -833,35 +834,35 @@ function SalesTab({
   kpis,
   isLoading,
 }: {
-  metrics?: DashboardMetrics
-  revenuePoints: RevenuePoint[]
-  topProducts: TopProduct[]
-  serviceRevenue?: ServiceRevenueReport
+  metrics?: DashboardMetrics;
+  revenuePoints: RevenuePoint[];
+  topProducts: TopProduct[];
+  serviceRevenue?: ServiceRevenueReport;
   kpis: Array<{
-    label: string
-    value: string
-    hint: string
-    tone: 'primary' | 'emerald' | 'amber' | 'blue'
-  }>
-  isLoading: boolean
+    label: string;
+    value: string;
+    hint: string;
+    tone: 'primary' | 'emerald' | 'amber' | 'blue';
+  }>;
+  isLoading: boolean;
 }) {
   if (isLoading && revenuePoints.length === 0 && topProducts.length === 0) {
-    return <LoadingPanel message="Đang tải báo cáo bán hàng..." />
+    return <LoadingPanel message="Đang tải báo cáo bán hàng..." />;
   }
 
   const strongestDay = revenuePoints.reduce<RevenuePoint | null>(
     (best, item) => (!best || item.revenue > best.revenue ? item : best),
     null,
-  )
+  );
   const weakestDay = revenuePoints.reduce<RevenuePoint | null>(
     (worst, item) => (!worst || item.revenue < worst.revenue ? item : worst),
     null,
-  )
-  const latestRevenue = revenuePoints.at(-1)?.revenue ?? 0
+  );
+  const latestRevenue = revenuePoints.at(-1)?.revenue ?? 0;
   const revenueRows = revenuePoints
     .slice()
     .sort((left, right) => right.revenue - left.revenue)
-    .slice(0, 5)
+    .slice(0, 5);
 
   return (
     <div className="space-y-3">
@@ -973,12 +974,12 @@ function SalesTab({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function ServiceRevenuePanel({ report }: { report?: ServiceRevenueReport }) {
-  const summary = report?.summary
-  const hasData = Boolean(summary && summary.totalRevenue > 0)
+  const summary = report?.summary;
+  const hasData = Boolean(summary && summary.totalRevenue > 0);
 
   return (
     <SectionCard
@@ -1041,7 +1042,7 @@ function ServiceRevenuePanel({ report }: { report?: ServiceRevenueReport }) {
         </div>
       )}
     </SectionCard>
-  )
+  );
 }
 
 function ServiceRevenueGroupList({
@@ -1049,26 +1050,26 @@ function ServiceRevenueGroupList({
   rows,
   quantityLabel,
 }: {
-  title: string
-  rows: Array<{ key: string; label: string; quantity: number; revenue: number; count: number }>
-  quantityLabel: string
+  title: string;
+  rows: Array<{ key: string; label: string; quantity: number; revenue: number; count: number }>;
+  quantityLabel: string;
 }) {
   if (rows.length === 0) {
     return (
       <div className="border-border/60 text-foreground-muted rounded-2xl border border-dashed p-[10px] text-sm">
         {title}: chưa có dữ liệu.
       </div>
-    )
+    );
   }
 
-  const maxRevenue = rows.reduce((current, row) => Math.max(current, row.revenue), 0)
+  const maxRevenue = rows.reduce((current, row) => Math.max(current, row.revenue), 0);
 
   return (
     <div className="border-border/50 bg-background-base rounded-2xl border p-[10px]">
       <div className="text-foreground-base mb-[10px] text-sm font-bold">{title}</div>
       <div className="space-y-[10px]">
         {rows.map((row) => {
-          const width = maxRevenue > 0 ? Math.max(6, (row.revenue / maxRevenue) * 100) : 0
+          const width = maxRevenue > 0 ? Math.max(6, (row.revenue / maxRevenue) * 100) : 0;
           return (
             <div key={row.key}>
               <div className="flex items-center justify-between gap-[10px] text-sm">
@@ -1088,11 +1089,11 @@ function ServiceRevenueGroupList({
                 />
               </div>
             </div>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }
 
 function CustomersTab({
@@ -1102,25 +1103,26 @@ function CustomersTab({
   customersHref,
   isLoading,
 }: {
-  metrics?: DashboardMetrics
-  topCustomers: TopCustomer[]
+  metrics?: DashboardMetrics;
+  topCustomers: TopCustomer[];
   kpis: Array<{
-    label: string
-    value: string
-    hint: string
-    tone: 'primary' | 'emerald' | 'amber' | 'blue'
-  }>
-  customersHref: string
-  isLoading: boolean
+    label: string;
+    value: string;
+    hint: string;
+    tone: 'primary' | 'emerald' | 'amber' | 'blue';
+  }>;
+  customersHref: string;
+  isLoading: boolean;
 }) {
   if (isLoading && topCustomers.length === 0) {
-    return <LoadingPanel message="Đang tải báo cáo khách hàng..." />
+    return <LoadingPanel message="Đang tải báo cáo khách hàng..." />;
   }
 
-  const leadingCustomer = topCustomers[0] ?? null
-  const totalOrders = topCustomers.reduce((sum, item) => sum + item.orderCount, 0)
-  const totalSpent = topCustomers.reduce((sum, item) => sum + item.totalSpent, 0)
-  const averageOrderPerTopCustomer = topCustomers.length > 0 ? totalOrders / topCustomers.length : 0
+  const leadingCustomer = topCustomers[0] ?? null;
+  const totalOrders = topCustomers.reduce((sum, item) => sum + item.orderCount, 0);
+  const totalSpent = topCustomers.reduce((sum, item) => sum + item.totalSpent, 0);
+  const averageOrderPerTopCustomer =
+    topCustomers.length > 0 ? totalOrders / topCustomers.length : 0;
 
   return (
     <div className="space-y-3">
@@ -1243,7 +1245,7 @@ function CustomersTab({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function PurchaseTab({
@@ -1251,24 +1253,24 @@ function PurchaseTab({
   suppliersHref,
   isLoading,
 }: {
-  supplierAnalytics?: SupplierAnalyticsResponse
-  suppliersHref: string
-  isLoading: boolean
+  supplierAnalytics?: SupplierAnalyticsResponse;
+  suppliersHref: string;
+  isLoading: boolean;
 }) {
   if (isLoading && !supplierAnalytics) {
-    return <LoadingPanel message="Đang tải báo cáo mua hàng..." />
+    return <LoadingPanel message="Đang tải báo cáo mua hàng..." />;
   }
 
-  const suppliers = supplierAnalytics?.data ?? []
-  const summary = supplierAnalytics?.summary
+  const suppliers = supplierAnalytics?.data ?? [];
+  const summary = supplierAnalytics?.summary;
   const topSpendSuppliers = suppliers
     .slice()
     .sort((left, right) => right.stats.totalSpent - left.stats.totalSpent)
-    .slice(0, 6)
+    .slice(0, 6);
   const riskSuppliers = suppliers
     .slice()
     .sort((left, right) => left.evaluation.score - right.evaluation.score)
-    .slice(0, 4)
+    .slice(0, 4);
 
   return (
     <div className="space-y-3">
@@ -1340,7 +1342,7 @@ function PurchaseTab({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function InventoryTab({
@@ -1348,21 +1350,21 @@ function InventoryTab({
   inventoryHref,
   isLoading,
 }: {
-  suggestions: LowStockSuggestion[]
-  inventoryHref: string
-  isLoading: boolean
+  suggestions: LowStockSuggestion[];
+  inventoryHref: string;
+  isLoading: boolean;
 }) {
   if (isLoading && suggestions.length === 0) {
-    return <LoadingPanel message="Đang tải báo cáo kho..." />
+    return <LoadingPanel message="Đang tải báo cáo kho..." />;
   }
 
-  const totalShortage = suggestions.reduce((sum, item) => sum + Math.max(0, item.shortage), 0)
-  const zeroStockCount = suggestions.filter((item) => Number(item.stock) <= 0).length
+  const totalShortage = suggestions.reduce((sum, item) => sum + Math.max(0, item.shortage), 0);
+  const zeroStockCount = suggestions.filter((item) => Number(item.stock) <= 0).length;
   const affectedBranches = new Set(suggestions.map((item) => item.branch?.name).filter(Boolean))
-    .size
+    .size;
   const sortedSuggestions = suggestions
     .slice()
-    .sort((left, right) => right.shortage - left.shortage)
+    .sort((left, right) => right.shortage - left.shortage);
 
   return (
     <div className="space-y-3">
@@ -1407,7 +1409,7 @@ function InventoryTab({
         {sortedSuggestions.length > 0 ? (
           <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-2">
             {sortedSuggestions.slice(0, 12).map((item) => {
-              const variantLabel = getLowStockVariantLabel(item)
+              const variantLabel = getLowStockVariantLabel(item);
 
               return (
                 <div
@@ -1433,7 +1435,7 @@ function InventoryTab({
                     <span>Min: {formatNumber(item.minStock)}</span>
                   </div>
                 </div>
-              )
+              );
             })}
           </div>
         ) : (
@@ -1441,7 +1443,7 @@ function InventoryTab({
         )}
       </SectionCard>
     </div>
-  )
+  );
 }
 
 function DebtTab({
@@ -1453,23 +1455,23 @@ function DebtTab({
   suppliersHref,
   isLoading,
 }: {
-  customerDebts: CustomerDebtItem[]
-  supplierAnalytics?: SupplierAnalyticsResponse
-  canReadCustomerDebt: boolean
-  canReadSupplierDebt: boolean
-  customersHref: string
-  suppliersHref: string
-  isLoading: boolean
+  customerDebts: CustomerDebtItem[];
+  supplierAnalytics?: SupplierAnalyticsResponse;
+  canReadCustomerDebt: boolean;
+  canReadSupplierDebt: boolean;
+  customersHref: string;
+  suppliersHref: string;
+  isLoading: boolean;
 }) {
   if (isLoading && customerDebts.length === 0 && !supplierAnalytics) {
-    return <LoadingPanel message="Đang tải báo cáo công nợ..." />
+    return <LoadingPanel message="Đang tải báo cáo công nợ..." />;
   }
 
   const supplierDebts = (supplierAnalytics?.data ?? []).filter(
     (supplier) => supplier.stats.totalDebt > 0,
-  )
-  const totalCustomerDebt = customerDebts.reduce((sum, item) => sum + Number(item.debt ?? 0), 0)
-  const totalSupplierDebt = supplierDebts.reduce((sum, item) => sum + item.stats.totalDebt, 0)
+  );
+  const totalCustomerDebt = customerDebts.reduce((sum, item) => sum + Number(item.debt ?? 0), 0);
+  const totalSupplierDebt = supplierDebts.reduce((sum, item) => sum + item.stats.totalDebt, 0);
 
   return (
     <div className="space-y-3">
@@ -1546,7 +1548,7 @@ function DebtTab({
         </SectionCard>
       </div>
     </div>
-  )
+  );
 }
 
 function CashbookTab({
@@ -1554,12 +1556,12 @@ function CashbookTab({
   financeHref,
   isLoading,
 }: {
-  summary?: ReportsCashbookSummary
-  financeHref: string
-  isLoading: boolean
+  summary?: ReportsCashbookSummary;
+  financeHref: string;
+  isLoading: boolean;
 }) {
   if (isLoading && !summary) {
-    return <LoadingPanel message="Đang tải tổng hợp sổ quỹ..." />
+    return <LoadingPanel message="Đang tải tổng hợp sổ quỹ..." />;
   }
 
   return (
@@ -1580,49 +1582,49 @@ function CashbookTab({
         <CashbookSummaryPanel summary={summary} />
       </SectionCard>
     </div>
-  )
+  );
 }
 
 function RevenueChartPanel({
   data,
   variant = 'bar',
 }: {
-  data: RevenuePoint[]
-  variant?: 'bar' | 'line'
+  data: RevenuePoint[];
+  variant?: 'bar' | 'line';
 }) {
   if (data.length === 0) {
-    return <EmptyState message="Chưa có dữ liệu doanh thu trong khoảng thời gian này." />
+    return <EmptyState message="Chưa có dữ liệu doanh thu trong khoảng thời gian này." />;
   }
 
   const chartData = data.map((item) => ({
     label: formatShortDate(item.date),
     revenue: item.revenue,
-  }))
+  }));
 
   return (
     <div className="h-[300px] sm:h-[320px]">
       <ReportsRevenueChart data={chartData} variant={variant} />
     </div>
-  )
+  );
 }
 
 function TopCustomersList({
   data,
   showSpendBar = false,
 }: {
-  data: TopCustomer[]
-  showSpendBar?: boolean
+  data: TopCustomer[];
+  showSpendBar?: boolean;
 }) {
   if (data.length === 0) {
-    return <EmptyState message="Chưa có dữ liệu khách hàng nổi bật." />
+    return <EmptyState message="Chưa có dữ liệu khách hàng nổi bật." />;
   }
 
-  const maxSpent = data.reduce((current, item) => Math.max(current, item.totalSpent), 0)
+  const maxSpent = data.reduce((current, item) => Math.max(current, item.totalSpent), 0);
 
   return (
     <div className="space-y-[10px]">
       {data.map((item, index) => {
-        const width = maxSpent > 0 ? (item.totalSpent / maxSpent) * 100 : 0
+        const width = maxSpent > 0 ? (item.totalSpent / maxSpent) * 100 : 0;
         return (
           <div
             key={item.customer?.id ?? `customer-${index}`}
@@ -1650,29 +1652,29 @@ function TopCustomersList({
               </div>
             ) : null}
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 function TopProductsList({
   data,
   showRevenueBar = false,
 }: {
-  data: TopProduct[]
-  showRevenueBar?: boolean
+  data: TopProduct[];
+  showRevenueBar?: boolean;
 }) {
   if (data.length === 0) {
-    return <EmptyState message="Chưa có dữ liệu sản phẩm bán chạy." />
+    return <EmptyState message="Chưa có dữ liệu sản phẩm bán chạy." />;
   }
 
-  const maxRevenue = data.reduce((current, item) => Math.max(current, item.totalRevenue), 0)
+  const maxRevenue = data.reduce((current, item) => Math.max(current, item.totalRevenue), 0);
 
   return (
     <div className="grid grid-cols-1 gap-[10px] lg:grid-cols-2">
       {data.map((item, index) => {
-        const width = maxRevenue > 0 ? (item.totalRevenue / maxRevenue) * 100 : 0
+        const width = maxRevenue > 0 ? (item.totalRevenue / maxRevenue) * 100 : 0;
         return (
           <div
             key={item.product?.id ?? `product-${index}`}
@@ -1700,23 +1702,23 @@ function TopProductsList({
               </div>
             ) : null}
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 function SupplierSpendList({ suppliers }: { suppliers: SupplierAnalyticsItem[] }) {
   if (suppliers.length === 0) {
-    return <EmptyState message="Chưa có dữ liệu nhà cung cấp để phân tích." />
+    return <EmptyState message="Chưa có dữ liệu nhà cung cấp để phân tích." />;
   }
 
-  const maxSpent = suppliers.reduce((current, item) => Math.max(current, item.stats.totalSpent), 0)
+  const maxSpent = suppliers.reduce((current, item) => Math.max(current, item.stats.totalSpent), 0);
 
   return (
     <div className="space-y-[10px]">
       {suppliers.map((supplier, index) => {
-        const width = maxSpent > 0 ? (supplier.stats.totalSpent / maxSpent) * 100 : 0
+        const width = maxSpent > 0 ? (supplier.stats.totalSpent / maxSpent) * 100 : 0;
         return (
           <div
             key={supplier.id}
@@ -1740,15 +1742,15 @@ function SupplierSpendList({ suppliers }: { suppliers: SupplierAnalyticsItem[] }
               <div className="bg-primary-500 h-full rounded-full" style={{ width: `${width}%` }} />
             </div>
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 function CustomerDebtList({ customers }: { customers: CustomerDebtItem[] }) {
   if (customers.length === 0) {
-    return <EmptyState message="Không có khách hàng còn công nợ." />
+    return <EmptyState message="Không có khách hàng còn công nợ." />;
   }
 
   return (
@@ -1775,12 +1777,12 @@ function CustomerDebtList({ customers }: { customers: CustomerDebtItem[] }) {
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 function SupplierDebtList({ suppliers }: { suppliers: SupplierAnalyticsItem[] }) {
   if (suppliers.length === 0) {
-    return <EmptyState message="Không có nhà cung cấp còn công nợ." />
+    return <EmptyState message="Không có nhà cung cấp còn công nợ." />;
   }
 
   return (
@@ -1807,18 +1809,18 @@ function SupplierDebtList({ suppliers }: { suppliers: SupplierAnalyticsItem[] })
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 function CashbookSummaryPanel({
   summary,
   compact = false,
 }: {
-  summary?: ReportsCashbookSummary
-  compact?: boolean
+  summary?: ReportsCashbookSummary;
+  compact?: boolean;
 }) {
   if (!summary) {
-    return <EmptyState message="Chưa có dữ liệu sổ quỹ trong khoảng thời gian này." />
+    return <EmptyState message="Chưa có dữ liệu sổ quỹ trong khoảng thời gian này." />;
   }
 
   return (
@@ -1872,7 +1874,7 @@ function CashbookSummaryPanel({
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function InsightRow({
@@ -1881,10 +1883,10 @@ function InsightRow({
   value,
   description,
 }: {
-  icon: React.ReactNode
-  title: string
-  value: string
-  description: string
+  icon: React.ReactNode;
+  title: string;
+  value: string;
+  description: string;
 }) {
   return (
     <div className="border-border/50 bg-background-base rounded-2xl border p-[10px]">
@@ -1899,13 +1901,13 @@ function InsightRow({
       </div>
       <div className="text-foreground-muted mt-3 text-sm">{description}</div>
     </div>
-  )
+  );
 }
 
 function buildSalesKpis(metrics: DashboardMetrics | undefined, revenuePoints: RevenuePoint[]) {
-  const totalRevenue = revenuePoints.reduce((sum, item) => sum + item.revenue, 0)
-  const averageRevenue = revenuePoints.length > 0 ? totalRevenue / revenuePoints.length : 0
-  const bestDayRevenue = revenuePoints.reduce((best, item) => Math.max(best, item.revenue), 0)
+  const totalRevenue = revenuePoints.reduce((sum, item) => sum + item.revenue, 0);
+  const averageRevenue = revenuePoints.length > 0 ? totalRevenue / revenuePoints.length : 0;
+  const bestDayRevenue = revenuePoints.reduce((best, item) => Math.max(best, item.revenue), 0);
 
   return [
     {
@@ -1932,14 +1934,14 @@ function buildSalesKpis(metrics: DashboardMetrics | undefined, revenuePoints: Re
       hint: `${formatNumber(metrics?.monthOrderCount ?? 0)} đơn trong tháng`,
       tone: 'amber' as const,
     },
-  ]
+  ];
 }
 
 function buildCustomerKpis(metrics: DashboardMetrics | undefined, topCustomers: TopCustomer[]) {
-  const totalTopCustomerSpent = topCustomers.reduce((sum, item) => sum + item.totalSpent, 0)
+  const totalTopCustomerSpent = topCustomers.reduce((sum, item) => sum + item.totalSpent, 0);
   const averageTopCustomerSpent =
-    topCustomers.length > 0 ? totalTopCustomerSpent / topCustomers.length : 0
-  const topCustomerOrders = topCustomers.reduce((sum, item) => sum + item.orderCount, 0)
+    topCustomers.length > 0 ? totalTopCustomerSpent / topCustomers.length : 0;
+  const topCustomerOrders = topCustomers.reduce((sum, item) => sum + item.orderCount, 0);
 
   return [
     {
@@ -1966,5 +1968,5 @@ function buildCustomerKpis(metrics: DashboardMetrics | undefined, topCustomers: 
       hint: topCustomers[0]?.customer?.fullName ?? 'Chưa có dữ liệu',
       tone: 'amber' as const,
     },
-  ]
+  ];
 }

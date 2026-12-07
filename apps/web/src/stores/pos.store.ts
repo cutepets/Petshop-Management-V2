@@ -9,7 +9,10 @@ import {
   type PaymentMethod,
 } from '@petshop/shared';
 import { getCartQuantityStep, roundCartQuantity } from '@/app/(dashboard)/_shared/cart/cart.utils';
-import { applyCustomerPricingToCartItem, normalizeCustomerPricingProfile } from '@/app/(dashboard)/pos/utils/customer-pricing';
+import {
+  applyCustomerPricingToCartItem,
+  normalizeCustomerPricingProfile,
+} from '@/app/(dashboard)/pos/utils/customer-pricing';
 import {
   calculatePosLineTotal,
   clampPosOrderDiscount,
@@ -50,12 +53,12 @@ const normalizeCustomerPoints = (value: unknown) => Math.max(0, Math.floor(toFin
 
 const calculateCartSubtotal = (cart: OrderTab['cart']) =>
   cart.reduce(
-    (sum, item) =>
-      sum + calculatePosLineTotal(item.unitPrice, item.quantity, item.discountItem),
+    (sum, item) => sum + calculatePosLineTotal(item.unitPrice, item.quantity, item.discountItem),
     0,
   );
 
-const normalizeRoundingUnit = (value: unknown): PosRoundingUnit => (Number(value) === 1000 ? 1000 : 100);
+const normalizeRoundingUnit = (value: unknown): PosRoundingUnit =>
+  Number(value) === 1000 ? 1000 : 100;
 
 const calculateBaseTotal = (tab: OrderTab) =>
   Math.max(0, calculateCartSubtotal(tab.cart) + Math.max(0, toFiniteNumber(tab.shippingFee)));
@@ -83,7 +86,10 @@ const reconcileTabDiscounts = (
     Math.max(0, baseTotal - manualDiscountTotal),
     Math.max(0, toFiniteNumber(tab.promotionDiscountTotal)),
   );
-  const payableBeforeRounding = Math.max(0, baseTotal - manualDiscountTotal - promotionDiscountTotal);
+  const payableBeforeRounding = Math.max(
+    0,
+    baseTotal - manualDiscountTotal - promotionDiscountTotal,
+  );
   const roundingDiscountTotal = Math.min(
     payableBeforeRounding,
     calculateRoundingDiscount(payableBeforeRounding, roundingEnabled, roundingUnit),
@@ -95,12 +101,17 @@ const reconcileTabDiscounts = (
     manualDiscountTotal,
     promotionDiscountTotal,
     roundingDiscountTotal,
-    discountTotal: Math.min(baseTotal, manualDiscountTotal + promotionDiscountTotal + roundingDiscountTotal),
+    discountTotal: Math.min(
+      baseTotal,
+      manualDiscountTotal + promotionDiscountTotal + roundingDiscountTotal,
+    ),
   };
 };
 
 const calculateCartTotal = (tab: OrderTab) =>
-  calculateCartSubtotal(tab.cart) - toFiniteNumber(tab.discountTotal) + toFiniteNumber(tab.shippingFee);
+  calculateCartSubtotal(tab.cart) -
+  toFiniteNumber(tab.discountTotal) +
+  toFiniteNumber(tab.shippingFee);
 
 const repriceCartByCustomer = (
   cart: OrderTab['cart'],
@@ -125,13 +136,16 @@ const parseCartConversionRate = (raw?: string | null) => {
   }
 };
 
-const isCartConversionVariant = (variant: any) => parseCartConversionRate(variant?.conversions) !== null;
+const isCartConversionVariant = (variant: any) =>
+  parseCartConversionRate(variant?.conversions) !== null;
 
 const getVariantGroupKey = (productName: string | undefined, variant: any) => {
   const { variantLabel } = resolveProductVariantLabels(productName, variant);
   const normalizedVariant = normalizeUnitKey(variantLabel);
   const normalizedProduct = normalizeUnitKey(productName);
-  return normalizedVariant && normalizedVariant !== normalizedProduct ? normalizedVariant : '__base__';
+  return normalizedVariant && normalizedVariant !== normalizedProduct
+    ? normalizedVariant
+    : '__base__';
 };
 
 const findMatchingTrueVariant = (item: CartItem, conversionVariant?: any) => {
@@ -142,7 +156,11 @@ const findMatchingTrueVariant = (item: CartItem, conversionVariant?: any) => {
   const trueVariants = item.variants.filter((variant: any) => !isCartConversionVariant(variant));
   if (trueVariants.length === 1) return trueVariants[0];
 
-  return trueVariants.find((variant: any) => getVariantGroupKey(productName, variant) === conversionGroup) ?? null;
+  return (
+    trueVariants.find(
+      (variant: any) => getVariantGroupKey(productName, variant) === conversionGroup,
+    ) ?? null
+  );
 };
 
 const resolveBaseSnapshotForVariant = (item: CartItem, selectedVariant?: any) => {
@@ -160,9 +178,15 @@ const resolveBaseSnapshotForVariant = (item: CartItem, selectedVariant?: any) =>
 
   return {
     baseSku: matchingTrueVariant?.sku ?? item.baseSku ?? item.sku,
-    baseUnitPrice: matchingTrueVariant?.sellingPrice ?? matchingTrueVariant?.price ?? item.baseUnitPrice ?? item.unitPrice,
-    baseUnit: matchingTrueVariant?.unit ?? safeExistingBaseUnit ?? item.baseUnit ?? item.unit ?? 'cái',
-    basePriceBookPrices: matchingTrueVariant?.priceBookPrices ?? item.basePriceBookPrices ?? item.priceBookPrices,
+    baseUnitPrice:
+      matchingTrueVariant?.sellingPrice ??
+      matchingTrueVariant?.price ??
+      item.baseUnitPrice ??
+      item.unitPrice,
+    baseUnit:
+      matchingTrueVariant?.unit ?? safeExistingBaseUnit ?? item.baseUnit ?? item.unit ?? 'cái',
+    basePriceBookPrices:
+      matchingTrueVariant?.priceBookPrices ?? item.basePriceBookPrices ?? item.priceBookPrices,
   };
 };
 
@@ -222,7 +246,9 @@ const compactCartItemForPersist = (item: CartItem): CartItem => {
     variantName: item.variantName,
     variantLabel: item.variantLabel,
     unitLabel: item.unitLabel,
-    variants: Array.isArray(item.variants) ? item.variants.map(compactVariantForPersist) : undefined,
+    variants: Array.isArray(item.variants)
+      ? item.variants.map(compactVariantForPersist)
+      : undefined,
     itemNotes: item.itemNotes,
     isTempItem: item.isTempItem ?? (item as any).isTemp,
     isPromotionGift: item.isPromotionGift,
@@ -333,12 +359,14 @@ interface PosStore {
   renameTab: (id: string, title: string) => void;
 
   // ── Cart Actions (on active tab) ─────────────────────────────
-  addItem: (item: Omit<CartItem, 'quantity' | 'discountItem' | 'vatRate' | 'unit'> & {
-    quantity?: number;
-    discountItem?: number;
-    vatRate?: number;
-    unit?: string;
-  }) => void;
+  addItem: (
+    item: Omit<CartItem, 'quantity' | 'discountItem' | 'vatRate' | 'unit'> & {
+      quantity?: number;
+      discountItem?: number;
+      vatRate?: number;
+      unit?: string;
+    },
+  ) => void;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, qty: number) => void;
   updateItemPrice: (itemId: string, price: number) => void;
@@ -348,10 +376,17 @@ interface PosStore {
   updateItemUnit: (itemId: string, unit: string) => void;
   updateItemVariant: (itemId: string, variantId: string) => void;
   clearCart: () => void;
-  updateHotelDetails: (itemId: string, patch: Partial<NonNullable<CartItem['hotelDetails']>>) => void;
+  updateHotelDetails: (
+    itemId: string,
+    patch: Partial<NonNullable<CartItem['hotelDetails']>>,
+  ) => void;
 
   // ── Customer Actions ─────────────────────────────────────────
-  setCustomer: (id: string | undefined, name: string, pricing?: CustomerPricingProfile | null) => void;
+  setCustomer: (
+    id: string | undefined,
+    name: string,
+    pricing?: CustomerPricingProfile | null,
+  ) => void;
   setCustomerPricing: (pricing?: CustomerPricingProfile | null) => void;
   setCustomerPoints: (points: number) => void;
   togglePet: (petId: string) => void;
@@ -398,10 +433,10 @@ function updateActiveTab(
     tabs: state.tabs.map((tab) =>
       tab.id === state.activeTabId
         ? reconcileTabDiscounts(
-          { ...tab, ...updater(tab) },
-          state.roundingEnabled,
-          state.roundingUnit,
-        )
+            { ...tab, ...updater(tab) },
+            state.roundingEnabled,
+            state.roundingUnit,
+          )
         : tab,
     ),
   };
@@ -446,7 +481,9 @@ export const usePosStore = create<PosStore>()(
           const nextUnit = normalizeRoundingUnit(val);
           set((state) => ({
             roundingUnit: nextUnit,
-            tabs: state.tabs.map((tab) => reconcileTabDiscounts(tab, state.roundingEnabled, nextUnit)),
+            tabs: state.tabs.map((tab) =>
+              reconcileTabDiscounts(tab, state.roundingEnabled, nextUnit),
+            ),
           }));
         },
 
@@ -516,7 +553,7 @@ export const usePosStore = create<PosStore>()(
                 const updated = [...tab.cart];
                 updated[existIdx] = {
                   ...updated[existIdx],
-                  quantity: updated[existIdx].quantity + (item.quantity),
+                  quantity: updated[existIdx].quantity + item.quantity,
                 };
                 return { cart: updated };
               }
@@ -538,12 +575,12 @@ export const usePosStore = create<PosStore>()(
               cart: tab.cart.map((i) =>
                 i.id === itemId
                   ? {
-                    ...i,
-                    quantity: roundCartQuantity(
-                      Math.max(getCartQuantityStep(i), qty),
-                      getCartQuantityStep(i),
-                    ),
-                  }
+                      ...i,
+                      quantity: roundCartQuantity(
+                        Math.max(getCartQuantityStep(i), qty),
+                        getCartQuantityStep(i),
+                      ),
+                    }
                   : i,
               ),
             })),
@@ -555,10 +592,10 @@ export const usePosStore = create<PosStore>()(
               cart: tab.cart.map((i) =>
                 i.id === itemId
                   ? {
-                    ...i,
-                    unitPrice: Math.max(0, price),
-                    discountItem: clampPosUnitDiscount(i.discountItem, price),
-                  }
+                      ...i,
+                      unitPrice: Math.max(0, price),
+                      discountItem: clampPosUnitDiscount(i.discountItem, price),
+                    }
                   : i,
               ),
             })),
@@ -568,7 +605,9 @@ export const usePosStore = create<PosStore>()(
           set((s) =>
             updateActiveTab(s, (tab) => ({
               cart: tab.cart.map((c) =>
-                c.id === itemId ? { ...c, discountItem: clampPosUnitDiscount(discount, c.unitPrice) } : c,
+                c.id === itemId
+                  ? { ...c, discountItem: clampPosUnitDiscount(discount, c.unitPrice) }
+                  : c,
               ),
             })),
           ),
@@ -576,18 +615,14 @@ export const usePosStore = create<PosStore>()(
         updateItemNotes: (itemId, notes) =>
           set((s) =>
             updateActiveTab(s, (tab) => ({
-              cart: tab.cart.map((c) =>
-                c.id === itemId ? { ...c, itemNotes: notes } : c,
-              ),
+              cart: tab.cart.map((c) => (c.id === itemId ? { ...c, itemNotes: notes } : c)),
             })),
           ),
 
         updateItemDescription: (itemId, description) =>
           set((s) =>
             updateActiveTab(s, (tab) => ({
-              cart: tab.cart.map((c) =>
-                c.id === itemId ? { ...c, description } : c,
-              ),
+              cart: tab.cart.map((c) => (c.id === itemId ? { ...c, description } : c)),
             })),
           ),
 
@@ -606,23 +641,27 @@ export const usePosStore = create<PosStore>()(
               cart: tab.cart.map((c) => {
                 if (c.id === itemId) {
                   if (variantId === 'base') {
-                    const { baseSku, baseUnitPrice, baseUnit, basePriceBookPrices } = resolveBaseSnapshotForVariant(c);
+                    const { baseSku, baseUnitPrice, baseUnit, basePriceBookPrices } =
+                      resolveBaseSnapshotForVariant(c);
                     // Reset to base product
-                    return applyCustomerPricingToCartItem({
-                      ...c,
-                      productVariantId: undefined,
-                      variantName: undefined,
-                      variantLabel: undefined,
-                      unitLabel: undefined,
-                      sku: baseSku,
-                      unit: baseUnit,
-                      unitPrice: baseUnitPrice,
-                      priceBookPrices: basePriceBookPrices,
-                      basePriceBookPrices,
-                      baseSku,
-                      baseUnitPrice,
-                      baseUnit,
-                    }, tab.customerPricing);
+                    return applyCustomerPricingToCartItem(
+                      {
+                        ...c,
+                        productVariantId: undefined,
+                        variantName: undefined,
+                        variantLabel: undefined,
+                        unitLabel: undefined,
+                        sku: baseSku,
+                        unit: baseUnit,
+                        unitPrice: baseUnitPrice,
+                        priceBookPrices: basePriceBookPrices,
+                        basePriceBookPrices,
+                        baseSku,
+                        baseUnitPrice,
+                        baseUnit,
+                      },
+                      tab.customerPricing,
+                    );
                   }
 
                   if (c.variants) {
@@ -639,38 +678,43 @@ export const usePosStore = create<PosStore>()(
                       }
                     }
                     if (variant) {
-                      const { baseSku, baseUnitPrice, baseUnit, basePriceBookPrices } = resolveBaseSnapshotForVariant(c, variant);
+                      const { baseSku, baseUnitPrice, baseUnit, basePriceBookPrices } =
+                        resolveBaseSnapshotForVariant(c, variant);
                       const productName = c.description ?? '';
                       const normalizedProductName = `${productName}`.trim().toLowerCase();
                       const resolvedLabels = resolveProductVariantLabels(productName, variant);
                       const variantLabel =
                         resolvedLabels.variantLabel &&
-                          resolvedLabels.variantLabel.trim().toLowerCase() !== normalizedProductName
+                        resolvedLabels.variantLabel.trim().toLowerCase() !== normalizedProductName
                           ? resolvedLabels.variantLabel
                           : undefined;
                       const unitLabel = resolvedLabels.unitLabel ?? undefined;
-                      const variantName = [variantLabel, unitLabel].filter(Boolean).join(' • ') || undefined;
+                      const variantName =
+                        [variantLabel, unitLabel].filter(Boolean).join(' • ') || undefined;
 
-                      return applyCustomerPricingToCartItem({
-                        ...c,
-                        productVariantId: variant.id,
-                        variantName,
-                        variantLabel,
-                        unitLabel,
-                        sku: variant.sku ?? baseSku,
-                        unit: unitLabel ?? variant.unit ?? baseUnit,
-                        unitPrice: variant.sellingPrice ?? variant.price ?? baseUnitPrice,
-                        priceBookPrices: variant.priceBookPrices ?? c.priceBookPrices,
-                        basePriceBookPrices,
-                        stock: variant.stock ?? c.stock,
-                        availableStock: variant.availableStock ?? c.availableStock,
-                        trading: variant.trading ?? c.trading,
-                        reserved: variant.reserved ?? c.reserved,
-                        branchStocks: variant.branchStocks ?? c.branchStocks,
-                        baseSku,
-                        baseUnitPrice,
-                        baseUnit,
-                      }, tab.customerPricing);
+                      return applyCustomerPricingToCartItem(
+                        {
+                          ...c,
+                          productVariantId: variant.id,
+                          variantName,
+                          variantLabel,
+                          unitLabel,
+                          sku: variant.sku ?? baseSku,
+                          unit: unitLabel ?? variant.unit ?? baseUnit,
+                          unitPrice: variant.sellingPrice ?? variant.price ?? baseUnitPrice,
+                          priceBookPrices: variant.priceBookPrices ?? c.priceBookPrices,
+                          basePriceBookPrices,
+                          stock: variant.stock ?? c.stock,
+                          availableStock: variant.availableStock ?? c.availableStock,
+                          trading: variant.trading ?? c.trading,
+                          reserved: variant.reserved ?? c.reserved,
+                          branchStocks: variant.branchStocks ?? c.branchStocks,
+                          baseSku,
+                          baseUnitPrice,
+                          baseUnit,
+                        },
+                        tab.customerPricing,
+                      );
                     }
                   }
                 }
@@ -698,12 +742,12 @@ export const usePosStore = create<PosStore>()(
               cart: tab.cart.map((item) =>
                 item.id === itemId && item.hotelDetails
                   ? {
-                    ...item,
-                    hotelDetails: {
-                      ...item.hotelDetails,
-                      ...patch,
-                    },
-                  }
+                      ...item,
+                      hotelDetails: {
+                        ...item.hotelDetails,
+                        ...patch,
+                      },
+                    }
                   : item,
               ),
             })),
@@ -714,7 +758,7 @@ export const usePosStore = create<PosStore>()(
             updateActiveTab(s, (tab) => {
               const customerPricing =
                 pricing === undefined
-                  ? tab.customerPricing ?? null
+                  ? (tab.customerPricing ?? null)
                   : normalizeCustomerPricingProfile(pricing);
               const isSameCustomer = tab.customerId === id;
 
@@ -755,8 +799,7 @@ export const usePosStore = create<PosStore>()(
             })),
           ),
 
-        setActivePets: (petIds) =>
-          set((s) => updateActiveTab(s, () => ({ activePetIds: petIds }))),
+        setActivePets: (petIds) => set((s) => updateActiveTab(s, () => ({ activePetIds: petIds }))),
 
         // ── Payments ─────────────────────────────────────────────
         addPayment: (method, amount, extra) =>
@@ -776,9 +819,7 @@ export const usePosStore = create<PosStore>()(
         updatePaymentAmount: (index, amount) =>
           set((s) =>
             updateActiveTab(s, (tab) => ({
-              payments: tab.payments.map((p, i) =>
-                i === index ? { ...p, amount } : p,
-              ),
+              payments: tab.payments.map((p, i) => (i === index ? { ...p, amount } : p)),
             })),
           ),
 
@@ -789,34 +830,36 @@ export const usePosStore = create<PosStore>()(
             })),
           ),
 
-        clearPayments: () =>
-          set((s) => updateActiveTab(s, () => ({ payments: [] }))),
+        clearPayments: () => set((s) => updateActiveTab(s, () => ({ payments: [] }))),
 
         // ── Order-level ──────────────────────────────────────────
         setDiscount: (discount) =>
           set((s) =>
             updateActiveTab(s, (tab) => ({
-              manualDiscountTotal: clampPosOrderDiscount(discount, calculateCartSubtotal(tab.cart), tab.shippingFee),
+              manualDiscountTotal: clampPosOrderDiscount(
+                discount,
+                calculateCartSubtotal(tab.cart),
+                tab.shippingFee,
+              ),
             })),
           ),
 
         setPromotionPreview: (preview) =>
-          set((s) => updateActiveTab(s, () => ({
-            promotionPreview: preview,
-            promotionDiscountTotal: Number(preview?.promotionDiscount ?? 0) || 0,
-          }))),
+          set((s) =>
+            updateActiveTab(s, () => ({
+              promotionPreview: preview,
+              promotionDiscountTotal: Number(preview?.promotionDiscount ?? 0) || 0,
+            })),
+          ),
 
         setPromotionVoucherCode: (code) =>
           set((s) => updateActiveTab(s, () => ({ promotionVoucherCode: code }))),
 
-        setShippingFee: (fee) =>
-          set((s) => updateActiveTab(s, () => ({ shippingFee: fee }))),
+        setShippingFee: (fee) => set((s) => updateActiveTab(s, () => ({ shippingFee: fee }))),
 
-        setNotes: (notes) =>
-          set((s) => updateActiveTab(s, () => ({ notes }))),
+        setNotes: (notes) => set((s) => updateActiveTab(s, () => ({ notes }))),
 
-        setSearch: (search) =>
-          set((s) => updateActiveTab(s, () => ({ productSearch: search }))),
+        setSearch: (search) => set((s) => updateActiveTab(s, () => ({ productSearch: search }))),
 
         // ── Load existing order ──────────────────────────────────
         // ── Branch ───────────────────────────────────────────────
@@ -862,10 +905,11 @@ export const usePosStore = create<PosStore>()(
       name: 'pos-v3-storage',
       storage: posStorage,
       partialize: (state) => {
-        const draftTabs = state.tabs.filter(t => !t.linkedOrderId);
-        const persistTabs = (draftTabs.length > 0 ? draftTabs : [createNewTab(`tab-${Date.now()}`)])
-          .map(compactTabForPersist);
-        const persistActiveTabId = persistTabs.find(t => t.id === state.activeTabId)
+        const draftTabs = state.tabs.filter((t) => !t.linkedOrderId);
+        const persistTabs = (
+          draftTabs.length > 0 ? draftTabs : [createNewTab(`tab-${Date.now()}`)]
+        ).map(compactTabForPersist);
+        const persistActiveTabId = persistTabs.find((t) => t.id === state.activeTabId)
           ? state.activeTabId
           : persistTabs[0].id;
 
@@ -896,8 +940,9 @@ export const usePosStore = create<PosStore>()(
         const roundingUnit = normalizeRoundingUnit(mergedState.roundingUnit);
         const roundingEnabled = Boolean(mergedState.roundingEnabled);
         const tabs =
-          mergedState.tabs?.map((tab) => reconcileTabDiscounts(compactTabForPersist(tab), roundingEnabled, roundingUnit)) ??
-          currentState.tabs;
+          mergedState.tabs?.map((tab) =>
+            reconcileTabDiscounts(compactTabForPersist(tab), roundingEnabled, roundingUnit),
+          ) ?? currentState.tabs;
 
         // Tính lại tabCounter từ tên tab hiện có để tránh trùng số sau reload
         const maxTabNumber = tabs.reduce((max, tab) => {

@@ -1,20 +1,20 @@
-'use client'
+'use client';
 
-import React, { useState, useEffect, useMemo } from 'react'
-import { History, Search, User, Activity, Clock, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
-import { format, startOfWeek, startOfMonth, subDays } from 'date-fns'
-import { api } from '@/lib/api'
-import { FormGrid, FormSection, uiInputClass, uiSelectClass } from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+import React, { useState, useEffect, useMemo } from 'react';
+import { History, Search, User, Activity, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { format, startOfWeek, startOfMonth, subDays } from 'date-fns';
+import { api } from '@/lib/api';
+import { FormGrid, FormSection, uiInputClass, uiSelectClass } from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 export function TabHistory() {
-  const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(20)
-  const [timeRange, setTimeRange] = useState('this_week')
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [timeRange, setTimeRange] = useState('this_week');
 
   const defaultDates = useMemo(() => {
-    const today = new Date()
+    const today = new Date();
     return {
       today: { from: format(today, 'yyyy-MM-dd'), to: format(today, 'yyyy-MM-dd') },
       yesterday: {
@@ -29,30 +29,30 @@ export function TabHistory() {
         from: format(startOfMonth(today), 'yyyy-MM-dd'),
         to: format(today, 'yyyy-MM-dd'),
       },
-    }
-  }, [])
+    };
+  }, []);
 
-  const [dateFrom, setDateFrom] = useState(defaultDates.this_week.from)
-  const [dateTo, setDateTo] = useState(defaultDates.this_week.to)
-  const [action, setAction] = useState('all')
-  const [target, setTarget] = useState('all')
-  const [search, setSearch] = useState('')
+  const [dateFrom, setDateFrom] = useState(defaultDates.this_week.from);
+  const [dateTo, setDateTo] = useState(defaultDates.this_week.to);
+  const [action, setAction] = useState('all');
+  const [target, setTarget] = useState('all');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     if (timeRange !== 'custom') {
-      const range = defaultDates[timeRange as keyof typeof defaultDates]
+      const range = defaultDates[timeRange as keyof typeof defaultDates];
       if (range) {
-        setDateFrom(range.from)
-        setDateTo(range.to)
+        setDateFrom(range.from);
+        setDateTo(range.to);
       }
     }
-  }, [timeRange, defaultDates])
+  }, [timeRange, defaultDates]);
 
   const handleCustomDateChange = (type: 'from' | 'to', value: string) => {
-    if (type === 'from') setDateFrom(value)
-    if (type === 'to') setDateTo(value)
-    setTimeRange('custom')
-  }
+    if (type === 'from') setDateFrom(value);
+    if (type === 'to') setDateTo(value);
+    setTimeRange('custom');
+  };
 
   const { data: logRes, isLoading } = useQuery({
     queryKey: ['activity-logs', page, limit, dateFrom, dateTo, action, target, search],
@@ -67,14 +67,14 @@ export function TabHistory() {
           target: target !== 'all' ? target : undefined,
           search: search || undefined,
         },
-      })
-      return res.data
+      });
+      return res.data;
     },
-  })
+  });
 
-  const logs = logRes?.data || []
-  const total = logRes?.total || 0
-  const totalPages = Math.ceil(total / limit)
+  const logs = logRes?.data || [];
+  const total = logRes?.total || 0;
+  const totalPages = Math.ceil(total / limit);
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -247,8 +247,8 @@ export function TabHistory() {
               <select
                 value={limit}
                 onChange={(e) => {
-                  setLimit(Number(e.target.value))
-                  setPage(1)
+                  setLimit(Number(e.target.value));
+                  setPage(1);
                 }}
                 className={cn(uiSelectClass, 'h-7 w-auto px-2 text-xs')}
               >
@@ -288,5 +288,5 @@ export function TabHistory() {
         ) : null}
       </FormSection>
     </div>
-  )
+  );
 }

@@ -1,87 +1,91 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ImagePlus, Loader2, Minus, PackagePlus, Plus, Search, X } from 'lucide-react'
-import { toast } from 'sonner'
-import { AppDialog } from '@/components/ui/app-dialog'
+import Image from 'next/image';
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ImagePlus, Loader2, Minus, PackagePlus, Plus, Search, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { uploadApi } from '@/lib/api'
-import { comboApi, type ComboComponentPayload, type ComboVersionPayload } from '@/lib/api/combo.api'
-import { inventoryApi } from '@/lib/api/inventory.api'
-import { extractPriceBooks, PRICE_BOOK_QUERY_KEY } from '@/lib/price-books'
-import { ImageCell } from './product-list.cells'
+} from '@/components/ui/form-layout';
+import { uploadApi } from '@/lib/api';
+import {
+  comboApi,
+  type ComboComponentPayload,
+  type ComboVersionPayload,
+} from '@/lib/api/combo.api';
+import { inventoryApi } from '@/lib/api/inventory.api';
+import { extractPriceBooks, PRICE_BOOK_QUERY_KEY } from '@/lib/price-books';
+import { ImageCell } from './product-list.cells';
 
 type DraftComponent = ComboComponentPayload & {
-  key: string
-  product?: any
-  productVariant?: any
-}
+  key: string;
+  product?: any;
+  productVariant?: any;
+};
 
 type ProductChoice = {
-  key: string
-  product: any
-  variant?: any
-  productId: string
-  productVariantId?: string
-}
+  key: string;
+  product: any;
+  variant?: any;
+  productId: string;
+  productVariantId?: string;
+};
 
 type ComboEditorModalProps = {
-  isOpen: boolean
-  mode: 'create' | 'edit'
-  combo?: any
-  onClose: () => void
-  onSaved?: () => void
-}
+  isOpen: boolean;
+  mode: 'create' | 'edit';
+  combo?: any;
+  onClose: () => void;
+  onSaved?: () => void;
+};
 
 function formatMoney(value: number) {
-  return `${value.toLocaleString('vi-VN')} đ`
+  return `${value.toLocaleString('vi-VN')} đ`;
 }
 
 function parsePriceBookPrices(value: unknown): Record<string, number> {
-  if (!value) return {}
-  if (typeof value === 'object') return value as Record<string, number>
-  if (typeof value !== 'string') return {}
+  if (!value) return {};
+  if (typeof value === 'object') return value as Record<string, number>;
+  if (typeof value !== 'string') return {};
   try {
-    const parsed = JSON.parse(value)
-    return parsed && typeof parsed === 'object' ? parsed : {}
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
-    return {}
+    return {};
   }
 }
 
 function extractProducts(response: any): any[] {
-  if (Array.isArray(response?.data)) return response.data
-  if (Array.isArray(response?.items)) return response.items
-  return Array.isArray(response) ? response : []
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.items)) return response.items;
+  return Array.isArray(response) ? response : [];
 }
 
 function productPrice(product: any, variantId?: string, priceBookId?: string) {
-  const variant = product?.variants?.find((item: any) => item.id === variantId)
-  const source = variant ?? product
-  const priceBooks = parsePriceBookPrices(source?.priceBookPrices)
-  const price = priceBookId ? priceBooks[priceBookId] : undefined
-  return Number(price ?? source?.price ?? source?.basePrice ?? product?.price ?? 0)
+  const variant = product?.variants?.find((item: any) => item.id === variantId);
+  const source = variant ?? product;
+  const priceBooks = parsePriceBookPrices(source?.priceBookPrices);
+  const price = priceBookId ? priceBooks[priceBookId] : undefined;
+  return Number(price ?? source?.price ?? source?.basePrice ?? product?.price ?? 0);
 }
 
 function productLabel(product: any) {
-  return [product?.name, product?.sku].filter(Boolean).join(' · ')
+  return [product?.name, product?.sku].filter(Boolean).join(' · ');
 }
 
 function choiceLabel(choice: ProductChoice) {
-  if (!choice.variant) return productLabel(choice.product)
+  if (!choice.variant) return productLabel(choice.product);
   return [
     choice.product?.name,
     choice.variant.name || choice.variant.variantLabel || choice.variant.sku,
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(' · ');
 }
 
 function choiceSearchText(choice: ProductChoice) {
@@ -96,21 +100,21 @@ function choiceSearchText(choice: ProductChoice) {
   ]
     .filter(Boolean)
     .join(' ')
-    .toLowerCase()
+    .toLowerCase();
 }
 
 function ProductSearchBox({
   choices,
   onSelect,
 }: {
-  choices: ProductChoice[]
-  onSelect: (choice: ProductChoice) => void
+  choices: ProductChoice[];
+  onSelect: (choice: ProductChoice) => void;
 }) {
-  const [query, setQuery] = useState('')
-  const normalizedQuery = query.trim().toLowerCase()
+  const [query, setQuery] = useState('');
+  const normalizedQuery = query.trim().toLowerCase();
   const matches = normalizedQuery
     ? choices.filter((choice) => choiceSearchText(choice).includes(normalizedQuery)).slice(0, 10)
-    : []
+    : [];
 
   return (
     <div className="relative">
@@ -131,8 +135,8 @@ function ProductSearchBox({
               type="button"
               key={choice.key}
               onClick={() => {
-                onSelect(choice)
-                setQuery('')
+                onSelect(choice);
+                setQuery('');
               }}
               className="hover:bg-background flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm"
             >
@@ -156,71 +160,71 @@ function ProductSearchBox({
         </div>
       )}
     </div>
-  )
+  );
 }
 
 export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: ComboEditorModalProps) {
-  const queryClient = useQueryClient()
-  const [code, setCode] = useState('')
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [isActive, setIsActive] = useState(true)
-  const [fallbackPrice, setFallbackPrice] = useState('')
-  const [priceBookPrices, setPriceBookPrices] = useState<Record<string, number>>({})
-  const [image, setImage] = useState('')
-  const [imageUploading, setImageUploading] = useState(false)
-  const [components, setComponents] = useState<DraftComponent[]>([])
+  const queryClient = useQueryClient();
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [isActive, setIsActive] = useState(true);
+  const [fallbackPrice, setFallbackPrice] = useState('');
+  const [priceBookPrices, setPriceBookPrices] = useState<Record<string, number>>({});
+  const [image, setImage] = useState('');
+  const [imageUploading, setImageUploading] = useState(false);
+  const [components, setComponents] = useState<DraftComponent[]>([]);
 
   const productsQuery = useQuery({
     queryKey: ['combo-product-options'],
     queryFn: () => inventoryApi.getProducts({ limit: 200, saleStatus: 'active' }),
     enabled: isOpen,
-  })
+  });
   const priceBooksQuery = useQuery({
     queryKey: PRICE_BOOK_QUERY_KEY,
     queryFn: () => inventoryApi.getPriceBooks(),
     enabled: isOpen,
-  })
+  });
 
-  const products = useMemo(() => extractProducts(productsQuery.data), [productsQuery.data])
+  const products = useMemo(() => extractProducts(productsQuery.data), [productsQuery.data]);
   const productChoices = useMemo<ProductChoice[]>(
     () =>
       products.flatMap((product) => {
         const variants = (product.variants ?? []).filter(
           (variant: any) => variant.isActive !== false && !variant.deletedAt,
-        )
+        );
         if (variants.length === 0)
-          return [{ key: `${product.id}:base`, product, productId: product.id }]
+          return [{ key: `${product.id}:base`, product, productId: product.id }];
         return variants.map((variant: any) => ({
           key: `${product.id}:${variant.id}`,
           product,
           variant,
           productId: product.id,
           productVariantId: variant.id,
-        }))
+        }));
       }),
     [products],
-  )
+  );
   const priceBooks = useMemo(
     () =>
       extractPriceBooks(priceBooksQuery.data).filter(
         (priceBook: any) => priceBook.isActive !== false,
       ),
     [priceBooksQuery.data],
-  )
+  );
   const retailPriceBook =
-    priceBooks.find((priceBook: any) => /lẻ|retail/i.test(priceBook.name ?? '')) ?? priceBooks[0]
-  const latestVersion = combo?.versions?.[0]
+    priceBooks.find((priceBook: any) => /lẻ|retail/i.test(priceBook.name ?? '')) ?? priceBooks[0];
+  const latestVersion = combo?.versions?.[0];
 
   useEffect(() => {
-    if (!isOpen) return
-    setCode(combo?.code ?? '')
-    setName(combo?.name ?? '')
-    setDescription(combo?.description ?? '')
-    setIsActive(combo?.isActive !== false)
-    setImage(combo?.image ?? '')
-    setFallbackPrice(latestVersion ? String(latestVersion.basePrice ?? 0) : '')
-    setPriceBookPrices(parsePriceBookPrices(latestVersion?.priceBookPrices))
+    if (!isOpen) return;
+    setCode(combo?.code ?? '');
+    setName(combo?.name ?? '');
+    setDescription(combo?.description ?? '');
+    setIsActive(combo?.isActive !== false);
+    setImage(combo?.image ?? '');
+    setFallbackPrice(latestVersion ? String(latestVersion.basePrice ?? 0) : '');
+    setPriceBookPrices(parsePriceBookPrices(latestVersion?.priceBookPrices));
     setComponents(
       (latestVersion?.components ?? []).map((component: any, index: number) => ({
         key: `component-${component.id ?? index}`,
@@ -231,7 +235,7 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
         product: component.product,
         productVariant: component.productVariant,
       })),
-    )
+    );
   }, [
     isOpen,
     combo?.id,
@@ -242,22 +246,22 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
     combo?.isActive,
     latestVersion,
     mode,
-  ])
+  ]);
 
   useEffect(() => {
-    if (priceBooks.length === 0) return
+    if (priceBooks.length === 0) return;
     setPriceBookPrices((current) => {
-      const next = { ...current }
-      let changed = false
+      const next = { ...current };
+      let changed = false;
       for (const priceBook of priceBooks) {
         if (next[priceBook.id] === undefined) {
-          next[priceBook.id] = 0
-          changed = true
+          next[priceBook.id] = 0;
+          changed = true;
         }
       }
-      return changed ? next : current
-    })
-  }, [priceBooks])
+      return changed ? next : current;
+    });
+  }, [priceBooks]);
 
   const addComponent = (choice: ProductChoice) => {
     setComponents((current) => {
@@ -265,13 +269,13 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
         (component) =>
           component.productId === choice.productId &&
           component.productVariantId === choice.productVariantId,
-      )
+      );
       if (existing)
         return current.map((component) =>
           component.key === existing.key
             ? { ...component, quantity: component.quantity + 1 }
             : component,
-        )
+        );
       return [
         ...current,
         {
@@ -280,14 +284,14 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
           productVariantId: choice.productVariantId,
           quantity: 1,
         },
-      ]
-    })
-  }
+      ];
+    });
+  };
 
   const updateComponent = (key: string, patch: Partial<DraftComponent>) =>
     setComponents((current) =>
       current.map((component) => (component.key === key ? { ...component, ...patch } : component)),
-    )
+    );
   const fixedTotal = useMemo(
     () =>
       components.reduce((total, component) => {
@@ -296,19 +300,19 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
             (choice) =>
               choice.productId === component.productId &&
               choice.productVariantId === component.productVariantId,
-          )?.product ?? component.product
+          )?.product ?? component.product;
         return (
           total +
           productPrice(product, component.productVariantId, retailPriceBook?.id) *
             Number(component.quantity || 0)
-        )
+        );
       }, 0),
     [components, productChoices, retailPriceBook?.id],
-  )
+  );
   const comboPrice = retailPriceBook
     ? Number(priceBookPrices[retailPriceBook.id] ?? 0)
-    : Number(fallbackPrice || 0)
-  const priceDifference = comboPrice - fixedTotal
+    : Number(fallbackPrice || 0);
+  const priceDifference = comboPrice - fixedTotal;
   const hasValidPrices =
     priceBooks.length > 0
       ? priceBooks.every(
@@ -316,26 +320,26 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
             Number.isFinite(Number(priceBookPrices[priceBook.id])) &&
             Number(priceBookPrices[priceBook.id]) >= 0,
         )
-      : Number.isFinite(Number(fallbackPrice)) && Number(fallbackPrice) >= 0
+      : Number.isFinite(Number(fallbackPrice)) && Number(fallbackPrice) >= 0;
   const totalComponentQuantity = components.reduce(
     (total, component) => total + Number(component.quantity || 0),
     0,
-  )
-  const meetsMinimumComponentQuantity = mode !== 'create' || totalComponentQuantity >= 2
+  );
+  const meetsMinimumComponentQuantity = mode !== 'create' || totalComponentQuantity >= 2;
   const canSave = Boolean(
     code.trim() &&
-    name.trim() &&
-    components.length > 0 &&
-    hasValidPrices &&
-    meetsMinimumComponentQuantity &&
-    components.every((component) => component.productId && component.quantity > 0),
-  )
+      name.trim() &&
+      components.length > 0 &&
+      hasValidPrices &&
+      meetsMinimumComponentQuantity &&
+      components.every((component) => component.productId && component.quantity > 0),
+  );
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       const basePrice = retailPriceBook
         ? Number(priceBookPrices[retailPriceBook.id] ?? 0)
-        : Number(fallbackPrice)
+        : Number(fallbackPrice);
       const versionPayload: ComboVersionPayload = {
         basePrice,
         priceBookPrices: priceBooks.length > 0 ? JSON.stringify(priceBookPrices) : undefined,
@@ -345,37 +349,37 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
             productVariantId: component.productVariantId || undefined,
           }),
         ),
-      }
+      };
       const comboPayload = {
         code: code.trim(),
         name: name.trim(),
         description: description.trim() || undefined,
         image: image || undefined,
         isActive,
-      }
+      };
       if (mode === 'create') {
-        const created = await comboApi.create(comboPayload)
-        await comboApi.createVersion(created.id, versionPayload)
-        return created
+        const created = await comboApi.create(comboPayload);
+        await comboApi.createVersion(created.id, versionPayload);
+        return created;
       }
 
-      await comboApi.update(combo.id, comboPayload)
-      await comboApi.createVersion(combo.id, versionPayload)
-      return combo
+      await comboApi.update(combo.id, comboPayload);
+      await comboApi.createVersion(combo.id, versionPayload);
+      return combo;
     },
     onSuccess: () => {
-      toast.success(mode === 'create' ? 'Đã tạo Combo' : 'Đã cập nhật Combo')
-      queryClient.invalidateQueries({ queryKey: ['combos'] })
-      queryClient.invalidateQueries({ queryKey: ['combo-detail', combo?.id] })
-      queryClient.invalidateQueries({ queryKey: ['combo-availability', combo?.id] })
-      onSaved?.()
-      onClose()
+      toast.success(mode === 'create' ? 'Đã tạo Combo' : 'Đã cập nhật Combo');
+      queryClient.invalidateQueries({ queryKey: ['combos'] });
+      queryClient.invalidateQueries({ queryKey: ['combo-detail', combo?.id] });
+      queryClient.invalidateQueries({ queryKey: ['combo-availability', combo?.id] });
+      onSaved?.();
+      onClose();
     },
     onError: (error: any) => toast.error(error?.response?.data?.message ?? 'Không thể lưu Combo'),
-  })
+  });
 
   const uploadImage = async (file: File) => {
-    setImageUploading(true)
+    setImageUploading(true);
     try {
       setImage(
         await uploadApi.uploadImage(file, {
@@ -385,19 +389,19 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
           fieldName: 'image',
           displayName: name || 'combo',
         }),
-      )
+      );
     } catch (error: any) {
-      toast.error(error?.message || 'Không thể tải ảnh')
+      toast.error(error?.message || 'Không thể tải ảnh');
     } finally {
-      setImageUploading(false)
+      setImageUploading(false);
     }
-  }
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={mode === 'create' ? 'Tạo Combo' : 'Sửa Combo'}
       description="Cấu hình giá, ảnh và thành phần của gói."
@@ -477,9 +481,9 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
                   className="hidden"
                   disabled={imageUploading}
                   onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    event.target.value = ''
-                    if (file) void uploadImage(file)
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (file) void uploadImage(file);
                   }}
                 />
               </label>
@@ -593,15 +597,15 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
                       (item) =>
                         item.productId === component.productId &&
                         item.productVariantId === component.productVariantId,
-                    )
-                    const product = choice?.product ?? component.product
-                    const variant = choice?.variant ?? component.productVariant
+                    );
+                    const product = choice?.product ?? component.product;
+                    const variant = choice?.variant ?? component.productVariant;
                     const unitPrice = productPrice(
                       product,
                       component.productVariantId,
                       retailPriceBook?.id,
-                    )
-                    const lineTotal = unitPrice * Number(component.quantity || 0)
+                    );
+                    const lineTotal = unitPrice * Number(component.quantity || 0);
                     return (
                       <tr key={component.key} className="hover:bg-background-tertiary/40 h-10">
                         <td className="text-foreground-muted px-3 py-1.5 text-right tabular-nums">
@@ -689,7 +693,7 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
                           {formatMoney(lineTotal)}
                         </td>
                       </tr>
-                    )
+                    );
                   })
                 )}
               </tbody>
@@ -722,5 +726,5 @@ export function ComboEditorModal({ isOpen, mode, combo, onClose, onSaved }: Comb
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

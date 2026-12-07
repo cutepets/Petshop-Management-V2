@@ -13,52 +13,63 @@ interface PosOrderBookingModalProps {
 
 const formatMoney = (n: number) => new Intl.NumberFormat('vi-VN').format(n) + 'đ';
 
-export function PosOrderBookingModal({ isOpen, onClose, cartTotal, cartCount, onConfirm }: PosOrderBookingModalProps) {
+export function PosOrderBookingModal({
+  isOpen,
+  onClose,
+  cartTotal,
+  cartCount,
+  onConfirm,
+}: PosOrderBookingModalProps) {
   const [bookingDate, setBookingDate] = useState<string>('');
   const [note, setNote] = useState<string>('');
-  
+
   useEffect(() => {
     if (isOpen) {
       const now = new Date();
       // Fix timezone offset for local time
       const tzOffset = now.getTimezoneOffset() * 60000;
-      const localISOTime = (new Date(now.getTime() - tzOffset)).toISOString().slice(0, 16);
+      const localISOTime = new Date(now.getTime() - tzOffset).toISOString().slice(0, 16);
       setBookingDate(localISOTime);
     } else {
       setBookingDate('');
       setNote('');
     }
   }, [isOpen]);
-  
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center app-modal-overlay animate-in fade-in duration-200">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 overflow-hidden border border-gray-100 flex flex-col pointer-events-auto scale-in-95">
-        
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-100 bg-amber-50/50">
           <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
             <CalendarIcon size={20} className="text-orange-500" strokeWidth={2} />
             Đặt hàng — hẹn giờ đến
           </h2>
-          <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600 rounded flex items-center justify-center">
+          <button
+            onClick={onClose}
+            className="p-1 text-gray-400 hover:text-gray-600 rounded flex items-center justify-center"
+          >
             <X size={20} />
           </button>
         </div>
 
         {/* Content */}
         <div className="p-5 flex flex-col gap-6">
-          
           {/* Date Picker */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <label className="text-[13px] font-bold text-gray-600 uppercase tracking-wide">KHÁCH HẸN ĐẾN LÚC <span className="text-red-500">*</span></label>
-              <span className="text-xs text-orange-600 bg-orange-50 px-2 py-0.5 rounded font-medium">Sản phẩm: tối đa 24h</span>
+              <label className="text-[13px] font-bold text-gray-600 uppercase tracking-wide">
+                KHÁCH HẸN ĐẾN LÚC <span className="text-red-500">*</span>
+              </label>
+              <span className="text-xs text-orange-600 bg-orange-50 px-2 py-0.5 rounded font-medium">
+                Sản phẩm: tối đa 24h
+              </span>
             </div>
             <div className="relative flex items-center">
-              <input 
-                type="datetime-local" 
+              <input
+                type="datetime-local"
                 value={bookingDate}
                 onChange={(e) => setBookingDate(e.target.value)}
                 className="w-full border border-amber-200 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 rounded-lg p-3 pr-10 text-base text-gray-800 outline-none bg-white relative z-10 [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:top-0 [&::-webkit-calendar-picker-indicator]:bottom-0 [&::-webkit-calendar-picker-indicator]:w-12 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:h-full"
@@ -75,8 +86,10 @@ export function PosOrderBookingModal({ isOpen, onClose, cartTotal, cartCount, on
 
           {/* Notes */}
           <div className="flex flex-col gap-2">
-            <label className="text-[13px] font-bold text-gray-600 uppercase tracking-wide">GHI CHÚ THÊM</label>
-            <textarea 
+            <label className="text-[13px] font-bold text-gray-600 uppercase tracking-wide">
+              GHI CHÚ THÊM
+            </label>
+            <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Yêu cầu đặc biệt, trạng thái đơn..."
@@ -87,10 +100,14 @@ export function PosOrderBookingModal({ isOpen, onClose, cartTotal, cartCount, on
           {/* Summary Box */}
           <div className="bg-white border border-gray-100 rounded-xl p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
             <p className="font-bold text-gray-800 mb-2">Đơn hàng sẽ được lưu:</p>
-            <p className="text-sm text-gray-600 mb-1">{cartCount} sản phẩm/dịch vụ · Tổng: <span className="font-bold text-orange-600">{formatMoney(cartTotal)}</span></p>
-            <p className="text-sm text-gray-600">Trạng thái: <span className="font-bold text-orange-600">CHỜ KHÁCH ĐẾN</span></p>
+            <p className="text-sm text-gray-600 mb-1">
+              {cartCount} sản phẩm/dịch vụ · Tổng:{' '}
+              <span className="font-bold text-orange-600">{formatMoney(cartTotal)}</span>
+            </p>
+            <p className="text-sm text-gray-600">
+              Trạng thái: <span className="font-bold text-orange-600">CHỜ KHÁCH ĐẾN</span>
+            </p>
           </div>
-
         </div>
 
         {/* Footer */}
@@ -105,8 +122,8 @@ export function PosOrderBookingModal({ isOpen, onClose, cartTotal, cartCount, on
             onClick={() => onConfirm(bookingDate, note)}
             disabled={!bookingDate}
             className={`py-3 px-4 rounded-lg text-[15px] font-bold shadow-sm transition-colors flex items-center justify-center gap-2 ${
-              bookingDate 
-                ? 'bg-[#F29900] hover:bg-[#d98a00] text-white' 
+              bookingDate
+                ? 'bg-[#F29900] hover:bg-[#d98a00] text-white'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
           >
@@ -114,7 +131,6 @@ export function PosOrderBookingModal({ isOpen, onClose, cartTotal, cartCount, on
             Xác nhận Đặt hàng
           </button>
         </div>
-
       </div>
     </div>
   );

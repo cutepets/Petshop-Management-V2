@@ -14,23 +14,23 @@ import {
   UploadedFile,
   UseGuards,
   UseInterceptors,
-} from '@nestjs/common'
-import { FileInterceptor } from '@nestjs/platform-express'
-import { getRolePermissions, hasAnyPermission, resolvePermissions } from '@petshop/auth'
-import type { JwtPayload } from '@petshop/shared'
-import type { Request } from 'express'
-import type { Response } from 'express'
-import { Permissions } from '../../common/decorators/permissions.decorator.js'
-import { PermissionsGuard } from '../../common/guards/permissions.guard.js'
-import { WorkspaceMembershipGuard } from '../../common/guards/workspace-membership.guard.js'
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { getRolePermissions, hasAnyPermission, resolvePermissions } from '@petshop/auth';
+import type { JwtPayload } from '@petshop/shared';
+import type { Request } from 'express';
+import type { Response } from 'express';
+import { Permissions } from '../../common/decorators/permissions.decorator.js';
+import { PermissionsGuard } from '../../common/guards/permissions.guard.js';
+import { WorkspaceMembershipGuard } from '../../common/guards/workspace-membership.guard.js';
 import {
   createMemoryUploadOptions,
   IMAGE_UPLOAD_EXTENSIONS,
   IMAGE_UPLOAD_MIME_TYPES,
   validateUploadedFile,
-} from '../../common/utils/upload.util.js'
-import { JwtGuard } from '../auth/guards/jwt.guard.js'
-import { StorageService } from '../storage/storage.service.js'
+} from '../../common/utils/upload.util.js';
+import { JwtGuard } from '../auth/guards/jwt.guard.js';
+import { StorageService } from '../storage/storage.service.js';
 import {
   BulkUpsertHotelExtraServicesDto,
   BulkUpsertHotelRulesDto,
@@ -39,11 +39,11 @@ import {
   CreatePresetWeightBandsDto,
   UpdateHolidayDto,
   UpsertWeightBandDto,
-} from './dto/pricing.dto.js'
-import { PricingService } from './pricing.service.js'
+} from './dto/pricing.dto.js';
+import { PricingService } from './pricing.service.js';
 
-const MAX_SERVICE_IMAGE_SIZE = 5 * 1024 * 1024
-const MAX_PRICING_EXCEL_SIZE = 10 * 1024 * 1024
+const MAX_SERVICE_IMAGE_SIZE = 5 * 1024 * 1024;
+const MAX_PRICING_EXCEL_SIZE = 10 * 1024 * 1024;
 
 const pricingExcelUploadOptions = {
   allowedMimeTypes: new Set([
@@ -53,14 +53,14 @@ const pricingExcelUploadOptions = {
   allowedExtensions: new Set(['.xlsx', '.xls']),
   maxFileSize: MAX_PRICING_EXCEL_SIZE,
   errorMessage: 'Chỉ hỗ trợ file Excel (.xlsx). Kích thước tối đa 10MB.',
-}
+};
 
 const serviceImageUploadOptions = {
   allowedMimeTypes: IMAGE_UPLOAD_MIME_TYPES,
   allowedExtensions: IMAGE_UPLOAD_EXTENSIONS,
   maxFileSize: MAX_SERVICE_IMAGE_SIZE,
   errorMessage: 'Định dạng ảnh không hợp lệ. Chấp nhận: jpg, png, webp, gif, svg',
-}
+};
 
 @Controller('pricing')
 @UseGuards(JwtGuard, WorkspaceMembershipGuard, PermissionsGuard)
@@ -75,60 +75,60 @@ export class PricingController {
     mode: 'GROOMING' | 'HOTEL',
     action: 'read' | 'update',
   ) {
-    if (!user) throw new ForbiddenException('Không có quyền truy cập bảng giá')
+    if (!user) throw new ForbiddenException('Không có quyền truy cập bảng giá');
     if (
       user.role === 'SUPER_ADMIN' ||
       user.role === 'ADMIN' ||
       user.permissions?.includes('FULL_BRANCH_ACCESS')
     )
-      return
+      return;
     const userPermissions = resolvePermissions([
       ...(user.permissions || []),
       ...getRolePermissions(user.role as any),
-    ])
+    ]);
     const required =
       mode === 'HOTEL'
         ? [`hotel.${action}`, 'settings.pricing_policy.manage']
-        : [`grooming.${action}`, 'settings.pricing_policy.manage']
+        : [`grooming.${action}`, 'settings.pricing_policy.manage'];
     if (!hasAnyPermission(userPermissions, required)) {
-      throw new ForbiddenException('Không có quyền thao tác bảng giá này')
+      throw new ForbiddenException('Không có quyền thao tác bảng giá này');
     }
   }
 
   @Get('weight-bands')
   @Permissions('hotel.read', 'grooming.read', 'settings.pricing_policy.manage')
   listWeightBands(@Query() query: any) {
-    return this.pricingService.listWeightBands(query)
+    return this.pricingService.listWeightBands(query);
   }
 
   @Post('weight-bands')
   @Permissions('hotel.update', 'grooming.update', 'settings.pricing_policy.manage')
   upsertWeightBand(@Body() dto: UpsertWeightBandDto) {
-    return this.pricingService.upsertWeightBand(dto)
+    return this.pricingService.upsertWeightBand(dto);
   }
 
   @Post('weight-bands/presets')
   @Permissions('hotel.update', 'grooming.update', 'settings.pricing_policy.manage')
   createPresetWeightBands(@Body() dto: CreatePresetWeightBandsDto) {
-    return this.pricingService.createPresetWeightBands(dto)
+    return this.pricingService.createPresetWeightBands(dto);
   }
 
   @Delete('weight-bands/:id')
   @Permissions('hotel.update', 'grooming.update', 'settings.pricing_policy.manage')
   deactivateWeightBand(@Param('id') id: string) {
-    return this.pricingService.deactivateWeightBand(id)
+    return this.pricingService.deactivateWeightBand(id);
   }
 
   @Get('spa-rules')
   @Permissions('grooming.read', 'settings.pricing_policy.manage')
   listSpaRules(@Query() query: any) {
-    return this.pricingService.listSpaRules(query)
+    return this.pricingService.listSpaRules(query);
   }
 
   @Put('spa-rules/bulk')
   @Permissions('grooming.update', 'settings.pricing_policy.manage')
   bulkUpsertSpaRules(@Body() dto: BulkUpsertSpaRulesDto) {
-    return this.pricingService.bulkUpsertSpaRules(dto)
+    return this.pricingService.bulkUpsertSpaRules(dto);
   }
 
   // ─── Spa Service Images ───────────────────────────────────────────────────
@@ -136,7 +136,7 @@ export class PricingController {
   @Get('spa-service-images')
   @Permissions('grooming.read', 'settings.pricing_policy.manage')
   listSpaServiceImages(@Req() req?: Request & { user?: JwtPayload }) {
-    return this.pricingService.listSpaServiceImages(req?.user)
+    return this.pricingService.listSpaServiceImages(req?.user);
   }
 
   @Post('spa-service-images/:packageCode')
@@ -156,7 +156,7 @@ export class PricingController {
     @Body('species') species?: string,
     @Req() req?: Request & { user?: JwtPayload },
   ) {
-    validateUploadedFile(file, serviceImageUploadOptions)
+    validateUploadedFile(file, serviceImageUploadOptions);
     const asset = await this.storageService.uploadAsset({
       category: 'image',
       workspaceId: req?.user?.workspaceId,
@@ -171,7 +171,7 @@ export class PricingController {
         size: file.size,
         buffer: file.buffer,
       },
-    })
+    });
 
     try {
       return await this.pricingService.uploadSpaServiceImage(
@@ -180,7 +180,7 @@ export class PricingController {
         label?.trim(),
         species?.trim(),
         req?.user,
-      )
+      );
     } catch (error) {
       try {
         await this.storageService.unbindAssetReference({
@@ -188,11 +188,11 @@ export class PricingController {
           entityType: 'SPA_SERVICE_IMAGE',
           entityId: `${species?.trim() || 'all'}:${packageCode}`,
           fieldName: 'imageUrl',
-        })
+        });
       } catch {
         // Preserve original error when cleanup fails
       }
-      throw error
+      throw error;
     }
   }
 
@@ -203,13 +203,13 @@ export class PricingController {
     body: { images: Array<{ species?: string | null; packageCode: string; imageUrl: string }> },
     @Req() req?: Request & { user?: JwtPayload },
   ) {
-    return this.pricingService.bulkUpdateSpaServiceImages(body.images ?? [], req?.user)
+    return this.pricingService.bulkUpdateSpaServiceImages(body.images ?? [], req?.user);
   }
 
   @Get('hotel-service-images')
   @Permissions('hotel.read', 'settings.pricing_policy.manage')
   listHotelServiceImages(@Req() req?: Request & { user?: JwtPayload }) {
-    return this.pricingService.listHotelServiceImages(req?.user)
+    return this.pricingService.listHotelServiceImages(req?.user);
   }
 
   @Post('hotel-service-images/:species')
@@ -228,7 +228,7 @@ export class PricingController {
     @Body('label') label?: string,
     @Req() req?: Request & { user?: JwtPayload },
   ) {
-    validateUploadedFile(file, serviceImageUploadOptions)
+    validateUploadedFile(file, serviceImageUploadOptions);
     const asset = await this.storageService.uploadAsset({
       category: 'image',
       workspaceId: req?.user?.workspaceId,
@@ -243,7 +243,7 @@ export class PricingController {
         size: file.size,
         buffer: file.buffer,
       },
-    })
+    });
 
     try {
       return await this.pricingService.uploadHotelServiceImage(
@@ -251,7 +251,7 @@ export class PricingController {
         asset.url,
         label?.trim(),
         req?.user,
-      )
+      );
     } catch (error) {
       try {
         await this.storageService.unbindAssetReference({
@@ -259,11 +259,11 @@ export class PricingController {
           entityType: 'HOTEL_SERVICE_IMAGE',
           entityId: species,
           fieldName: 'imageUrl',
-        })
+        });
       } catch {
         // Preserve original error when cleanup fails
       }
-      throw error
+      throw error;
     }
   }
 
@@ -273,15 +273,15 @@ export class PricingController {
     @Body()
     body: {
       images: Array<{
-        species?: string | null
-        packageCode?: string | null
-        imageUrl: string
-        label?: string | null
-      }>
+        species?: string | null;
+        packageCode?: string | null;
+        imageUrl: string;
+        label?: string | null;
+      }>;
     },
     @Req() req?: Request & { user?: JwtPayload },
   ) {
-    return this.pricingService.bulkUpdateHotelServiceImages(body.images ?? [], req?.user)
+    return this.pricingService.bulkUpdateHotelServiceImages(body.images ?? [], req?.user);
   }
 
   @Post('service-images/upload')
@@ -299,7 +299,7 @@ export class PricingController {
     @Body('displayName') displayName?: string,
     @Req() req?: Request & { user?: JwtPayload },
   ) {
-    validateUploadedFile(file, serviceImageUploadOptions)
+    validateUploadedFile(file, serviceImageUploadOptions);
     const asset = await this.storageService.uploadAsset({
       category: 'image',
       workspaceId: req?.user?.workspaceId,
@@ -312,8 +312,8 @@ export class PricingController {
         size: file.size,
         buffer: file.buffer,
       },
-    })
-    return { imageUrl: asset.url, assetId: asset.id, reused: Boolean((asset as any).reused) }
+    });
+    return { imageUrl: asset.url, assetId: asset.id, reused: Boolean((asset as any).reused) };
   }
 
   // ─── Hotel Rules ──────────────────────────────────────────────────────────
@@ -321,19 +321,19 @@ export class PricingController {
   @Get('hotel-rules')
   @Permissions('hotel.read', 'settings.pricing_policy.manage')
   listHotelRules(@Query() query: any) {
-    return this.pricingService.listHotelRules(query)
+    return this.pricingService.listHotelRules(query);
   }
 
   @Put('hotel-rules/bulk')
   @Permissions('hotel.update', 'settings.pricing_policy.manage')
   bulkUpsertHotelRules(@Body() dto: BulkUpsertHotelRulesDto) {
-    return this.pricingService.bulkUpsertHotelRules(dto)
+    return this.pricingService.bulkUpsertHotelRules(dto);
   }
 
   @Get('hotel-extra-services')
   @Permissions('hotel.read', 'settings.pricing_policy.manage')
   listHotelExtraServices(@Req() req?: Request & { user?: JwtPayload }) {
-    return this.pricingService.listHotelExtraServices(req?.user)
+    return this.pricingService.listHotelExtraServices(req?.user);
   }
 
   @Put('hotel-extra-services/bulk')
@@ -342,31 +342,31 @@ export class PricingController {
     @Body() dto: BulkUpsertHotelExtraServicesDto,
     @Req() req?: Request & { user?: JwtPayload },
   ) {
-    return this.pricingService.bulkUpsertHotelExtraServices(dto, req?.user)
+    return this.pricingService.bulkUpsertHotelExtraServices(dto, req?.user);
   }
 
   @Get('holidays')
   @Permissions('hotel.read', 'settings.pricing_policy.manage')
   listHolidays(@Query() query: any) {
-    return this.pricingService.listHolidays(query)
+    return this.pricingService.listHolidays(query);
   }
 
   @Post('holidays')
   @Permissions('hotel.update', 'settings.pricing_policy.manage')
   createHoliday(@Body() dto: CreateHolidayDto) {
-    return this.pricingService.createHoliday(dto)
+    return this.pricingService.createHoliday(dto);
   }
 
   @Patch('holidays/:id')
   @Permissions('hotel.update', 'settings.pricing_policy.manage')
   updateHoliday(@Param('id') id: string, @Body() dto: UpdateHolidayDto) {
-    return this.pricingService.updateHoliday(id, dto)
+    return this.pricingService.updateHoliday(id, dto);
   }
 
   @Delete('holidays/:id')
   @Permissions('hotel.update', 'settings.pricing_policy.manage')
   deactivateHoliday(@Param('id') id: string) {
-    return this.pricingService.deactivateHoliday(id)
+    return this.pricingService.deactivateHoliday(id);
   }
 
   @Get('excel-export')
@@ -377,21 +377,21 @@ export class PricingController {
     @Req() req: { user?: JwtPayload },
     @Res() res: Response,
   ) {
-    const normalizedMode = String(mode ?? '').toUpperCase() === 'HOTEL' ? 'HOTEL' : 'GROOMING'
-    this.assertModePermission(req.user, normalizedMode, 'read')
-    const normalizedYear = Math.floor(Number(year ?? new Date().getFullYear()))
+    const normalizedMode = String(mode ?? '').toUpperCase() === 'HOTEL' ? 'HOTEL' : 'GROOMING';
+    this.assertModePermission(req.user, normalizedMode, 'read');
+    const normalizedYear = Math.floor(Number(year ?? new Date().getFullYear()));
     const buffer = await this.pricingService.exportPricingExcel({
       mode: normalizedMode,
       year: normalizedYear,
       actor: req.user,
-    })
-    const filename = `bang-gia-${normalizedMode.toLowerCase()}-${normalizedYear}-${new Date().toISOString().slice(0, 10)}.xlsx`
+    });
+    const filename = `bang-gia-${normalizedMode.toLowerCase()}-${normalizedYear}-${new Date().toISOString().slice(0, 10)}.xlsx`;
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    )
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
-    res.send(buffer)
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
   }
 
   @Post('excel-import/preview')
@@ -410,14 +410,14 @@ export class PricingController {
     @Query('year') year: string,
     @Req() req: { user?: JwtPayload },
   ) {
-    validateUploadedFile(file, pricingExcelUploadOptions)
-    const normalizedMode = String(mode ?? '').toUpperCase() === 'HOTEL' ? 'HOTEL' : 'GROOMING'
-    this.assertModePermission(req.user, normalizedMode, 'update')
+    validateUploadedFile(file, pricingExcelUploadOptions);
+    const normalizedMode = String(mode ?? '').toUpperCase() === 'HOTEL' ? 'HOTEL' : 'GROOMING';
+    this.assertModePermission(req.user, normalizedMode, 'update');
     return this.pricingService.previewPricingExcelImport({
       mode: normalizedMode,
       year: Math.floor(Number(year ?? new Date().getFullYear())),
       buffer: file.buffer,
-    })
+    });
   }
 
   @Post('excel-import/apply')
@@ -436,14 +436,14 @@ export class PricingController {
     @Query('year') year: string,
     @Req() req: { user?: JwtPayload },
   ) {
-    validateUploadedFile(file, pricingExcelUploadOptions)
-    const normalizedMode = String(mode ?? '').toUpperCase() === 'HOTEL' ? 'HOTEL' : 'GROOMING'
-    this.assertModePermission(req.user, normalizedMode, 'update')
+    validateUploadedFile(file, pricingExcelUploadOptions);
+    const normalizedMode = String(mode ?? '').toUpperCase() === 'HOTEL' ? 'HOTEL' : 'GROOMING';
+    this.assertModePermission(req.user, normalizedMode, 'update');
     return this.pricingService.applyPricingExcelImport({
       mode: normalizedMode,
       year: Math.floor(Number(year ?? new Date().getFullYear())),
       buffer: file.buffer,
       actor: req.user,
-    })
+    });
   }
 }

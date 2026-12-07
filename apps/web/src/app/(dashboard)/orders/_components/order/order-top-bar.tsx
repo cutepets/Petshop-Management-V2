@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import {
   ArrowLeft,
@@ -9,60 +9,60 @@ import {
   Package,
   Save,
   XCircle,
-} from 'lucide-react'
-import { OrderStatusBadge } from './order-badges'
-import type { OrderWorkspaceMode } from './order.types'
-import { OrderCustomerSection } from './OrderCustomerSection'
-import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
+} from 'lucide-react';
+import { OrderStatusBadge } from './order-badges';
+import type { OrderWorkspaceMode } from './order.types';
+import { OrderCustomerSection } from './OrderCustomerSection';
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
-type StepState = 'pending' | 'active' | 'done' | 'alert'
+type StepState = 'pending' | 'active' | 'done' | 'alert';
 
 interface ProgressStep {
-  key: string
-  label: string
-  state: StepState
-  meta?: string
+  key: string;
+  label: string;
+  state: StepState;
+  meta?: string;
 }
 
 interface OrderTopBarProps {
-  mode: OrderWorkspaceMode
-  order?: any
-  draft: any
-  customerSearch: string
-  customerResults: any[]
-  selectedCustomerName: string
-  selectedCustomerPhone?: string
-  selectedCustomerAddress?: string
-  customerPoints?: number
-  customerDebt?: number
-  branchName: string
-  showBranch?: boolean
-  operatorName: string
-  operatorCode?: string
-  isEditing: boolean
-  pendingAction: boolean
-  canEdit: boolean
-  visibleProgressSteps: ProgressStep[]
-  actionFlags: any
-  onBack: () => void
-  onEdit: () => void
-  onSave: () => void
-  onCancelEdit: () => void
-  onCustomerSearchChange: (value: string) => void
-  onSelectCustomer: (customer: any) => void
-  onClearCustomer: () => void
-  customerId?: string
-  customerName?: string
-  cartItems?: any[]
-  onRemoveCustomer: () => void
-  onSelectSuggestedService?: (service: any, petId: string, petName?: string) => void
-  onOpenPay: () => void
-  onOpenExportStock: () => void
-  onOpenRefund: () => void
-  onOpenReturn: () => void
-  onCancelOrder: () => void
-  onDuplicateOrder: () => void
-  onOpenPos: () => void
+  mode: OrderWorkspaceMode;
+  order?: any;
+  draft: any;
+  customerSearch: string;
+  customerResults: any[];
+  selectedCustomerName: string;
+  selectedCustomerPhone?: string;
+  selectedCustomerAddress?: string;
+  customerPoints?: number;
+  customerDebt?: number;
+  branchName: string;
+  showBranch?: boolean;
+  operatorName: string;
+  operatorCode?: string;
+  isEditing: boolean;
+  pendingAction: boolean;
+  canEdit: boolean;
+  visibleProgressSteps: ProgressStep[];
+  actionFlags: any;
+  onBack: () => void;
+  onEdit: () => void;
+  onSave: () => void;
+  onCancelEdit: () => void;
+  onCustomerSearchChange: (value: string) => void;
+  onSelectCustomer: (customer: any) => void;
+  onClearCustomer: () => void;
+  customerId?: string;
+  customerName?: string;
+  cartItems?: any[];
+  onRemoveCustomer: () => void;
+  onSelectSuggestedService?: (service: any, petId: string, petName?: string) => void;
+  onOpenPay: () => void;
+  onOpenExportStock: () => void;
+  onOpenRefund: () => void;
+  onOpenReturn: () => void;
+  onCancelOrder: () => void;
+  onDuplicateOrder: () => void;
+  onOpenPos: () => void;
 }
 
 export function OrderTopBar({
@@ -89,7 +89,7 @@ export function OrderTopBar({
   onCancelOrder,
   onDuplicateOrder,
 }: OrderTopBarProps) {
-  const showDetailActionGrid = mode === 'detail' && !isEditing
+  const showDetailActionGrid = mode === 'detail' && !isEditing;
 
   return (
     <div className="border-border bg-background-secondary relative z-30 shrink-0 border-b">
@@ -286,5 +286,5 @@ export function OrderTopBar({
         </div>
       </div>
     </div>
-  )
+  );
 }

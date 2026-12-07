@@ -1,21 +1,21 @@
 import {
   createOrderTimelineEntry,
   createStockExportTimelineEntry,
-} from './order-timeline.application'
+} from './order-timeline.application';
 
 describe('order-timeline.application', () => {
   it('creates a generic order timeline entry with nullable defaults', async () => {
     const writer = {
       create: jest.fn().mockResolvedValue({ id: 'timeline-1' }),
-    }
+    };
 
     const result = await createOrderTimelineEntry(writer as any, {
       orderId: 'order-1',
       action: 'APPROVED',
       performedBy: 'staff-1',
-    })
+    });
 
-    expect(result).toEqual({ id: 'timeline-1' })
+    expect(result).toEqual({ id: 'timeline-1' });
     expect(writer.create).toHaveBeenCalledWith({
       data: {
         orderId: 'order-1',
@@ -26,13 +26,13 @@ describe('order-timeline.application', () => {
         performedBy: 'staff-1',
         metadata: undefined,
       },
-    })
-  })
+    });
+  });
 
   it('creates a stock-exported timeline entry with note and metadata summary', async () => {
     const writer = {
       create: jest.fn().mockResolvedValue({ id: 'timeline-2' }),
-    }
+    };
 
     await createStockExportTimelineEntry(writer as any, {
       orderId: 'order-1',
@@ -44,7 +44,7 @@ describe('order-timeline.application', () => {
       pendingTempCount: 1,
       note: 'ghi chú thêm',
       metadata: { source: 'POS_COMPLETE' },
-    })
+    });
 
     expect(writer.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -59,10 +59,10 @@ describe('order-timeline.application', () => {
           pendingTempCount: 1,
         },
       }),
-    })
-    const note = writer.create.mock.calls[0][0].data.note as string
-    expect(note).toContain('3 sản phẩm được trừ kho')
-    expect(note).toContain('1 sản phẩm tạm chưa đổi')
-    expect(note).toContain('ghi chú thêm')
-  })
-})
+    });
+    const note = writer.create.mock.calls[0][0].data.note as string;
+    expect(note).toContain('3 sản phẩm được trừ kho');
+    expect(note).toContain('1 sản phẩm tạm chưa đổi');
+    expect(note).toContain('ghi chú thêm');
+  });
+});

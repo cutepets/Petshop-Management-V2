@@ -1,19 +1,19 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '@prisma/client';
 
 type WorkspaceOwnedTable = {
-  table: string
-  model: string
-  required?: boolean
-}
+  table: string;
+  model: string;
+  required?: boolean;
+};
 
 type AuditIssue = {
-  model: string
-  table: string
-  count: number
-  detail: string
-}
+  model: string;
+  table: string;
+  count: number;
+  detail: string;
+};
 
-const prisma = new PrismaClient()
+const prisma = new PrismaClient();
 
 const workspaceOwnedTables: WorkspaceOwnedTable[] = [
   { model: 'CustomerGroup', table: 'customer_groups' },
@@ -39,7 +39,7 @@ const workspaceOwnedTables: WorkspaceOwnedTable[] = [
   { model: 'ExternalSyncConflict', table: 'external_sync_conflicts' },
   // Activity logs can be system-level during bootstrap; report them separately.
   { model: 'ActivityLog', table: 'activity_logs', required: false },
-]
+];
 
 const pendingTenantTables = [
   { model: 'CashbookCategory', table: 'cashbook_categories' },
@@ -47,7 +47,7 @@ const pendingTenantTables = [
   { model: 'PaymentWebhookSecret', table: 'payment_webhook_secrets' },
   { model: 'PrintTemplate', table: 'print_templates' },
   { model: 'ModuleConfig', table: 'module_configs' },
-]
+];
 
 const branchOwnedTables = [
   ['Customer', 'customers'],
@@ -65,7 +65,7 @@ const branchOwnedTables = [
   ['PaymentIntent', 'payment_intents'],
   ['StockTransaction', 'stock_transactions'],
   ['Equipment', 'equipments'],
-] as const
+] as const;
 
 const businessKeys = [
   ['Product', 'products', 'sku'],
@@ -75,7 +75,7 @@ const businessKeys = [
   ['Promotion', 'promotions', 'code'],
   ['PaymentMethod', 'payment_methods', 'code'],
   ['ExternalConnection', 'external_connections', 'tenantDomain'],
-] as const
+] as const;
 
 async function tableExists(table: string) {
   const rows = await prisma.$queryRawUnsafe<Array<{ exists: boolean }>>(
@@ -83,8 +83,8 @@ async function tableExists(table: string) {
        SELECT 1 FROM information_schema.tables
        WHERE table_schema = 'public' AND table_name = '${table}'
      ) AS exists`,
-  )
-  return Boolean(rows[0]?.exists)
+  );
+  return Boolean(rows[0]?.exists);
 }
 
 async function columnExists(table: string, column: string) {
@@ -93,35 +93,35 @@ async function columnExists(table: string, column: string) {
        SELECT 1 FROM information_schema.columns
        WHERE table_schema = 'public' AND table_name = '${table}' AND column_name = '${column}'
      ) AS exists`,
-  )
-  return Boolean(rows[0]?.exists)
+  );
+  return Boolean(rows[0]?.exists);
 }
 
 async function count(sql: string) {
-  const rows = await prisma.$queryRawUnsafe<Array<{ count: bigint | number | string }>>(sql)
-  return Number(rows[0]?.count ?? 0)
+  const rows = await prisma.$queryRawUnsafe<Array<{ count: bigint | number | string }>>(sql);
+  return Number(rows[0]?.count ?? 0);
 }
 
 async function run() {
-  const workspaceCount = await count('SELECT COUNT(*) FROM "workspaces"')
-  const workspaceIssues: AuditIssue[] = []
-  const branchIssues: AuditIssue[] = []
-  const duplicateIssues: AuditIssue[] = []
-  const crossWorkspaceIssues: AuditIssue[] = []
-  const pending = [] as Array<{ model: string; table: string; rows: number; reason: string }>
+  const workspaceCount = await count('SELECT COUNT(*) FROM "workspaces"');
+  const workspaceIssues: AuditIssue[] = [];
+  const branchIssues: AuditIssue[] = [];
+  const duplicateIssues: AuditIssue[] = [];
+  const crossWorkspaceIssues: AuditIssue[] = [];
+  const pending = [] as Array<{ model: string; table: string; rows: number; reason: string }>;
 
   for (const item of workspaceOwnedTables) {
-    if (!(await tableExists(item.table))) continue
+    if (!(await tableExists(item.table))) continue;
 
     const nullCount = await count(
       `SELECT COUNT(*) FROM "${item.table}" WHERE "workspaceId" IS NULL`,
-    )
+    );
     const orphanCount = await count(`
       SELECT COUNT(*)
       FROM "${item.table}" AS records
       LEFT JOIN "workspaces" AS workspaces ON workspaces.id = records."workspaceId"
       WHERE records."workspaceId" IS NOT NULL AND workspaces.id IS NULL
-    `)
+    `);
 
     if (nullCount > 0) {
       workspaceIssues.push({
@@ -132,7 +132,7 @@ async function run() {
           item.required === false
             ? 'workspaceId is nullable by contract'
             : 'records still need tenant backfill',
-      })
+      });
     }
     if (orphanCount > 0) {
       workspaceIssues.push({
@@ -140,12 +140,12 @@ async function run() {
         table: item.table,
         count: orphanCount,
         detail: 'workspaceId references a missing workspace',
-      })
+      });
     }
   }
 
   for (const [model, table, field] of businessKeys) {
-    if (!(await tableExists(table)) || !(await columnExists(table, field))) continue
+    if (!(await tableExists(table)) || !(await columnExists(table, field))) continue;
     const duplicateCount = await count(`
       SELECT COUNT(*)
       FROM (
@@ -157,31 +157,31 @@ async function run() {
         GROUP BY "workspaceId", "${field}"
         HAVING COUNT(*) > 1
       ) AS duplicates
-    `)
+    `);
     if (duplicateCount > 0)
       duplicateIssues.push({
         model,
         table,
         count: duplicateCount,
         detail: `duplicate ${field} values inside a workspace`,
-      })
+      });
   }
 
   for (const [model, table] of branchOwnedTables) {
-    if (!(await tableExists(table)) || !(await columnExists(table, 'branchId'))) continue
+    if (!(await tableExists(table)) || !(await columnExists(table, 'branchId'))) continue;
     const orphanCount = await count(`
       SELECT COUNT(*)
       FROM "${table}" AS records
       LEFT JOIN "branches" AS branches ON branches.id = records."branchId"
       WHERE records."branchId" IS NOT NULL AND branches.id IS NULL
-    `)
+    `);
     if (orphanCount > 0)
       branchIssues.push({
         model,
         table,
         count: orphanCount,
         detail: 'branchId references a missing branch',
-      })
+      });
   }
 
   const relationChecks = [
@@ -210,31 +210,31 @@ async function run() {
         JOIN "payment_methods" AS methods ON methods.id = intents."paymentMethodId"
         WHERE methods."workspaceId" IS DISTINCT FROM branches."workspaceId"`,
     },
-  ]
+  ];
 
   for (const check of relationChecks) {
-    if (!(await tableExists(check.table))) continue
-    const relationCount = await count(check.sql)
+    if (!(await tableExists(check.table))) continue;
+    const relationCount = await count(check.sql);
     if (relationCount > 0)
       crossWorkspaceIssues.push({
         model: check.model,
         table: check.table,
         count: relationCount,
         detail: check.detail,
-      })
+      });
   }
 
   for (const item of pendingTenantTables) {
-    if (!(await tableExists(item.table))) continue
-    const rows = await count(`SELECT COUNT(*) FROM "${item.table}"`)
-    const hasWorkspaceId = await columnExists(item.table, 'workspaceId')
+    if (!(await tableExists(item.table))) continue;
+    const rows = await count(`SELECT COUNT(*) FROM "${item.table}"`);
+    const hasWorkspaceId = await columnExists(item.table, 'workspaceId');
     if (!hasWorkspaceId)
       pending.push({
         model: item.model,
         table: item.table,
         rows,
         reason: 'table has no workspaceId column',
-      })
+      });
   }
 
   const report = {
@@ -255,28 +255,28 @@ async function run() {
         crossWorkspaceIssues.length,
       pendingSchemaItems: pending.length,
     },
-  }
+  };
 
   if (process.argv.includes('--json')) {
-    console.log(JSON.stringify(report, null, 2))
+    console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log('Tenant scope audit')
-    console.log(JSON.stringify(report, null, 2))
+    console.log('Tenant scope audit');
+    console.log(JSON.stringify(report, null, 2));
   }
 
   if (
     report.summary.dataIssues > 0 ||
     (process.argv.includes('--strict') && report.summary.pendingSchemaItems > 0)
   ) {
-    process.exitCode = 1
+    process.exitCode = 1;
   }
 }
 
 run()
   .catch((error) => {
-    console.error('Tenant scope audit failed:', error instanceof Error ? error.message : error)
-    process.exitCode = 1
+    console.error('Tenant scope audit failed:', error instanceof Error ? error.message : error);
+    process.exitCode = 1;
   })
   .finally(async () => {
-    await prisma.$disconnect()
-  })
+    await prisma.$disconnect();
+  });

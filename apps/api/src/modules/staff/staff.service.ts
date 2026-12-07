@@ -4,84 +4,84 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
-} from '@nestjs/common'
-import * as bcrypt from 'bcryptjs'
-import { DatabaseService } from '../../database/database.service.js'
-import type { AuthUser } from '@petshop/shared'
-import { type DocumentType, EmploymentType, StaffStatus } from '@petshop/database'
+} from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
+import { DatabaseService } from '../../database/database.service.js';
+import type { AuthUser } from '@petshop/shared';
+import { type DocumentType, EmploymentType, StaffStatus } from '@petshop/database';
 import {
   DOCUMENT_UPLOAD_EXTENSIONS,
   DOCUMENT_UPLOAD_MIME_TYPES,
   validateUploadedFile,
-} from '../../common/utils/upload.util.js'
-import { normalizeBulkDeleteIds, runBulkDelete } from '../../common/utils/bulk-delete.util.js'
+} from '../../common/utils/upload.util.js';
+import { normalizeBulkDeleteIds, runBulkDelete } from '../../common/utils/bulk-delete.util.js';
 
-const ROOT_SYSTEM_USERNAME = 'superadmin'
+const ROOT_SYSTEM_USERNAME = 'superadmin';
 
 export interface CreateStaffDto {
-  username: string
-  password?: string
-  fullName: string
-  role?: string
-  phone?: string
-  email?: string
-  branchId?: string
-  authorizedBranchIds?: string[]
+  username: string;
+  password?: string;
+  fullName: string;
+  role?: string;
+  phone?: string;
+  email?: string;
+  branchId?: string;
+  authorizedBranchIds?: string[];
 
-  gender?: string
-  dob?: string
-  identityCode?: string
-  emergencyContactTitle?: string
-  emergencyContactPhone?: string
-  shiftStart?: string
-  shiftEnd?: string
-  baseSalary?: number
-  spaCommissionRate?: number
-  salaryBankName?: string
-  salaryBankAccount?: string
-  employmentType?: string
-  joinDate?: string
+  gender?: string;
+  dob?: string;
+  identityCode?: string;
+  emergencyContactTitle?: string;
+  emergencyContactPhone?: string;
+  shiftStart?: string;
+  shiftEnd?: string;
+  baseSalary?: number;
+  spaCommissionRate?: number;
+  salaryBankName?: string;
+  salaryBankAccount?: string;
+  employmentType?: string;
+  joinDate?: string;
 }
 
 export interface UpdateStaffDto {
-  fullName?: string
-  role?: string
-  status?: string
-  phone?: string
-  email?: string
-  branchId?: string
-  authorizedBranchIds?: string[]
+  fullName?: string;
+  role?: string;
+  status?: string;
+  phone?: string;
+  email?: string;
+  branchId?: string;
+  authorizedBranchIds?: string[];
 
-  gender?: string
-  dob?: string
-  identityCode?: string
-  emergencyContactTitle?: string
-  emergencyContactPhone?: string
-  shiftStart?: string
-  shiftEnd?: string
-  baseSalary?: number
-  spaCommissionRate?: number
-  salaryBankName?: string
-  salaryBankAccount?: string
-  employmentType?: string
-  joinDate?: string
-  password?: string
-  avatar?: string
+  gender?: string;
+  dob?: string;
+  identityCode?: string;
+  emergencyContactTitle?: string;
+  emergencyContactPhone?: string;
+  shiftStart?: string;
+  shiftEnd?: string;
+  baseSalary?: number;
+  spaCommissionRate?: number;
+  salaryBankName?: string;
+  salaryBankAccount?: string;
+  employmentType?: string;
+  joinDate?: string;
+  password?: string;
+  avatar?: string;
 }
 
 export interface UpdateSelfStaffDto {
-  avatar?: string
-  password?: string
-  salaryBankName?: string
-  salaryBankAccount?: string
+  avatar?: string;
+  password?: string;
+  salaryBankName?: string;
+  salaryBankAccount?: string;
 }
 
 export interface BulkUpdateStaffDto {
-  branchId?: string | null
-  shiftStart?: string | null
-  shiftEnd?: string | null
-  baseSalary?: number | null
-  employmentType?: string
+  branchId?: string | null;
+  shiftStart?: string | null;
+  shiftEnd?: string | null;
+  baseSalary?: number | null;
+  employmentType?: string;
 }
 
 @Injectable()
@@ -89,23 +89,23 @@ export class StaffService {
   constructor(private readonly db: DatabaseService) {}
 
   private workspaceUserScope(workspaceId?: string | null) {
-    return workspaceId ? { workspaceMemberships: { some: { workspaceId, status: 'ACTIVE' } } } : {}
+    return workspaceId ? { workspaceMemberships: { some: { workspaceId, status: 'ACTIVE' } } } : {};
   }
 
   private async assertWorkspaceBranches(
     workspaceId: string | null | undefined,
     branchIds: Array<string | null | undefined>,
   ) {
-    if (!workspaceId) return
-    const ids = [...new Set(branchIds.filter((id): id is string => Boolean(id)))]
-    if (!ids.length) return
+    if (!workspaceId) return;
+    const ids = [...new Set(branchIds.filter((id): id is string => Boolean(id)))];
+    if (!ids.length) return;
 
     const branches = await (this.db as any).branch.findMany({
       where: { id: { in: ids }, workspaceId },
       select: { id: true },
-    })
+    });
     if (branches.length !== ids.length) {
-      throw new ForbiddenException('Chi nhánh phải thuộc workspace đang hoạt động')
+      throw new ForbiddenException('Chi nhánh phải thuộc workspace đang hoạt động');
     }
   }
 
@@ -140,7 +140,7 @@ export class StaffService {
         authorizedBranches: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: 'desc' },
-    })
+    });
   }
 
   async findById(idOrUsername: string, workspaceId?: string | null) {
@@ -176,9 +176,9 @@ export class StaffService {
         employmentType: true,
         authorizedBranches: { select: { id: true, name: true } },
       },
-    })
-    if (!user) throw new NotFoundException('Không tìm thấy nhân viên')
-    return user
+    });
+    if (!user) throw new NotFoundException('Không tìm thấy nhân viên');
+    return user;
   }
 
   async create(dto: CreateStaffDto, workspaceId?: string | null) {
@@ -186,22 +186,22 @@ export class StaffService {
       where: {
         OR: [{ username: dto.username }, ...(dto.phone ? [{ phone: dto.phone }] : [])],
       },
-    })
+    });
     if (exists) {
       if (dto.phone && exists.phone === dto.phone) {
-        throw new ConflictException('Số điện thoại đã được sử dụng bởi người khác')
+        throw new ConflictException('Số điện thoại đã được sử dụng bởi người khác');
       }
-      throw new ConflictException('Username hoặc số điện thoại đã tồn tại')
+      throw new ConflictException('Username hoặc số điện thoại đã tồn tại');
     }
 
-    await this.assertAssignableRole(dto.role, dto.username)
+    await this.assertAssignableRole(dto.role, dto.username);
     await this.assertWorkspaceBranches(workspaceId, [
       dto.branchId,
       ...(dto.authorizedBranchIds ?? []),
-    ])
+    ]);
 
-    const passwordToHash = dto.password || 'Abcd@123'
-    const passwordHash = await bcrypt.hash(passwordToHash, 12)
+    const passwordToHash = dto.password || 'Abcd@123';
+    const passwordHash = await bcrypt.hash(passwordToHash, 12);
 
     const created = await this.db.user.create({
       data: {
@@ -240,7 +240,7 @@ export class StaffService {
         branchId: true,
         authorizedBranches: { select: { id: true, name: true } },
       },
-    })
+    });
 
     if (workspaceId && (this.db as any).workspaceMembership) {
       await (this.db as any).workspaceMembership.create({
@@ -251,33 +251,33 @@ export class StaffService {
           status: 'ACTIVE',
           isOwner: false,
         },
-      })
+      });
     }
 
-    return created
+    return created;
   }
 
   async update(id: string, dto: UpdateStaffDto, workspaceId?: string | null) {
-    const user = await this.findById(id, workspaceId)
+    const user = await this.findById(id, workspaceId);
 
     if (dto.phone) {
       const exists = await this.db.user.findFirst({
         where: { phone: dto.phone, id: { not: id } },
-      })
-      if (exists) throw new ConflictException('Số điện thoại đã được sử dụng bởi người khác')
+      });
+      if (exists) throw new ConflictException('Số điện thoại đã được sử dụng bởi người khác');
     }
 
     if ('role' in dto) {
-      await this.assertAssignableRole(dto.role, user.username)
+      await this.assertAssignableRole(dto.role, user.username);
     }
     await this.assertWorkspaceBranches(workspaceId, [
       dto.branchId,
       ...(dto.authorizedBranchIds ?? []),
-    ])
+    ]);
 
-    let passwordHash
+    let passwordHash;
     if (dto.password) {
-      passwordHash = await bcrypt.hash(dto.password, 12)
+      passwordHash = await bcrypt.hash(dto.password, 12);
     }
 
     const updated = await this.db.user.update({
@@ -328,22 +328,22 @@ export class StaffService {
         branchId: true,
         authorizedBranches: { select: { id: true, name: true } },
       },
-    })
+    });
 
     if (workspaceId && (this.db as any).workspaceMembership && 'role' in dto) {
       await (this.db as any).workspaceMembership.updateMany({
         where: { workspaceId, userId: id, status: 'ACTIVE' },
         data: { roleId: dto.role || null },
-      })
+      });
     }
 
-    return updated
+    return updated;
   }
 
   async updateSelf(id: string, dto: UpdateSelfStaffDto) {
-    let passwordHash
+    let passwordHash;
     if (dto.password) {
-      passwordHash = await bcrypt.hash(dto.password, 12)
+      passwordHash = await bcrypt.hash(dto.password, 12);
     }
 
     return this.db.user.update({
@@ -369,29 +369,29 @@ export class StaffService {
         salaryBankAccount: true,
         authorizedBranches: { select: { id: true, name: true } },
       },
-    })
+    });
   }
 
   async deactivate(id: string) {
-    await this.findById(id) // Ensure exists
+    await this.findById(id); // Ensure exists
     return this.db.user.update({
       where: { id },
       data: { status: StaffStatus.RESIGNED },
       select: { id: true, username: true, status: true },
-    })
+    });
   }
 
   async bulkDeactivate(ids: unknown) {
-    const normalizedIds = normalizeBulkDeleteIds(ids)
-    return runBulkDelete(normalizedIds, (id) => this.deactivate(id))
+    const normalizedIds = normalizeBulkDeleteIds(ids);
+    return runBulkDelete(normalizedIds, (id) => this.deactivate(id));
   }
 
   async hardDelete(id: string, workspaceId?: string | null) {
     return this.db.$transaction(async (tx) => {
-      const user = await this.findByIdWithClient(tx, id, workspaceId)
+      const user = await this.findByIdWithClient(tx, id, workspaceId);
 
       if (user.username === 'superadmin') {
-        throw new ConflictException('Không the xoa tài khoản Super Admin goc')
+        throw new ConflictException('Không the xoa tài khoản Super Admin goc');
       }
 
       await tx.user.update({
@@ -400,7 +400,7 @@ export class StaffService {
           authorizedBranches: { set: [] },
           assignedGroomingSessions: { set: [] },
         },
-      })
+      });
 
       await Promise.all([
         tx.order.updateMany({ where: { staffId: id }, data: { staffId: null } as any }),
@@ -450,44 +450,44 @@ export class StaffService {
         tx.equipment.updateMany({ where: { updatedById: id }, data: { updatedById: null } }),
         tx.equipmentHistory.updateMany({ where: { actorId: id }, data: { actorId: null } }),
         tx.shiftSession.updateMany({ where: { staffId: id }, data: { staffId: null } as any }),
-      ])
+      ]);
 
       return tx.user.delete({
         where: { id },
         select: { id: true, username: true },
-      })
-    })
+      });
+    });
   }
 
   async bulkHardDelete(ids: unknown, workspaceId?: string | null) {
-    const normalizedIds = normalizeBulkDeleteIds(ids)
-    return runBulkDelete(normalizedIds, (id) => this.hardDelete(id, workspaceId))
+    const normalizedIds = normalizeBulkDeleteIds(ids);
+    return runBulkDelete(normalizedIds, (id) => this.hardDelete(id, workspaceId));
   }
 
   async bulkUpdate(ids: unknown, dto: BulkUpdateStaffDto, workspaceId?: string | null) {
-    const normalizedIds = normalizeBulkDeleteIds(ids)
-    const data: Record<string, unknown> = {}
+    const normalizedIds = normalizeBulkDeleteIds(ids);
+    const data: Record<string, unknown> = {};
 
-    if ('branchId' in dto) data.branchId = dto.branchId || null
-    if ('shiftStart' in dto) data.shiftStart = dto.shiftStart || null
-    if ('shiftEnd' in dto) data.shiftEnd = dto.shiftEnd || null
+    if ('branchId' in dto) data.branchId = dto.branchId || null;
+    if ('shiftStart' in dto) data.shiftStart = dto.shiftStart || null;
+    if ('shiftEnd' in dto) data.shiftEnd = dto.shiftEnd || null;
     if ('baseSalary' in dto)
       data.baseSalary =
-        dto.baseSalary === null || dto.baseSalary === undefined ? null : Number(dto.baseSalary)
-    if ('employmentType' in dto) data.employmentType = dto.employmentType as EmploymentType
+        dto.baseSalary === null || dto.baseSalary === undefined ? null : Number(dto.baseSalary);
+    if ('employmentType' in dto) data.employmentType = dto.employmentType as EmploymentType;
 
     if (Object.keys(data).length === 0) {
-      throw new BadRequestException('Không co thong tin cần cập nhật')
+      throw new BadRequestException('Không co thong tin cần cập nhật');
     }
 
-    await this.assertWorkspaceBranches(workspaceId, [dto.branchId])
+    await this.assertWorkspaceBranches(workspaceId, [dto.branchId]);
 
     const result = await this.db.user.updateMany({
       where: { id: { in: normalizedIds }, ...this.workspaceUserScope(workspaceId) },
       data: data as any,
-    })
+    });
 
-    return { success: true, updatedIds: normalizedIds, count: result.count }
+    return { success: true, updatedIds: normalizedIds, count: result.count };
   }
 
   private async findByIdWithClient(
@@ -501,17 +501,17 @@ export class StaffService {
         ...this.workspaceUserScope(workspaceId),
       },
       select: { id: true, username: true },
-    })
-    if (!user) throw new NotFoundException('Không tim thay nhân viên')
-    return user
+    });
+    if (!user) throw new NotFoundException('Không tim thay nhân viên');
+    return user;
   }
 
   private async assertAssignableRole(roleId: string | undefined, username: string) {
-    if (!roleId) return
-    const role = await this.db.role.findUnique({ where: { id: roleId }, select: { code: true } })
-    if (!role) throw new NotFoundException('Vai trò không tồn tại')
+    if (!roleId) return;
+    const role = await this.db.role.findUnique({ where: { id: roleId }, select: { code: true } });
+    if (!role) throw new NotFoundException('Vai trò không tồn tại');
     if (role.code === 'SUPER_ADMIN' && username !== ROOT_SYSTEM_USERNAME) {
-      throw new BadRequestException('Chủ cửa hàng chỉ dành cho tài khoản superadmin')
+      throw new BadRequestException('Chủ cửa hàng chỉ dành cho tài khoản superadmin');
     }
   }
 
@@ -520,12 +520,12 @@ export class StaffService {
   // =========================================================================
 
   async getDocuments(userId: string, workspaceId?: string | null) {
-    await this.findById(userId, workspaceId) // Ensure user exists
+    await this.findById(userId, workspaceId); // Ensure user exists
 
     return this.db.employeeDocument.findMany({
       where: { userId, isActive: true },
       orderBy: { uploadedAt: 'desc' },
-    })
+    });
   }
 
   async uploadDocument(
@@ -535,16 +535,16 @@ export class StaffService {
     dto: { type: DocumentType; description?: string; expiresAt?: Date },
     workspaceId?: string | null,
   ) {
-    await this.findById(userId, workspaceId) // Ensure user exists
+    await this.findById(userId, workspaceId); // Ensure user exists
 
     validateUploadedFile(file, {
       allowedMimeTypes: DOCUMENT_UPLOAD_MIME_TYPES,
       allowedExtensions: DOCUMENT_UPLOAD_EXTENSIONS,
       maxFileSize: 10 * 1024 * 1024,
       errorMessage: 'Invalid file type. Only images (JPEG, PNG, WebP) and PDFs are allowed',
-    })
+    });
 
-    const fileUrl = (file as any).storageAssetUrl || `documents/${userId}/${file.filename}`
+    const fileUrl = (file as any).storageAssetUrl || `documents/${userId}/${file.filename}`;
 
     return this.db.employeeDocument.create({
       data: {
@@ -558,41 +558,41 @@ export class StaffService {
         description: dto.description || null,
         expiresAt: dto.expiresAt || null,
       },
-    })
+    });
   }
 
   async deleteDocument(userId: string, documentId: string, workspaceId?: string | null) {
-    await this.findById(userId, workspaceId)
+    await this.findById(userId, workspaceId);
     const doc = await this.db.employeeDocument.findFirst({
       where: { id: documentId, userId },
-    })
+    });
 
     if (!doc) {
-      throw new NotFoundException('Document not found')
+      throw new NotFoundException('Document not found');
     }
 
     // Soft delete
     return this.db.employeeDocument.update({
       where: { id: documentId },
       data: { isActive: false },
-    })
+    });
   }
 
   async getDocumentById(userId: string, documentId: string, workspaceId?: string | null) {
-    await this.findById(userId, workspaceId)
+    await this.findById(userId, workspaceId);
     const doc = await this.db.employeeDocument.findFirst({
       where: { id: documentId, userId, isActive: true },
-    })
+    });
 
     if (!doc) {
-      throw new NotFoundException('Document not found')
+      throw new NotFoundException('Document not found');
     }
 
-    return doc
+    return doc;
   }
 
   async getActivityLogs(userId: string, limit = 50, workspaceId?: string | null) {
-    await this.findById(userId, workspaceId)
+    await this.findById(userId, workspaceId);
 
     return this.db.activityLog.findMany({
       where: { userId },
@@ -609,7 +609,7 @@ export class StaffService {
         createdAt: true,
         user: { select: { id: true, fullName: true, username: true } },
       },
-    })
+    });
   }
 
   // =========================================================================
@@ -622,14 +622,14 @@ export class StaffService {
     year?: number,
     workspaceId?: string | null,
   ) {
-    await this.findById(userId, workspaceId)
+    await this.findById(userId, workspaceId);
 
-    const targetMonth = month || new Date().getMonth() + 1
-    const targetYear = year || new Date().getFullYear()
+    const targetMonth = month || new Date().getMonth() + 1;
+    const targetYear = year || new Date().getFullYear();
 
     // Get orders count for this staff in the month
-    const startDate = new Date(targetYear, targetMonth - 1, 1)
-    const endDate = new Date(targetYear, targetMonth, 0, 23, 59, 59, 999)
+    const startDate = new Date(targetYear, targetMonth - 1, 1);
+    const endDate = new Date(targetYear, targetMonth, 0, 23, 59, 59, 999);
 
     const [orderStats, groomingStats] = await Promise.all([
       // Orders stats
@@ -658,19 +658,19 @@ export class StaffService {
         },
         _count: { id: true },
       }),
-    ])
+    ]);
 
     // Generate real 6-month chart data
     const chartData = await Promise.all(
       Array.from({ length: 6 }, async (_, index) => {
-        const i = 5 - index
+        const i = 5 - index;
         // Create a date corresponding to i months ago (based on target year & month)
         // JS Date will automatically handle month underflows correctly (e.g., month -1 becomes previous year)
-        const dStart = new Date(targetYear, targetMonth - 1 - i, 1)
-        const dEnd = new Date(targetYear, targetMonth - i, 0, 23, 59, 59, 999)
+        const dStart = new Date(targetYear, targetMonth - 1 - i, 1);
+        const dEnd = new Date(targetYear, targetMonth - i, 0, 23, 59, 59, 999);
 
-        const m = dStart.getMonth() + 1
-        const y = dStart.getFullYear()
+        const m = dStart.getMonth() + 1;
+        const y = dStart.getFullYear();
 
         const [mOrders, mGrooming] = await Promise.all([
           this.db.order.aggregate({
@@ -682,7 +682,7 @@ export class StaffService {
             where: { staffId: userId, status: 'COMPLETED', startTime: { gte: dStart, lte: dEnd } },
             _count: { id: true },
           }),
-        ])
+        ]);
 
         return {
           month: m,
@@ -690,9 +690,9 @@ export class StaffService {
           revenue: Math.round(mOrders._sum.total || 0),
           orders: mOrders._count.id || 0,
           spaSessions: mGrooming._count.id || 0,
-        }
+        };
       }),
-    )
+    );
 
     return {
       monthlyRevenue: Math.round(orderStats._sum.total || 0),
@@ -701,23 +701,23 @@ export class StaffService {
       month: targetMonth,
       year: targetYear,
       chartData,
-    }
+    };
   }
 
   async getBranchRoles(userId: string, workspaceId?: string | null) {
-    await this.findById(userId, workspaceId)
+    await this.findById(userId, workspaceId);
 
     // TODO: Implement when UserBranchRole model is created
     // For now, return placeholder data based on user's branch
     const user = await this.db.user.findUnique({
       where: { id: userId },
       select: { branch: { select: { name: true } }, role: { select: { name: true } } },
-    })
+    });
 
     if (!user?.branch || !user?.role) {
-      return []
+      return [];
     }
 
-    return [{ role: user.role.name, branch: user.branch.name }]
+    return [{ role: user.role.name, branch: user.branch.name }];
   }
 }

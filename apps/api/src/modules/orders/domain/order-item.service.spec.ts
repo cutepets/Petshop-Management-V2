@@ -9,16 +9,28 @@ describe('OrderItemService Combo snapshots', () => {
       serviceVariant: { findMany: jest.fn().mockResolvedValue([]) },
       combo: { findMany: jest.fn().mockResolvedValue([{ id: 'combo-1' }]) },
       comboVersion: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'version-1', comboId: 'combo-1', version: 1, components: [] }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'version-1', comboId: 'combo-1', version: 1, components: [] }]),
       },
     };
 
     const [normalized] = await new OrderItemService().validateAndNormalizeCreateItems(
       tx as any,
-      [{ type: 'product', comboId: 'combo-1', comboVersionId: 'version-1', quantity: 1, description: 'Combo A' }] as any,
+      [
+        {
+          type: 'product',
+          comboId: 'combo-1',
+          comboVersionId: 'version-1',
+          quantity: 1,
+          description: 'Combo A',
+        },
+      ] as any,
     );
 
-    expect(normalized).toEqual(expect.objectContaining({ type: 'combo', comboId: 'combo-1', comboVersionId: 'version-1' }));
+    expect(normalized).toEqual(
+      expect.objectContaining({ type: 'combo', comboId: 'combo-1', comboVersionId: 'version-1' }),
+    );
     expect(normalized).not.toHaveProperty('productId');
   });
 

@@ -4,7 +4,7 @@ export const PAYMENT_STATUS_BADGE: Record<string, string> = {
   PAID: 'badge badge-success',
   COMPLETED: 'badge badge-info',
   REFUNDED: 'badge badge-ghost',
-}
+};
 
 export const PAYMENT_STATUS_LABEL: Record<string, string> = {
   UNPAID: 'Chưa thanh toán',
@@ -12,7 +12,7 @@ export const PAYMENT_STATUS_LABEL: Record<string, string> = {
   PAID: 'Đã thanh toán',
   COMPLETED: 'Hoàn thành',
   REFUNDED: 'Đã hoàn tiền',
-}
+};
 
 export const ORDER_STATUS_BADGE: Record<string, string> = {
   PENDING: 'badge badge-warning',
@@ -26,7 +26,7 @@ export const ORDER_STATUS_BADGE: Record<string, string> = {
   PARTIALLY_RETURNED: 'badge bg-amber-100 text-amber-700 border-transparent font-medium',
   RETURNED: 'badge bg-amber-100 text-amber-700 border-transparent font-medium',
   FULLY_RETURNED: 'badge bg-amber-100 text-amber-700 border-transparent font-medium',
-}
+};
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {
   PENDING: 'Chờ duyệt',
@@ -40,7 +40,7 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   PARTIALLY_RETURNED: 'Đổi/trả 1 phần',
   RETURNED: 'Đã đổi/trả',
   FULLY_RETURNED: 'Đã trả đủ',
-}
+};
 
 export const ORDER_ACTION_LABELS: Record<string, string> = {
   CREATED: 'Tạo đơn hàng',
@@ -59,4 +59,4 @@ export const ORDER_ACTION_LABELS: Record<string, string> = {
   ITEM_SWAPPED: 'Đổi sản phẩm tạm → thật',
   DISCOUNT_APPLIED: 'Áp dụng chiết khấu',
   SETTLED: 'Quyết toán',
-}
+};

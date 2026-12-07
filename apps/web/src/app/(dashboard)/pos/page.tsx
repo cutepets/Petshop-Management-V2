@@ -21,29 +21,35 @@ import { Menu, X, Plus, Home, NotebookText, Maximize, EyeOff, Eye, ListChecks } 
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { customToast as toast } from '@/components/ui/toast-with-copy';
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 import { hotelApi } from '@/lib/api/hotel.api';
 import { api } from '@/lib/api';
 import { HotelServiceConfirmModal } from './components/HotelServiceConfirmModal';
 
 const HotelCheckoutModal = dynamic(() =>
   import('./components/HotelCheckoutModal').then((mod) => mod.HotelCheckoutModal),
-)
+);
 const PaymentModal = dynamic(() =>
-  import('@/app/(dashboard)/_shared/payment/components/PaymentModal').then((mod) => mod.PaymentModal),
-)
+  import('@/app/(dashboard)/_shared/payment/components/PaymentModal').then(
+    (mod) => mod.PaymentModal,
+  ),
+);
 const QrPaymentModal = dynamic(() =>
-  import('@/app/(dashboard)/_shared/payment/components/QrPaymentModal').then((mod) => mod.QrPaymentModal),
-)
+  import('@/app/(dashboard)/_shared/payment/components/QrPaymentModal').then(
+    (mod) => mod.QrPaymentModal,
+  ),
+);
 const PosShiftClosingModal = dynamic(() =>
   import('./components/PosShiftClosingModal').then((mod) => mod.PosShiftClosingModal),
-)
+);
 const PosOrderBookingModal = dynamic(() =>
   import('./components/PosOrderBookingModal').then((mod) => mod.PosOrderBookingModal),
-)
+);
 const HotelQuickPreviewTool = dynamic(() =>
-  import('@/components/hotel-quick-preview/HotelQuickPreviewTool').then((mod) => mod.HotelQuickPreviewTool),
-)
+  import('@/components/hotel-quick-preview/HotelQuickPreviewTool').then(
+    (mod) => mod.HotelQuickPreviewTool,
+  ),
+);
 
 function PosPageContent() {
   const store = usePosStore();
@@ -127,9 +133,13 @@ function PosPageContent() {
   const { data: selectedPets = [] } = useQuery({
     queryKey: ['pos-customer-pets', activeTab?.customerId],
     queryFn: async () => {
-      if (!activeTab?.customerId) return []
-      const res = await api.get(`/customers/${activeTab.customerId}`)
-      return (res.data?.data?.pets ?? res.data?.pets ?? []) as Array<{ id: string; petCode?: string | null; name?: string | null }>
+      if (!activeTab?.customerId) return [];
+      const res = await api.get(`/customers/${activeTab.customerId}`);
+      return (res.data?.data?.pets ?? res.data?.pets ?? []) as Array<{
+        id: string;
+        petCode?: string | null;
+        name?: string | null;
+      }>;
     },
     enabled: Boolean(activeTab?.customerId),
   });
@@ -147,7 +157,8 @@ function PosPageContent() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const activeElement = document.activeElement;
-      const isInputFocused = activeElement?.tagName === 'INPUT' || activeElement?.tagName === 'TEXTAREA';
+      const isInputFocused =
+        activeElement?.tagName === 'INPUT' || activeElement?.tagName === 'TEXTAREA';
 
       // Cho phép F-keys ngay cả khi đang focus
       if (e.key === 'F2') {
@@ -180,7 +191,8 @@ function PosPageContent() {
         return;
       }
 
-      const isQuantityInput = activeElement?.id?.startsWith('quantity-input-') || activeElement?.id === 'quantity-input';
+      const isQuantityInput =
+        activeElement?.id?.startsWith('quantity-input-') || activeElement?.id === 'quantity-input';
       if (isInputFocused && !isQuantityInput) return;
       if (!activeTab || activeTab.cart.length === 0) return;
 
@@ -205,22 +217,38 @@ function PosPageContent() {
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [activeTab, decrementSelectedRow, handleCheckout, handleCreateServiceFlow, hasHotelItems, hasServiceItems, incrementSelectedRow, navigateRowDown, navigateRowUp, preferredPaymentMethod?.type, store]);
+  }, [
+    activeTab,
+    decrementSelectedRow,
+    handleCheckout,
+    handleCreateServiceFlow,
+    hasHotelItems,
+    hasServiceItems,
+    incrementSelectedRow,
+    navigateRowDown,
+    navigateRowUp,
+    preferredPaymentMethod?.type,
+    store,
+  ]);
 
   if (!activeTab) return null;
 
   return (
-    <div data-pos-viewport className="flex flex-col h-screen w-screen bg-background font-sans text-foreground overflow-hidden">
+    <div
+      data-pos-viewport
+      className="flex flex-col h-screen w-screen bg-background font-sans text-foreground overflow-hidden"
+    >
       {/* â• â• â•  HEADER (V1 KiotViet Style) â• â• â•  */}
       <header className="relative z-50 flex items-center justify-between px-2 lg:px-3 h-[50px] bg-[#0089A1] text-white shrink-0 gap-2">
-
         {/* Left: Search Bar & Tabs */}
         <div className="flex-1 lg:flex-none lg:w-2/3 flex items-end h-full">
           {/* Search + Barcode + OutOfStock toggle */}
           <div className="flex items-center gap-2 w-full lg:w-auto h-full py-1.5 pb-2">
-
             {/* Desktop Menu */}
-            <Menu size={20} className="cursor-pointer hover:opacity-80 transition-opacity hidden lg:block shrink-0" />
+            <Menu
+              size={20}
+              className="cursor-pointer hover:opacity-80 transition-opacity hidden lg:block shrink-0"
+            />
 
             <div className="flex-1 lg:w-[300px] lg:flex-none">
               <PosProductSearch
@@ -232,7 +260,7 @@ function PosPageContent() {
 
             <button
               className={`p-1.5 hover:bg-white/20 rounded border transition-colors shrink-0 ${store.isMultiSelect ? 'border-amber-400 text-amber-400 bg-white/10' : 'border-white/20 text-white'}`}
-              title={store.isMultiSelect ? "Tắt chọn nhiều" : "Bật chọn nhiều"}
+              title={store.isMultiSelect ? 'Tắt chọn nhiều' : 'Bật chọn nhiều'}
               onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.preventDefault();
@@ -249,7 +277,9 @@ function PosPageContent() {
 
             <button
               className="p-1.5 hover:bg-white/20 rounded border border-white/20 transition-colors shrink-0"
-              title={store.outOfStockHidden ? "Đang ẩn sản phẩm hết hàng" : "Đang hiện sản phẩm hết hàng"}
+              title={
+                store.outOfStockHidden ? 'Đang ẩn sản phẩm hết hàng' : 'Đang hiện sản phẩm hết hàng'
+              }
               onClick={() => store.setOutOfStockHidden(!store.outOfStockHidden)}
             >
               {store.outOfStockHidden ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -268,16 +298,18 @@ function PosPageContent() {
                     className={`
                       group flex items-center h-[36px] gap-2 px-3 rounded-t-lg cursor-pointer 
                       transition-colors min-w-[100px] max-w-[180px] border-t border-l border-r border-[#006e82]/50
-                      ${isActive
-                        ? 'bg-white text-gray-800 font-semibold'
-                        : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm'}
+                      ${
+                        isActive
+                          ? 'bg-white text-gray-800 font-semibold'
+                          : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm'
+                      }
                     `}
                   >
                     <span className="truncate flex-1 text-[13px] font-medium">{tab.title}</span>
                     {store.tabs.length > 1 && (
                       <button
                         className={`p-0.5 ml-1 rounded-sm flex items-center justify-center
-                          ${isActive ? "text-gray-400 hover:text-red-500 hover:bg-red-50" : "text-white/60 hover:text-white hover:bg-white/20"}
+                          ${isActive ? 'text-gray-400 hover:text-red-500 hover:bg-red-50' : 'text-white/60 hover:text-white hover:bg-white/20'}
                         `}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -316,19 +348,32 @@ function PosPageContent() {
                 CK: {customerPricing?.discountRate}%
               </span>
             ) : null}
-            <span className="text-sm font-medium truncate min-w-0 max-w-[120px]">{authUser?.fullName ?? 'Nhân viên'}</span>
+            <span className="text-sm font-medium truncate min-w-0 max-w-[120px]">
+              {authUser?.fullName ?? 'Nhân viên'}
+            </span>
           </div>
-          <div className="shrink-0 border-r border-white/20 pr-2"><PosBranchSelect /></div>
+          <div className="shrink-0 border-r border-white/20 pr-2">
+            <PosBranchSelect />
+          </div>
 
           {/* Action buttons: never shrink */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <button className="p-1.5 hover:bg-white/20 rounded transition-colors" title="Toàn màn hình" onClick={async () => {
-              if (!document.fullscreenElement) document.documentElement.requestFullscreen();
-              else document.exitFullscreen();
-            }}>
+            <button
+              className="p-1.5 hover:bg-white/20 rounded transition-colors"
+              title="Toàn màn hình"
+              onClick={async () => {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+                else document.exitFullscreen();
+              }}
+            >
               <Maximize size={18} />
             </button>
-            <Link href="/" target="_blank" className="p-1.5 hover:bg-white/20 rounded transition-colors" title="Về trang quản lý">
+            <Link
+              href="/"
+              target="_blank"
+              className="p-1.5 hover:bg-white/20 rounded transition-colors"
+              title="Về trang quản lý"
+            >
               <Home size={18} />
             </Link>
             <div className="p-1.5 hover:bg-white/20 rounded transition-colors" title="Cài đặt">
@@ -345,7 +390,6 @@ function PosPageContent() {
             <NotebookText size={16} />
             <span>Chốt sổ</span>
           </button>
-
         </div>
       </header>
       {/* MOBILE TABS BAR */}
@@ -356,13 +400,16 @@ function PosPageContent() {
             <div
               key={tab.id}
               onClick={() => store.setActiveTab(tab.id)}
-              className={`flex items-center gap-1 px-3 py-1 rounded-full text-[13px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 ${isActive ? "bg-white text-[#006E82] font-semibold shadow-sm" : "bg-white/20 text-white hover:bg-white/30"}`}
+              className={`flex items-center gap-1 px-3 py-1 rounded-full text-[13px] font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 ${isActive ? 'bg-white text-[#006E82] font-semibold shadow-sm' : 'bg-white/20 text-white hover:bg-white/30'}`}
             >
               <span className="max-w-[110px] truncate">{tab.title}</span>
               {store.tabs.length > 1 && (
                 <button
-                  className={`p-0.5 rounded-full flex items-center justify-center transition-colors ${isActive ? "text-[#006E82]/50 hover:text-red-500" : "text-white/50 hover:text-white"}`}
-                  onClick={(e) => { e.stopPropagation(); store.closeTab(tab.id); }}
+                  className={`p-0.5 rounded-full flex items-center justify-center transition-colors ${isActive ? 'text-[#006E82]/50 hover:text-red-500' : 'text-white/50 hover:text-white'}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    store.closeTab(tab.id);
+                  }}
                 >
                   <X size={11} strokeWidth={3} />
                 </button>
@@ -379,13 +426,10 @@ function PosPageContent() {
         </button>
       </div>
 
-
       {/* â• â• â•  MAIN POS AREA â• â• â•  */}
       <main className="flex-1 flex flex-col lg:grid lg:grid-cols-[1fr_390px] xl:grid-cols-[1fr_420px] lg:grid-rows-[auto_1fr_auto] overflow-y-auto lg:overflow-hidden bg-background relative">
-
         {/* 3. CART VIEW (Mobile: 3rd, Desktop: Left Col, Row 1-3) */}
         <div className="order-3 lg:col-start-1 lg:row-start-1 lg:row-span-3 flex flex-col bg-surface shadow-sm z-10 lg:overflow-hidden min-h-[400px]">
-
           {/* Table Header + Body — dùng OrderCartItems (shared với orders/new) */}
           <div className="flex-1 overflow-y-auto w-full no-scrollbar">
             <PosCartItems
@@ -409,18 +453,24 @@ function PosPageContent() {
                   const check = await confirmDialog('Xác nhận làm mới Đơn hàng?');
                   if (check) store.clearCart();
                 }}
-              >Xoá tất cả</button>
+              >
+                Xoá tất cả
+              </button>
               <button
                 className="px-3 py-1.5 text-sm bg-surface border border-border text-foreground rounded hover:border-primary-500 transition-colors whitespace-nowrap"
                 onClick={() => window.open('/promotions', '_blank')}
-              >Khuyến mại</button>
+              >
+                Khuyến mại
+              </button>
               <button
                 className="px-3 py-1.5 text-sm bg-surface border border-border text-foreground rounded hover:border-primary-500 transition-colors whitespace-nowrap"
                 onClick={async () => {
                   const url = authUser?.id ? `/orders?staffId=${authUser.id}` : '/orders';
                   window.open(url, '_blank');
                 }}
-              >Xem đơn hàng</button>
+              >
+                Xem đơn hàng
+              </button>
               <button
                 className="px-3 py-1.5 text-sm bg-surface border border-border text-foreground rounded hover:border-primary-500 transition-colors whitespace-nowrap"
                 onClick={async () => {
@@ -435,7 +485,9 @@ function PosPageContent() {
                     isTempItem: true,
                   } as any);
                 }}
-              >+ SP tạm</button>
+              >
+                + SP tạm
+              </button>
               <HotelQuickPreviewTool
                 triggerClassName="h-auto rounded border-border bg-surface px-3 py-1.5 text-foreground hover:border-primary-500 hover:bg-surface whitespace-nowrap"
                 triggerLabelClassName=""
@@ -456,9 +508,7 @@ function PosPageContent() {
 
         {/* 1. CUSTOMER & PETS (Mobile: 1st, Desktop: Right Col, Row 1) */}
         <div className="order-1 lg:col-start-2 lg:row-start-1 bg-surface border-b lg:border-l lg:border-b-0 border-border z-30 relative">
-          <PosCustomerV1
-            onSelectSuggestedService={handleSelectSuggestedService}
-          />
+          <PosCustomerV1 onSelectSuggestedService={handleSelectSuggestedService} />
         </div>
 
         {/* 4. CALCULATION AREA + 5. BUTTONS AREA */}
@@ -505,13 +555,13 @@ function PosPageContent() {
               return;
             }
 
-            const method = activeTab.payments?.[0]?.method ?? preferredPaymentMethod?.type ?? 'CASH';
+            const method =
+              activeTab.payments?.[0]?.method ?? preferredPaymentMethod?.type ?? 'CASH';
             handleCheckout(method as string);
           }}
           primaryActionLabel={hasServiceItems ? 'Tạo Dịch Vụ' : 'Thanh Toán'}
         />
-
-      </main >
+      </main>
 
       {/* â• â• â•  MODALS â• â• â•  */}
       <HotelCheckoutModal
@@ -555,8 +605,8 @@ function PosPageContent() {
         isOpen={showQrPaymentModal}
         intent={displayedQrIntent}
         onClose={() => {
-          setShowQrPaymentModal(false)
-          clearQrIntent()
+          setShowQrPaymentModal(false);
+          clearQrIntent();
         }}
         onRefresh={isQrBankPayment ? () => void handleGenerateQrPayment() : undefined}
         isRefreshing={isQrIntentPending}
@@ -576,7 +626,9 @@ function PosPageContent() {
 
       <HotelServiceConfirmModal
         isOpen={showHotelServiceConfirmModal}
-        hotelItems={activeTab.cart.filter((item) => item.type === 'hotel' || Boolean(item.hotelDetails))}
+        hotelItems={activeTab.cart.filter(
+          (item) => item.type === 'hotel' || Boolean(item.hotelDetails),
+        )}
         stays={hotelStays}
         petProfiles={selectedPets}
         paymentMethods={visiblePaymentMethods}
@@ -587,13 +639,17 @@ function PosPageContent() {
           void handleCreateServiceFlow(payload);
         }}
       />
-    </div >
+    </div>
   );
 }
 
 export default function PosPage() {
   return (
-    <Suspense fallback={<div className="h-screen flex items-center justify-center bg-[#f0f2f5]">Đang tải...</div>}>
+    <Suspense
+      fallback={
+        <div className="h-screen flex items-center justify-center bg-[#f0f2f5]">Đang tải...</div>
+      }
+    >
       <PosPageContent />
     </Suspense>
   );

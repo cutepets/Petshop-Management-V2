@@ -1,11 +1,11 @@
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
-import { Inject } from '@nestjs/common'
-import { SyncPetAttributeCommand } from './sync-pet-attribute.command.js'
-import { PetAccessPolicy } from '../../policies/pet-access.policy.js'
+import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { Inject } from '@nestjs/common';
+import { SyncPetAttributeCommand } from './sync-pet-attribute.command.js';
+import { PetAccessPolicy } from '../../policies/pet-access.policy.js';
 import {
   PET_MEDICAL_RECORDS,
   type IPetMedicalRecords,
-} from '../../ports/pet-medical-records.port.js'
+} from '../../ports/pet-medical-records.port.js';
 
 @CommandHandler(SyncPetAttributeCommand)
 export class SyncPetAttributeHandler implements ICommandHandler<SyncPetAttributeCommand> {
@@ -16,8 +16,12 @@ export class SyncPetAttributeHandler implements ICommandHandler<SyncPetAttribute
   ) {}
 
   async execute({ dto, actor }: SyncPetAttributeCommand) {
-    this.accessPolicy.assertCanSyncAttributes(actor)
-    const count = await this.medicalRecords.syncAttribute(dto.attribute, dto.oldValue, dto.newValue)
-    return { success: true, count }
+    this.accessPolicy.assertCanSyncAttributes(actor);
+    const count = await this.medicalRecords.syncAttribute(
+      dto.attribute,
+      dto.oldValue,
+      dto.newValue,
+    );
+    return { success: true, count };
   }
 }

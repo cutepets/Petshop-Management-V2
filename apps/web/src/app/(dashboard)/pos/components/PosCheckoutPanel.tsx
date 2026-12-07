@@ -81,11 +81,16 @@ export function PosCheckoutPanel({
   primaryActionLabel,
 }: PosCheckoutPanelProps) {
   const rawSubtotal = useMemo(
-    () => activeTab.cart.reduce((sum, item) => sum + (item.unitPrice || 0) * (item.quantity || 1), 0),
+    () =>
+      activeTab.cart.reduce((sum, item) => sum + (item.unitPrice || 0) * (item.quantity || 1), 0),
     [activeTab.cart],
   );
   const totalItemDiscount = useMemo(
-    () => activeTab.cart.reduce((sum, item) => sum + ((item.discountItem || 0) * (item.quantity || 1)), 0),
+    () =>
+      activeTab.cart.reduce(
+        (sum, item) => sum + (item.discountItem || 0) * (item.quantity || 1),
+        0,
+      ),
     [activeTab.cart],
   );
   const orderDiscountPercent = useMemo(
@@ -93,14 +98,17 @@ export function PosCheckoutPanel({
     [manualDiscountTotal, rawSubtotal, totalItemDiscount],
   );
   const promotionPreview = activeTab.promotionPreview;
-  const promotionDiscountTotal = Number(activeTab.promotionDiscountTotal ?? promotionPreview?.promotionDiscount ?? 0) || 0;
+  const promotionDiscountTotal =
+    Number(activeTab.promotionDiscountTotal ?? promotionPreview?.promotionDiscount ?? 0) || 0;
 
   return (
     <>
       <div className="order-4 z-20 flex flex-1 flex-col overflow-y-auto bg-surface p-4 lg:col-start-2 lg:row-start-2 lg:border-l border-border">
         <div className="mt-auto flex flex-col gap-1">
           <div className="flex items-center justify-between py-0.5">
-            <span className="text-[15px] font-medium text-foreground-muted">Tổng tiền ({cartCount} SP)</span>
+            <span className="text-[15px] font-medium text-foreground-muted">
+              Tổng tiền ({cartCount} SP)
+            </span>
             <span className="text-[15px] font-bold text-foreground">{moneyRaw(rawSubtotal)}</span>
           </div>
 
@@ -122,14 +130,19 @@ export function PosCheckoutPanel({
                   {promotionPreview.appliedPromotions.map((promo: any) => (
                     <div key={promo.promotionId} className="flex justify-between gap-2 text-[12px]">
                       <span className="truncate">{promo.name}</span>
-                      <span className="shrink-0">-{moneyRaw(Number(promo.discountAmount) || 0)}</span>
+                      <span className="shrink-0">
+                        -{moneyRaw(Number(promo.discountAmount) || 0)}
+                      </span>
                     </div>
                   ))}
                 </div>
               ) : null}
               {promotionPreview.giftLines?.length ? (
                 <div className="mt-1 text-[12px]">
-                  Tặng: {promotionPreview.giftLines.map((gift: any) => `${gift.description} x${gift.quantity}`).join(', ')}
+                  Tặng:{' '}
+                  {promotionPreview.giftLines
+                    .map((gift: any) => `${gift.description} x${gift.quantity}`)
+                    .join(', ')}
                 </div>
               ) : null}
             </div>
@@ -160,7 +173,9 @@ export function PosCheckoutPanel({
               onClose={onCloseDiscountEditor}
               onAmountChange={onDiscountChange}
               onPercentChange={(percent) =>
-                onDiscountChange(discountAmountFromPercent(percent, rawSubtotal - totalItemDiscount))
+                onDiscountChange(
+                  discountAmountFromPercent(percent, rawSubtotal - totalItemDiscount),
+                )
               }
             />
           </div>
@@ -171,15 +186,21 @@ export function PosCheckoutPanel({
           </div>
 
           <div className="flex items-center justify-between py-0.5">
-            <span className="text-[14px] sm:text-[15px] font-bold text-foreground">KHÁCH PHẢI TRẢ</span>
-            <span className="text-[18px] sm:text-[20px] font-bold text-red-600">{moneyRaw(cartTotal)}</span>
+            <span className="text-[14px] sm:text-[15px] font-bold text-foreground">
+              KHÁCH PHẢI TRẢ
+            </span>
+            <span className="text-[18px] sm:text-[20px] font-bold text-red-600">
+              {moneyRaw(cartTotal)}
+            </span>
           </div>
 
           <div className="mt-1 rounded-2xl border border-border bg-surface-secondary p-3 sm:mt-2 sm:p-4">
             {isMultiPaymentSummary ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] sm:text-[15px] font-medium text-foreground-muted">Khách đưa</span>
+                  <span className="text-[14px] sm:text-[15px] font-medium text-foreground-muted">
+                    Khách đưa
+                  </span>
                   {allowMultiPayment ? (
                     <button
                       type="button"
@@ -195,10 +216,14 @@ export function PosCheckoutPanel({
                   {tabPayments.map((payment, index) => {
                     const method =
                       (payment.paymentAccountId
-                        ? visiblePaymentMethods.find((item) => item.id === payment.paymentAccountId) ??
-                          paymentMethods.find((item) => item.id === payment.paymentAccountId)
+                        ? (visiblePaymentMethods.find(
+                            (item) => item.id === payment.paymentAccountId,
+                          ) ?? paymentMethods.find((item) => item.id === payment.paymentAccountId))
                         : null) ?? null;
-                    const colorClasses = getPaymentMethodColorClasses(method?.type ?? 'CASH', method?.colorKey);
+                    const colorClasses = getPaymentMethodColorClasses(
+                      method?.type ?? 'CASH',
+                      method?.colorKey,
+                    );
 
                     return (
                       <div
@@ -206,12 +231,18 @@ export function PosCheckoutPanel({
                         className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2"
                       >
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${colorClasses.chip}`}>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${colorClasses.chip}`}
+                          >
                             {method?.name ?? payment.paymentAccountLabel ?? payment.method}
                           </span>
-                          <span className="truncate text-xs text-foreground-muted">{payment.method}</span>
+                          <span className="truncate text-xs text-foreground-muted">
+                            {payment.method}
+                          </span>
                         </div>
-                        <span className="text-sm font-bold text-foreground">{moneyRaw(Number(payment.amount) || 0)}</span>
+                        <span className="text-sm font-bold text-foreground">
+                          {moneyRaw(Number(payment.amount) || 0)}
+                        </span>
                       </div>
                     );
                   })}
@@ -220,12 +251,18 @@ export function PosCheckoutPanel({
                 <div className="space-y-1 border-t border-dashed border-border pt-2 sm:pt-3">
                   <div className="flex items-center justify-between text-[13px] sm:text-sm">
                     <span className="font-medium text-foreground-muted">Tổng khách đưa</span>
-                    <span className={`font-bold ${multiPaymentTotal >= cartTotal ? 'text-emerald-600' : 'text-amber-600'}`}>
+                    <span
+                      className={`font-bold ${multiPaymentTotal >= cartTotal ? 'text-emerald-600' : 'text-amber-600'}`}
+                    >
                       {moneyRaw(multiPaymentTotal)}
                     </span>
                   </div>
-                  <div className={`text-[11px] sm:text-xs font-semibold ${multiPaymentTotal >= cartTotal ? 'text-emerald-600' : 'text-rose-500'}`}>
-                    {multiPaymentTotal >= cartTotal ? 'Đã đủ thanh toán' : `Còn thiếu ${moneyRaw(cartTotal - multiPaymentTotal)}`}
+                  <div
+                    className={`text-[11px] sm:text-xs font-semibold ${multiPaymentTotal >= cartTotal ? 'text-emerald-600' : 'text-rose-500'}`}
+                  >
+                    {multiPaymentTotal >= cartTotal
+                      ? 'Đã đủ thanh toán'
+                      : `Còn thiếu ${moneyRaw(cartTotal - multiPaymentTotal)}`}
                   </div>
                 </div>
               </div>
@@ -246,7 +283,9 @@ export function PosCheckoutPanel({
                         onClick={() => setIsPaymentMenuOpen((current) => !current)}
                         className={`inline-flex items-center gap-1 sm:gap-2 max-w-[130px] sm:max-w-[160px] lg:max-w-[140px] overflow-hidden rounded-full border px-2 py-1.5 sm:px-3 text-xs sm:text-sm font-semibold shadow-sm ${getPaymentMethodColorClasses(currentSinglePaymentMethod?.type ?? 'CASH', currentSinglePaymentMethod?.colorKey).chip}`}
                       >
-                        <span className="truncate">{currentSinglePaymentMethod?.name ?? 'Chọn...'}</span>
+                        <span className="truncate">
+                          {currentSinglePaymentMethod?.name ?? 'Chọn...'}
+                        </span>
                         <ChevronDown size={14} className="shrink-0" />
                       </button>
 
@@ -254,10 +293,15 @@ export function PosCheckoutPanel({
                         <div className="absolute left-1/2 bottom-full z-40 mb-2 w-[260px] sm:w-72 -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
                           <div className="max-h-72 space-y-0.5 overflow-y-auto p-1.5">
                             {visiblePaymentMethods.map((method) => {
-                              const colorClasses = getPaymentMethodColorClasses(method.type, method.colorKey);
+                              const colorClasses = getPaymentMethodColorClasses(
+                                method.type,
+                                method.colorKey,
+                              );
                               const isPointsMethod = method.type === 'POINTS';
-                              const maxPointsAmount = (activeTab.customerPoints ?? 0) * loyaltyPointValue;
-                              const hasInsufficientPoints = isPointsMethod && maxPointsAmount < cartTotal;
+                              const maxPointsAmount =
+                                (activeTab.customerPoints ?? 0) * loyaltyPointValue;
+                              const hasInsufficientPoints =
+                                isPointsMethod && maxPointsAmount < cartTotal;
 
                               return (
                                 <button
@@ -266,22 +310,30 @@ export function PosCheckoutPanel({
                                   disabled={hasInsufficientPoints}
                                   onClick={() => onSelectSinglePaymentMethod(method)}
                                   className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors ${
-                                    hasInsufficientPoints ? 'cursor-not-allowed opacity-50' : 'hover:bg-surface-hover'
+                                    hasInsufficientPoints
+                                      ? 'cursor-not-allowed opacity-50'
+                                      : 'hover:bg-surface-hover'
                                   }`}
                                 >
                                   <div className="flex min-w-0 flex-col">
                                     <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-                                      <span className={`inline-flex h-2.5 w-2.5 shrink-0 rounded-full ${colorClasses.accent}`} />
-                                      <span className="truncate text-[13.5px] font-semibold text-foreground">{method.name}</span>
+                                      <span
+                                        className={`inline-flex h-2.5 w-2.5 shrink-0 rounded-full ${colorClasses.accent}`}
+                                      />
+                                      <span className="truncate text-[13.5px] font-semibold text-foreground">
+                                        {method.name}
+                                      </span>
                                       <span className="ml-1 shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground-muted">
                                         {method.type}
                                       </span>
                                     </div>
                                     {isPointsMethod ? (
                                       <span className="mt-0.5 pl-[18px] text-[10.5px] text-foreground-muted">
-                                        {(activeTab.customerPoints ?? 0).toLocaleString('vi-VN')} điểm
+                                        {(activeTab.customerPoints ?? 0).toLocaleString('vi-VN')}{' '}
+                                        điểm
                                         {' · '}
-                                        Tối đa {new Intl.NumberFormat('vi-VN').format(maxPointsAmount)}đ
+                                        Tối đa{' '}
+                                        {new Intl.NumberFormat('vi-VN').format(maxPointsAmount)}đ
                                         {hasInsufficientPoints ? ' · Không đủ' : ''}
                                       </span>
                                     ) : null}
@@ -324,7 +376,9 @@ export function PosCheckoutPanel({
                         placeholder={money(cartTotal)}
                       />
                     ) : (
-                      <span className="text-base font-semibold text-foreground">{moneyRaw(cartTotal)}</span>
+                      <span className="text-base font-semibold text-foreground">
+                        {moneyRaw(cartTotal)}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -342,10 +396,14 @@ export function PosCheckoutPanel({
                       </button>
                     ))}
                   </div>
-                ) : currentSinglePaymentMethod?.type === 'BANK' && currentSinglePaymentMethod.accountNumber ? (
+                ) : currentSinglePaymentMethod?.type === 'BANK' &&
+                  currentSinglePaymentMethod.accountNumber ? (
                   <div className="truncate rounded-xl bg-surface-secondary px-3 py-2 text-[13.5px] font-medium tracking-tight text-foreground-muted">
-                    {currentSinglePaymentMethod.bankName} • {currentSinglePaymentMethod.accountNumber}
-                    {currentSinglePaymentMethod.accountHolder ? ` • ${currentSinglePaymentMethod.accountHolder}` : ''}
+                    {currentSinglePaymentMethod.bankName} •{' '}
+                    {currentSinglePaymentMethod.accountNumber}
+                    {currentSinglePaymentMethod.accountHolder
+                      ? ` • ${currentSinglePaymentMethod.accountHolder}`
+                      : ''}
                   </div>
                 ) : null}
               </div>
@@ -392,7 +450,9 @@ export function PosCheckoutPanel({
 
         <button
           className={`w-full rounded-lg py-4 text-lg font-bold uppercase text-white shadow-lg transition-transform active:scale-[0.98] ${
-            cartCount > 0 ? 'bg-primary-600 shadow-primary-500/30 hover:bg-primary-700' : 'cursor-not-allowed bg-border shadow-none'
+            cartCount > 0
+              ? 'bg-primary-600 shadow-primary-500/30 hover:bg-primary-700'
+              : 'cursor-not-allowed bg-border shadow-none'
           }`}
           onClick={onPrimaryAction}
           disabled={cartCount === 0 || isQrIntentPending}

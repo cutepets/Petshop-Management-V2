@@ -1,11 +1,26 @@
-'use client'
+'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, Clock, CreditCard, Printer, TrendingDown, TrendingUp, Wallet, X } from 'lucide-react'
-import { toast } from 'sonner'
-import { shiftApi, type ShiftDenominations, type ShiftSession, type ShiftSummary } from '@/lib/api/shift.api'
-import { useAuthStore } from '@/stores/auth.store'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Printer,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  shiftApi,
+  type ShiftDenominations,
+  type ShiftSession,
+  type ShiftSummary,
+} from '@/lib/api/shift.api';
+import { useAuthStore } from '@/stores/auth.store';
 import {
   SHIFT_DENOMINATIONS as DENOMINATIONS,
   buildShiftReportPrintHtml,
@@ -13,99 +28,111 @@ import {
   formatShiftDateTime as formatDateTime,
   normalizeDenominations,
   sumDenominations,
-} from '../utils/shift-print.utils'
+} from '../utils/shift-print.utils';
 
 function getModeLabel(shift: ShiftSession | null | undefined) {
-  if (!shift) return 'Mở sổ đầu ca'
-  if (shift.status === 'CLOSED') return 'Chốt lại cuối ca'
-  return 'Chốt sổ cuối ca'
+  if (!shift) return 'Mở sổ đầu ca';
+  if (shift.status === 'CLOSED') return 'Chốt lại cuối ca';
+  return 'Chốt sổ cuối ca';
 }
 
 interface PosShiftClosingModalProps {
-  isOpen: boolean
-  currentShift?: ShiftSession | null
-  onClose: () => void
-  onSaved?: () => void
+  isOpen: boolean;
+  currentShift?: ShiftSession | null;
+  onClose: () => void;
+  onSaved?: () => void;
 }
 
-export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }: PosShiftClosingModalProps) {
-  const queryClient = useQueryClient()
-  const activeBranchId = useAuthStore((state) => state.activeBranchId)
-  const allowedBranches = useAuthStore((state) => state.allowedBranches)
-  const currentUser = useAuthStore((state) => state.user)
-  const [denominations, setDenominations] = useState<ShiftDenominations>(() => normalizeDenominations())
-  const [employeeNote, setEmployeeNote] = useState('')
-  const [activeRow, setActiveRow] = useState<number>(0)
-  const inputRefs = useRef<Array<HTMLInputElement | null>>([])
+export function PosShiftClosingModal({
+  isOpen,
+  currentShift,
+  onClose,
+  onSaved,
+}: PosShiftClosingModalProps) {
+  const queryClient = useQueryClient();
+  const activeBranchId = useAuthStore((state) => state.activeBranchId);
+  const allowedBranches = useAuthStore((state) => state.allowedBranches);
+  const currentUser = useAuthStore((state) => state.user);
+  const [denominations, setDenominations] = useState<ShiftDenominations>(() =>
+    normalizeDenominations(),
+  );
+  const [employeeNote, setEmployeeNote] = useState('');
+  const [activeRow, setActiveRow] = useState<number>(0);
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const summaryQuery = useQuery({
     queryKey: ['shifts', 'summary', currentShift?.id],
     queryFn: () => shiftApi.summary(currentShift!.id),
     enabled: isOpen && Boolean(currentShift?.id),
     staleTime: 5_000,
-  })
+  });
 
-  const shift = summaryQuery.data ?? currentShift ?? null
-  const summary: ShiftSummary | null = shift?.summary ?? null
-  const countedTotal = useMemo(() => sumDenominations(denominations), [denominations])
-  const modeLabel = getModeLabel(shift)
-  const isOpening = !shift
-  const expectedCloseAmount = summary?.expectedCloseAmount ?? 0
-  const differenceAmount = isOpening ? null : countedTotal - expectedCloseAmount
-  const isBalanced = (differenceAmount ?? 0) === 0
-  const isSurplus = (differenceAmount ?? 0) > 0
+  const shift = summaryQuery.data ?? currentShift ?? null;
+  const summary: ShiftSummary | null = shift?.summary ?? null;
+  const countedTotal = useMemo(() => sumDenominations(denominations), [denominations]);
+  const modeLabel = getModeLabel(shift);
+  const isOpening = !shift;
+  const expectedCloseAmount = summary?.expectedCloseAmount ?? 0;
+  const differenceAmount = isOpening ? null : countedTotal - expectedCloseAmount;
+  const isBalanced = (differenceAmount ?? 0) === 0;
+  const isSurplus = (differenceAmount ?? 0) > 0;
   const currentBranch = useMemo(
-    () => allowedBranches.find((branch) => branch.id === (shift?.branchId ?? activeBranchId)) ?? null,
+    () =>
+      allowedBranches.find((branch) => branch.id === (shift?.branchId ?? activeBranchId)) ?? null,
     [activeBranchId, allowedBranches, shift?.branchId],
-  )
-  const diffColor = isBalanced ? 'text-emerald-600' : isSurplus ? 'text-amber-600' : 'text-rose-600'
+  );
+  const diffColor = isBalanced
+    ? 'text-emerald-600'
+    : isSurplus
+      ? 'text-amber-600'
+      : 'text-rose-600';
   const diffBg = isBalanced
     ? 'bg-emerald-50 border-emerald-200'
     : isSurplus
       ? 'bg-amber-50 border-amber-200'
-      : 'bg-rose-50 border-rose-200'
+      : 'bg-rose-50 border-rose-200';
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
     const source = !currentShift
       ? null
-      : currentShift.closeDenominations ?? currentShift.openDenominations
-    setDenominations(normalizeDenominations(source))
-    setEmployeeNote(currentShift?.employeeNote ?? '')
-    setActiveRow(0)
-  }, [currentShift, isOpen])
+      : (currentShift.closeDenominations ?? currentShift.openDenominations);
+    setDenominations(normalizeDenominations(source));
+    setEmployeeNote(currentShift?.employeeNote ?? '');
+    setActiveRow(0);
+  }, [currentShift, isOpen]);
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>, index: number) => {
-      const denomination = DENOMINATIONS[index]
-      if (!denomination) return
+      const denomination = DENOMINATIONS[index];
+      if (!denomination) return;
 
       if (event.key === 'ArrowRight') {
-        event.preventDefault()
+        event.preventDefault();
         setDenominations((prev) => ({
           ...prev,
           [String(denomination)]: Math.max(0, (Number(prev[String(denomination)]) || 0) + 1),
-        }))
+        }));
       } else if (event.key === 'ArrowLeft') {
-        event.preventDefault()
+        event.preventDefault();
         setDenominations((prev) => ({
           ...prev,
           [String(denomination)]: Math.max(0, (Number(prev[String(denomination)]) || 0) - 1),
-        }))
+        }));
       } else if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        const prevIdx = Math.max(0, index - 1)
-        setActiveRow(prevIdx)
-        inputRefs.current[prevIdx]?.focus()
+        event.preventDefault();
+        const prevIdx = Math.max(0, index - 1);
+        setActiveRow(prevIdx);
+        inputRefs.current[prevIdx]?.focus();
       } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
-        event.preventDefault()
-        const nextIdx = Math.min(DENOMINATIONS.length - 1, index + 1)
-        setActiveRow(nextIdx)
-        inputRefs.current[nextIdx]?.focus()
+        event.preventDefault();
+        const nextIdx = Math.min(DENOMINATIONS.length - 1, index + 1);
+        setActiveRow(nextIdx);
+        inputRefs.current[nextIdx]?.focus();
       }
     },
     [],
-  )
+  );
 
   const startShift = useMutation({
     mutationFn: () =>
@@ -116,13 +143,14 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
         employeeNote,
       }),
     onSuccess: () => {
-      toast.success('Đã mở sổ đầu ca')
-      queryClient.invalidateQueries({ queryKey: ['shifts'] })
-      onSaved?.()
-      onClose()
+      toast.success('Đã mở sổ đầu ca');
+      queryClient.invalidateQueries({ queryKey: ['shifts'] });
+      onSaved?.();
+      onClose();
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message ?? 'Không thể mở sổ đầu ca'),
-  })
+    onError: (error: any) =>
+      toast.error(error?.response?.data?.message ?? 'Không thể mở sổ đầu ca'),
+  });
 
   const endShift = useMutation({
     mutationFn: () =>
@@ -132,30 +160,30 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
         employeeNote,
       }),
     onSuccess: () => {
-      toast.success(shift?.status === 'CLOSED' ? 'Đã chốt lại ca' : 'Đã chốt sổ cuối ca')
-      queryClient.invalidateQueries({ queryKey: ['shifts'] })
-      onSaved?.()
-      onClose()
+      toast.success(shift?.status === 'CLOSED' ? 'Đã chốt lại ca' : 'Đã chốt sổ cuối ca');
+      queryClient.invalidateQueries({ queryKey: ['shifts'] });
+      onSaved?.();
+      onClose();
     },
     onError: (error: any) => toast.error(error?.response?.data?.message ?? 'Không thể chốt sổ'),
-  })
+  });
 
   const handlePrintReport = useCallback(async () => {
-    let resolvedShift = shift
+    let resolvedShift = shift;
 
     if (shift?.id) {
       try {
-        resolvedShift = await shiftApi.summary(shift.id)
+        resolvedShift = await shiftApi.summary(shift.id);
       } catch {
-        resolvedShift = shift
+        resolvedShift = shift;
       }
     }
 
-    const resolvedSummary = resolvedShift?.summary ?? summary
-    const printWindow = window.open('', 'shift-report-print', 'width=420,height=720')
+    const resolvedSummary = resolvedShift?.summary ?? summary;
+    const printWindow = window.open('', 'shift-report-print', 'width=420,height=720');
     if (!printWindow) {
-      toast.error('Không mở được cửa sổ in báo cáo')
-      return
+      toast.error('Không mở được cửa sổ in báo cáo');
+      return;
     }
 
     const html = buildShiftReportPrintHtml({
@@ -166,27 +194,34 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
       openedAt: resolvedShift?.openedAt ?? null,
       closedAt: resolvedShift?.closedAt ?? null,
       summary: resolvedSummary,
-    })
+    });
 
-    printWindow.document.open()
-    printWindow.document.write(html)
-    printWindow.document.close()
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
 
     const triggerPrint = () => {
-      printWindow.focus()
-      printWindow.print()
-    }
+      printWindow.focus();
+      printWindow.print();
+    };
 
     printWindow.onafterprint = () => {
-      printWindow.close()
-    }
+      printWindow.close();
+    };
 
-    window.setTimeout(triggerPrint, 300)
-  }, [currentBranch?.address, currentBranch?.name, currentUser?.fullName, modeLabel, shift, summary])
+    window.setTimeout(triggerPrint, 300);
+  }, [
+    currentBranch?.address,
+    currentBranch?.name,
+    currentUser?.fullName,
+    modeLabel,
+    shift,
+    summary,
+  ]);
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
-  const isSaving = startShift.isPending || endShift.isPending
+  const isSaving = startShift.isPending || endShift.isPending;
 
   return (
     <div className="fixed inset-0 z-1000 flex items-center justify-center app-modal-overlay p-4">
@@ -196,10 +231,14 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
           <div className="flex items-center gap-3">
             {shift ? (
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-slate-700">{shift.branchName ?? 'Chi nhánh'}</span>
+                <span className="text-sm font-semibold text-slate-700">
+                  {shift.branchName ?? 'Chi nhánh'}
+                </span>
                 <span className="text-slate-300">·</span>
                 <span className="text-sm text-slate-500">{shift.staffName ?? 'Nhân viên'}</span>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${shift.status === 'CLOSED' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}`}>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${shift.status === 'CLOSED' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}`}
+                >
                   {shift.status === 'CLOSED' ? 'Đã chốt' : 'Đang mở'}
                 </span>
               </div>
@@ -224,12 +263,15 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
               <div className="p-4">
                 {isOpening ? (
                   <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-base text-slate-500">
-                    Chưa có ca đang mở. Kiểm đếm tiền thực tế trong két, nhập số lượng theo mệnh giá và nhấn <strong>Mở sổ đầu ca</strong>.
+                    Chưa có ca đang mở. Kiểm đếm tiền thực tế trong két, nhập số lượng theo mệnh giá
+                    và nhấn <strong>Mở sổ đầu ca</strong>.
                   </div>
                 ) : summary ? (
                   <div className="space-y-3">
                     <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Tiền mặt</p>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Tiền mặt
+                      </p>
                       <div className="grid grid-cols-1 gap-1.5">
                         <SummaryRow
                           icon={<Wallet size={15} />}
@@ -245,29 +287,88 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
                             value={shift.closeAmount ?? 0}
                           />
                         ) : null}
-                        <SummaryRow icon={<TrendingUp size={15} />} label="Thu phần mềm" value={(summary.orderCashIncome ?? 0) + (summary.manualCashIncome ?? 0)} tone="emerald" />
-                        <SummaryRow icon={<TrendingDown size={15} />} label="Chi phần mềm" value={(summary.orderCashExpense ?? 0) + (summary.manualCashExpense ?? 0)} tone="rose" />
-                        <SummaryRow icon={<TrendingUp size={15} />} label="Bán được" value={summary.netCashAmount ?? 0} tone={(summary.netCashAmount ?? 0) >= 0 ? 'emerald' : 'rose'} />
-                        <SummaryRow icon={<Wallet size={15} />} label="Thiếu két đầu ca" value={summary.reserveShortageAtOpen ?? 0} tone="amber" />
-                        <SummaryRow icon={<Wallet size={15} />} label="Bù két" value={summary.reserveTopUpAmount ?? 0} tone="amber" />
-                        <SummaryRow icon={<CheckCircle2 size={15} />} label="Thực rút" value={summary.withdrawableAmount ?? 0} tone="emerald" />
-                        <SummaryRow icon={<CheckCircle2 size={15} />} label="Cần thu được" value={summary.expectedCloseAmount} tone="cyan" highlight />
+                        <SummaryRow
+                          icon={<TrendingUp size={15} />}
+                          label="Thu phần mềm"
+                          value={(summary.orderCashIncome ?? 0) + (summary.manualCashIncome ?? 0)}
+                          tone="emerald"
+                        />
+                        <SummaryRow
+                          icon={<TrendingDown size={15} />}
+                          label="Chi phần mềm"
+                          value={(summary.orderCashExpense ?? 0) + (summary.manualCashExpense ?? 0)}
+                          tone="rose"
+                        />
+                        <SummaryRow
+                          icon={<TrendingUp size={15} />}
+                          label="Bán được"
+                          value={summary.netCashAmount ?? 0}
+                          tone={(summary.netCashAmount ?? 0) >= 0 ? 'emerald' : 'rose'}
+                        />
+                        <SummaryRow
+                          icon={<Wallet size={15} />}
+                          label="Thiếu két đầu ca"
+                          value={summary.reserveShortageAtOpen ?? 0}
+                          tone="amber"
+                        />
+                        <SummaryRow
+                          icon={<Wallet size={15} />}
+                          label="Bù két"
+                          value={summary.reserveTopUpAmount ?? 0}
+                          tone="amber"
+                        />
+                        <SummaryRow
+                          icon={<CheckCircle2 size={15} />}
+                          label="Thực rút"
+                          value={summary.withdrawableAmount ?? 0}
+                          tone="emerald"
+                        />
+                        <SummaryRow
+                          icon={<CheckCircle2 size={15} />}
+                          label="Cần thu được"
+                          value={summary.expectedCloseAmount}
+                          tone="cyan"
+                          highlight
+                        />
                       </div>
                     </div>
 
                     <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Không tiền mặt</p>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Không tiền mặt
+                      </p>
                       <div className="grid grid-cols-1 gap-1.5">
-                        <SummaryRow icon={<CreditCard size={15} />} label="Thu CK/Thẻ" value={summary.nonCashIncome} />
-                        <SummaryRow icon={<CreditCard size={15} />} label="Chi CK/Thẻ" value={summary.nonCashExpense} tone="rose" />
+                        <SummaryRow
+                          icon={<CreditCard size={15} />}
+                          label="Thu CK/Thẻ"
+                          value={summary.nonCashIncome}
+                        />
+                        <SummaryRow
+                          icon={<CreditCard size={15} />}
+                          label="Chi CK/Thẻ"
+                          value={summary.nonCashExpense}
+                          tone="rose"
+                        />
                       </div>
                     </div>
 
                     <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Giao dịch</p>
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Giao dịch
+                      </p>
                       <div className="grid grid-cols-1 gap-1.5">
-                        <SummaryRow icon={<Clock size={15} />} label="Số đơn giao dịch" value={summary.orderCount} isCount />
-                        <SummaryRow icon={<AlertTriangle size={15} />} label="Số đơn trả/hoàn" value={summary.refundCount} isCount />
+                        <SummaryRow
+                          icon={<Clock size={15} />}
+                          label="Số đơn giao dịch"
+                          value={summary.orderCount}
+                          isCount
+                        />
+                        <SummaryRow
+                          icon={<AlertTriangle size={15} />}
+                          label="Số đơn trả/hoàn"
+                          value={summary.refundCount}
+                          isCount
+                        />
                       </div>
                     </div>
                   </div>
@@ -282,11 +383,16 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
             {summary?.otherPayments?.length ? (
               <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="border-b border-slate-100 px-4 py-3">
-                  <h3 className="text-base font-bold text-slate-800">Các hình thức thanh toán khác</h3>
+                  <h3 className="text-base font-bold text-slate-800">
+                    Các hình thức thanh toán khác
+                  </h3>
                 </div>
                 <div className="divide-y divide-slate-100">
                   {summary.otherPayments.map((payment) => (
-                    <div key={payment.label} className="flex items-center justify-between px-4 py-2.5 text-base">
+                    <div
+                      key={payment.label}
+                      className="flex items-center justify-between px-4 py-2.5 text-base"
+                    >
                       <span className="font-medium text-slate-700">{payment.label}</span>
                       <div className="flex items-center gap-4 text-sm">
                         <span className="text-emerald-600">↑ {formatCurrency(payment.income)}</span>
@@ -315,16 +421,18 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
 
               <div className="divide-y divide-cyan-100/60">
                 {DENOMINATIONS.map((denomination, index) => {
-                  const qty = Number(denominations[String(denomination)]) || 0
-                  const subtotal = denomination * qty
-                  const isActive = activeRow === index
+                  const qty = Number(denominations[String(denomination)]) || 0;
+                  const subtotal = denomination * qty;
+                  const isActive = activeRow === index;
 
                   return (
                     <div
                       key={denomination}
                       className={`grid grid-cols-[1fr_110px_100px] items-center gap-2 px-3 py-1.5 transition-colors ${isActive ? 'bg-cyan-100/80' : qty > 0 ? 'bg-white/70' : 'bg-transparent'}`}
                     >
-                      <span className={`text-right text-base font-semibold tabular-nums ${qty > 0 ? 'text-slate-800' : 'text-slate-500'}`}>
+                      <span
+                        className={`text-right text-base font-semibold tabular-nums ${qty > 0 ? 'text-slate-800' : 'text-slate-500'}`}
+                      >
                         {formatCurrency(denomination)}
                       </span>
                       <div className="flex items-center justify-center gap-1">
@@ -334,7 +442,10 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
                           onClick={() =>
                             setDenominations((prev) => ({
                               ...prev,
-                              [String(denomination)]: Math.max(0, (Number(prev[String(denomination)]) || 0) - 1),
+                              [String(denomination)]: Math.max(
+                                0,
+                                (Number(prev[String(denomination)]) || 0) - 1,
+                              ),
                             }))
                           }
                           className="flex h-8 w-7 shrink-0 select-none items-center justify-center rounded-md border border-cyan-200/70 bg-cyan-50 text-sm font-bold text-cyan-400 transition-colors hover:bg-cyan-100 hover:text-cyan-600 active:scale-95"
@@ -343,14 +454,17 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
                         </button>
                         <input
                           ref={(el) => {
-                            inputRefs.current[index] = el
+                            inputRefs.current[index] = el;
                           }}
                           type="number"
                           min={0}
                           value={denominations[String(denomination)] || ''}
                           onChange={(event) => {
-                            const quantity = Math.max(0, Number(event.target.value) || 0)
-                            setDenominations((current) => ({ ...current, [String(denomination)]: quantity }))
+                            const quantity = Math.max(0, Number(event.target.value) || 0);
+                            setDenominations((current) => ({
+                              ...current,
+                              [String(denomination)]: quantity,
+                            }));
                           }}
                           onFocus={() => setActiveRow(index)}
                           onKeyDown={(event) => handleKeyDown(event, index)}
@@ -371,27 +485,35 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
                           +
                         </button>
                       </div>
-                      <span className={`text-right text-base font-bold ${qty > 0 ? 'text-cyan-700' : 'text-slate-300'}`}>
+                      <span
+                        className={`text-right text-base font-bold ${qty > 0 ? 'text-cyan-700' : 'text-slate-300'}`}
+                      >
                         {qty > 0 ? formatCurrency(subtotal) : '—'}
                       </span>
                     </div>
-                  )
+                  );
                 })}
               </div>
 
               <div className="flex items-center justify-between border-t-2 border-cyan-200 bg-cyan-100/60 px-4 py-3">
                 <span className="text-base font-semibold text-cyan-800">Tổng đếm được</span>
-                <span className="text-2xl font-black text-cyan-900">{formatCurrency(countedTotal)}</span>
+                <span className="text-2xl font-black text-cyan-900">
+                  {formatCurrency(countedTotal)}
+                </span>
               </div>
             </div>
 
             {!isOpening ? (
               <div className={`rounded-2xl border p-4 ${diffBg}`}>
-                <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">Đối chiếu cuối ca</p>
+                <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Đối chiếu cuối ca
+                </p>
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-base">
                     <span className="text-slate-600">Cần thu được</span>
-                    <span className="font-bold text-slate-800">{formatCurrency(expectedCloseAmount)}</span>
+                    <span className="font-bold text-slate-800">
+                      {formatCurrency(expectedCloseAmount)}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-base">
                     <span className="text-slate-600">Chốt cuối ca</span>
@@ -415,10 +537,10 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
               rows={1}
               value={employeeNote}
               onChange={(event) => {
-                setEmployeeNote(event.target.value)
-                const element = event.target
-                element.style.height = 'auto'
-                element.style.height = `${element.scrollHeight}px`
+                setEmployeeNote(event.target.value);
+                const element = event.target;
+                element.style.height = 'auto';
+                element.style.height = `${element.scrollHeight}px`;
               }}
               className="mt-auto w-full resize-none overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-cyan-400"
               placeholder="Ghi chú bàn giao, thừa thiếu..."
@@ -431,7 +553,7 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
             <button
               type="button"
               onClick={() => {
-                void handlePrintReport()
+                void handlePrintReport();
               }}
               className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-base font-semibold text-slate-600 transition-colors hover:bg-slate-50"
             >
@@ -469,9 +591,12 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
               <button
                 type="button"
                 onClick={() => {
-                  void useAuthStore.getState().logout().then(() => {
-                    window.location.href = '/login'
-                  })
+                  void useAuthStore
+                    .getState()
+                    .logout()
+                    .then(() => {
+                      window.location.href = '/login';
+                    });
                 }}
                 className="rounded-xl border border-rose-200 px-5 py-2.5 text-base font-semibold text-rose-600 transition-colors hover:bg-rose-50"
               >
@@ -482,8 +607,8 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
               type="button"
               disabled={isSaving}
               onClick={() => {
-                if (isOpening) startShift.mutate()
-                else endShift.mutate()
+                if (isOpening) startShift.mutate();
+                else endShift.mutate();
               }}
               className="rounded-xl bg-[#0089A1] px-7 py-2.5 text-base font-bold text-white transition-colors hover:bg-[#006E82] disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -493,7 +618,7 @@ export function PosShiftClosingModal({ isOpen, currentShift, onClose, onSaved }:
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function SummaryRow({
@@ -505,36 +630,40 @@ function SummaryRow({
   highlight,
   isCount,
 }: {
-  icon?: ReactNode
-  label: string
-  subLabel?: string
-  value: number
-  tone?: 'emerald' | 'rose' | 'cyan' | 'amber'
-  highlight?: boolean
-  isCount?: boolean
+  icon?: ReactNode;
+  label: string;
+  subLabel?: string;
+  value: number;
+  tone?: 'emerald' | 'rose' | 'cyan' | 'amber';
+  highlight?: boolean;
+  isCount?: boolean;
 }) {
   const toneMap = {
     emerald: 'text-emerald-600',
     rose: 'text-rose-600',
     cyan: 'text-cyan-700',
     amber: 'text-amber-600',
-  }
+  };
 
-  const valueColor = tone ? toneMap[tone] : 'text-slate-800'
-  const bgClass = highlight ? 'bg-cyan-50 border-cyan-200' : 'bg-slate-50 border-slate-200'
+  const valueColor = tone ? toneMap[tone] : 'text-slate-800';
+  const bgClass = highlight ? 'bg-cyan-50 border-cyan-200' : 'bg-slate-50 border-slate-200';
 
   return (
-    <div className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${bgClass}`}>
+    <div
+      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${bgClass}`}
+    >
       <div className="flex min-w-0 items-center gap-1.5">
         {icon ? <span className="shrink-0 text-slate-400">{icon}</span> : null}
         <span className="truncate text-sm text-slate-600">
           {label}
-          {subLabel ? <span className="ml-1.5 text-xs font-normal text-slate-400">({subLabel})</span> : null}
+          {subLabel ? (
+            <span className="ml-1.5 text-xs font-normal text-slate-400">({subLabel})</span>
+          ) : null}
         </span>
       </div>
       <span className={`shrink-0 text-base font-bold tabular-nums ${valueColor}`}>
         {isCount ? value : formatCurrency(value)}
       </span>
     </div>
-  )
+  );
 }

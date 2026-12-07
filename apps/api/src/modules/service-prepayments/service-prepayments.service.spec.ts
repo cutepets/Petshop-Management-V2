@@ -1,14 +1,14 @@
-import { BadRequestException } from '@nestjs/common'
-import { ServicePrepaymentsService } from './service-prepayments.service.js'
+import { BadRequestException } from '@nestjs/common';
+import { ServicePrepaymentsService } from './service-prepayments.service.js';
 
 describe('ServicePrepaymentsService', () => {
   beforeEach(() => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-05-02T08:00:00.000Z'))
-  })
+    jest.useFakeTimers().setSystemTime(new Date('2026-05-02T08:00:00.000Z'));
+  });
 
   afterEach(() => {
-    jest.useRealTimers()
-  })
+    jest.useRealTimers();
+  });
 
   it('creates a hotel prepayment transaction and stores an open balance', async () => {
     const tx = {
@@ -19,7 +19,9 @@ describe('ServicePrepaymentsService', () => {
         findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', fullName: 'Alice' }),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu', customerId: 'customer-1' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'pet-1', name: 'Milu', customerId: 'customer-1' }),
       },
       servicePrepayment: {
         count: jest.fn().mockResolvedValue(0),
@@ -34,12 +36,12 @@ describe('ServicePrepaymentsService', () => {
       transaction: {
         create: jest.fn().mockResolvedValue({ id: 'trx-1' }),
       },
-    }
+    };
     const prisma = {
       $transaction: jest.fn().mockImplementation(async (callback: any) => callback(tx)),
-    }
+    };
 
-    const service = new ServicePrepaymentsService(prisma as any)
+    const service = new ServicePrepaymentsService(prisma as any);
 
     const result = await service.createPrepayment({
       branchId: 'branch-1',
@@ -52,9 +54,9 @@ describe('ServicePrepaymentsService', () => {
       paymentAccountLabel: 'Quay thu ngân',
       notes: 'Thu coc truoc POS',
       createdBy: 'staff-1',
-    })
+    });
 
-    expect(result).toEqual(expect.objectContaining({ id: 'prepay-1', remainingAmount: 250_000 }))
+    expect(result).toEqual(expect.objectContaining({ id: 'prepay-1', remainingAmount: 250_000 }));
     expect(tx.servicePrepayment.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         code: 'HC260502001',
@@ -69,7 +71,7 @@ describe('ServicePrepaymentsService', () => {
         notes: 'Thu coc truoc POS',
         createdBy: 'staff-1',
       }),
-    })
+    });
     expect(tx.transaction.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         amount: 250_000,
@@ -80,11 +82,11 @@ describe('ServicePrepaymentsService', () => {
         refType: 'SERVICE_PREPAYMENT',
         refId: 'prepay-1',
       }),
-    })
-  })
+    });
+  });
 
   it('rejects apply requests that exceed remaining balance', async () => {
-    const service = new ServicePrepaymentsService({} as any)
+    const service = new ServicePrepaymentsService({} as any);
 
     expect(() =>
       service.validateApplication(
@@ -107,6 +109,6 @@ describe('ServicePrepaymentsService', () => {
           serviceType: 'HOTEL',
         },
       ),
-    ).toThrow(BadRequestException)
-  })
-})
+    ).toThrow(BadRequestException);
+  });
+});

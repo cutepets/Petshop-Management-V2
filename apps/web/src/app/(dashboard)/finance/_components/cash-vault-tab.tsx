@@ -1,19 +1,19 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowDownToLine, Banknote, RefreshCw, WalletCards } from 'lucide-react'
-import { toast } from 'sonner'
-import { DataListShell, DataListTable } from '@petshop/ui/data-list'
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowDownToLine, Banknote, RefreshCw, WalletCards } from 'lucide-react';
+import { toast } from 'sonner';
+import { DataListShell, DataListTable } from '@petshop/ui/data-list';
 import {
   shiftApi,
   type CashVaultBranchSummary,
   type CashVaultEntry,
   type CashVaultEntryType,
-} from '@/lib/api/shift.api'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { useAuthStore } from '@/stores/auth.store'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from '@/lib/api/shift.api';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { useAuthStore } from '@/stores/auth.store';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -21,49 +21,49 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
-const DEFAULT_RESERVE_AMOUNT = 2_000_000
+const DEFAULT_RESERVE_AMOUNT = 2_000_000;
 
 function todayString() {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function firstDayOfMonth() {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
 }
 
 function formatCurrency(value: number | null | undefined) {
-  return new Intl.NumberFormat('vi-VN').format(Math.round(Number(value) || 0))
+  return new Intl.NumberFormat('vi-VN').format(Math.round(Number(value) || 0));
 }
 
 function formatDateTime(value?: string | null) {
-  if (!value) return '-'
-  return new Date(value).toLocaleString('vi-VN')
+  if (!value) return '-';
+  return new Date(value).toLocaleString('vi-VN');
 }
 
 function parseAmount(value: string) {
-  const parsed = Number(value.replace(/\D/g, ''))
-  return Number.isFinite(parsed) ? parsed : 0
+  const parsed = Number(value.replace(/\D/g, ''));
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function entryTypeLabel(type: CashVaultEntryType) {
-  if (type === 'SHIFT_CLOSE') return 'Chốt ca'
-  if (type === 'VAULT_COLLECTION') return 'Thu két'
-  return 'Điều chỉnh'
+  if (type === 'SHIFT_CLOSE') return 'Chốt ca';
+  if (type === 'VAULT_COLLECTION') return 'Thu két';
+  return 'Điều chỉnh';
 }
 
 function entryTypeClass(type: CashVaultEntryType) {
   if (type === 'SHIFT_CLOSE')
-    return 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400'
+    return 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400';
   if (type === 'VAULT_COLLECTION')
-    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-  return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+  return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400';
 }
 
 function getBranchInitials(name?: string | null) {
@@ -74,65 +74,65 @@ function getBranchInitials(name?: string | null) {
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase())
       .join('') || 'CN'
-  )
+  );
 }
 
 type VaultCollectionModalProps = {
-  branch: CashVaultBranchSummary | null
-  isOpen: boolean
-  onClose: () => void
-}
+  branch: CashVaultBranchSummary | null;
+  isOpen: boolean;
+  onClose: () => void;
+};
 
 function VaultCollectionModal({ branch, isOpen, onClose }: VaultCollectionModalProps) {
-  const queryClient = useQueryClient()
-  const [actualCashBefore, setActualCashBefore] = useState('')
-  const [targetReserveAmount, setTargetReserveAmount] = useState('')
-  const [amount, setAmount] = useState('')
-  const [note, setNote] = useState('')
+  const queryClient = useQueryClient();
+  const [actualCashBefore, setActualCashBefore] = useState('');
+  const [targetReserveAmount, setTargetReserveAmount] = useState('');
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
 
   useEffect(() => {
-    if (!isOpen || !branch) return
-    const currentCash = Math.round(branch.currentCashAmount || 0)
-    const targetReserve = Math.round(branch.targetReserveAmount || DEFAULT_RESERVE_AMOUNT)
-    setActualCashBefore(String(currentCash))
-    setTargetReserveAmount(String(targetReserve))
-    setAmount(String(Math.max(0, branch.pendingAmount || 0)))
-    setNote('')
-  }, [branch, isOpen])
+    if (!isOpen || !branch) return;
+    const currentCash = Math.round(branch.currentCashAmount || 0);
+    const targetReserve = Math.round(branch.targetReserveAmount || DEFAULT_RESERVE_AMOUNT);
+    setActualCashBefore(String(currentCash));
+    setTargetReserveAmount(String(targetReserve));
+    setAmount(String(Math.max(0, branch.pendingAmount || 0)));
+    setNote('');
+  }, [branch, isOpen]);
 
   const collectVault = useMutation({
     mutationFn: () => {
-      if (!branch) throw new Error('Missing branch')
+      if (!branch) throw new Error('Missing branch');
       return shiftApi.collectVault({
         branchId: branch.branchId,
         actualCashBefore: parseAmount(actualCashBefore),
         targetReserveAmount: parseAmount(targetReserveAmount),
         amount: parseAmount(amount),
         note,
-      })
+      });
     },
     onSuccess: () => {
-      toast.success('Đã ghi nhận thu tiền két')
-      queryClient.invalidateQueries({ queryKey: ['finance', 'cash-vault'] })
-      onClose()
+      toast.success('Đã ghi nhận thu tiền két');
+      queryClient.invalidateQueries({ queryKey: ['finance', 'cash-vault'] });
+      onClose();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể thu tiền két')
+      toast.error(error?.response?.data?.message ?? 'Không thể thu tiền két');
     },
-  })
+  });
 
-  const beforeAmount = parseAmount(actualCashBefore)
-  const reserveAmount = parseAmount(targetReserveAmount)
-  const collectAmount = parseAmount(amount)
-  const cashAfterAmount = Math.max(0, beforeAmount - collectAmount)
-  const pendingAfterAmount = Math.max(0, (branch?.pendingAmount || 0) - collectAmount)
-  const shortageAfterAmount = Math.max(0, reserveAmount - cashAfterAmount)
+  const beforeAmount = parseAmount(actualCashBefore);
+  const reserveAmount = parseAmount(targetReserveAmount);
+  const collectAmount = parseAmount(amount);
+  const cashAfterAmount = Math.max(0, beforeAmount - collectAmount);
+  const pendingAfterAmount = Math.max(0, (branch?.pendingAmount || 0) - collectAmount);
+  const shortageAfterAmount = Math.max(0, reserveAmount - cashAfterAmount);
 
   return (
     <AppDialog
       open={isOpen && Boolean(branch)}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Thu tiền két"
       description={branch?.branchName}
@@ -223,7 +223,7 @@ function VaultCollectionModal({ branch, isOpen, onClose }: VaultCollectionModalP
         </FormField>
       </div>
     </AppDialog>
-  )
+  );
 }
 
 const VAULT_COLUMNS = [
@@ -240,43 +240,43 @@ const VAULT_COLUMNS = [
   { id: 'pending', label: 'Chờ thu', align: 'right' as const },
   { id: 'shortage', label: 'Thiếu để lại', align: 'right' as const },
   { id: 'note', label: 'Ghi chú', minWidth: 'min-w-[200px]' },
-]
+];
 
 export function CashVaultTab() {
-  const activeBranchId = useAuthStore((state) => state.activeBranchId)
-  const { allowedBranches, hasRole, isAdminOrManager } = useAuthorization()
-  const canCollect = isAdminOrManager() || hasRole(['SUPER_ADMIN', 'ADMIN'])
-  const [dateFrom, setDateFrom] = useState(firstDayOfMonth())
-  const [dateTo, setDateTo] = useState(todayString())
+  const activeBranchId = useAuthStore((state) => state.activeBranchId);
+  const { allowedBranches, hasRole, isAdminOrManager } = useAuthorization();
+  const canCollect = isAdminOrManager() || hasRole(['SUPER_ADMIN', 'ADMIN']);
+  const [dateFrom, setDateFrom] = useState(firstDayOfMonth());
+  const [dateTo, setDateTo] = useState(todayString());
   const [selectedBranchId, setSelectedBranchId] = useState(
     activeBranchId ?? allowedBranches[0]?.id ?? '',
-  )
-  const [isCollectModalOpen, setIsCollectModalOpen] = useState(false)
+  );
+  const [isCollectModalOpen, setIsCollectModalOpen] = useState(false);
 
   const summaryQuery = useQuery({
     queryKey: ['finance', 'cash-vault', 'summary', dateFrom, dateTo],
     queryFn: () => shiftApi.vaultSummary({ dateFrom, dateTo }),
-  })
+  });
 
   const branchSummaries = useMemo(
     () => summaryQuery.data?.branches ?? [],
     [summaryQuery.data?.branches],
-  )
+  );
 
   useEffect(() => {
     if (selectedBranchId && branchSummaries.some((branch) => branch.branchId === selectedBranchId))
-      return
+      return;
     const fallbackBranchId =
       branchSummaries.find((branch) => branch.branchId === activeBranchId)?.branchId ??
       branchSummaries[0]?.branchId ??
       activeBranchId ??
       allowedBranches[0]?.id ??
-      ''
-    setSelectedBranchId(fallbackBranchId)
-  }, [activeBranchId, allowedBranches, branchSummaries, selectedBranchId])
+      '';
+    setSelectedBranchId(fallbackBranchId);
+  }, [activeBranchId, allowedBranches, branchSummaries, selectedBranchId]);
 
   const selectedBranch =
-    branchSummaries.find((branch) => branch.branchId === selectedBranchId) ?? null
+    branchSummaries.find((branch) => branch.branchId === selectedBranchId) ?? null;
 
   const ledgerQuery = useQuery({
     queryKey: ['finance', 'cash-vault', 'ledger', selectedBranchId, dateFrom, dateTo],
@@ -288,9 +288,9 @@ export function CashVaultTab() {
         limit: 100,
       }),
     enabled: Boolean(selectedBranchId),
-  })
+  });
 
-  const entries = useMemo(() => ledgerQuery.data?.entries ?? [], [ledgerQuery.data?.entries])
+  const entries = useMemo(() => ledgerQuery.data?.entries ?? [], [ledgerQuery.data?.entries]);
 
   return (
     <>
@@ -322,7 +322,7 @@ export function CashVaultTab() {
               tone: 'text-amber-600 dark:text-amber-400',
             },
           ].map((card) => {
-            const Icon = card.icon
+            const Icon = card.icon;
             return (
               <div
                 key={card.label}
@@ -340,7 +340,7 @@ export function CashVaultTab() {
                   {formatCurrency(card.value)}
                 </p>
               </div>
-            )
+            );
           })}
         </div>
 
@@ -370,8 +370,8 @@ export function CashVaultTab() {
               <button
                 type="button"
                 onClick={() => {
-                  summaryQuery.refetch()
-                  ledgerQuery.refetch()
+                  summaryQuery.refetch();
+                  ledgerQuery.refetch();
                 }}
                 className={cn(uiButtonSecondaryClass, 'h-8 px-3 text-[12.5px]')}
               >
@@ -399,7 +399,7 @@ export function CashVaultTab() {
 
           <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
             {branchSummaries.map((branch) => {
-              const isActive = branch.branchId === selectedBranchId
+              const isActive = branch.branchId === selectedBranchId;
               return (
                 <button
                   key={branch.branchId}
@@ -424,7 +424,7 @@ export function CashVaultTab() {
                     </div>
                   </div>
                 </button>
-              )
+              );
             })}
           </div>
         </div>
@@ -568,5 +568,5 @@ export function CashVaultTab() {
         onClose={() => setIsCollectModalOpen(false)}
       />
     </>
-  )
+  );
 }

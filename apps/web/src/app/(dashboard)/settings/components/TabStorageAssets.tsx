@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import React, { useMemo, useState } from 'react'
-import Image from 'next/image'
+import React, { useMemo, useState } from 'react';
+import Image from 'next/image';
 import {
   AlertCircle,
   Copy,
@@ -14,89 +14,89 @@ import {
   Search,
   Trash2,
   Unlink,
-} from 'lucide-react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DataListBulkBar, TableCheckbox, useDataListSelection } from '@petshop/ui/data-list'
-import { toast } from 'sonner'
-import { api } from '@/lib/api'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { DataListBulkBar, TableCheckbox, useDataListSelection } from '@petshop/ui/data-list';
+import { toast } from 'sonner';
+import { api } from '@/lib/api';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormSection,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
-type StoredAssetStatus = 'ACTIVE' | 'ORPHANED' | 'DELETED'
-type FileManagerStatus = StoredAssetStatus | 'LEGACY' | 'all'
+type StoredAssetStatus = 'ACTIVE' | 'ORPHANED' | 'DELETED';
+type FileManagerStatus = StoredAssetStatus | 'LEGACY' | 'all';
 
 type StoredAssetReference = {
-  id: string
-  entityType: string
-  entityId: string
-  fieldName: string
-}
+  id: string;
+  entityType: string;
+  entityId: string;
+  fieldName: string;
+};
 
 type StoredAsset = {
-  id: string
-  provider: 'LOCAL' | 'GOOGLE_DRIVE'
-  category: 'image' | 'document' | 'backup' | string
-  originalName: string
-  mimeType: string
-  size: number
-  url: string
-  status: StoredAssetStatus
-  referenceCount: number
-  createdAt: string
-  orphanedAt?: string | null
-  scope?: string | null
-  ownerType?: string | null
-  ownerId?: string | null
-  uploadedBy?: { fullName?: string | null; username?: string | null } | null
-  references?: StoredAssetReference[]
-}
+  id: string;
+  provider: 'LOCAL' | 'GOOGLE_DRIVE';
+  category: 'image' | 'document' | 'backup' | string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  url: string;
+  status: StoredAssetStatus;
+  referenceCount: number;
+  createdAt: string;
+  orphanedAt?: string | null;
+  scope?: string | null;
+  ownerType?: string | null;
+  ownerId?: string | null;
+  uploadedBy?: { fullName?: string | null; username?: string | null } | null;
+  references?: StoredAssetReference[];
+};
 
 type LegacyAsset = {
-  url: string
-  entityType: string
-  entityId: string
-  fieldName: string
-  category: 'image' | 'document' | 'backup' | string
-  label?: string
-  reason: string
-}
+  url: string;
+  entityType: string;
+  entityId: string;
+  fieldName: string;
+  category: 'image' | 'document' | 'backup' | string;
+  label?: string;
+  reason: string;
+};
 
 type StorageAssetsResponse = {
-  data: StoredAsset[]
-  legacyAssets?: LegacyAsset[]
-  meta: { total: number; page: number; limit: number; totalPages: number }
+  data: StoredAsset[];
+  legacyAssets?: LegacyAsset[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
   stats: {
-    totalFiles: number
-    totalSize: number
-    activeFiles: number
-    orphanedFiles: number
-    deletedFiles: number
-    legacyFiles: number
-    duplicateFiles: number
-  }
-}
+    totalFiles: number;
+    totalSize: number;
+    activeFiles: number;
+    orphanedFiles: number;
+    deletedFiles: number;
+    legacyFiles: number;
+    duplicateFiles: number;
+  };
+};
 
 type FileRow =
   | ({ kind: 'stored' } & StoredAsset)
   | ({
-      kind: 'legacy'
-      id: string
-      provider: 'LEGACY'
-      originalName: string
-      mimeType: string
-      size: number
-      status: 'LEGACY'
-      referenceCount: number
-      createdAt: string
-      references: StoredAssetReference[]
-    } & LegacyAsset)
+      kind: 'legacy';
+      id: string;
+      provider: 'LEGACY';
+      originalName: string;
+      mimeType: string;
+      size: number;
+      status: 'LEGACY';
+      referenceCount: number;
+      createdAt: string;
+      references: StoredAssetReference[];
+    } & LegacyAsset);
 
 const statusLabels: Record<FileManagerStatus, string> = {
   all: 'Tất cả',
@@ -104,21 +104,21 @@ const statusLabels: Record<FileManagerStatus, string> = {
   ORPHANED: 'Không còn kết nối',
   DELETED: 'Đã xóa',
   LEGACY: 'Legacy',
-}
+};
 
 const providerLabels: Record<string, string> = {
   all: 'Tất cả provider',
   LOCAL: 'Local',
   GOOGLE_DRIVE: 'Drive',
   LEGACY: 'Legacy',
-}
+};
 
 const categoryLabels: Record<string, string> = {
   all: 'Tất cả loại',
   image: 'Ảnh',
   document: 'Tài liệu',
   backup: 'Backup',
-}
+};
 
 const legacyReasonLabels: Record<string, string> = {
   'legacy-url': 'URL cũ',
@@ -126,47 +126,47 @@ const legacyReasonLabels: Record<string, string> = {
   'remote-url': 'URL ngoài',
   'private-storage': 'Private local',
   'missing-stored-asset': 'Thiếu metadata',
-}
+};
 
 const formatBytes = (value: number) => {
-  if (!value) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1)
-  return `${(value / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`
-}
+  if (!value) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+  return `${(value / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+};
 
 const getErrorMessage = (error: unknown) => {
   if (typeof error === 'object' && error && 'response' in error) {
-    const response = (error as { response?: { data?: { message?: string } } }).response
-    return response?.data?.message || 'Không tải được danh sách file.'
+    const response = (error as { response?: { data?: { message?: string } } }).response;
+    return response?.data?.message || 'Không tải được danh sách file.';
   }
-  if (error instanceof Error) return error.message
-  return 'Không tải được danh sách file.'
-}
+  if (error instanceof Error) return error.message;
+  return 'Không tải được danh sách file.';
+};
 
 const isOpenableLegacy = (url: string) =>
-  !url.startsWith('data:') && !url.startsWith('storage/private/')
+  !url.startsWith('data:') && !url.startsWith('storage/private/');
 
 const toOriginalName = (url: string, fallback: string) => {
-  if (url.startsWith('data:')) return fallback
-  const cleanUrl = url.split('?')[0]
-  return decodeURIComponent(cleanUrl.split('/').filter(Boolean).pop() || fallback)
-}
+  if (url.startsWith('data:')) return fallback;
+  const cleanUrl = url.split('?')[0];
+  return decodeURIComponent(cleanUrl.split('/').filter(Boolean).pop() || fallback);
+};
 
 const formatDateTime = (value?: string) => {
-  if (!value) return ''
-  return new Date(value).toLocaleString('vi-VN')
-}
+  if (!value) return '';
+  return new Date(value).toLocaleString('vi-VN');
+};
 
 export function TabStorageAssets() {
-  const queryClient = useQueryClient()
-  const [status, setStatus] = useState<FileManagerStatus>('all')
-  const [category, setCategory] = useState('all')
-  const [provider, setProvider] = useState('all')
-  const [q, setQ] = useState('')
-  const [restoreTarget, setRestoreTarget] = useState<StoredAsset | null>(null)
-  const [restoreForm, setRestoreForm] = useState({ entityType: '', entityId: '', fieldName: '' })
-  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(new Set())
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState<FileManagerStatus>('all');
+  const [category, setCategory] = useState('all');
+  const [provider, setProvider] = useState('all');
+  const [q, setQ] = useState('');
+  const [restoreTarget, setRestoreTarget] = useState<StoredAsset | null>(null);
+  const [restoreForm, setRestoreForm] = useState({ entityType: '', entityId: '', fieldName: '' });
+  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(new Set());
 
   const queryParams = useMemo(
     () => ({
@@ -178,7 +178,7 @@ export function TabStorageAssets() {
       limit: 50,
     }),
     [category, provider, q, status],
-  )
+  );
 
   const assetsQuery = useQuery({
     queryKey: ['settings-storage-assets', queryParams],
@@ -186,85 +186,85 @@ export function TabStorageAssets() {
       api
         .get<StorageAssetsResponse>('/settings/storage/assets', { params: queryParams })
         .then((res) => res.data),
-  })
+  });
 
   const refreshAssets = () =>
-    queryClient.invalidateQueries({ queryKey: ['settings-storage-assets'] })
+    queryClient.invalidateQueries({ queryKey: ['settings-storage-assets'] });
 
   const scanMutation = useMutation({
     mutationFn: () => api.post('/settings/storage/assets/scan', { dryRun: false }),
     onSuccess: () => {
-      toast.success('Đã quét lại file và cập nhật kết nối')
-      refreshAssets()
+      toast.success('Đã quét lại file và cập nhật kết nối');
+      refreshAssets();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
-  })
+  });
 
   const cleanupMutation = useMutation({
     mutationFn: () => api.post('/settings/storage/assets/cleanup', { retentionDays: 30 }),
     onSuccess: () => {
-      toast.success('Đã dọn file không còn kết nối quá hạn')
-      refreshAssets()
+      toast.success('Đã dọn file không còn kết nối quá hạn');
+      refreshAssets();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
-  })
+  });
 
   const markOrphanMutation = useMutation({
     mutationFn: (id: string) => api.post(`/settings/storage/assets/${id}/orphan`),
     onSuccess: () => {
-      toast.success('Đã đánh dấu file không còn kết nối')
-      refreshAssets()
+      toast.success('Đã đánh dấu file không còn kết nối');
+      refreshAssets();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
-  })
+  });
 
   const restoreMutation = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: typeof restoreForm }) =>
       api.post(`/settings/storage/assets/${id}/restore`, payload),
     onSuccess: () => {
-      toast.success('Đã gắn lại file')
-      setRestoreTarget(null)
-      setRestoreForm({ entityType: '', entityId: '', fieldName: '' })
-      refreshAssets()
+      toast.success('Đã gắn lại file');
+      setRestoreTarget(null);
+      setRestoreForm({ entityType: '', entityId: '', fieldName: '' });
+      refreshAssets();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
-  })
+  });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/settings/storage/assets/${id}`),
     onSuccess: () => {
-      toast.success('Đã xóa vĩnh viễn file')
-      clearSelection()
-      refreshAssets()
+      toast.success('Đã xóa vĩnh viễn file');
+      clearSelection();
+      refreshAssets();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
-  })
+  });
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => api.post('/settings/storage/assets/bulk-delete', { ids }),
     onSuccess: (response) => {
       const data = response.data as {
-        deleted?: number
-        failed?: Array<{ id: string; message: string }>
-      }
-      const failedCount = data.failed?.length ?? 0
+        deleted?: number;
+        failed?: Array<{ id: string; message: string }>;
+      };
+      const failedCount = data.failed?.length ?? 0;
       if (failedCount > 0) {
-        toast.warning(`Đã xóa ${data.deleted ?? 0} file, ${failedCount} file lỗi`)
+        toast.warning(`Đã xóa ${data.deleted ?? 0} file, ${failedCount} file lỗi`);
       } else {
-        toast.success(`Đã xóa vĩnh viễn ${data.deleted ?? 0} file`)
+        toast.success(`Đã xóa vĩnh viễn ${data.deleted ?? 0} file`);
       }
-      clearSelection()
-      refreshAssets()
+      clearSelection();
+      refreshAssets();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
-  })
+  });
 
-  const stats = assetsQuery.data?.stats
+  const stats = assetsQuery.data?.stats;
   const items = useMemo<FileRow[]>(() => {
     const storedRows: FileRow[] = (assetsQuery.data?.data ?? []).map((asset) => ({
       ...asset,
       kind: 'stored',
-    }))
+    }));
     const legacyRows: FileRow[] = (assetsQuery.data?.legacyAssets ?? []).map((asset, index) => ({
       ...asset,
       kind: 'legacy',
@@ -284,51 +284,51 @@ export function TabStorageAssets() {
           fieldName: asset.fieldName,
         },
       ],
-    }))
+    }));
 
-    return [...storedRows, ...legacyRows]
-  }, [assetsQuery.data])
+    return [...storedRows, ...legacyRows];
+  }, [assetsQuery.data]);
 
   const visibleStoredRowIds = useMemo(
     () => items.filter((asset) => asset.kind === 'stored').map((asset) => asset.id),
     [items],
-  )
+  );
   const {
     selectedRowIds,
     toggleRowSelection,
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleStoredRowIds)
+  } = useDataListSelection(visibleStoredRowIds);
   const selectedStoredIds = useMemo(() => {
-    const visibleSet = new Set(visibleStoredRowIds)
-    return Array.from(selectedRowIds).filter((id) => visibleSet.has(id))
-  }, [selectedRowIds, visibleStoredRowIds])
+    const visibleSet = new Set(visibleStoredRowIds);
+    return Array.from(selectedRowIds).filter((id) => visibleSet.has(id));
+  }, [selectedRowIds, visibleStoredRowIds]);
 
   const copyUrl = async (url: string) => {
-    await navigator.clipboard.writeText(url)
-    toast.success('Đã copy đường dẫn file')
-  }
+    await navigator.clipboard.writeText(url);
+    toast.success('Đã copy đường dẫn file');
+  };
 
   const openRestoreModal = (asset: StoredAsset) => {
-    const firstRef = asset.references?.[0]
-    setRestoreTarget(asset)
+    const firstRef = asset.references?.[0];
+    setRestoreTarget(asset);
     setRestoreForm({
       entityType: firstRef?.entityType || asset.ownerType || '',
       entityId: firstRef?.entityId || asset.ownerId || '',
       fieldName: firstRef?.fieldName || asset.scope || '',
-    })
-  }
+    });
+  };
 
   const submitRestore = () => {
-    if (!restoreTarget) return
+    if (!restoreTarget) return;
     if (
       !restoreForm.entityType.trim() ||
       !restoreForm.entityId.trim() ||
       !restoreForm.fieldName.trim()
     ) {
-      toast.error('Nhập đầy đủ entityType, entityId và fieldName')
-      return
+      toast.error('Nhập đầy đủ entityType, entityId và fieldName');
+      return;
     }
     restoreMutation.mutate({
       id: restoreTarget.id,
@@ -337,8 +337,8 @@ export function TabStorageAssets() {
         entityId: restoreForm.entityId.trim(),
         fieldName: restoreForm.fieldName.trim(),
       },
-    })
-  }
+    });
+  };
 
   const confirmDelete = async (asset: StoredAsset) => {
     if (
@@ -346,30 +346,30 @@ export function TabStorageAssets() {
         `Xóa vĩnh viễn file "${asset.originalName}"? File trên Drive/local và metadata DB sẽ bị xóa thật.`,
       ))
     ) {
-      return
+      return;
     }
-    deleteMutation.mutate(asset.id)
-  }
+    deleteMutation.mutate(asset.id);
+  };
 
   const confirmBulkDelete = async () => {
-    if (selectedStoredIds.length === 0) return
+    if (selectedStoredIds.length === 0) return;
     if (
       !(await confirmDialog(
         `Xóa vĩnh viễn ${selectedStoredIds.length} file đã chọn? File trên Drive/local và metadata DB sẽ bị xóa thật.`,
       ))
     ) {
-      return
+      return;
     }
-    bulkDeleteMutation.mutate(selectedStoredIds)
-  }
+    bulkDeleteMutation.mutate(selectedStoredIds);
+  };
 
   const markImageFailed = (id: string) => {
     setFailedImageIds((current) => {
-      const next = new Set(current)
-      next.add(id)
-      return next
-    })
-  }
+      const next = new Set(current);
+      next.add(id);
+      return next;
+    });
+  };
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -504,9 +504,9 @@ export function TabStorageAssets() {
                 <div className="divide-border bg-background-secondary divide-y">
                   {items.map((asset) => {
                     const isImage =
-                      asset.category === 'image' || asset.mimeType?.startsWith('image/')
-                    const firstRef = asset.references?.[0]
-                    const canSelect = asset.kind === 'stored'
+                      asset.category === 'image' || asset.mimeType?.startsWith('image/');
+                    const firstRef = asset.references?.[0];
+                    const canSelect = asset.kind === 'stored';
                     return (
                       <div
                         key={asset.id}
@@ -589,7 +589,7 @@ export function TabStorageAssets() {
                           )}
                         </div>
                       </div>
-                    )
+                    );
                   })}
                 </div>
               )}
@@ -601,7 +601,7 @@ export function TabStorageAssets() {
       <AppDialog
         open={Boolean(restoreTarget)}
         onOpenChange={(open) => {
-          if (!open) setRestoreTarget(null)
+          if (!open) setRestoreTarget(null);
         }}
         title="Khôi phục / gắn lại file"
         description={restoreTarget?.originalName}
@@ -645,7 +645,7 @@ export function TabStorageAssets() {
         </div>
       </AppDialog>
     </div>
-  )
+  );
 }
 
 function AssetThumbnail({
@@ -654,10 +654,10 @@ function AssetThumbnail({
   failed,
   onError,
 }: {
-  asset: FileRow
-  isImage: boolean
-  failed: boolean
-  onError: () => void
+  asset: FileRow;
+  isImage: boolean;
+  failed: boolean;
+  onError: () => void;
 }) {
   return (
     <div className="border-border bg-background-secondary flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border">
@@ -677,7 +677,7 @@ function AssetThumbnail({
         <FileText size={18} className="text-foreground-muted" />
       )}
     </div>
-  )
+  );
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {
@@ -688,7 +688,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
       </p>
       <p className="text-foreground-base mt-1 text-base font-bold tabular-nums">{value}</p>
     </div>
-  )
+  );
 }
 
 function SelectFilter({
@@ -697,10 +697,10 @@ function SelectFilter({
   options,
   labels,
 }: {
-  value: string
-  onChange: (value: string) => void
-  options: string[]
-  labels?: Record<string, string>
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  labels?: Record<string, string>;
 }) {
   return (
     <select
@@ -714,7 +714,7 @@ function SelectFilter({
         </option>
       ))}
     </select>
-  )
+  );
 }
 
 function ActionButton({
@@ -723,10 +723,10 @@ function ActionButton({
   loading,
   onClick,
 }: {
-  label: string
-  icon: React.ReactNode
-  loading?: boolean
-  onClick: () => void
+  label: string;
+  icon: React.ReactNode;
+  loading?: boolean;
+  onClick: () => void;
 }) {
   return (
     <button
@@ -738,7 +738,7 @@ function ActionButton({
       {icon}
       {label}
     </button>
-  )
+  );
 }
 
 function TextInput({
@@ -746,9 +746,9 @@ function TextInput({
   value,
   onChange,
 }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <label className="block space-y-1.5">
@@ -759,7 +759,7 @@ function TextInput({
         className={uiInputClass}
       />
     </label>
-  )
+  );
 }
 
 function IconButton({
@@ -768,10 +768,10 @@ function IconButton({
   onClick,
   danger,
 }: {
-  label: string
-  icon: React.ReactNode
-  onClick: () => void
-  danger?: boolean
+  label: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+  danger?: boolean;
 }) {
   return (
     <button
@@ -786,5 +786,5 @@ function IconButton({
     >
       {icon}
     </button>
-  )
+  );
 }

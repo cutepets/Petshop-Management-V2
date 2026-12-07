@@ -1,15 +1,15 @@
-'use client'
+'use client';
 
-import { PawPrint } from 'lucide-react'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { PawPrint } from 'lucide-react';
+import { AppDialog } from '@/components/ui/app-dialog';
 
 interface OrderPetPickerModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onConfirm: (payload: { petId: string; petName?: string }) => void
-  pets: any[]
-  title?: string
-  description?: string
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: (payload: { petId: string; petName?: string }) => void;
+  pets: any[];
+  title?: string;
+  description?: string;
 }
 
 export function OrderPetPickerModal({
@@ -24,7 +24,7 @@ export function OrderPetPickerModal({
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       eyebrow="Grooming"
       title={title}
@@ -64,5 +64,5 @@ export function OrderPetPickerModal({
         ) : null}
       </div>
     </AppDialog>
-  )
+  );
 }

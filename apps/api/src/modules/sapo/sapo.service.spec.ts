@@ -1,12 +1,12 @@
-import { SapoService } from './sapo.service.js'
+import { SapoService } from './sapo.service.js';
 
 describe('SapoService runtime connection config', () => {
   beforeEach(() => {
     global.fetch = jest.fn(async () => ({
       ok: true,
       json: async () => ({ products: [] }),
-    })) as any
-  })
+    })) as any;
+  });
 
   it('uses the active Sapo external connection before env defaults', async () => {
     const config = {
@@ -14,10 +14,10 @@ describe('SapoService runtime connection config', () => {
         const values: Record<string, unknown> = {
           SAPO_DOMAIN: 'env-store.mysapogo.com',
           SAPO_ACCESS_TOKEN: 'env-token',
-        }
-        return values[key] ?? fallback
+        };
+        return values[key] ?? fallback;
       }),
-    }
+    };
     const db = {
       externalConnection: {
         findFirst: jest.fn(async () => ({
@@ -25,10 +25,10 @@ describe('SapoService runtime connection config', () => {
           accessTokenEnc: 'connection-token',
         })),
       },
-    }
-    const service = new SapoService(config as any, db as any)
+    };
+    const service = new SapoService(config as any, db as any);
 
-    await service.listProducts('workspace-a')
+    await service.listProducts('workspace-a');
 
     expect(global.fetch).toHaveBeenCalledWith(
       'https://cutepets-pk.mysapogo.com/admin/products.json',
@@ -38,8 +38,8 @@ describe('SapoService runtime connection config', () => {
           Accept: 'application/json',
         },
       },
-    )
-  })
+    );
+  });
 
   it('uses the workspace connection for VietQR order and QR requests', async () => {
     const config = {
@@ -48,10 +48,10 @@ describe('SapoService runtime connection config', () => {
           SAPO_DOMAIN: 'env-store.mysapogo.com',
           SAPO_ACCESS_TOKEN: 'env-token',
           SAPO_LOCATION_ID: 54943,
-        }
-        return values[key] ?? fallback
+        };
+        return values[key] ?? fallback;
       }),
-    }
+    };
     const db = {
       externalConnection: {
         findFirst: jest.fn(async () => ({
@@ -59,7 +59,7 @@ describe('SapoService runtime connection config', () => {
           accessTokenEnc: 'workspace-token',
         })),
       },
-    }
+    };
     const responses = [
       {
         ok: true,
@@ -69,9 +69,9 @@ describe('SapoService runtime connection config', () => {
         ok: true,
         json: async () => ({ qr_url: 'qr://workspace', bank_account: '123' }),
       },
-    ]
-    global.fetch = jest.fn(async () => responses.shift() as any) as any
-    const service = new SapoService(config as any, db as any)
+    ];
+    global.fetch = jest.fn(async () => responses.shift() as any) as any;
+    const service = new SapoService(config as any, db as any);
 
     await expect(
       service.createVietQrPaymentRequest(120000, 'order-note', 'workspace-a'),
@@ -80,7 +80,7 @@ describe('SapoService runtime connection config', () => {
       orderId: 42,
       paymentId: 99,
       qrUrl: 'qr://workspace',
-    })
+    });
 
     expect(global.fetch).toHaveBeenNthCalledWith(
       1,
@@ -89,13 +89,13 @@ describe('SapoService runtime connection config', () => {
         method: 'POST',
         headers: expect.objectContaining({ 'X-Sapo-Access-Token': 'workspace-token' }),
       }),
-    )
+    );
     expect(global.fetch).toHaveBeenNthCalledWith(
       2,
       'https://workspace-store.mysapogo.com/admin/orders/42/prepayments/99/qr_code.json',
       {
         headers: { 'X-Sapo-Access-Token': 'workspace-token' },
       },
-    )
-  })
-})
+    );
+  });
+});

@@ -1,8 +1,8 @@
-'use client'
-import Image from 'next/image'
+'use client';
+import Image from 'next/image';
 
-import React, { useDeferredValue, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import React, { useDeferredValue, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   BriefcaseBusiness,
   Building2,
@@ -18,12 +18,12 @@ import {
   Plus,
   XCircle,
   Trash2,
-} from 'lucide-react'
-import dayjs from 'dayjs'
-import { StaffImportExportDropdown } from '@/components/staff/StaffImportExportDropdown'
-import { BulkUpdateStaffDto, Staff } from '@/lib/api/staff.api'
-import { formatShiftTimeRange } from './shift-time'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import dayjs from 'dayjs';
+import { StaffImportExportDropdown } from '@/components/staff/StaffImportExportDropdown';
+import { BulkUpdateStaffDto, Staff } from '@/lib/api/staff.api';
+import { formatShiftTimeRange } from './shift-time';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -31,7 +31,7 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 import {
   DataListShell,
   DataListToolbar,
@@ -45,23 +45,23 @@ import {
   filterSelectClass,
   useDataListCore,
   useDataListSelection,
-} from '@petshop/ui/data-list'
+} from '@petshop/ui/data-list';
 
 interface StaffListProps {
-  staffList: Staff[]
-  roles: any[]
-  branches: Array<{ id: string; name: string }>
-  canEdit: boolean
-  canDeactivate: boolean
-  canBulkDeactivate: boolean
-  canCreate?: boolean
-  canImportExcel?: boolean
-  onCreate?: () => void
-  onImported?: () => void
-  onEdit: (staff: Staff) => void
-  onDeactivate: (id: string, name: string) => void
-  onBulkDeactivate: (ids: string[]) => void
-  onBulkUpdate: (ids: string[], updates: BulkUpdateStaffDto) => Promise<void> | void
+  staffList: Staff[];
+  roles: any[];
+  branches: Array<{ id: string; name: string }>;
+  canEdit: boolean;
+  canDeactivate: boolean;
+  canBulkDeactivate: boolean;
+  canCreate?: boolean;
+  canImportExcel?: boolean;
+  onCreate?: () => void;
+  onImported?: () => void;
+  onEdit: (staff: Staff) => void;
+  onDeactivate: (id: string, name: string) => void;
+  onBulkDeactivate: (ids: string[]) => void;
+  onBulkUpdate: (ids: string[], updates: BulkUpdateStaffDto) => Promise<void> | void;
 }
 
 type DisplayColumnId =
@@ -80,16 +80,16 @@ type DisplayColumnId =
   | 'shift'
   | 'baseSalary'
   | 'spaCommission'
-  | 'status'
-type PinFilterId = 'role' | 'status'
-type BulkAction = 'branch' | 'shift' | 'salary' | 'employmentType'
+  | 'status';
+type PinFilterId = 'role' | 'status';
+type BulkAction = 'branch' | 'shift' | 'salary' | 'employmentType';
 
 const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  sortable?: boolean
-  width?: string
-  minWidth?: string
+  id: DisplayColumnId;
+  label: string;
+  sortable?: boolean;
+  width?: string;
+  minWidth?: string;
 }> = [
   { id: 'avatar', label: 'Ảnh', width: 'w-14' },
   { id: 'code', label: 'Username', sortable: true, width: 'w-28' },
@@ -107,11 +107,11 @@ const COLUMN_OPTIONS: Array<{
   { id: 'baseSalary', label: 'Lương cơ bản', sortable: true, minWidth: 'min-w-[140px]' },
   { id: 'spaCommission', label: '% Thưởng Spa', sortable: true, width: 'w-32' },
   { id: 'status', label: 'Trạng thái', sortable: true, width: 'w-32' },
-]
+];
 
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
   COLUMN_OPTIONS.filter((c) => c.sortable).map((c) => c.id),
-)
+);
 
 const STATUS_CONFIG: Record<string, { label: string; badgeClass: string; icon: any }> = {
   WORKING: { label: 'Đang làm', badgeClass: 'badge-success', icon: CheckCircle2 },
@@ -120,51 +120,51 @@ const STATUS_CONFIG: Record<string, { label: string; badgeClass: string; icon: a
   OFFICIAL: { label: 'Chính thức', badgeClass: 'badge-success', icon: CheckCircle2 },
   RESIGNED: { label: 'Đã nghỉ', badgeClass: 'badge-error', icon: XCircle },
   QUIT: { label: 'Thôi việc', badgeClass: 'badge-error', icon: XCircle },
-}
+};
 
 function formatDate(value?: string | null) {
-  return value ? dayjs(value).format('DD/MM/YYYY') : '--'
+  return value ? dayjs(value).format('DD/MM/YYYY') : '--';
 }
 
 function formatCurrency(value?: number | null) {
-  if (!value) return '--'
+  if (!value) return '--';
   return new Intl.NumberFormat('vi-VN', {
     style: 'currency',
     currency: 'VND',
     maximumFractionDigits: 0,
-  }).format(value)
+  }).format(value);
 }
 
 function formatEmploymentType(value?: string | null) {
-  return value === 'PART_TIME' ? 'PART-TIME' : 'FULL-TIME'
+  return value === 'PART_TIME' ? 'PART-TIME' : 'FULL-TIME';
 }
 
 function getSeniorityMonths(joinDate?: string | null) {
-  if (!joinDate) return null
+  if (!joinDate) return null;
 
-  const startedAt = dayjs(joinDate)
-  if (!startedAt.isValid()) return null
+  const startedAt = dayjs(joinDate);
+  if (!startedAt.isValid()) return null;
 
-  const totalMonths = dayjs().startOf('day').diff(startedAt.startOf('day'), 'month')
-  return totalMonths >= 0 ? totalMonths : null
+  const totalMonths = dayjs().startOf('day').diff(startedAt.startOf('day'), 'month');
+  return totalMonths >= 0 ? totalMonths : null;
 }
 
 function formatSeniority(joinDate?: string | null) {
-  const totalMonths = getSeniorityMonths(joinDate)
-  if (totalMonths === null) return '--'
+  const totalMonths = getSeniorityMonths(joinDate);
+  if (totalMonths === null) return '--';
 
-  const years = Math.floor(totalMonths / 12)
-  const months = totalMonths % 12
-  const parts: string[] = []
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
+  const parts: string[] = [];
 
-  if (years > 0) parts.push(`${years} năm`)
-  if (months > 0 || parts.length === 0) parts.push(`${months} tháng`)
+  if (years > 0) parts.push(`${years} năm`);
+  if (months > 0 || parts.length === 0) parts.push(`${months} tháng`);
 
-  return parts.join(' ')
+  return parts.join(' ');
 }
 
 function formatShift(start?: string | null, end?: string | null) {
-  return formatShiftTimeRange(start, end)
+  return formatShiftTimeRange(start, end);
 }
 
 export function StaffList({
@@ -183,31 +183,31 @@ export function StaffList({
   onBulkDeactivate,
   onBulkUpdate,
 }: StaffListProps) {
-  const router = useRouter()
+  const router = useRouter();
 
-  const [search, setSearch] = useState('')
-  const deferredSearch = useDeferredValue(search)
-  const [roleFilter, setRoleFilter] = useState('ALL')
-  const [statusFilter, setStatusFilter] = useState('ALL')
+  const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
+  const [roleFilter, setRoleFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [bulkAction, setBulkAction] = useState<BulkAction | null>(null)
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [bulkAction, setBulkAction] = useState<BulkAction | null>(null);
   const [bulkDraft, setBulkDraft] = useState({
     branchId: '',
     shiftStart: '08:00',
     shiftEnd: '17:00',
     baseSalary: '',
     employmentType: 'FULL_TIME',
-  })
-  const [isBulkSaving, setIsBulkSaving] = useState(false)
+  });
+  const [isBulkSaving, setIsBulkSaving] = useState(false);
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((c) => c.id),
     initialVisibleColumns: COLUMN_OPTIONS.map((c) => c.id),
     initialTopFilterVisibility: { role: true, status: true },
     storageKey: 'staff-list-columns-v3',
-  })
+  });
 
   const {
     topFilterVisibility,
@@ -216,11 +216,11 @@ export function StaffList({
     visibleColumns,
     columnOrder,
     draggingColumnId,
-  } = dataListState
+  } = dataListState;
 
   // Filter & Sort
   const processedStaff = useMemo(() => {
-    const normalizedQuery = deferredSearch.trim().toLowerCase()
+    const normalizedQuery = deferredSearch.trim().toLowerCase();
 
     let filtered = staffList.filter((member) => {
       const matchesSearch =
@@ -230,75 +230,75 @@ export function StaffList({
         member.email?.toLowerCase().includes(normalizedQuery) ||
         member.identityCode?.toLowerCase().includes(normalizedQuery) ||
         member.emergencyContactPhone?.includes(deferredSearch) ||
-        member.username.toLowerCase().includes(normalizedQuery)
+        member.username.toLowerCase().includes(normalizedQuery);
 
-      const matchesStatus = statusFilter === 'ALL' || member.status === statusFilter
-      const matchesRole = roleFilter === 'ALL' || member.role?.id === roleFilter
+      const matchesStatus = statusFilter === 'ALL' || member.status === statusFilter;
+      const matchesRole = roleFilter === 'ALL' || member.role?.id === roleFilter;
 
-      return matchesSearch && matchesStatus && matchesRole
-    })
+      return matchesSearch && matchesStatus && matchesRole;
+    });
 
     if (columnSort.columnId && columnSort.direction) {
-      const dir = columnSort.direction === 'asc' ? 1 : -1
+      const dir = columnSort.direction === 'asc' ? 1 : -1;
       filtered.sort((a, b) => {
-        let cmp = 0
+        let cmp = 0;
         switch (columnSort.columnId) {
           case 'code':
-            cmp = (a.username || '').localeCompare(b.username || '', 'vi')
-            break
+            cmp = (a.username || '').localeCompare(b.username || '', 'vi');
+            break;
           case 'staff':
-            cmp = (a.fullName || '').localeCompare(b.fullName || '', 'vi')
-            break
+            cmp = (a.fullName || '').localeCompare(b.fullName || '', 'vi');
+            break;
           case 'role':
-            cmp = (a.role?.name || '').localeCompare(b.role?.name || '', 'vi')
-            break
+            cmp = (a.role?.name || '').localeCompare(b.role?.name || '', 'vi');
+            break;
           case 'dob':
-            cmp = dayjs(a.dob || 0).valueOf() - dayjs(b.dob || 0).valueOf()
-            break
+            cmp = dayjs(a.dob || 0).valueOf() - dayjs(b.dob || 0).valueOf();
+            break;
           case 'identity':
-            cmp = (a.identityCode || '').localeCompare(b.identityCode || '', 'vi')
-            break
+            cmp = (a.identityCode || '').localeCompare(b.identityCode || '', 'vi');
+            break;
           case 'employmentType':
-            cmp = (a.employmentType || '').localeCompare(b.employmentType || '', 'vi')
-            break
+            cmp = (a.employmentType || '').localeCompare(b.employmentType || '', 'vi');
+            break;
           case 'joinDate':
-            cmp = dayjs(a.joinDate || 0).valueOf() - dayjs(b.joinDate || 0).valueOf()
-            break
+            cmp = dayjs(a.joinDate || 0).valueOf() - dayjs(b.joinDate || 0).valueOf();
+            break;
           case 'seniority':
             cmp =
               Number(getSeniorityMonths(a.joinDate) || 0) -
-              Number(getSeniorityMonths(b.joinDate) || 0)
-            break
+              Number(getSeniorityMonths(b.joinDate) || 0);
+            break;
           case 'shift':
             cmp = formatShift(a.shiftStart, a.shiftEnd).localeCompare(
               formatShift(b.shiftStart, b.shiftEnd),
               'vi',
-            )
-            break
+            );
+            break;
           case 'baseSalary':
-            cmp = Number(a.baseSalary || 0) - Number(b.baseSalary || 0)
-            break
+            cmp = Number(a.baseSalary || 0) - Number(b.baseSalary || 0);
+            break;
           case 'spaCommission':
-            cmp = Number(a.spaCommissionRate || 0) - Number(b.spaCommissionRate || 0)
-            break
+            cmp = Number(a.spaCommissionRate || 0) - Number(b.spaCommissionRate || 0);
+            break;
           case 'status':
-            cmp = (a.status || '').localeCompare(b.status || '', 'vi')
-            break
+            cmp = (a.status || '').localeCompare(b.status || '', 'vi');
+            break;
           default:
-            cmp = 0
+            cmp = 0;
         }
-        return cmp * dir
-      })
+        return cmp * dir;
+      });
     }
 
-    return filtered
-  }, [staffList, deferredSearch, statusFilter, roleFilter, columnSort])
+    return filtered;
+  }, [staffList, deferredSearch, statusFilter, roleFilter, columnSort]);
 
-  const total = processedStaff.length
-  const totalPages = Math.ceil(total / pageSize) || 1
-  const visibleStaff = processedStaff.slice((page - 1) * pageSize, page * pageSize)
+  const total = processedStaff.length;
+  const totalPages = Math.ceil(total / pageSize) || 1;
+  const visibleStaff = processedStaff.slice((page - 1) * pageSize, page * pageSize);
 
-  const visibleRowIds = useMemo(() => visibleStaff.map((s) => `staff:${s.id}`), [visibleStaff])
+  const visibleRowIds = useMemo(() => visibleStaff.map((s) => `staff:${s.id}`), [visibleStaff]);
 
   const {
     selectedRowIds,
@@ -306,58 +306,58 @@ export function StaffList({
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
   const selectedStaffIds = useMemo(
     () => Array.from(selectedRowIds).map((id) => id.replace(/^staff:/, '')),
     [selectedRowIds],
-  )
+  );
 
   const clearFilters = () => {
-    setSearch('')
-    setRoleFilter('ALL')
-    setStatusFilter('ALL')
-    setPage(1)
-  }
+    setSearch('');
+    setRoleFilter('ALL');
+    setStatusFilter('ALL');
+    setPage(1);
+  };
 
   const tableColumns = orderedVisibleColumns.map((colId) => {
-    const c = COLUMN_OPTIONS.find((opt) => opt.id === colId)!
-    return { ...c, id: colId as DisplayColumnId }
-  })
+    const c = COLUMN_OPTIONS.find((opt) => opt.id === colId)!;
+    return { ...c, id: colId as DisplayColumnId };
+  });
 
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, page * pageSize)
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, page * pageSize);
 
   const openBulkAction = (action: BulkAction) => {
-    setBulkAction(action)
-  }
+    setBulkAction(action);
+  };
 
   const closeBulkAction = () => {
-    if (isBulkSaving) return
-    setBulkAction(null)
-  }
+    if (isBulkSaving) return;
+    setBulkAction(null);
+  };
 
   const submitBulkAction = async () => {
-    if (!bulkAction || selectedStaffIds.length === 0) return
+    if (!bulkAction || selectedStaffIds.length === 0) return;
 
-    const updates: BulkUpdateStaffDto = {}
-    if (bulkAction === 'branch') updates.branchId = bulkDraft.branchId || null
+    const updates: BulkUpdateStaffDto = {};
+    if (bulkAction === 'branch') updates.branchId = bulkDraft.branchId || null;
     if (bulkAction === 'shift') {
-      updates.shiftStart = bulkDraft.shiftStart || null
-      updates.shiftEnd = bulkDraft.shiftEnd || null
+      updates.shiftStart = bulkDraft.shiftStart || null;
+      updates.shiftEnd = bulkDraft.shiftEnd || null;
     }
     if (bulkAction === 'salary')
-      updates.baseSalary = bulkDraft.baseSalary ? Number(bulkDraft.baseSalary) : null
-    if (bulkAction === 'employmentType') updates.employmentType = bulkDraft.employmentType
+      updates.baseSalary = bulkDraft.baseSalary ? Number(bulkDraft.baseSalary) : null;
+    if (bulkAction === 'employmentType') updates.employmentType = bulkDraft.employmentType;
 
-    setIsBulkSaving(true)
+    setIsBulkSaving(true);
     try {
-      await onBulkUpdate(selectedStaffIds, updates)
-      clearSelection()
-      setBulkAction(null)
+      await onBulkUpdate(selectedStaffIds, updates);
+      clearSelection();
+      setBulkAction(null);
     } finally {
-      setIsBulkSaving(false)
+      setIsBulkSaving(false);
     }
-  }
+  };
 
   const bulkTitle =
     bulkAction === 'branch'
@@ -368,15 +368,15 @@ export function StaffList({
           ? 'Đổi lương'
           : bulkAction === 'employmentType'
             ? 'Đổi loại hình'
-            : ''
+            : '';
 
   return (
     <DataListShell>
       <DataListToolbar
         searchValue={search}
         onSearchChange={(v) => {
-          setSearch(v)
-          setPage(1)
+          setSearch(v);
+          setPage(1);
         }}
         searchPlaceholder="Tìm kiếm nhân viên..."
         showColumnToggle={true}
@@ -387,8 +387,8 @@ export function StaffList({
               <select
                 value={roleFilter}
                 onChange={(e) => {
-                  setRoleFilter(e.target.value)
-                  setPage(1)
+                  setRoleFilter(e.target.value);
+                  setPage(1);
                 }}
                 className={toolbarSelectClass}
               >
@@ -405,8 +405,8 @@ export function StaffList({
               <select
                 value={statusFilter}
                 onChange={(e) => {
-                  setStatusFilter(e.target.value)
-                  setPage(1)
+                  setStatusFilter(e.target.value);
+                  setPage(1);
                 }}
                 className={toolbarSelectClass}
               >
@@ -480,8 +480,8 @@ export function StaffList({
             <select
               value={roleFilter}
               onChange={(e) => {
-                setRoleFilter(e.target.value)
-                setPage(1)
+                setRoleFilter(e.target.value);
+                setPage(1);
               }}
               className={filterSelectClass}
             >
@@ -516,8 +516,8 @@ export function StaffList({
           <select
             value={statusFilter}
             onChange={(e) => {
-              setStatusFilter(e.target.value)
-              setPage(1)
+              setStatusFilter(e.target.value);
+              setPage(1);
             }}
             className={filterSelectClass}
           >
@@ -549,8 +549,8 @@ export function StaffList({
             rangeEnd={rangeEnd}
             onPageChange={setPage}
             onPageSizeChange={(size) => {
-              setPageSize(size)
-              setPage(1)
+              setPageSize(size);
+              setPage(1);
             }}
             pageSizeOptions={[20, 50, 100]}
             attachedToTable
@@ -598,8 +598,8 @@ export function StaffList({
                   <button
                     type="button"
                     onClick={() => {
-                      onBulkDeactivate(selectedStaffIds)
-                      clearSelection()
+                      onBulkDeactivate(selectedStaffIds);
+                      clearSelection();
                     }}
                     aria-label="Xóa khỏi DB"
                     title="Xóa khỏi DB"
@@ -616,10 +616,10 @@ export function StaffList({
         }
       >
         {visibleStaff.map((staff) => {
-          const rowId = `staff:${staff.id}`
-          const isSelected = selectedRowIds.has(rowId)
-          const statusConf = STATUS_CONFIG[staff.status] || STATUS_CONFIG.WORKING
-          const StatusIcon = statusConf.icon
+          const rowId = `staff:${staff.id}`;
+          const isSelected = selectedRowIds.has(rowId);
+          const statusConf = STATUS_CONFIG[staff.status] || STATUS_CONFIG.WORKING;
+          const StatusIcon = statusConf.icon;
 
           return (
             <tr
@@ -664,7 +664,7 @@ export function StaffList({
                           )}
                         </div>
                       </td>
-                    )
+                    );
                   case 'code':
                     return (
                       <td key={colId} className="w-24 px-3 py-2">
@@ -672,7 +672,7 @@ export function StaffList({
                           {staff.username || '--'}
                         </span>
                       </td>
-                    )
+                    );
                   case 'staff':
                     return (
                       <td key={colId} className="min-w-[180px] px-3 py-2">
@@ -681,7 +681,7 @@ export function StaffList({
                         </div>
                         <div className="text-foreground-muted text-[11.5px]">@{staff.username}</div>
                       </td>
-                    )
+                    );
                   case 'role':
                     return (
                       <td key={colId} className="w-32 px-3 py-2">
@@ -689,7 +689,7 @@ export function StaffList({
                           {staff.role?.name || 'Nhân viên'}
                         </span>
                       </td>
-                    )
+                    );
                   case 'contact':
                     return (
                       <td key={colId} className="min-w-[140px] px-3 py-2">
@@ -703,7 +703,7 @@ export function StaffList({
                           </div>
                         )}
                       </td>
-                    )
+                    );
                   case 'dob':
                     return (
                       <td
@@ -712,7 +712,7 @@ export function StaffList({
                       >
                         {formatDate(staff.dob)}
                       </td>
-                    )
+                    );
                   case 'identity':
                     return (
                       <td key={colId} className="min-w-[130px] px-3 py-2">
@@ -720,7 +720,7 @@ export function StaffList({
                           {staff.identityCode || '--'}
                         </span>
                       </td>
-                    )
+                    );
                   case 'emergency':
                     return (
                       <td key={colId} className="min-w-[150px] px-3 py-2">
@@ -733,7 +733,7 @@ export function StaffList({
                           </div>
                         )}
                       </td>
-                    )
+                    );
                   case 'branch':
                     return (
                       <td key={colId} className="min-w-[120px] px-3 py-2">
@@ -744,7 +744,7 @@ export function StaffList({
                           </span>
                         </div>
                       </td>
-                    )
+                    );
                   case 'employmentType':
                     return (
                       <td key={colId} className="w-28 px-3 py-2">
@@ -752,7 +752,7 @@ export function StaffList({
                           {formatEmploymentType(staff.employmentType)}
                         </span>
                       </td>
-                    )
+                    );
                   case 'joinDate':
                     return (
                       <td
@@ -761,7 +761,7 @@ export function StaffList({
                       >
                         {formatDate(staff.joinDate)}
                       </td>
-                    )
+                    );
                   case 'seniority':
                     return (
                       <td
@@ -770,7 +770,7 @@ export function StaffList({
                       >
                         {formatSeniority(staff.joinDate)}
                       </td>
-                    )
+                    );
                   case 'shift':
                     return (
                       <td
@@ -781,7 +781,7 @@ export function StaffList({
                           {formatShift(staff.shiftStart, staff.shiftEnd)}
                         </span>
                       </td>
-                    )
+                    );
                   case 'baseSalary':
                     return (
                       <td
@@ -790,7 +790,7 @@ export function StaffList({
                       >
                         {formatCurrency(staff.baseSalary)}
                       </td>
-                    )
+                    );
                   case 'spaCommission':
                     return (
                       <td
@@ -799,7 +799,7 @@ export function StaffList({
                       >
                         {staff.spaCommissionRate ? `${staff.spaCommissionRate}%` : '--%'}
                       </td>
-                    )
+                    );
                   case 'status':
                     return (
                       <td key={colId} className="w-32 px-3 py-2">
@@ -808,20 +808,20 @@ export function StaffList({
                           {statusConf.label}
                         </span>
                       </td>
-                    )
+                    );
                   default:
-                    return <td key={colId} />
+                    return <td key={colId} />;
                 }
               })}
             </tr>
-          )
+          );
         })}
       </DataListTable>
 
       <AppDialog
         open={Boolean(bulkAction)}
         onOpenChange={(open) => {
-          if (!open) closeBulkAction()
+          if (!open) closeBulkAction();
         }}
         title={bulkTitle}
         description={`Áp dụng cho ${selectedStaffIds.length} nhân viên đã chọn.`}
@@ -926,5 +926,5 @@ export function StaffList({
         </div>
       </AppDialog>
     </DataListShell>
-  )
+  );
 }

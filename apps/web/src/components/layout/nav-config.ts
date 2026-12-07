@@ -13,24 +13,24 @@ import {
   Settings,
   Users,
   Wallet,
-} from 'lucide-react'
-import type { StaffRole } from '@/hooks/useAuthorization'
+} from 'lucide-react';
+import type { StaffRole } from '@/hooks/useAuthorization';
 
 export type NavItem = {
-  label: string
-  shortLabel?: string
-  description?: string
-  href: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  allowedRoles?: StaffRole[]
-  anyPermissions?: string[]
-  moduleKey?: string
-}
+  label: string;
+  shortLabel?: string;
+  description?: string;
+  href: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  allowedRoles?: StaffRole[];
+  anyPermissions?: string[];
+  moduleKey?: string;
+};
 
 export type NavGroup = {
-  group: string
-  items: NavItem[]
-}
+  group: string;
+  items: NavItem[];
+};
 
 export const SETTINGS_PERMISSIONS = [
   'settings.app.read',
@@ -42,7 +42,7 @@ export const SETTINGS_PERMISSIONS = [
   'settings.order_flow.manage',
   'settings.return_reason.manage',
   'branch.read',
-]
+];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -189,7 +189,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
     ],
   },
-]
+];
 
 export const SETTINGS_NAV_ITEM: NavItem = {
   label: 'Cài đặt',
@@ -197,26 +197,26 @@ export const SETTINGS_NAV_ITEM: NavItem = {
   icon: Settings,
   href: '/settings',
   anyPermissions: SETTINGS_PERMISSIONS,
-}
+};
 
 export function canAccessNavItem(
   item: NavItem,
   opts: {
-    hasRole: (roles: StaffRole[]) => boolean
-    hasAnyPermission: (permissions: string[]) => boolean
-    isModuleActive: (moduleKey: string) => boolean
+    hasRole: (roles: StaffRole[]) => boolean;
+    hasAnyPermission: (permissions: string[]) => boolean;
+    isModuleActive: (moduleKey: string) => boolean;
   },
 ): boolean {
-  if (item.moduleKey && !opts.isModuleActive(item.moduleKey)) return false
+  if (item.moduleKey && !opts.isModuleActive(item.moduleKey)) return false;
 
-  const hasRoleCheck = item.allowedRoles?.length ? opts.hasRole(item.allowedRoles) : false
+  const hasRoleCheck = item.allowedRoles?.length ? opts.hasRole(item.allowedRoles) : false;
   const hasPermCheck = item.anyPermissions?.length
     ? opts.hasAnyPermission(item.anyPermissions)
-    : false
+    : false;
 
-  if (!item.allowedRoles?.length && !item.anyPermissions?.length) return true
-  if (item.allowedRoles?.length && !item.anyPermissions?.length) return hasRoleCheck
-  if (!item.allowedRoles?.length && item.anyPermissions?.length) return hasPermCheck
+  if (!item.allowedRoles?.length && !item.anyPermissions?.length) return true;
+  if (item.allowedRoles?.length && !item.anyPermissions?.length) return hasRoleCheck;
+  if (!item.allowedRoles?.length && item.anyPermissions?.length) return hasPermCheck;
 
-  return hasRoleCheck || hasPermCheck
+  return hasRoleCheck || hasPermCheck;
 }

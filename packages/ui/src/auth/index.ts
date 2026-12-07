@@ -1,1 +1,1 @@
-export { RoleGate } from './RoleGate'
+export { RoleGate } from './RoleGate';

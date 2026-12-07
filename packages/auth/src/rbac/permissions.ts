@@ -1,17 +1,17 @@
-import type { StaffRole } from '@petshop/shared'
+import type { StaffRole } from '@petshop/shared';
 import {
   ALL_PERMISSION_CODES,
   LEGACY_PERMISSION_ALIASES,
   expandPermissionCodes,
-} from './permission-catalog'
+} from './permission-catalog';
 
-export type Permission = string
+export type Permission = string;
 
 export const PERMISSIONS = Object.freeze(
   Object.fromEntries(
     ALL_PERMISSION_CODES.map((code) => [code.toUpperCase().replace(/[.:]/g, '_'), code]),
   ) as Record<string, Permission>,
-)
+);
 
 const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
   SUPER_ADMIN: [...ALL_PERMISSION_CODES, 'FULL_BRANCH_ACCESS'],
@@ -305,28 +305,30 @@ const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
     'report.customer',
     'report.cashbook',
   ],
-}
+};
 
 export const getRolePermissions = (role: StaffRole): Permission[] => {
-  return ROLE_PERMISSIONS[role] ?? []
-}
+  return ROLE_PERMISSIONS[role] ?? [];
+};
 
 export const resolvePermissions = (permissions: string[]): Permission[] => {
-  return expandPermissionCodes(permissions)
-}
+  return expandPermissionCodes(permissions);
+};
 
 export const satisfiesPermission = (permissions: string[], requiredPermission: string): boolean => {
-  const resolvedPermissions = new Set(resolvePermissions(permissions))
-  if (resolvedPermissions.has(requiredPermission)) return true
+  const resolvedPermissions = new Set(resolvePermissions(permissions));
+  if (resolvedPermissions.has(requiredPermission)) return true;
 
-  const mappedChildren = LEGACY_PERMISSION_ALIASES[requiredPermission]
-  return mappedChildren ? mappedChildren.every((permission) => resolvedPermissions.has(permission)) : false
-}
+  const mappedChildren = LEGACY_PERMISSION_ALIASES[requiredPermission];
+  return mappedChildren
+    ? mappedChildren.every((permission) => resolvedPermissions.has(permission))
+    : false;
+};
 
 export const hasAnyPermission = (permissions: string[], requiredPermissions: string[]): boolean => {
-  return requiredPermissions.some((permission) => satisfiesPermission(permissions, permission))
-}
+  return requiredPermissions.some((permission) => satisfiesPermission(permissions, permission));
+};
 
 export const hasPermission = (role: StaffRole, permission: Permission): boolean => {
-  return satisfiesPermission(getRolePermissions(role), permission)
-}
+  return satisfiesPermission(getRolePermissions(role), permission);
+};

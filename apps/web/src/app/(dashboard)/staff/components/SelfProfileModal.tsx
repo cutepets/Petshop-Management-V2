@@ -1,95 +1,95 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import Image from 'next/image'
-import React, { useRef, useState } from 'react'
-import { Camera, Edit2, Plus, Upload } from 'lucide-react'
-import { uploadApi } from '@/lib/api'
-import { Staff, UpdateSelfStaffDto } from '@/lib/api/staff.api'
-import { AppDialog } from '@/components/ui/app-dialog'
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import React, { useRef, useState } from 'react';
+import { Camera, Edit2, Plus, Upload } from 'lucide-react';
+import { uploadApi } from '@/lib/api';
+import { Staff, UpdateSelfStaffDto } from '@/lib/api/staff.api';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 const AvatarCropperModal = dynamic(
   () => import('./AvatarCropperModal').then((mod) => ({ default: mod.AvatarCropperModal })),
   { ssr: false },
-)
+);
 
 const dataUrlToFile = async (dataUrl: string, fileName: string) => {
-  const response = await fetch(dataUrl)
-  const blob = await response.blob()
-  return new File([blob], fileName, { type: blob.type || 'image/png' })
-}
+  const response = await fetch(dataUrl);
+  const blob = await response.blob();
+  return new File([blob], fileName, { type: blob.type || 'image/png' });
+};
 
 interface SelfProfileModalProps {
-  staff: Staff
-  isOpen: boolean
-  onClose: () => void
-  onSave: (data: UpdateSelfStaffDto) => Promise<void>
+  staff: Staff;
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data: UpdateSelfStaffDto) => Promise<void>;
 }
 
 export function SelfProfileModal({ staff, isOpen, onClose, onSave }: SelfProfileModalProps) {
-  const [avatarBase64, setAvatarBase64] = useState<string | null>(staff.avatar || null)
-  const [cropImageObj, setCropImageObj] = useState<string | null>(null)
-  const [salaryBankName, setSalaryBankName] = useState(staff.salaryBankName || '')
-  const [salaryBankAccount, setSalaryBankAccount] = useState(staff.salaryBankAccount || '')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [avatarBase64, setAvatarBase64] = useState<string | null>(staff.avatar || null);
+  const [cropImageObj, setCropImageObj] = useState<string | null>(null);
+  const [salaryBankName, setSalaryBankName] = useState(staff.salaryBankName || '');
+  const [salaryBankAccount, setSalaryBankAccount] = useState(staff.salaryBankAccount || '');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-    const reader = new FileReader()
-    reader.addEventListener('load', () => setCropImageObj(reader.result?.toString() || null))
-    reader.readAsDataURL(file)
-  }
+    const reader = new FileReader();
+    reader.addEventListener('load', () => setCropImageObj(reader.result?.toString() || null));
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setLoading(true)
-    setError(null)
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
 
     try {
-      let avatarUrl = avatarBase64 || undefined
+      let avatarUrl = avatarBase64 || undefined;
       if (avatarBase64?.startsWith('data:')) {
-        const avatarFile = await dataUrlToFile(avatarBase64, `${staff.username}-avatar.png`)
+        const avatarFile = await dataUrlToFile(avatarBase64, `${staff.username}-avatar.png`);
         avatarUrl = await uploadApi.uploadImage(avatarFile, {
           scope: 'staff',
           ownerType: 'STAFF',
           ownerId: staff.id,
           fieldName: 'avatar',
           displayName: staff.fullName,
-        })
+        });
       }
 
       await onSave({
         avatar: avatarUrl,
         salaryBankName: salaryBankName || undefined,
         salaryBankAccount: salaryBankAccount || undefined,
-      })
-      onClose()
+      });
+      onClose();
     } catch (err: any) {
       setError(
         err?.response?.data?.message || err?.message || 'Không thể cập nhật thông tin cá nhân',
-      )
+      );
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <>
       <AppDialog
         open={isOpen}
         onOpenChange={(open) => {
-          if (!open) onClose()
+          if (!open) onClose();
         }}
         title="Cập nhật cá nhân"
         description="Bạn có thể tự cập nhật ảnh đại diện và tài khoản nhận lương."
@@ -200,11 +200,11 @@ export function SelfProfileModal({ staff, isOpen, onClose, onSave }: SelfProfile
           onClose={() => setCropImageObj(null)}
           imageSrc={cropImageObj}
           onCropCompleteAction={(base64) => {
-            setAvatarBase64(base64)
-            setCropImageObj(null)
+            setAvatarBase64(base64);
+            setCropImageObj(null);
           }}
         />
       ) : null}
     </>
-  )
+  );
 }

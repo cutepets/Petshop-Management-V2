@@ -1,14 +1,14 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Edit3, RefreshCw, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { DataListShell, DataListTable } from '@petshop/ui/data-list'
-import { shiftApi, type CashShift, type ShiftReviewStatus } from '@/lib/api/shift.api'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Edit3, RefreshCw, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { DataListShell, DataListTable } from '@petshop/ui/data-list';
+import { shiftApi, type CashShift, type ShiftReviewStatus } from '@/lib/api/shift.api';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -18,53 +18,53 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 function todayString() {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function firstDayOfMonth() {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
 }
 
 function formatCurrency(value: number | null | undefined) {
-  return new Intl.NumberFormat('vi-VN').format(Math.round(Number(value) || 0))
+  return new Intl.NumberFormat('vi-VN').format(Math.round(Number(value) || 0));
 }
 
 function formatDateTime(value?: string | null) {
-  if (!value) return '-'
-  return new Date(value).toLocaleString('vi-VN')
+  if (!value) return '-';
+  return new Date(value).toLocaleString('vi-VN');
 }
 
 function isSameLocalDate(value?: string | null) {
-  if (!value) return false
-  const date = new Date(value)
-  const now = new Date()
+  if (!value) return false;
+  const date = new Date(value);
+  const now = new Date();
   return (
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate()
-  )
+  );
 }
 
 function diffTone(value?: number | null) {
-  const amount = Number(value) || 0
-  if (amount === 0) return 'text-emerald-600 dark:text-emerald-400'
-  return amount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
+  const amount = Number(value) || 0;
+  if (amount === 0) return 'text-emerald-600 dark:text-emerald-400';
+  return amount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400';
 }
 
 type ReviewStatusOption = {
-  value: ShiftReviewStatus
-  label: string
-  activeClass: string
-  inactiveClass: string
-}
+  value: ShiftReviewStatus;
+  label: string;
+  activeClass: string;
+  inactiveClass: string;
+};
 
 const REVIEW_STATUS_OPTIONS: ReviewStatusOption[] = [
   {
@@ -95,19 +95,19 @@ const REVIEW_STATUS_OPTIONS: ReviewStatusOption[] = [
     inactiveClass:
       'border-border bg-background-base text-foreground-muted hover:border-amber-500/50 hover:text-amber-700',
   },
-]
+];
 
 function getStatusBadge(status: ShiftReviewStatus) {
-  return REVIEW_STATUS_OPTIONS.find((o) => o.value === status) ?? REVIEW_STATUS_OPTIONS[0]
+  return REVIEW_STATUS_OPTIONS.find((o) => o.value === status) ?? REVIEW_STATUS_OPTIONS[0];
 }
 
 type ReviewForm = {
-  openAmount: string
-  closeAmount: string
-  employeeNote: string
-  managerConclusion: string
-  reviewStatus: ShiftReviewStatus
-}
+  openAmount: string;
+  closeAmount: string;
+  employeeNote: string;
+  managerConclusion: string;
+  reviewStatus: ShiftReviewStatus;
+};
 
 function buildReviewForm(shift: CashShift): ReviewForm {
   return {
@@ -119,23 +119,23 @@ function buildReviewForm(shift: CashShift): ReviewForm {
     employeeNote: shift.employeeNote ?? '',
     managerConclusion: shift.managerConclusion ?? '',
     reviewStatus: shift.reviewStatus,
-  }
+  };
 }
 
 function parseAmount(value: string) {
-  const parsed = Number(value.replace(/\D/g, ''))
-  return Number.isFinite(parsed) ? parsed : 0
+  const parsed = Number(value.replace(/\D/g, ''));
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 type ShiftReviewModalProps = {
-  shift: CashShift | null
-  canManage: boolean
-  canEditBook: boolean
-  canDelete: boolean
-  isDeletePending: boolean
-  onClose: () => void
-  onDelete: (shift: CashShift) => void
-}
+  shift: CashShift | null;
+  canManage: boolean;
+  canEditBook: boolean;
+  canDelete: boolean;
+  isDeletePending: boolean;
+  onClose: () => void;
+  onDelete: (shift: CashShift) => void;
+};
 
 function ShiftReviewModal({
   shift,
@@ -146,56 +146,56 @@ function ShiftReviewModal({
   onClose,
   onDelete,
 }: ShiftReviewModalProps) {
-  const queryClient = useQueryClient()
-  const [form, setForm] = useState<ReviewForm | null>(shift ? buildReviewForm(shift) : null)
-  const [isEditing, setIsEditing] = useState(false)
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<ReviewForm | null>(shift ? buildReviewForm(shift) : null);
+  const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
-    setForm(shift ? buildReviewForm(shift) : null)
-    setIsEditing(false)
-  }, [shift])
+    setForm(shift ? buildReviewForm(shift) : null);
+    setIsEditing(false);
+  }, [shift]);
 
   const updateShift = useMutation({
     mutationFn: () => {
-      if (!shift || !form) throw new Error('Missing shift')
-      const canReview = canManage && shift.reviewStatus !== 'APPROVED'
-      const payload: Parameters<typeof shiftApi.update>[1] = {}
+      if (!shift || !form) throw new Error('Missing shift');
+      const canReview = canManage && shift.reviewStatus !== 'APPROVED';
+      const payload: Parameters<typeof shiftApi.update>[1] = {};
 
       if (canEditBook && isEditing) {
-        payload.openAmount = parseAmount(form.openAmount)
-        payload.closeAmount = form.closeAmount.trim() ? parseAmount(form.closeAmount) : null
-        payload.employeeNote = form.employeeNote
+        payload.openAmount = parseAmount(form.openAmount);
+        payload.closeAmount = form.closeAmount.trim() ? parseAmount(form.closeAmount) : null;
+        payload.employeeNote = form.employeeNote;
       }
       if (canReview) {
-        payload.managerConclusion = form.managerConclusion
-        payload.reviewStatus = form.reviewStatus
+        payload.managerConclusion = form.managerConclusion;
+        payload.reviewStatus = form.reviewStatus;
       }
 
-      return shiftApi.update(shift.id, payload)
+      return shiftApi.update(shift.id, payload);
     },
     onSuccess: () => {
-      toast.success('Đã cập nhật ca tiền mặt')
-      queryClient.invalidateQueries({ queryKey: ['finance', 'cash-shifts'] })
-      queryClient.invalidateQueries({ queryKey: ['cash-shifts'] })
-      setIsEditing(false)
-      onClose()
+      toast.success('Đã cập nhật ca tiền mặt');
+      queryClient.invalidateQueries({ queryKey: ['finance', 'cash-shifts'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-shifts'] });
+      setIsEditing(false);
+      onClose();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể cập nhật ca tiền mặt')
+      toast.error(error?.response?.data?.message ?? 'Không thể cập nhật ca tiền mặt');
     },
-  })
+  });
 
-  const summary = shift?.summarySnapshot ?? shift?.summary
-  const statusBadge = form ? getStatusBadge(form.reviewStatus) : REVIEW_STATUS_OPTIONS[0]
-  const canReview = Boolean(shift && canManage && shift.reviewStatus !== 'APPROVED')
-  const canEditAmounts = canEditBook && isEditing
-  const canSave = canReview || canEditAmounts
+  const summary = shift?.summarySnapshot ?? shift?.summary;
+  const statusBadge = form ? getStatusBadge(form.reviewStatus) : REVIEW_STATUS_OPTIONS[0];
+  const canReview = Boolean(shift && canManage && shift.reviewStatus !== 'APPROVED');
+  const canEditAmounts = canEditBook && isEditing;
+  const canSave = canReview || canEditAmounts;
 
   return (
     <AppDialog
       open={Boolean(shift && form)}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       maxWidth="3xl"
       title={
@@ -346,8 +346,8 @@ function ShiftReviewModal({
                 <button
                   type="button"
                   onClick={() => {
-                    setIsEditing(false)
-                    setForm(buildReviewForm(shift))
+                    setIsEditing(false);
+                    setForm(buildReviewForm(shift));
                   }}
                   className="rounded-md border border-amber-500/40 px-2.5 py-1 text-xs font-semibold hover:bg-amber-500/15"
                 >
@@ -409,15 +409,15 @@ function ShiftReviewModal({
             <FormField label="Trạng thái duyệt">
               <div className="flex flex-wrap gap-2">
                 {REVIEW_STATUS_OPTIONS.filter((opt) => opt.value !== 'PENDING').map((opt) => {
-                  const isActive = form.reviewStatus === opt.value
+                  const isActive = form.reviewStatus === opt.value;
                   return (
                     <button
                       key={opt.value}
                       type="button"
                       disabled={!canReview}
                       onClick={() => {
-                        if (!canReview) return
-                        setForm((cur) => (cur ? { ...cur, reviewStatus: opt.value } : cur))
+                        if (!canReview) return;
+                        setForm((cur) => (cur ? { ...cur, reviewStatus: opt.value } : cur));
                       }}
                       className={`rounded-lg border px-3.5 py-1.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                         isActive ? opt.activeClass : opt.inactiveClass
@@ -425,7 +425,7 @@ function ShiftReviewModal({
                     >
                       {opt.label}
                     </button>
-                  )
+                  );
                 })}
                 {form.reviewStatus === 'PENDING' ? (
                   <span
@@ -440,7 +440,7 @@ function ShiftReviewModal({
         </div>
       ) : null}
     </AppDialog>
-  )
+  );
 }
 
 const SHIFT_COLUMNS = [
@@ -457,18 +457,18 @@ const SHIFT_COLUMNS = [
   { id: 'collected', label: 'Đã thu', align: 'right' as const },
   { id: 'diff', label: 'Thừa/thiếu', align: 'right' as const },
   { id: 'status', label: 'Trạng thái', minWidth: 'min-w-[115px]' },
-]
+];
 
 export function CashShiftsTab() {
-  const queryClient = useQueryClient()
-  const { user, hasRole, isAdminOrManager, allowedBranches } = useAuthorization()
-  const canManage = isAdminOrManager()
-  const canDelete = hasRole(['SUPER_ADMIN', 'ADMIN'])
-  const [dateFrom, setDateFrom] = useState(firstDayOfMonth())
-  const [dateTo, setDateTo] = useState(todayString())
-  const [reviewStatus, setReviewStatus] = useState<ShiftReviewStatus | 'ALL'>('ALL')
-  const [selectedBranchId, setSelectedBranchId] = useState<string>('ALL')
-  const [selectedShift, setSelectedShift] = useState<CashShift | null>(null)
+  const queryClient = useQueryClient();
+  const { user, hasRole, isAdminOrManager, allowedBranches } = useAuthorization();
+  const canManage = isAdminOrManager();
+  const canDelete = hasRole(['SUPER_ADMIN', 'ADMIN']);
+  const [dateFrom, setDateFrom] = useState(firstDayOfMonth());
+  const [dateTo, setDateTo] = useState(todayString());
+  const [reviewStatus, setReviewStatus] = useState<ShiftReviewStatus | 'ALL'>('ALL');
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('ALL');
+  const [selectedShift, setSelectedShift] = useState<CashShift | null>(null);
 
   const query = useQuery({
     queryKey: ['finance', 'cash-shifts', dateFrom, dateTo, reviewStatus, selectedBranchId],
@@ -483,37 +483,37 @@ export function CashShiftsTab() {
         },
         { omitBranchScope: selectedBranchId === 'ALL' },
       ),
-  })
+  });
 
-  const shifts = useMemo(() => query.data?.shifts ?? [], [query.data?.shifts])
+  const shifts = useMemo(() => query.data?.shifts ?? [], [query.data?.shifts]);
   const selectedShiftCanEditBook = selectedShift
     ? selectedShift.reviewStatus !== 'APPROVED' &&
       (canManage ||
         (selectedShift.staffId === user?.id &&
           isSameLocalDate(selectedShift.closedAt ?? selectedShift.openedAt)))
-    : false
+    : false;
 
   const deleteShift = useMutation({
     mutationFn: (id: string) => shiftApi.remove(id),
     onSuccess: () => {
-      toast.success('Đã xoá ca tiền mặt')
-      queryClient.invalidateQueries({ queryKey: ['finance', 'cash-shifts'] })
-      queryClient.invalidateQueries({ queryKey: ['cash-shifts'] })
-      setSelectedShift(null)
+      toast.success('Đã xoá ca tiền mặt');
+      queryClient.invalidateQueries({ queryKey: ['finance', 'cash-shifts'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-shifts'] });
+      setSelectedShift(null);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể xoá ca tiền mặt')
+      toast.error(error?.response?.data?.message ?? 'Không thể xoá ca tiền mặt');
     },
-  })
+  });
 
   const handleDeleteShift = async (shift: CashShift) => {
     if (shift.status !== 'CLOSED') {
-      toast.error('Chỉ được xoá ca đã chốt')
-      return
+      toast.error('Chỉ được xoá ca đã chốt');
+      return;
     }
-    if (!(await confirmDialog('Xoá ca chốt này? Hành động này không thể hoàn tác.'))) return
-    deleteShift.mutate(shift.id)
-  }
+    if (!(await confirmDialog('Xoá ca chốt này? Hành động này không thể hoàn tác.'))) return;
+    deleteShift.mutate(shift.id);
+  };
 
   return (
     <>
@@ -595,7 +595,7 @@ export function CashShiftsTab() {
             emptyText="Chưa có ca tiền mặt trong khoảng thời gian này."
           >
             {shifts.map((shift, index) => {
-              const badge = getStatusBadge(shift.reviewStatus)
+              const badge = getStatusBadge(shift.reviewStatus);
               return (
                 <tr
                   key={shift.id}
@@ -604,8 +604,8 @@ export function CashShiftsTab() {
                   onClick={() => setSelectedShift(shift)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      setSelectedShift(shift)
+                      event.preventDefault();
+                      setSelectedShift(shift);
                     }
                   }}
                   className="hover:bg-background-tertiary/50 focus-visible:ring-primary-500 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2"
@@ -667,7 +667,7 @@ export function CashShiftsTab() {
                     </span>
                   </td>
                 </tr>
-              )
+              );
             })}
           </DataListTable>
         </DataListShell>
@@ -683,5 +683,5 @@ export function CashShiftsTab() {
         onDelete={handleDeleteShift}
       />
     </>
-  )
+  );
 }

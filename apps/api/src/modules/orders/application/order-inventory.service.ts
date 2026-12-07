@@ -268,7 +268,9 @@ export class OrderInventoryService {
     }
 
     if (!branchStock) {
-      throw new BadRequestException(`Sản phẩm ${productDisplayLabel} chua co tồn kho tai chi nhánh ${branch.name}`);
+      throw new BadRequestException(
+        `Sản phẩm ${productDisplayLabel} chua co tồn kho tai chi nhánh ${branch.name}`,
+      );
     }
 
     if (branchStock.stock < effectiveQuantity) {

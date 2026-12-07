@@ -1,7 +1,14 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { orderApi, type CreateOrderPayload, type UpdateOrderPayload, type PayOrderPayload, type CompleteOrderPayload, type CancelOrderPayload } from '@/lib/api/order.api';
+import {
+  orderApi,
+  type CreateOrderPayload,
+  type UpdateOrderPayload,
+  type PayOrderPayload,
+  type CompleteOrderPayload,
+  type CancelOrderPayload,
+} from '@/lib/api/order.api';
 import { api } from '@/lib/api';
 import { customToast as toast } from '@/components/ui/toast-with-copy';
 
@@ -25,7 +32,8 @@ export function useCreateOrder() {
 export function useUpdateOrder() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateOrderPayload }) => orderApi.update(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateOrderPayload }) =>
+      orderApi.update(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] });
       qc.invalidateQueries({ queryKey: ['order'] });
@@ -40,8 +48,7 @@ export function useUpdateOrder() {
 export function usePayOrder() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: PayOrderPayload }) =>
-      orderApi.pay(id, data),
+    mutationFn: ({ id, data }: { id: string; data: PayOrderPayload }) => orderApi.pay(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] });
       toast.success('Thanh toán bổ sung thành công');

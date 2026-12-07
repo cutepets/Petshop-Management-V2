@@ -1,10 +1,7 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 
-import {
-  buildOrderPaymentBadges,
-  resolveOrderPaymentDisplay,
-} from './order-payment-display'
+import { buildOrderPaymentBadges, resolveOrderPaymentDisplay } from './order-payment-display';
 
 test('resolves prepayment display from source transaction instead of voucher code', () => {
   const display = resolveOrderPaymentDisplay(
@@ -25,22 +22,22 @@ test('resolves prepayment display from source transaction instead of voucher cod
         ],
       },
     ],
-  )
+  );
 
-  assert.equal(display.label, 'Tiền Mặt')
-  assert.equal(display.method, 'CASH')
-})
+  assert.equal(display.label, 'Tiền Mặt');
+  assert.equal(display.method, 'CASH');
+});
 
 test('shows exchange credit as exchange instead of source order payment method text', () => {
   const display = resolveOrderPaymentDisplay({
     method: 'ORDER_CREDIT',
     amount: 85_000,
     paymentAccountLabel: 'Đổi hàng từ DH260506011',
-  })
+  });
 
-  assert.equal(display.label, 'Đổi hàng')
-  assert.equal(display.method, 'ORDER_CREDIT')
-})
+  assert.equal(display.label, 'Đổi hàng');
+  assert.equal(display.method, 'ORDER_CREDIT');
+});
 
 test('builds order payment badges without showing voucher code for prepayment rows', () => {
   const badges = buildOrderPaymentBadges({
@@ -68,10 +65,7 @@ test('builds order payment badges without showing voucher code for prepayment ro
         ],
       },
     ],
-  })
+  });
 
-  assert.deepEqual(
-    badges,
-    [{ label: 'Tiền Mặt', method: 'CASH' }],
-  )
-})
+  assert.deepEqual(badges, [{ label: 'Tiền Mặt', method: 'CASH' }]);
+});

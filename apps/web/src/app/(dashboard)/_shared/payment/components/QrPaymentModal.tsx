@@ -1,23 +1,23 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import { Copy, Landmark, QrCode, RefreshCw } from 'lucide-react'
-import type { OrderPaymentIntent } from '@/lib/api/order.api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { findVietQrBank } from '@/lib/constants/vietqr-banks'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonSecondaryClass } from '@/components/ui/form-layout'
+import Image from 'next/image';
+import { Copy, Landmark, QrCode, RefreshCw } from 'lucide-react';
+import type { OrderPaymentIntent } from '@/lib/api/order.api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { findVietQrBank } from '@/lib/constants/vietqr-banks';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonSecondaryClass } from '@/components/ui/form-layout';
 
 export interface QrPaymentModalProps {
-  isOpen: boolean
-  intent: OrderPaymentIntent | null
-  onClose: () => void
-  onRefresh?: () => void
-  isRefreshing?: boolean
+  isOpen: boolean;
+  intent: OrderPaymentIntent | null;
+  onClose: () => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 function formatCurrency(value: number) {
-  return `${new Intl.NumberFormat('vi-VN').format(value)} đ`
+  return `${new Intl.NumberFormat('vi-VN').format(value)} đ`;
 }
 
 export function QrPaymentModal({
@@ -27,19 +27,19 @@ export function QrPaymentModal({
   onRefresh,
   isRefreshing = false,
 }: QrPaymentModalProps) {
-  if (!intent) return null
+  if (!intent) return null;
 
-  const orderNumber = intent.order?.orderNumber ?? intent.code
-  const bankLabel = intent.paymentMethod.bankName || intent.paymentMethod.name
-  const bank = findVietQrBank(intent.paymentMethod.bankName ?? null)
-  const bankLogo = bank?.logo ?? null
-  const isPaid = intent.status === 'PAID'
+  const orderNumber = intent.order?.orderNumber ?? intent.code;
+  const bankLabel = intent.paymentMethod.bankName || intent.paymentMethod.name;
+  const bank = findVietQrBank(intent.paymentMethod.bankName ?? null);
+  const bankLogo = bank?.logo ?? null;
+  const isPaid = intent.status === 'PAID';
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={isPaid ? 'Đã nhận thanh toán' : `Chờ thanh toán qua ${bankLabel}`}
       description={
@@ -214,8 +214,8 @@ export function QrPaymentModal({
                 type="button"
                 aria-label="Copy nội dung chuyển khoản"
                 onClick={() => {
-                  navigator.clipboard.writeText(intent.transferContent)
-                  toast.success('Đã copy nội dung chuyển khoản')
+                  navigator.clipboard.writeText(intent.transferContent);
+                  toast.success('Đã copy nội dung chuyển khoản');
                 }}
                 className="border-border bg-background-secondary text-foreground-muted hover:text-foreground-base inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors"
               >
@@ -273,5 +273,5 @@ export function QrPaymentModal({
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

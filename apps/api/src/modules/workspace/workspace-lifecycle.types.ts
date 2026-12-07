@@ -1,18 +1,18 @@
-import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator'
+import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class WorkspaceDeletionRequestDto {
   @IsOptional()
   @IsBoolean()
-  dryRun?: boolean
+  dryRun?: boolean;
 
   @IsOptional()
   @IsString()
   @MinLength(2)
-  confirmation?: string
+  confirmation?: string;
 }
 
 export type WorkspaceLifecycleActor = {
-  userId: string
-  workspaceId: string
-  workspaceRole: string
-}
+  userId: string;
+  workspaceId: string;
+  workspaceRole: string;
+};

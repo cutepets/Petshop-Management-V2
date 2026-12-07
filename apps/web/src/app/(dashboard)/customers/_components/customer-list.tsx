@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   BadgeCheck,
@@ -16,16 +16,16 @@ import {
   RefreshCw,
   Trash2,
   Users,
-} from 'lucide-react'
-import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list'
-import { api } from '@/lib/api'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { customerApi } from '@/lib/api/customer.api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { CrmImportExportDropdown } from '@/components/crm/CrmImportExportDropdown'
-import type { Customer } from '@petshop/shared'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+} from 'lucide-react';
+import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list';
+import { api } from '@/lib/api';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { customerApi } from '@/lib/api/customer.api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { CrmImportExportDropdown } from '@/components/crm/CrmImportExportDropdown';
+import type { Customer } from '@petshop/shared';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs';
 import {
   ColumnConfigButton,
   DataListPage,
@@ -45,13 +45,13 @@ import {
   toolbarIconButtonClass,
   toolbarPrimaryButtonClass,
   type DenseColumnDef,
-} from '@/components/ui/dense-data-table'
-import { cn, formatCurrency } from '@/lib/utils'
+} from '@/components/ui/dense-data-table';
+import { cn, formatCurrency } from '@/lib/utils';
 
 const CustomerFormModal = dynamic(
   () => import('./customer-form-modal').then((mod) => mod.CustomerFormModal),
   { ssr: false },
-)
+);
 
 // ── Types & Constants ────────────────────────────────────────────────────────
 type DisplayColumnId =
@@ -70,9 +70,9 @@ type DisplayColumnId =
   | 'spent'
   | 'orders'
   | 'created'
-  | 'status'
+  | 'status';
 
-type PinFilterId = 'tier' | 'status'
+type PinFilterId = 'tier' | 'status';
 
 const TIER_TABS: PageTabItem[] = [
   { id: '', label: 'Tất cả' },
@@ -80,13 +80,13 @@ const TIER_TABS: PageTabItem[] = [
   { id: 'SILVER', label: 'Bạc' },
   { id: 'GOLD', label: 'Vàng' },
   { id: 'DIAMOND', label: 'Kim cương' },
-]
+];
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Trạng thái: Tất cả' },
   { value: 'true', label: 'Hoạt động' },
   { value: 'false', label: 'Vô hiệu hoá' },
-]
+];
 
 const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
   'code',
@@ -98,7 +98,7 @@ const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
   'tier',
   'spent',
   'status',
-]
+];
 
 const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
   {
@@ -124,27 +124,27 @@ const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
   { id: 'orders', label: 'Đơn hàng', width: 'w-[84px]', align: 'center', priority: 3 },
   { id: 'created', label: 'Ngày tạo', width: 'w-[112px]', priority: 4 },
   { id: 'status', label: 'Trạng thái', width: 'w-[108px]', align: 'center', priority: 2 },
-]
+];
 
-const LOCKED_COLUMNS = new Set<DisplayColumnId>(['code'])
+const LOCKED_COLUMNS = new Set<DisplayColumnId>(['code']);
 
 const TIER_BADGE: Record<string, string> = {
   BRONZE: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
   SILVER: 'border-slate-400/30 bg-slate-500/10 text-slate-700 dark:text-slate-300',
   GOLD: 'border-yellow-500/35 bg-yellow-500/12 text-yellow-700 dark:text-yellow-300',
   DIAMOND: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
-}
+};
 
 const TIER_LABEL: Record<string, string> = {
   BRONZE: 'Đồng',
   SILVER: 'Bạc',
   GOLD: 'Vàng',
   DIAMOND: 'Kim cương',
-}
+};
 
 function TierBadge({ tier }: { tier: string }) {
-  const label = TIER_LABEL[tier] ?? TIER_LABEL.BRONZE
-  const cls = TIER_BADGE[tier] ?? TIER_BADGE.BRONZE
+  const label = TIER_LABEL[tier] ?? TIER_LABEL.BRONZE;
+  const cls = TIER_BADGE[tier] ?? TIER_BADGE.BRONZE;
   return (
     <span
       className={cn(
@@ -154,81 +154,81 @@ function TierBadge({ tier }: { tier: string }) {
     >
       {label}
     </span>
-  )
+  );
 }
 
 function getDisplayPoints(points: unknown) {
-  const normalized = Number(points ?? 0)
-  return Number.isFinite(normalized) ? Math.max(0, normalized) : 0
+  const normalized = Number(points ?? 0);
+  return Number.isFinite(normalized) ? Math.max(0, normalized) : 0;
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
 export function CustomerList() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const queryClient = useQueryClient()
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const {
     hasAnyPermission,
     hasPermission,
     isLoading: isAuthLoading,
     isSuperAdmin,
-  } = useAuthorization()
+  } = useAuthorization();
 
-  const canReadCustomers = hasAnyPermission(['customer.read.all', 'customer.read.assigned'])
-  const canCreateCustomer = hasPermission('customer.create')
-  const canUpdateCustomer = hasPermission('customer.update')
-  const canDeleteCustomer = hasPermission('customer.delete')
+  const canReadCustomers = hasAnyPermission(['customer.read.all', 'customer.read.assigned']);
+  const canCreateCustomer = hasPermission('customer.create');
+  const canUpdateCustomer = hasPermission('customer.update');
+  const canDeleteCustomer = hasPermission('customer.delete');
   const canImportCrm = hasAnyPermission([
     'customer.create',
     'customer.update',
     'pet.create',
     'pet.update',
-  ])
+  ]);
 
-  const [search, setSearch] = useState('')
-  const [tier, setTier] = useState('')
-  const [isActiveFilter, setIsActiveFilter] = useState('')
+  const [search, setSearch] = useState('');
+  const [tier, setTier] = useState('');
+  const [isActiveFilter, setIsActiveFilter] = useState('');
 
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
-  const reportSource = searchParams.get('from')
-  const reportTab = searchParams.get('tab')
-  const scopedBranchId = searchParams.get('branchId')?.trim() || undefined
-  const scopedDateFrom = searchParams.get('dateFrom')?.trim() || undefined
-  const scopedDateTo = searchParams.get('dateTo')?.trim() || undefined
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const reportSource = searchParams.get('from');
+  const reportTab = searchParams.get('tab');
+  const scopedBranchId = searchParams.get('branchId')?.trim() || undefined;
+  const scopedDateFrom = searchParams.get('dateFrom')?.trim() || undefined;
+  const scopedDateTo = searchParams.get('dateTo')?.trim() || undefined;
   const shouldApplyReportActivityRange =
     reportSource === 'reports' &&
     reportTab === 'customers' &&
-    Boolean(scopedDateFrom && scopedDateTo)
+    Boolean(scopedDateFrom && scopedDateTo);
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
     initialVisibleColumns: INITIAL_VISIBLE_COLUMNS,
     initialTopFilterVisibility: { tier: true, status: false },
     storageKey: 'customer-list-columns-v5',
-  })
+  });
 
-  const { columnSort, orderedVisibleColumns, visibleColumns, columnOrder } = dataListState
+  const { columnSort, orderedVisibleColumns, visibleColumns, columnOrder } = dataListState;
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (!canReadCustomers) {
-      router.replace('/dashboard')
+      router.replace('/dashboard');
     }
-  }, [canReadCustomers, isAuthLoading, router])
+  }, [canReadCustomers, isAuthLoading, router]);
 
   useEffect(() => {
-    const nextSearch = searchParams.get('search') ?? ''
-    const nextTier = searchParams.get('tier') ?? ''
-    const nextStatus = searchParams.get('status') ?? ''
-    const nextPage = Number(searchParams.get('page') ?? '1')
-    const nextPageSize = Number(searchParams.get('limit') ?? '20')
+    const nextSearch = searchParams.get('search') ?? '';
+    const nextTier = searchParams.get('tier') ?? '';
+    const nextStatus = searchParams.get('status') ?? '';
+    const nextPage = Number(searchParams.get('page') ?? '1');
+    const nextPageSize = Number(searchParams.get('limit') ?? '20');
 
-    setSearch((current) => (current !== nextSearch ? nextSearch : current))
-    setTier((current) => (current !== nextTier ? nextTier : current))
-    setIsActiveFilter((current) => (current !== nextStatus ? nextStatus : current))
+    setSearch((current) => (current !== nextSearch ? nextSearch : current));
+    setTier((current) => (current !== nextTier ? nextTier : current));
+    setIsActiveFilter((current) => (current !== nextStatus ? nextStatus : current));
     setPage((current) =>
       Number.isFinite(nextPage) && nextPage > 0
         ? current !== nextPage
@@ -237,7 +237,7 @@ export function CustomerList() {
         : current !== 1
           ? 1
           : current,
-    )
+    );
     setPageSize((current) =>
       Number.isFinite(nextPageSize) && nextPageSize > 0
         ? current !== nextPageSize
@@ -246,33 +246,33 @@ export function CustomerList() {
         : current !== 20
           ? 20
           : current,
-    )
-  }, [searchParams])
+    );
+  }, [searchParams]);
 
   useEffect(() => {
-    if (isAuthLoading || !canReadCustomers) return
+    if (isAuthLoading || !canReadCustomers) return;
 
-    const nextParams = new URLSearchParams(searchParams.toString())
+    const nextParams = new URLSearchParams(searchParams.toString());
 
-    if (search.trim()) nextParams.set('search', search.trim())
-    else nextParams.delete('search')
+    if (search.trim()) nextParams.set('search', search.trim());
+    else nextParams.delete('search');
 
-    if (tier) nextParams.set('tier', tier)
-    else nextParams.delete('tier')
+    if (tier) nextParams.set('tier', tier);
+    else nextParams.delete('tier');
 
-    if (isActiveFilter) nextParams.set('status', isActiveFilter)
-    else nextParams.delete('status')
+    if (isActiveFilter) nextParams.set('status', isActiveFilter);
+    else nextParams.delete('status');
 
-    if (page > 1) nextParams.set('page', String(page))
-    else nextParams.delete('page')
+    if (page > 1) nextParams.set('page', String(page));
+    else nextParams.delete('page');
 
-    if (pageSize !== 20) nextParams.set('limit', String(pageSize))
-    else nextParams.delete('limit')
+    if (pageSize !== 20) nextParams.set('limit', String(pageSize));
+    else nextParams.delete('limit');
 
-    const currentQuery = searchParams.toString()
-    const nextQuery = nextParams.toString()
+    const currentQuery = searchParams.toString();
+    const nextQuery = nextParams.toString();
     if (currentQuery !== nextQuery) {
-      router.replace(nextQuery ? `/customers?${nextQuery}` : '/customers', { scroll: false })
+      router.replace(nextQuery ? `/customers?${nextQuery}` : '/customers', { scroll: false });
     }
   }, [
     canReadCustomers,
@@ -284,23 +284,23 @@ export function CustomerList() {
     search,
     searchParams,
     tier,
-  ])
+  ]);
 
   // ── Queries ──────────────────────────────────────────────────────────────────
   const { data: groupsData } = useQuery({
     queryKey: ['settings', 'customer-groups'],
     queryFn: async () => {
-      const res = await api.get('/customer-groups')
-      return (res.data.data ?? []) as Array<{ id: string; name: string; color?: string }>
+      const res = await api.get('/customer-groups');
+      return (res.data.data ?? []) as Array<{ id: string; name: string; color?: string }>;
     },
     staleTime: 5 * 60 * 1000,
-  })
+  });
 
   const groupMap = useMemo(() => {
-    const map: Record<string, { name: string; color?: string }> = {}
-    for (const g of groupsData ?? []) map[g.id] = { name: g.name, color: g.color }
-    return map
-  }, [groupsData])
+    const map: Record<string, { name: string; color?: string }> = {};
+    for (const g of groupsData ?? []) map[g.id] = { name: g.name, color: g.color };
+    return map;
+  }, [groupsData]);
 
   const customerFilters = useMemo(
     () => ({
@@ -328,7 +328,7 @@ export function CustomerList() {
       shouldApplyReportActivityRange,
       tier,
     ],
-  )
+  );
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: [
@@ -345,12 +345,12 @@ export function CustomerList() {
       columnSort.direction,
     ],
     queryFn: () => customerApi.getCustomers(customerFilters),
-  })
+  });
 
   // ── Computation ──────────────────────────────────────────────────────────────
-  const rawCustomers = useMemo(() => data?.data ?? [], [data?.data])
-  const total = data?.total ?? 0
-  const totalPages = Math.max(1, data?.totalPages ?? 1)
+  const rawCustomers = useMemo(() => data?.data ?? [], [data?.data]);
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
 
   const processedCustomers = useMemo(
     () =>
@@ -359,12 +359,12 @@ export function CustomerList() {
         points: getDisplayPoints(customer.points),
       })),
     [rawCustomers],
-  )
+  );
 
   const visibleRowIds = useMemo(
     () => processedCustomers.map((c: any) => `c:${c.id}`),
     [processedCustomers],
-  )
+  );
 
   const {
     selectedRowIds,
@@ -372,95 +372,95 @@ export function CustomerList() {
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
 
   const selectedCustomerIds = useMemo(
     () => Array.from(selectedRowIds).map((id) => id.replace(/^c:/, '')),
     [selectedRowIds],
-  )
+  );
 
   const pageSummary = useMemo(() => {
     const targetRows =
       selectedCustomerIds.length > 0
         ? processedCustomers.filter((c: any) => selectedCustomerIds.includes(c.id))
-        : processedCustomers
+        : processedCustomers;
     return targetRows.reduce(
       (acc: { spent: number; debt: number }, c: any) => {
-        acc.spent += Number(c.totalSpent || 0)
-        acc.debt += Number(c.debt || 0)
-        return acc
+        acc.spent += Number(c.totalSpent || 0);
+        acc.debt += Number(c.debt || 0);
+        return acc;
       },
       { spent: 0, debt: 0 },
-    )
-  }, [processedCustomers, selectedCustomerIds])
+    );
+  }, [processedCustomers, selectedCustomerIds]);
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => customerApi.bulkDeleteCustomers(ids),
     onSuccess: (result) => {
       if (result.deletedIds.length > 0)
-        toast.success(`Đã xóa ${result.deletedIds.length} khách hàng`)
+        toast.success(`Đã xóa ${result.deletedIds.length} khách hàng`);
       if (result.blocked.length > 0)
-        toast.error(`${result.blocked.length} khách hàng không thể xóa`)
-      queryClient.invalidateQueries({ queryKey: ['customers'] })
-      clearSelection()
+        toast.error(`${result.blocked.length} khách hàng không thể xóa`);
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      clearSelection();
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Không thể xóa hàng loạt khách hàng')
+      toast.error(err?.response?.data?.message || 'Không thể xóa hàng loạt khách hàng');
     },
-  })
+  });
 
   const hasActiveFilters = Boolean(
     search.trim() || tier || isActiveFilter || reportSource === 'reports',
-  )
+  );
 
   const clearFilters = () => {
-    setTier('')
-    setIsActiveFilter('')
-    setSearch('')
-    setPage(1)
+    setTier('');
+    setIsActiveFilter('');
+    setSearch('');
+    setPage(1);
     if (reportSource === 'reports') {
-      router.replace('/customers')
+      router.replace('/customers');
     }
-  }
+  };
 
   const handleResetColumns = () => {
     try {
-      window.localStorage.removeItem('customer-list-columns-v5')
+      window.localStorage.removeItem('customer-list-columns-v5');
     } catch {
       // ignore storage errors
     }
-    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS)
+    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS);
     COLUMN_OPTIONS.forEach((col) => {
-      const shouldShow = defaultVisible.has(col.id)
+      const shouldShow = defaultVisible.has(col.id);
       if (visibleColumns.has(col.id) !== shouldShow) {
-        dataListState.toggleColumn(col.id)
+        dataListState.toggleColumn(col.id);
       }
-    })
-  }
+    });
+  };
 
   // Ensure sticky-left 'code' stays first among active columns
   const activeColumns = useMemo(() => {
-    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]))
-    const list: DenseColumnDef<DisplayColumnId>[] = []
-    const codeCol = colMap.get('code')
-    if (codeCol) list.push(codeCol)
+    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]));
+    const list: DenseColumnDef<DisplayColumnId>[] = [];
+    const codeCol = colMap.get('code');
+    if (codeCol) list.push(codeCol);
     for (const id of orderedVisibleColumns) {
-      if (id === 'code') continue
-      const col = colMap.get(id)
-      if (col) list.push(col)
+      if (id === 'code') continue;
+      const col = colMap.get(id);
+      if (col) list.push(col);
     }
-    return list
-  }, [orderedVisibleColumns])
+    return list;
+  }, [orderedVisibleColumns]);
 
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawCustomers.length)
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawCustomers.length);
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canReadCustomers) {
@@ -468,7 +468,7 @@ export function CustomerList() {
       <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   const renderCellContent = (c: any, columnId: DisplayColumnId) => {
@@ -485,7 +485,7 @@ export function CustomerList() {
               </div>
             ) : null}
           </div>
-        )
+        );
       case 'contact':
         return (
           <div className="min-w-0">
@@ -498,7 +498,7 @@ export function CustomerList() {
               </div>
             ) : null}
           </div>
-        )
+        );
       case 'group':
         return c.groupId && groupMap[c.groupId] ? (
           <span className="text-foreground-secondary inline-flex items-center gap-1.5 text-[12px] font-medium">
@@ -512,20 +512,20 @@ export function CustomerList() {
           </span>
         ) : (
           <span className="text-foreground-muted text-[12px]">—</span>
-        )
+        );
       case 'address':
         return (
           <div className="text-foreground-muted flex max-w-[210px] items-center gap-1 text-[12px]">
             <MapPin size={11} className="shrink-0 opacity-70" />
             <span className="truncate">{c.address || '—'}</span>
           </div>
-        )
+        );
       case 'petCount':
         return (
           <span className="bg-background-tertiary text-foreground-secondary inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[11.5px] font-semibold tabular-nums">
             {c.pets?.length || 0}
           </span>
-        )
+        );
       case 'petNames':
         return (
           <div
@@ -534,7 +534,7 @@ export function CustomerList() {
           >
             {c.pets?.map((p: any) => p.name).join(', ') || '—'}
           </div>
-        )
+        );
       case 'debt':
         return (
           <span
@@ -545,47 +545,47 @@ export function CustomerList() {
           >
             {formatCurrency(c.debt ?? 0)}
           </span>
-        )
+        );
       case 'spaCount':
         return (
           <span className="text-foreground-secondary text-[12.5px] tabular-nums">
             {c.pets?.reduce((sum: number, p: any) => sum + (p._count?.groomingSessions || 0), 0) ||
               0}
           </span>
-        )
+        );
       case 'hotelCount':
         return (
           <span className="text-foreground-secondary text-[12.5px] tabular-nums">
             {c._count?.hotelStays || 0}
           </span>
-        )
+        );
       case 'tier':
-        return <TierBadge tier={c.tier} />
+        return <TierBadge tier={c.tier} />;
       case 'points':
         return (
           <span className="text-foreground-base text-[12.5px] font-semibold tabular-nums">
             {(c.points ?? 0).toLocaleString('vi-VN')}
           </span>
-        )
+        );
       case 'spent':
         return (
           <span className="text-foreground-base text-[13px] font-semibold tabular-nums">
             {formatCurrency(c.totalSpent ?? 0)}
           </span>
-        )
+        );
       case 'orders':
         return (
           <span className="bg-background-tertiary text-foreground-secondary inline-flex items-center rounded px-1.5 py-0.5 text-[11.5px] font-medium tabular-nums">
             {c.totalOrders ?? 0}
           </span>
-        )
+        );
       case 'created':
         return (
           <span className="text-foreground-muted inline-flex items-center gap-1 text-[12px] tabular-nums">
             <CalendarDays size={11} className="shrink-0 opacity-70" />
             {c.createdAt ? new Date(c.createdAt).toLocaleDateString('vi-VN') : '—'}
           </span>
-        )
+        );
       case 'status':
         return c.isActive !== false ? (
           <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
@@ -597,11 +597,11 @@ export function CustomerList() {
             <AlertCircle size={11} />
             Vô hiệu
           </span>
-        )
+        );
       default:
-        return null
+        return null;
     }
-  }
+  };
 
   return (
     <>
@@ -613,9 +613,9 @@ export function CustomerList() {
             tabs={TIER_TABS.map((t) => (t.id === tier ? { ...t, badge: total } : t))}
             activeTab={tier}
             onChange={(nextTier) => {
-              setTier(nextTier)
-              setPage(1)
-              clearSelection()
+              setTier(nextTier);
+              setPage(1);
+              clearSelection();
             }}
             rightSlot={
               <Link
@@ -632,8 +632,8 @@ export function CustomerList() {
           <FilterBar
             searchValue={search}
             onSearchChange={(v) => {
-              setSearch(v)
-              setPage(1)
+              setSearch(v);
+              setPage(1);
             }}
             searchPlaceholder="Tìm tên, mã KH, SĐT, email..."
             filters={
@@ -642,8 +642,8 @@ export function CustomerList() {
                   ariaLabel="Lọc theo trạng thái"
                   value={isActiveFilter}
                   onChange={(value) => {
-                    setIsActiveFilter(value)
-                    setPage(1)
+                    setIsActiveFilter(value);
+                    setPage(1);
                   }}
                   options={STATUS_OPTIONS}
                 />
@@ -693,8 +693,8 @@ export function CustomerList() {
                   currentPageCount={processedCustomers.length}
                   totalCustomerCount={total}
                   onImported={() => {
-                    queryClient.invalidateQueries({ queryKey: ['customers'] })
-                    queryClient.invalidateQueries({ queryKey: ['pets'] })
+                    queryClient.invalidateQueries({ queryKey: ['customers'] });
+                    queryClient.invalidateQueries({ queryKey: ['pets'] });
                   }}
                 />
               </>
@@ -704,8 +704,8 @@ export function CustomerList() {
                 <button
                   type="button"
                   onClick={() => {
-                    setEditingCustomer(null)
-                    setIsModalOpen(true)
+                    setEditingCustomer(null);
+                    setIsModalOpen(true);
                   }}
                   className={toolbarPrimaryButtonClass}
                 >
@@ -726,7 +726,7 @@ export function CustomerList() {
                   if (
                     await confirmDialog(`Xóa ${selectedCustomerIds.length} khách hàng đã chọn?`)
                   ) {
-                    bulkDeleteMutation.mutate(selectedCustomerIds)
+                    bulkDeleteMutation.mutate(selectedCustomerIds);
                   }
                 }}
                 className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/15 disabled:opacity-50 dark:text-rose-400"
@@ -770,8 +770,8 @@ export function CustomerList() {
                   <button
                     type="button"
                     onClick={() => {
-                      setEditingCustomer(null)
-                      setIsModalOpen(true)
+                      setEditingCustomer(null);
+                      setIsModalOpen(true);
                     }}
                     className={toolbarPrimaryButtonClass}
                   >
@@ -791,13 +791,13 @@ export function CustomerList() {
               rangeStart={rangeStart}
               rangeEnd={rangeEnd}
               onPageChange={(nextPage) => {
-                setPage(nextPage)
-                clearSelection()
+                setPage(nextPage);
+                clearSelection();
               }}
               onPageSizeChange={(nextSize) => {
-                setPageSize(nextSize)
-                setPage(1)
-                clearSelection()
+                setPageSize(nextSize);
+                setPage(1);
+                clearSelection();
               }}
               pageSizeOptions={[20, 50, 100]}
               summarySlot={
@@ -836,9 +836,9 @@ export function CustomerList() {
           }
         >
           {processedCustomers.map((c: any) => {
-            const rowId = `c:${c.id}`
-            const isSelected = selectedRowIds.has(rowId)
-            const detailHref = `/customers/${c.id}`
+            const rowId = `c:${c.id}`;
+            const isSelected = selectedRowIds.has(rowId);
+            const detailHref = `/customers/${c.id}`;
 
             return (
               <tr
@@ -868,7 +868,7 @@ export function CustomerList() {
                           {c.customerCode || '—'}
                         </Link>
                       </DenseStickyLeftCell>
-                    )
+                    );
                   }
 
                   const alignClass =
@@ -876,7 +876,7 @@ export function CustomerList() {
                       ? 'text-right'
                       : col.align === 'center'
                         ? 'text-center'
-                        : 'text-left'
+                        : 'text-left';
 
                   return (
                     <td
@@ -891,7 +891,7 @@ export function CustomerList() {
                     >
                       {renderCellContent(c, col.id)}
                     </td>
-                  )
+                  );
                 })}
 
                 <DenseStickyRightCell selected={isSelected} className="w-[78px]">
@@ -910,8 +910,8 @@ export function CustomerList() {
                         title="Sửa nhanh"
                         aria-label={`Sửa khách hàng ${c.fullName}`}
                         onClick={() => {
-                          setEditingCustomer(c)
-                          setIsModalOpen(true)
+                          setEditingCustomer(c);
+                          setIsModalOpen(true);
                         }}
                         className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-6 w-6 items-center justify-center rounded transition-colors"
                       >
@@ -921,7 +921,7 @@ export function CustomerList() {
                   </div>
                 </DenseStickyRightCell>
               </tr>
-            )
+            );
           })}
         </DenseDataTable>
       </DataListPage>
@@ -934,5 +934,5 @@ export function CustomerList() {
         />
       ) : null}
     </>
-  )
+  );
 }

@@ -1,35 +1,35 @@
-'use client'
+'use client';
 
-import React from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Check, ChevronDown } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import React from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Check, ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export type PageTabItem = {
-  id: string
-  label: string
-  icon?: React.ComponentType<{ size?: number; className?: string }>
-  badge?: string | number
-}
+  id: string;
+  label: string;
+  icon?: React.ComponentType<{ size?: number; className?: string }>;
+  badge?: string | number;
+};
 
 export interface PageTabsProps {
   /** Primary tabs shown directly in the 1-row horizontal strip */
-  tabs: PageTabItem[]
+  tabs: PageTabItem[];
   /** Secondary tabs grouped neatly inside a dropdown menu (e.g. "Hệ thống") */
-  overflowTabs?: PageTabItem[]
+  overflowTabs?: PageTabItem[];
   /** Label for the overflow dropdown trigger */
-  overflowLabel?: string
+  overflowLabel?: string;
   /** Heading inside the overflow dropdown menu */
-  overflowHeading?: string
-  activeTab: string
-  onChange: (tabId: string) => void
+  overflowHeading?: string;
+  activeTab: string;
+  onChange: (tabId: string) => void;
   /** Optional right-side metadata / actions */
-  rightSlot?: React.ReactNode
+  rightSlot?: React.ReactNode;
   /** Sticky offset class (default top-0 inside scrollable <main>) */
-  sticky?: boolean
+  sticky?: boolean;
   /** Fluid width (up to 2400px) for MISA data-list pages; default false locks to 1520px for forms */
-  fluid?: boolean
-  className?: string
+  fluid?: boolean;
+  className?: string;
 }
 
 export function PageTabs({
@@ -43,7 +43,7 @@ export function PageTabs({
   sticky = true,
   className,
 }: PageTabsProps) {
-  const activeOverflowTab = overflowTabs.find((tab) => tab.id === activeTab)
+  const activeOverflowTab = overflowTabs.find((tab) => tab.id === activeTab);
 
   return (
     <div
@@ -60,8 +60,8 @@ export function PageTabs({
           className="no-scrollbar flex h-full min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto"
         >
           {tabs.map((tab) => {
-            const Icon = tab.icon
-            const isActive = activeTab === tab.id
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
 
             return (
               <button
@@ -106,7 +106,7 @@ export function PageTabs({
                   />
                 ) : null}
               </button>
-            )
+            );
           })}
 
           {overflowTabs.length > 0 ? (
@@ -153,8 +153,8 @@ export function PageTabs({
                     {overflowHeading}
                   </div>
                   {overflowTabs.map((tab) => {
-                    const Icon = tab.icon
-                    const isActive = activeTab === tab.id
+                    const Icon = tab.icon;
+                    const isActive = activeTab === tab.id;
                     return (
                       <DropdownMenu.Item
                         key={tab.id}
@@ -174,7 +174,7 @@ export function PageTabs({
                           <Check size={14} className="text-primary-600 shrink-0" />
                         ) : null}
                       </DropdownMenu.Item>
-                    )
+                    );
                   })}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
@@ -187,5 +187,5 @@ export function PageTabs({
         ) : null}
       </div>
     </div>
-  )
+  );
 }

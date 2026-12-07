@@ -106,24 +106,24 @@ Moi tool la application capability, khong phai ham query tuy y:
 
 ```ts
 type AiToolDefinition = {
-  name: string
-  description: string
-  permission: string
-  riskLevel: "low" | "medium" | "high"
-  inputSchema: unknown
-  scope: "workspace" | "branch" | "user"
-  handler: (input: unknown, actor: ActorContext) => Promise<AiToolResult>
-}
+  name: string;
+  description: string;
+  permission: string;
+  riskLevel: 'low' | 'medium' | 'high';
+  inputSchema: unknown;
+  scope: 'workspace' | 'branch' | 'user';
+  handler: (input: unknown, actor: ActorContext) => Promise<AiToolResult>;
+};
 
 type AiToolResult = {
-  status: "ok" | "empty" | "blocked" | "error"
-  summary: string
-  findings: unknown[]
-  evidence?: unknown[]
-  recommendedActions?: string[]
-  warnings?: string[]
-  nextCursor?: string
-}
+  status: 'ok' | 'empty' | 'blocked' | 'error';
+  summary: string;
+  findings: unknown[];
+  evidence?: unknown[];
+  recommendedActions?: string[];
+  warnings?: string[];
+  nextCursor?: string;
+};
 ```
 
 Result phai co summary de model hieu nhanh, evidence de nguoi dung kiem tra va warning khi du lieu khong day du. Tool doc khong duoc tu dong chuyen thanh tool ghi.
@@ -140,14 +140,14 @@ WebMCP la adapter tren giao dien, khong phai security boundary moi va khong thay
 
 ## 6. Delivery roadmap
 
-| Stage | Outcome | Gate |
-| --- | --- | --- |
-| A0 Contract | ActorContext, tool schema, evidence, error va trace contract | API/AI dung mot permission resolver |
-| A1 Tenant-safe runtime | Workspace/branch binding, quota, retention, redaction | Cross-tenant va permission tests pass |
-| A2 Assistant UX | History, resume/cancel, empty/error/loading, citations | Authenticated E2E pass |
-| A3 Safe actions | Preview, confirmation, idempotency, audit, rollback | Khong execute khi thieu gate |
-| A4 Provider/OAuth | Capability matrix, retry/fallback, OAuth expiry/revoke | Mock va real adapter tests pass |
-| A5 Operations | Cost, latency, quality, abuse metrics va alerts | On-call va rollback runbook pass |
+| Stage                  | Outcome                                                      | Gate                                  |
+| ---------------------- | ------------------------------------------------------------ | ------------------------------------- |
+| A0 Contract            | ActorContext, tool schema, evidence, error va trace contract | API/AI dung mot permission resolver   |
+| A1 Tenant-safe runtime | Workspace/branch binding, quota, retention, redaction        | Cross-tenant va permission tests pass |
+| A2 Assistant UX        | History, resume/cancel, empty/error/loading, citations       | Authenticated E2E pass                |
+| A3 Safe actions        | Preview, confirmation, idempotency, audit, rollback          | Khong execute khi thieu gate          |
+| A4 Provider/OAuth      | Capability matrix, retry/fallback, OAuth expiry/revoke       | Mock va real adapter tests pass       |
+| A5 Operations          | Cost, latency, quality, abuse metrics va alerts              | On-call va rollback runbook pass      |
 
 ## 7. Definition of done
 

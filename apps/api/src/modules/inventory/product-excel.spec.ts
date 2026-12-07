@@ -1,10 +1,10 @@
-import { analyzeProductExcelRows, deriveProductExcelRowType } from './product-excel'
+import { analyzeProductExcelRows, deriveProductExcelRowType } from './product-excel';
 
 describe('product Excel row type inference', () => {
   it('infers conversion rows from source SKU and conversion rate', () => {
-    expect(deriveProductExcelRowType()).toBe('VARIANT')
-    expect(deriveProductExcelRowType('BASE-SKU')).toBe('CONVERSION')
-    expect(deriveProductExcelRowType(undefined, 12)).toBe('CONVERSION')
+    expect(deriveProductExcelRowType()).toBe('VARIANT');
+    expect(deriveProductExcelRowType('BASE-SKU')).toBe('CONVERSION');
+    expect(deriveProductExcelRowType(undefined, 12)).toBe('CONVERSION');
 
     const analysis = analyzeProductExcelRows(
       [
@@ -29,12 +29,12 @@ describe('product Excel row type inference', () => {
           'conversionRate',
         ],
       },
-    )
+    );
 
-    expect(analysis.normalizedRows.map((row) => row.rowType)).toEqual(['VARIANT', 'CONVERSION'])
-    expect(analysis.groups[0]?.groupMessages).toEqual([])
-    expect(Array.from(analysis.groups[0]?.rowMessages.values() ?? []).flat()).toEqual([])
-  })
+    expect(analysis.normalizedRows.map((row) => row.rowType)).toEqual(['VARIANT', 'CONVERSION']);
+    expect(analysis.groups[0]?.groupMessages).toEqual([]);
+    expect(Array.from(analysis.groups[0]?.rowMessages.values() ?? []).flat()).toEqual([]);
+  });
 
   it('rejects a partial conversion pair', () => {
     const analysis = analyzeProductExcelRows(
@@ -58,11 +58,11 @@ describe('product Excel row type inference', () => {
           'conversionRate',
         ],
       },
-    )
+    );
 
-    expect(analysis.normalizedRows[0]?.rowType).toBe('CONVERSION')
+    expect(analysis.normalizedRows[0]?.rowType).toBe('CONVERSION');
     expect(
       Array.from(analysis.groups[0]?.rowMessages.values() ?? []).flat().length,
-    ).toBeGreaterThan(0)
-  })
-})
+    ).toBeGreaterThan(0);
+  });
+});

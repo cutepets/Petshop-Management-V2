@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { JwtPayload } from '@petshop/shared';
 import { DatabaseService } from '../../../database/database.service.js';
 import { runBulkDelete } from '../../../common/utils/bulk-delete.util.js';
@@ -9,7 +14,10 @@ import {
 } from './order-deletion.application.js';
 import { OrderInventoryService } from './order-inventory.service.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'
+>;
 
 @Injectable()
 export class OrderDeletionService {
@@ -24,7 +32,11 @@ export class OrderDeletionService {
     }
   }
 
-  async deleteOrderCascade(id: string, staffId: string, user?: AccessUser): Promise<{ success: true; deletedIds: string[]; deletedOrderNumbers: string[] }> {
+  async deleteOrderCascade(
+    id: string,
+    staffId: string,
+    user?: AccessUser,
+  ): Promise<{ success: true; deletedIds: string[]; deletedOrderNumbers: string[] }> {
     void staffId;
     this.assertCanPermanentlyDeleteOrder(user);
 
@@ -49,10 +61,7 @@ export class OrderDeletionService {
         (tx as any).orderPayment.findMany({ where: { orderId: { in: orderIds } } }),
         (tx as any).transaction.findMany({
           where: {
-            OR: [
-              { orderId: { in: orderIds } },
-              { refType: 'ORDER', refId: { in: orderIds } },
-            ],
+            OR: [{ orderId: { in: orderIds } }, { refType: 'ORDER', refId: { in: orderIds } }],
           },
         }),
         (tx as any).paymentIntent.findMany({
@@ -71,7 +80,8 @@ export class OrderDeletionService {
 
       const transactionsByOrderId = new Map<string, any[]>();
       for (const transaction of transactions) {
-        const transactionOrderId = transaction.orderId ?? (transaction.refType === 'ORDER' ? transaction.refId : null);
+        const transactionOrderId =
+          transaction.orderId ?? (transaction.refType === 'ORDER' ? transaction.refId : null);
         if (!transactionOrderId) continue;
         const entries = transactionsByOrderId.get(transactionOrderId) ?? [];
         entries.push(transaction);
@@ -79,14 +89,19 @@ export class OrderDeletionService {
       }
 
       await reverseOrderStockTransactions(tx as any, orderIds);
-      await rollbackOrderCustomerAndSales(tx as any, {
-        orders,
-        paymentsByOrderId,
-        transactionsByOrderId,
-        loyaltyPointValue: Number(systemConfig?.loyaltyPointValue ?? 1000) || 1000,
-      }, {
-        applyCompletedProductSalesDelta: (transaction, payload) => this.inventoryService.applyCompletedProductSalesDelta(transaction, payload),
-      });
+      await rollbackOrderCustomerAndSales(
+        tx as any,
+        {
+          orders,
+          paymentsByOrderId,
+          transactionsByOrderId,
+          loyaltyPointValue: Number(systemConfig?.loyaltyPointValue ?? 1000) || 1000,
+        },
+        {
+          applyCompletedProductSalesDelta: (transaction, payload) =>
+            this.inventoryService.applyCompletedProductSalesDelta(transaction, payload),
+        },
+      );
 
       const paymentIntentIds = paymentIntents.map((intent: any) => intent.id);
       const webhookConditions: any[] = [{ matchedOrderId: { in: orderIds } }];
@@ -105,10 +120,7 @@ export class OrderDeletionService {
 
       await (tx as any).transaction.deleteMany({
         where: {
-          OR: [
-            { orderId: { in: orderIds } },
-            { refType: 'ORDER', refId: { in: orderIds } },
-          ],
+          OR: [{ orderId: { in: orderIds } }, { refType: 'ORDER', refId: { in: orderIds } }],
         },
       });
 

@@ -1,10 +1,10 @@
-'use client'
-import Image from 'next/image'
+'use client';
+import Image from 'next/image';
 
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import {
   AlignLeft,
   Bell,
@@ -19,13 +19,13 @@ import {
   Trash2,
   Upload,
   UserCircle2,
-} from 'lucide-react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared'
-import { stockApi } from '@/lib/api/stock.api'
-import { uploadApi } from '@/lib/api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared';
+import { stockApi } from '@/lib/api/stock.api';
+import { uploadApi } from '@/lib/api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -36,7 +36,7 @@ import {
   uiInputClass,
   uiSelectClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 const supplierSchema = z.object({
   name: z.string().min(1, 'Vui lòng nhập tên nhà cung cấp'),
@@ -48,60 +48,60 @@ const supplierSchema = z.object({
   isActive: z.boolean(),
   monthTarget: z.string().optional(),
   yearTarget: z.string().optional(),
-})
+});
 
-type SupplierFormValues = z.infer<typeof supplierSchema>
+type SupplierFormValues = z.infer<typeof supplierSchema>;
 
 type SupplierDocument = {
-  name: string
-  type: string
-  url: string
-  uploadedAt?: string
-  expiresAt?: string | null
-  notes?: string | null
-  remindBeforeDays?: number | null
-}
+  name: string;
+  type: string;
+  url: string;
+  uploadedAt?: string;
+  expiresAt?: string | null;
+  notes?: string | null;
+  remindBeforeDays?: number | null;
+};
 
 type DocumentDraft = {
-  type: string
-  expiresAt: string
-  notes: string
-  remindBeforeDays: string
-}
+  type: string;
+  expiresAt: string;
+  notes: string;
+  remindBeforeDays: string;
+};
 
 interface Props {
-  isOpen: boolean
-  onClose: () => void
-  initialData?: any | null
+  isOpen: boolean;
+  onClose: () => void;
+  initialData?: any | null;
 }
 
-const DOCUMENT_TYPES = ['Hợp đồng', 'Phiếu nhập', 'Báo giá', 'Biên bản', 'Hồ sơ pháp lý', 'Khác']
+const DOCUMENT_TYPES = ['Hợp đồng', 'Phiếu nhập', 'Báo giá', 'Biên bản', 'Hồ sơ pháp lý', 'Khác'];
 
 const DEFAULT_DOCUMENT_DRAFT: DocumentDraft = {
   type: 'Hợp đồng',
   expiresAt: '',
   notes: '',
   remindBeforeDays: '30',
-}
+};
 
 function parseOptionalNumber(value?: string) {
-  const normalized = String(value ?? '').replace(/[^\d]/g, '')
-  if (!normalized) return null
-  return Number(normalized)
+  const normalized = String(value ?? '').replace(/[^\d]/g, '');
+  if (!normalized) return null;
+  return Number(normalized);
 }
 
 function formatMoneyInput(value?: string | number | null) {
-  const normalized = String(value ?? '').replace(/[^\d]/g, '')
-  if (!normalized) return ''
-  return Number(normalized).toLocaleString('vi-VN')
+  const normalized = String(value ?? '').replace(/[^\d]/g, '');
+  if (!normalized) return '';
+  return Number(normalized).toLocaleString('vi-VN');
 }
 
 function normalizeSupplierDocument(document: any): SupplierDocument | null {
-  const name = String(document?.name ?? '').trim()
-  const url = String(document?.url ?? '').trim()
-  if (!name || !url) return null
+  const name = String(document?.name ?? '').trim();
+  const url = String(document?.url ?? '').trim();
+  if (!name || !url) return null;
 
-  const remindBeforeDaysValue = Number(document?.remindBeforeDays)
+  const remindBeforeDaysValue = Number(document?.remindBeforeDays);
 
   return {
     name,
@@ -114,25 +114,25 @@ function normalizeSupplierDocument(document: any): SupplierDocument | null {
       Number.isFinite(remindBeforeDaysValue) && remindBeforeDaysValue >= 0
         ? Math.round(remindBeforeDaysValue)
         : null,
-  }
+  };
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return 'Chưa có'
-  return new Date(value).toLocaleDateString('vi-VN')
+  if (!value) return 'Chưa có';
+  return new Date(value).toLocaleDateString('vi-VN');
 }
 
 export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
-  const queryClient = useQueryClient()
-  const isEditing = Boolean(initialData)
-  const avatarInputRef = useRef<HTMLInputElement | null>(null)
-  const documentInputRef = useRef<HTMLInputElement | null>(null)
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
-  const [documents, setDocuments] = useState<SupplierDocument[]>([])
-  const [documentDraft, setDocumentDraft] = useState<DocumentDraft>(DEFAULT_DOCUMENT_DRAFT)
-  const [uploadingAvatar, setUploadingAvatar] = useState(false)
-  const [uploadingDocument, setUploadingDocument] = useState(false)
-  const [codeTouched, setCodeTouched] = useState(false)
+  const queryClient = useQueryClient();
+  const isEditing = Boolean(initialData);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const documentInputRef = useRef<HTMLInputElement | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [documents, setDocuments] = useState<SupplierDocument[]>([]);
+  const [documentDraft, setDocumentDraft] = useState<DocumentDraft>(DEFAULT_DOCUMENT_DRAFT);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingDocument, setUploadingDocument] = useState(false);
+  const [codeTouched, setCodeTouched] = useState(false);
 
   const {
     register,
@@ -154,17 +154,17 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
       monthTarget: '',
       yearTarget: '',
     },
-  })
+  });
 
-  const monthTargetField = register('monthTarget')
-  const yearTargetField = register('yearTarget')
-  const codeField = register('code')
-  const monthTargetValue = watch('monthTarget') ?? ''
-  const yearTargetValue = watch('yearTarget') ?? ''
-  const supplierNameValue = watch('name') ?? ''
+  const monthTargetField = register('monthTarget');
+  const yearTargetField = register('yearTarget');
+  const codeField = register('code');
+  const monthTargetValue = watch('monthTarget') ?? '';
+  const yearTargetValue = watch('yearTarget') ?? '';
+  const supplierNameValue = watch('name') ?? '';
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     reset({
       name: initialData?.name || '',
@@ -176,63 +176,63 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
       isActive: initialData?.isActive ?? true,
       monthTarget: formatMoneyInput(initialData?.monthTarget),
       yearTarget: formatMoneyInput(initialData?.yearTarget),
-    })
+    });
 
-    setAvatarUrl(initialData?.avatar || null)
+    setAvatarUrl(initialData?.avatar || null);
     setDocuments(
       Array.isArray(initialData?.documents)
         ? initialData.documents
             .map((document: any) => normalizeSupplierDocument(document))
             .filter(Boolean)
         : [],
-    )
-    setDocumentDraft(DEFAULT_DOCUMENT_DRAFT)
-    setCodeTouched(Boolean(initialData?.code))
-  }, [initialData, isOpen, reset])
+    );
+    setDocumentDraft(DEFAULT_DOCUMENT_DRAFT);
+    setCodeTouched(Boolean(initialData?.code));
+  }, [initialData, isOpen, reset]);
 
   useEffect(() => {
-    if (!isOpen || codeTouched) return
+    if (!isOpen || codeTouched) return;
 
     setValue('code', supplierNameValue ? suggestBranchCodeFromName(supplierNameValue) : '', {
       shouldDirty: true,
       shouldValidate: true,
-    })
-  }, [codeTouched, isOpen, setValue, supplierNameValue])
+    });
+  }, [codeTouched, isOpen, setValue, supplierNameValue]);
 
   const invalidateSupplierQueries = () => {
-    queryClient.invalidateQueries({ queryKey: ['suppliers'] })
-    queryClient.invalidateQueries({ queryKey: ['supplier-detail'] })
-  }
+    queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+    queryClient.invalidateQueries({ queryKey: ['supplier-detail'] });
+  };
 
   const createMutation = useMutation({
     mutationFn: stockApi.createSupplier,
     onSuccess: () => {
-      toast.success('Thêm nhà cung cấp thành công')
-      invalidateSupplierQueries()
-      onClose()
+      toast.success('Thêm nhà cung cấp thành công');
+      invalidateSupplierQueries();
+      onClose();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Có lỗi xảy ra khi tạo nhà cung cấp')
+      toast.error(error?.response?.data?.message || 'Có lỗi xảy ra khi tạo nhà cung cấp');
     },
-  })
+  });
 
   const updateMutation = useMutation({
     mutationFn: (data: any) => stockApi.updateSupplier(initialData!.id, data),
     onSuccess: () => {
-      toast.success('Cập nhật nhà cung cấp thành công')
-      invalidateSupplierQueries()
-      onClose()
+      toast.success('Cập nhật nhà cung cấp thành công');
+      invalidateSupplierQueries();
+      onClose();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Có lỗi xảy ra khi cập nhật')
+      toast.error(error?.response?.data?.message || 'Có lỗi xảy ra khi cập nhật');
     },
-  })
+  });
 
   const handleAvatarUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-    setUploadingAvatar(true)
+    setUploadingAvatar(true);
     try {
       const uploadedUrl = await uploadApi.uploadImage(file, {
         scope: 'suppliers',
@@ -240,22 +240,22 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
         ownerId: initialData?.id || 'draft',
         fieldName: 'avatar',
         displayName: supplierNameValue || initialData?.name || 'supplier',
-      })
-      setAvatarUrl(uploadedUrl)
-      toast.success('Đã tải avatar NCC')
+      });
+      setAvatarUrl(uploadedUrl);
+      toast.success('Đã tải avatar NCC');
     } catch (error: any) {
-      toast.error(error?.message || 'Không thể tải avatar')
+      toast.error(error?.message || 'Không thể tải avatar');
     } finally {
-      setUploadingAvatar(false)
-      event.target.value = ''
+      setUploadingAvatar(false);
+      event.target.value = '';
     }
-  }
+  };
 
   const handleDocumentUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-    setUploadingDocument(true)
+    setUploadingDocument(true);
     try {
       const uploaded = await uploadApi.uploadFile(file, {
         scope: 'supplier-documents',
@@ -264,7 +264,7 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
         fieldName: 'documents',
         displayName:
           supplierNameValue || initialData?.name || documentDraft.type || 'supplier-document',
-      })
+      });
       setDocuments((current) => [
         ...current,
         {
@@ -276,20 +276,20 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
           notes: documentDraft.notes.trim() || null,
           remindBeforeDays: parseOptionalNumber(documentDraft.remindBeforeDays),
         },
-      ])
-      setDocumentDraft(DEFAULT_DOCUMENT_DRAFT)
-      toast.success('Đã lưu tài liệu NCC')
+      ]);
+      setDocumentDraft(DEFAULT_DOCUMENT_DRAFT);
+      toast.success('Đã lưu tài liệu NCC');
     } catch (error: any) {
-      toast.error(error?.message || 'Không thể tải tài liệu')
+      toast.error(error?.message || 'Không thể tải tài liệu');
     } finally {
-      setUploadingDocument(false)
-      event.target.value = ''
+      setUploadingDocument(false);
+      event.target.value = '';
     }
-  }
+  };
 
   const handleRemoveDocument = (index: number) => {
-    setDocuments((current) => current.filter((_, currentIndex) => currentIndex !== index))
-  }
+    setDocuments((current) => current.filter((_, currentIndex) => currentIndex !== index));
+  };
 
   const onSubmit = (data: SupplierFormValues) => {
     const payload = {
@@ -299,23 +299,23 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
       monthTarget: parseOptionalNumber(data.monthTarget),
       yearTarget: parseOptionalNumber(data.yearTarget),
       documents,
-    }
+    };
 
     if (isEditing) {
-      updateMutation.mutate(payload)
-      return
+      updateMutation.mutate(payload);
+      return;
     }
 
-    createMutation.mutate(payload)
-  }
+    createMutation.mutate(payload);
+  };
 
-  const isSaving = createMutation.isPending || updateMutation.isPending
+  const isSaving = createMutation.isPending || updateMutation.isPending;
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={isEditing ? 'Cập nhật hồ sơ nhà cung cấp' : 'Thêm nhà cung cấp mới'}
       maxWidth="3xl"
@@ -557,11 +557,11 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
                     value={watch('code') ?? ''}
                     onBlur={codeField.onBlur}
                     onChange={(event) => {
-                      setCodeTouched(true)
+                      setCodeTouched(true);
                       setValue('code', normalizeBranchCode(event.target.value), {
                         shouldDirty: true,
                         shouldValidate: true,
-                      })
+                      });
                     }}
                     maxLength={4}
                     className={`${uiInputClass} pl-9 uppercase ${errors.code ? 'border-error focus:ring-error/20' : ''}`}
@@ -672,5 +672,5 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
         </div>
       </form>
     </AppDialog>
-  )
+  );
 }

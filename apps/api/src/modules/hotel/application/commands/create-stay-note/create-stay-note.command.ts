@@ -1,5 +1,5 @@
-import type { JwtPayload } from '@petshop/shared'
-import type { CreateHotelStayNoteDto } from '../../../dto/create-hotel.dto.js'
+import type { JwtPayload } from '@petshop/shared';
+import type { CreateHotelStayNoteDto } from '../../../dto/create-hotel.dto.js';
 
 export class CreateStayNoteCommand {
   constructor(

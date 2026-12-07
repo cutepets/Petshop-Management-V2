@@ -1,5 +1,5 @@
-import React from 'react'
-import { cn } from '@/lib/utils'
+import React from 'react';
+import { cn } from '@/lib/utils';
 
 /**
  * Plan A Standard Form Control Classes
@@ -7,25 +7,25 @@ import { cn } from '@/lib/utils'
  * visually distinct disabled/readonly state (no dark bg-black/20).
  */
 export const uiInputClass =
-  'w-full h-9 rounded-lg border border-input-border bg-input px-3 text-[13.5px] text-foreground-base placeholder:text-foreground-muted/75 outline-none transition-colors hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-input-disabled disabled:text-foreground-muted read-only:bg-input-disabled read-only:text-foreground-secondary'
+  'w-full h-9 rounded-lg border border-input-border bg-input px-3 text-[13.5px] text-foreground-base placeholder:text-foreground-muted/75 outline-none transition-colors hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-input-disabled disabled:text-foreground-muted read-only:bg-input-disabled read-only:text-foreground-secondary';
 
 export const uiSelectClass =
-  'w-full h-9 rounded-lg border border-input-border bg-input px-3 text-[13.5px] text-foreground-base outline-none transition-colors hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-input-disabled disabled:text-foreground-muted cursor-pointer'
+  'w-full h-9 rounded-lg border border-input-border bg-input px-3 text-[13.5px] text-foreground-base outline-none transition-colors hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-input-disabled disabled:text-foreground-muted cursor-pointer';
 
 export const uiTextareaClass =
-  'w-full rounded-lg border border-input-border bg-input px-3 py-2 text-[13.5px] text-foreground-base placeholder:text-foreground-muted/75 outline-none transition-colors hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-input-disabled disabled:text-foreground-muted read-only:bg-input-disabled read-only:text-foreground-secondary'
+  'w-full rounded-lg border border-input-border bg-input px-3 py-2 text-[13.5px] text-foreground-base placeholder:text-foreground-muted/75 outline-none transition-colors hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:bg-input-disabled disabled:text-foreground-muted read-only:bg-input-disabled read-only:text-foreground-secondary';
 
 export const uiButtonPrimaryClass =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-4 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-55'
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary-600 px-4 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-55';
 
 export const uiButtonSecondaryClass =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-input-border bg-background-secondary px-3.5 text-[13px] font-medium text-foreground-base shadow-xs transition-colors hover:bg-background-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/25 disabled:cursor-not-allowed disabled:opacity-55'
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-input-border bg-background-secondary px-3.5 text-[13px] font-medium text-foreground-base shadow-xs transition-colors hover:bg-background-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/25 disabled:cursor-not-allowed disabled:opacity-55';
 
 export const uiButtonDangerClass =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/35 disabled:cursor-not-allowed disabled:opacity-55'
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/35 disabled:cursor-not-allowed disabled:opacity-55';
 
 export const uiButtonGhostClass =
-  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-foreground-secondary transition-colors hover:bg-background-tertiary hover:text-foreground-base disabled:cursor-not-allowed disabled:opacity-55'
+  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-foreground-secondary transition-colors hover:bg-background-tertiary hover:text-foreground-base disabled:cursor-not-allowed disabled:opacity-55';
 
 /**
  * Locks form workspace width to 1520px centered on 1920px / 2560px displays
@@ -35,8 +35,8 @@ export function FormWorkspace({
   children,
   className,
 }: {
-  children: React.ReactNode
-  className?: string
+  children: React.ReactNode;
+  className?: string;
 }) {
   return (
     <div
@@ -47,18 +47,18 @@ export function FormWorkspace({
     >
       {children}
     </div>
-  )
+  );
 }
 
 export interface FormSectionProps {
-  title?: string
-  description?: string
-  icon?: React.ReactNode
-  actions?: React.ReactNode
-  children: React.ReactNode
-  className?: string
-  bodyClassName?: string
-  noPadding?: boolean
+  title?: string;
+  description?: string;
+  icon?: React.ReactNode;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  bodyClassName?: string;
+  noPadding?: boolean;
 }
 
 export function FormSection({
@@ -106,7 +106,7 @@ export function FormSection({
       ) : null}
       <div className={cn(!noPadding && 'p-4', bodyClassName)}>{children}</div>
     </section>
-  )
+  );
 }
 
 const GRID_COLS_MAP = {
@@ -115,18 +115,18 @@ const GRID_COLS_MAP = {
   3: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
   4: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4',
   12: 'grid-cols-1 lg:grid-cols-12',
-} as const
+} as const;
 
 export function FormGrid({
   cols = 2,
   className,
   children,
 }: {
-  cols?: keyof typeof GRID_COLS_MAP
-  className?: string
-  children: React.ReactNode
+  cols?: keyof typeof GRID_COLS_MAP;
+  className?: string;
+  children: React.ReactNode;
 }) {
-  return <div className={cn('grid min-w-0 gap-3', GRID_COLS_MAP[cols], className)}>{children}</div>
+  return <div className={cn('grid min-w-0 gap-3', GRID_COLS_MAP[cols], className)}>{children}</div>;
 }
 
 export function FormField({
@@ -138,13 +138,13 @@ export function FormField({
   className,
   children,
 }: {
-  label: string
-  htmlFor?: string
-  required?: boolean
-  hint?: string
-  error?: string
-  className?: string
-  children: React.ReactNode
+  label: string;
+  htmlFor?: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  className?: string;
+  children: React.ReactNode;
 }) {
   return (
     <div className={cn('min-w-0 space-y-1.5', className)}>
@@ -162,5 +162,5 @@ export function FormField({
         <p className="text-foreground-muted text-[11.5px] leading-snug">{hint}</p>
       ) : null}
     </div>
-  )
+  );
 }

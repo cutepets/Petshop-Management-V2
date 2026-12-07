@@ -13,7 +13,10 @@ import { useCustomerSearch } from '@/components/search/use-commerce-search';
 import { AddCustomerModal as PosAddCustomerModal } from '@/app/(dashboard)/_shared/customer/components/AddCustomerModal';
 import { PetFormModal } from '../../pets/_components/pet-form-modal';
 import { UnifiedPetProfile } from '@/components/pet/UnifiedPetProfile';
-import { OrderStatusBadge, PaymentStatusBadge } from '@/app/(dashboard)/orders/_components/order/order-badges';
+import {
+  OrderStatusBadge,
+  PaymentStatusBadge,
+} from '@/app/(dashboard)/orders/_components/order/order-badges';
 
 export type CustomerCallbacks = {
   customerId?: string;
@@ -28,7 +31,13 @@ export interface PosCustomerV1Props {
   theme?: 'pos' | 'system';
 }
 
-const CLOSED_ORDER_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'REFUNDED', 'FULLY_REFUNDED', 'PARTIALLY_REFUNDED']);
+const CLOSED_ORDER_STATUSES = new Set([
+  'COMPLETED',
+  'CANCELLED',
+  'REFUNDED',
+  'FULLY_REFUNDED',
+  'PARTIALLY_REFUNDED',
+]);
 const SETTLED_PAYMENT_STATUSES = new Set(['PAID', 'COMPLETED', 'REFUNDED']);
 
 function formatCustomerPoints(value?: number | null) {
@@ -41,7 +50,11 @@ function formatMoney(value?: number | null) {
   return `${Number(value ?? 0).toLocaleString('vi-VN')}đ`;
 }
 
-export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'system' }: PosCustomerV1Props) {
+export function PosCustomerV1({
+  onSelectSuggestedService,
+  callbacks,
+  theme = 'system',
+}: PosCustomerV1Props) {
   const [showCustomerSearch, setShowCustomerSearch] = useState(false);
   const [customerQuery, setCustomerQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -186,7 +199,13 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
   return (
     <div className="relative w-full" ref={containerRef}>
       {hasCustomer ? (
-        <div className={theme === 'pos' ? 'border-b border-gray-200 bg-slate-50' : 'border-b border-border bg-background-secondary'}>
+        <div
+          className={
+            theme === 'pos'
+              ? 'border-b border-gray-200 bg-slate-50'
+              : 'border-b border-border bg-background-secondary'
+          }
+        >
           <div className="relative p-4">
             <button
               onClick={handleRemoveCustomer}
@@ -198,7 +217,12 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
             <div className="flex items-start gap-3 pr-10">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <UserRound size={17} className={theme === 'pos' ? 'shrink-0 text-cyan-600' : 'shrink-0 text-primary-500'} />
+                  <UserRound
+                    size={17}
+                    className={
+                      theme === 'pos' ? 'shrink-0 text-cyan-600' : 'shrink-0 text-primary-500'
+                    }
+                  />
                   <Link
                     href={`/customers/${customerId}`}
                     target="_blank"
@@ -209,7 +233,11 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
                     {customerDisplayName}
                   </Link>
                   {customerDisplayName?.toLowerCase() !== 'khách lẻ' && (
-                    <button onClick={handleEditCustomerClick} className="text-gray-400 hover:text-primary-600" title="Chỉnh sửa">
+                    <button
+                      onClick={handleEditCustomerClick}
+                      className="text-gray-400 hover:text-primary-600"
+                      title="Chỉnh sửa"
+                    >
                       <Pencil size={14} />
                     </button>
                   )}
@@ -219,21 +247,26 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
                   </div>
                 </div>
                 {customerDetail?.phone ? (
-                  <div className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>
+                  <div
+                    className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}
+                  >
                     {customerDetail.phone}
                   </div>
                 ) : null}
                 {customerDetail?.address ? (
-                  <div className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>
+                  <div
+                    className={`text-[15px] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}
+                  >
                     {customerDetail.address}
                   </div>
                 ) : null}
               </div>
-
             </div>
           </div>
 
-          <div className={`p-3 shadow-[0_-1px_2px_rgba(0,0,0,0.02)] ${theme === 'pos' ? 'border-t border-white' : 'border-t border-border'}`}>
+          <div
+            className={`p-3 shadow-[0_-1px_2px_rgba(0,0,0,0.02)] ${theme === 'pos' ? 'border-t border-white' : 'border-t border-border'}`}
+          >
             <div className="flex flex-wrap gap-2">
               {pets.map((pet: any) => (
                 <button
@@ -243,10 +276,16 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
                   className={`flex items-center gap-2 rounded-xl border border-transparent px-2 py-1.5 text-left transition active:scale-[0.97] ${theme === 'pos' ? 'hover:border-gray-200 hover:bg-white/70' : 'hover:border-border hover:bg-background'}`}
                   title={pet.name}
                 >
-                  <div className={`h-9 w-9 shrink-0 overflow-hidden rounded-full shadow-sm ring-1 ${theme === 'pos' ? 'border border-white bg-slate-100 ring-gray-200' : 'border border-border bg-background-tertiary ring-border/50'}`}>
+                  <div
+                    className={`h-9 w-9 shrink-0 overflow-hidden rounded-full shadow-sm ring-1 ${theme === 'pos' ? 'border border-white bg-slate-100 ring-gray-200' : 'border border-border bg-background-tertiary ring-border/50'}`}
+                  >
                     {pet.avatar ? (
                       <Image
-                        src={String(pet.avatar).startsWith('http') ? pet.avatar : `${imageBaseUrl}${pet.avatar}`}
+                        src={
+                          String(pet.avatar).startsWith('http')
+                            ? pet.avatar
+                            : `${imageBaseUrl}${pet.avatar}`
+                        }
                         alt={pet.name}
                         className="h-full w-full object-cover"
                         width={72}
@@ -254,13 +293,17 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
                         unoptimized
                       />
                     ) : (
-                      <span className={`flex h-full w-full items-center justify-center text-base font-bold ${theme === 'pos' ? 'text-slate-600' : 'text-foreground-muted'}`}>
+                      <span
+                        className={`flex h-full w-full items-center justify-center text-base font-bold ${theme === 'pos' ? 'text-slate-600' : 'text-foreground-muted'}`}
+                      >
                         {pet.name?.charAt(0)?.toUpperCase()}
                       </span>
                     )}
                   </div>
                   <span className="flex min-w-0 flex-col items-start gap-1 text-[12px] leading-tight">
-                    <span className={`max-w-[90px] truncate font-bold ${theme === 'pos' ? 'text-slate-800' : 'text-foreground'}`}>
+                    <span
+                      className={`max-w-[90px] truncate font-bold ${theme === 'pos' ? 'text-slate-800' : 'text-foreground'}`}
+                    >
                       {pet.name}
                     </span>
                     {pet.weight ? (
@@ -280,13 +323,19 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
                 <div className="flex h-9 w-9 items-center justify-center rounded-full border border-dashed border-current">
                   <Plus size={16} />
                 </div>
-                <span className="whitespace-nowrap text-[12px] font-medium group-hover:text-primary-600">Thêm</span>
+                <span className="whitespace-nowrap text-[12px] font-medium group-hover:text-primary-600">
+                  Thêm
+                </span>
               </button>
             </div>
 
             {openOrders.length > 0 ? (
-              <div className={`mt-3 space-y-2 border-t pt-2 ${theme === 'pos' ? 'border-gray-200' : 'border-border'}`}>
-                <div className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}>
+              <div
+                className={`mt-3 space-y-2 border-t pt-2 ${theme === 'pos' ? 'border-gray-200' : 'border-border'}`}
+              >
+                <div
+                  className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${theme === 'pos' ? 'text-slate-500' : 'text-foreground-muted'}`}
+                >
                   Đơn chưa hoàn tất
                 </div>
                 <div className="space-y-1.5">
@@ -301,7 +350,13 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
                           <span className="truncate text-xs font-semibold text-primary-500">
                             {order.orderNumber || order.id}
                           </span>
-                          <span className={theme === 'pos' ? 'text-[11px] text-slate-500' : 'text-[11px] text-foreground-muted'}>
+                          <span
+                            className={
+                              theme === 'pos'
+                                ? 'text-[11px] text-slate-500'
+                                : 'text-[11px] text-foreground-muted'
+                            }
+                          >
                             {formatMoney(order.total)}
                           </span>
                         </div>
@@ -318,9 +373,14 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
           </div>
         </div>
       ) : (
-        <div className={`flex items-center border-b ${theme === 'pos' ? 'border-gray-200' : 'border-border'}`}>
+        <div
+          className={`flex items-center border-b ${theme === 'pos' ? 'border-gray-200' : 'border-border'}`}
+        >
           <div className="relative flex flex-1 items-center px-3 py-2.5">
-            <Search size={16} className={theme === 'pos' ? 'text-gray-400' : 'text-foreground-muted'} />
+            <Search
+              size={16}
+              className={theme === 'pos' ? 'text-gray-400' : 'text-foreground-muted'}
+            />
             <input
               className={`w-full border-none bg-transparent pl-2 text-sm outline-none placeholder:text-gray-400 ${theme === 'pos' ? 'text-gray-800' : 'text-foreground'}`}
               placeholder="Tìm khách hàng (F4)"
@@ -375,17 +435,19 @@ export function PosCustomerV1({ onSelectSuggestedService, callbacks, theme = 'sy
         />
       ) : null}
 
-      {hasCustomer && customerDetail && selectedPetId ? createPortal(
-        <UnifiedPetProfile
-          isOpen
-          petId={selectedPetId}
-          ownerName={customerDetail.fullName}
-          onClose={() => setSelectedPetId(null)}
-          onSelectService={handleSelectServiceFromPet}
-          mode="pos"
-        />,
-        document.body,
-      ) : null}
+      {hasCustomer && customerDetail && selectedPetId
+        ? createPortal(
+            <UnifiedPetProfile
+              isOpen
+              petId={selectedPetId}
+              ownerName={customerDetail.fullName}
+              onClose={() => setSelectedPetId(null)}
+              onSelectService={handleSelectServiceFromPet}
+              mode="pos"
+            />,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

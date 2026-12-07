@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
-import { SlidersHorizontal } from 'lucide-react'
-import { useDataList } from './DataListShell'
+import type { ReactNode } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { useDataList } from './DataListShell';
 
 interface DataListFilterPanelProps {
-  children: ReactNode
-  title?: string
-  onClearAll?: () => void
+  children: ReactNode;
+  title?: string;
+  onClearAll?: () => void;
 }
 
 export function DataListFilterPanel({
@@ -13,9 +13,9 @@ export function DataListFilterPanel({
   title = 'Bộ lọc nâng cao',
   onClearAll,
 }: DataListFilterPanelProps) {
-  const { activePanel } = useDataList()
+  const { activePanel } = useDataList();
 
-  if (activePanel !== 'filter') return null
+  if (activePanel !== 'filter') return null;
 
   return (
     <div className="shrink-0">
@@ -39,13 +39,13 @@ export function DataListFilterPanel({
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{children}</div>
       </div>
     </div>
-  )
+  );
 }
 
 // Reusable filter field wrapper with pin support
 interface FilterFieldProps {
-  label: ReactNode
-  children: ReactNode
+  label: ReactNode;
+  children: ReactNode;
 }
 
 export function FilterField({ label, children }: FilterFieldProps) {
@@ -56,13 +56,13 @@ export function FilterField({ label, children }: FilterFieldProps) {
       </span>
       {children}
     </label>
-  )
+  );
 }
 
 // Standard select style for filter fields
 export const filterSelectClass =
-  'h-9 w-full rounded-lg border border-input-border bg-input px-2.5 text-[13px] text-foreground-base outline-none transition-colors hover:border-foreground-muted/45 focus:border-primary-600 focus:ring-2 focus:ring-primary-500/15'
+  'h-9 w-full rounded-lg border border-input-border bg-input px-2.5 text-[13px] text-foreground-base outline-none transition-colors hover:border-foreground-muted/45 focus:border-primary-600 focus:ring-2 focus:ring-primary-500/15';
 
 // Standard input style for filter fields
 export const filterInputClass =
-  'h-9 w-full rounded-lg border border-input-border bg-input px-2.5 text-[13px] text-foreground-base outline-none transition-colors hover:border-foreground-muted/45 focus:border-primary-600 focus:ring-2 focus:ring-primary-500/15'
+  'h-9 w-full rounded-lg border border-input-border bg-input px-2.5 text-[13px] text-foreground-base outline-none transition-colors hover:border-foreground-muted/45 focus:border-primary-600 focus:ring-2 focus:ring-primary-500/15';

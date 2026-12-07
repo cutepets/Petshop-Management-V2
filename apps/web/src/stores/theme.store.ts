@@ -1,13 +1,13 @@
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
-import { DEFAULT_PRIMARY_COLOR, normalizePrimaryColor } from '@/lib/theme-palette'
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { DEFAULT_PRIMARY_COLOR, normalizePrimaryColor } from '@/lib/theme-palette';
 
 interface ThemeState {
-  primaryColor: string
-  isSidebarOpen: boolean
-  setPrimaryColor: (color: string) => void
-  toggleSidebar: () => void
-  setSidebarOpen: (open: boolean) => void
+  primaryColor: string;
+  isSidebarOpen: boolean;
+  setPrimaryColor: (color: string) => void;
+  toggleSidebar: () => void;
+  setSidebarOpen: (open: boolean) => void;
 }
 
 export const useThemeStore = create<ThemeState>()(
@@ -23,19 +23,19 @@ export const useThemeStore = create<ThemeState>()(
       name: 'petshop-theme-storage',
       version: 3,
       migrate: (persistedState: unknown, version: number) => {
-        const state = (persistedState ?? {}) as Partial<ThemeState>
-        const normalizedColor = normalizePrimaryColor(state.primaryColor)
+        const state = (persistedState ?? {}) as Partial<ThemeState>;
+        const normalizedColor = normalizePrimaryColor(state.primaryColor);
         if (version < 2) {
           return {
             primaryColor: normalizedColor,
             isSidebarOpen: false,
-          }
+          };
         }
         return {
           primaryColor: normalizedColor,
           isSidebarOpen: state.isSidebarOpen ?? false,
-        } as ThemeState
+        } as ThemeState;
       },
     },
   ),
-)
+);

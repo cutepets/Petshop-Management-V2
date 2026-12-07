@@ -1,9 +1,9 @@
-'use client'
+'use client';
 
-import type { ReactNode } from 'react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BadgeCheck,
   ChevronDown,
@@ -17,9 +17,9 @@ import {
   Plus,
   Tag,
   Trash2,
-} from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { inventoryApi } from '@/lib/api/inventory.api'
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { inventoryApi } from '@/lib/api/inventory.api';
 import {
   findParentTrueVariant,
   getDisplayBranchStocks,
@@ -27,13 +27,13 @@ import {
   groupVariantsWithConversions,
   formatQuantity,
   parseConversionRate,
-} from '@/lib/inventory-conversion-stock'
-import { toast } from 'sonner'
-import { downloadProductTemplate, exportProductWorkbook } from './product-excel'
-import type { ExportColumnOption, ExportScope } from '@/components/export/ExportDataModal'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { uploadApi } from '@/lib/api'
-import { extractPriceBooks, PRICE_BOOK_QUERY_KEY } from '@/lib/price-books'
+} from '@/lib/inventory-conversion-stock';
+import { toast } from 'sonner';
+import { downloadProductTemplate, exportProductWorkbook } from './product-excel';
+import type { ExportColumnOption, ExportScope } from '@/components/export/ExportDataModal';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { uploadApi } from '@/lib/api';
+import { extractPriceBooks, PRICE_BOOK_QUERY_KEY } from '@/lib/price-books';
 import {
   DataListShell,
   DataListToolbar,
@@ -48,61 +48,61 @@ import {
   filterInputClass,
   useDataListCore,
   useDataListSelection,
-} from '@petshop/ui/data-list'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from '@petshop/ui/data-list';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonDangerClass,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
-import { ImageCell, NameCell } from './product-list.cells'
-import { getUniqueOptionValues } from './product-options'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
+} from '@/components/ui/form-layout';
+import { ImageCell, NameCell } from './product-list.cells';
+import { getUniqueOptionValues } from './product-options';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
 
 const ProductFormModal = dynamic(
   () => import('./product-form-modal').then((mod) => mod.ProductFormModal),
   { ssr: false },
-)
+);
 const ProductExcelModal = dynamic(
   () => import('./product-excel-modal').then((mod) => mod.ProductExcelModal),
   { ssr: false },
-)
+);
 const ExportDataModal = dynamic(
   () => import('@/components/export/ExportDataModal').then((mod) => mod.ExportDataModal),
   { ssr: false },
-)
+);
 
 type BranchStockRow = {
-  branchId?: string | null
-  stock?: number | null
-  reservedStock?: number | null
-  minStock?: number | null
-}
+  branchId?: string | null;
+  stock?: number | null;
+  reservedStock?: number | null;
+  minStock?: number | null;
+};
 
 type ListVariantItem = {
-  id: string
-  kind: 'variant' | 'conversion'
-  name: string
-  sku?: string | null
-  barcode?: string | null
-  image?: string | null
-  unit?: string | null
-  weight?: number | null
-  minStock?: number | null
-  lastCountShift?: string | null
-  price?: number | null
-  costPrice?: number | null
-  priceBookPrices?: unknown
-  formula?: string | null
-  branchStocks: BranchStockRow[]
-}
+  id: string;
+  kind: 'variant' | 'conversion';
+  name: string;
+  sku?: string | null;
+  barcode?: string | null;
+  image?: string | null;
+  unit?: string | null;
+  weight?: number | null;
+  minStock?: number | null;
+  lastCountShift?: string | null;
+  price?: number | null;
+  costPrice?: number | null;
+  priceBookPrices?: unknown;
+  formula?: string | null;
+  branchStocks: BranchStockRow[];
+};
 
 type VariantGroup = {
-  item: ListVariantItem
-  children: ListVariantItem[]
-}
+  item: ListVariantItem;
+  children: ListVariantItem[];
+};
 
 type DisplayColumnId =
   | 'image'
@@ -116,21 +116,21 @@ type DisplayColumnId =
   | 'costPrice'
   | 'status'
   | 'lastCountShift'
-  | `priceBook:${string}`
-type SaleStatusFilter = 'all' | 'active' | 'inactive'
-type SystemStatusFilter = 'ACTIVE' | 'DELETED'
-type StockStatusFilter = 'all' | 'in_stock' | 'out_of_stock' | 'low_stock'
-type PinFilterId = 'category' | 'stock' | 'sale'
-type SortDirection = 'asc' | 'desc'
-type BulkEditableField = 'image' | 'category' | 'brand' | 'price' | 'costPrice'
+  | `priceBook:${string}`;
+type SaleStatusFilter = 'all' | 'active' | 'inactive';
+type SystemStatusFilter = 'ACTIVE' | 'DELETED';
+type StockStatusFilter = 'all' | 'in_stock' | 'out_of_stock' | 'low_stock';
+type PinFilterId = 'category' | 'stock' | 'sale';
+type SortDirection = 'asc' | 'desc';
+type BulkEditableField = 'image' | 'category' | 'brand' | 'price' | 'costPrice';
 
 const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  sortable?: boolean
-  width?: string
-  minWidth?: string
-  align?: 'left' | 'center' | 'right'
+  id: DisplayColumnId;
+  label: string;
+  sortable?: boolean;
+  width?: string;
+  minWidth?: string;
+  align?: 'left' | 'center' | 'right';
 }> = [
   { id: 'image', label: 'Ảnh', width: 'w-14' },
   { id: 'product', label: 'Sản phẩm', sortable: true, minWidth: 'min-w-[220px]' },
@@ -149,7 +149,7 @@ const COLUMN_OPTIONS: Array<{
   { id: 'costPrice', label: 'Giá vốn', sortable: true, minWidth: 'min-w-[96px]', align: 'right' },
   { id: 'status', label: 'Trạng thái', sortable: true, minWidth: 'min-w-[104px]' },
   { id: 'lastCountShift', label: 'Ca kiểm', sortable: true, minWidth: 'min-w-[88px]' },
-]
+];
 
 const PRODUCT_EXPORT_COLUMNS: ExportColumnOption[] = [
   { id: 'groupCode', label: 'Mã chính', group: 'Sản phẩm', required: true },
@@ -196,7 +196,7 @@ const PRODUCT_EXPORT_COLUMNS: ExportColumnOption[] = [
   { id: 'lastCountShift', label: 'Ca kiểm gần nhất', group: 'Trạng thái', defaultSelected: false },
   { id: 'imageUrl', label: 'Ảnh link', group: 'Ảnh / ghi chú', defaultSelected: false },
   { id: 'tags', label: 'Tags', group: 'Ảnh / ghi chú', defaultSelected: false },
-]
+];
 
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>([
   'product',
@@ -209,104 +209,104 @@ const SORTABLE_COLUMNS = new Set<DisplayColumnId>([
   'costPrice',
   'status',
   'lastCountShift',
-])
+]);
 
 function sumStock(rows: BranchStockRow[] | undefined, fallback = 0) {
-  if (!rows || rows.length === 0) return fallback
-  return rows.reduce((total, row) => total + (row.stock ?? 0), 0)
+  if (!rows || rows.length === 0) return fallback;
+  return rows.reduce((total, row) => total + (row.stock ?? 0), 0);
 }
 
 function sumReservedStock(rows: BranchStockRow[] | undefined) {
-  if (!rows || rows.length === 0) return 0
-  return rows.reduce((total, row) => total + (row.reservedStock ?? 0), 0)
+  if (!rows || rows.length === 0) return 0;
+  return rows.reduce((total, row) => total + (row.reservedStock ?? 0), 0);
 }
 
 function sumMinStock(rows: BranchStockRow[] | undefined, fallback = 0) {
-  if (!rows || rows.length === 0) return fallback
-  return rows.reduce((total, row) => total + (row.minStock ?? 0), 0)
+  if (!rows || rows.length === 0) return fallback;
+  return rows.reduce((total, row) => total + (row.minStock ?? 0), 0);
 }
 
 function formatMoney(value?: number | null) {
-  return `${(value ?? 0).toLocaleString('vi-VN')}₫`
+  return `${(value ?? 0).toLocaleString('vi-VN')}₫`;
 }
 
 function parsePriceBookPrices(raw: unknown): Record<string, number> {
-  if (!raw) return {}
-  let source = raw
+  if (!raw) return {};
+  let source = raw;
   if (typeof raw === 'string') {
     try {
-      source = JSON.parse(raw)
+      source = JSON.parse(raw);
     } catch {
-      return {}
+      return {};
     }
   }
-  if (!source || typeof source !== 'object' || Array.isArray(source)) return {}
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return {};
 
   return Object.fromEntries(
     Object.entries(source as Record<string, unknown>)
       .map(([key, value]) => [key, Number(value)] as const)
       .filter(([, value]) => Number.isFinite(value)),
-  )
+  );
 }
 
 function getPriceBookColumnId(priceBookId: string): DisplayColumnId {
-  return `priceBook:${priceBookId}`
+  return `priceBook:${priceBookId}`;
 }
 
 function getPriceBookIdFromColumnId(columnId: DisplayColumnId) {
-  return columnId.startsWith('priceBook:') ? columnId.slice('priceBook:'.length) : null
+  return columnId.startsWith('priceBook:') ? columnId.slice('priceBook:'.length) : null;
 }
 
 function getPriceBookPrice(
   row: {
-    price?: number | null
-    priceBookPrices?: unknown
+    price?: number | null;
+    priceBookPrices?: unknown;
     variants?: Array<{
-      price?: number | null
-      priceBookPrices?: unknown
-      conversions?: string | null
-    }>
+      price?: number | null;
+      priceBookPrices?: unknown;
+      conversions?: string | null;
+    }>;
   },
   priceBookId: string,
 ) {
   const trueVariants = (row.variants ?? []).filter(
     (variant) => !parseConversionRate(variant.conversions),
-  )
-  const priceSources = trueVariants.length === 1 ? [row, trueVariants[0]] : [row]
+  );
+  const priceSources = trueVariants.length === 1 ? [row, trueVariants[0]] : [row];
 
   for (const source of priceSources) {
-    const configuredPrice = parsePriceBookPrices(source?.priceBookPrices)[priceBookId]
-    if (configuredPrice !== undefined) return configuredPrice
+    const configuredPrice = parsePriceBookPrices(source?.priceBookPrices)[priceBookId];
+    if (configuredPrice !== undefined) return configuredPrice;
   }
 
   const fallbackPrice = Number(
     row.price ?? (trueVariants.length === 1 ? trueVariants[0]?.price : undefined),
-  )
-  return Number.isFinite(fallbackPrice) ? fallbackPrice : undefined
+  );
+  return Number.isFinite(fallbackPrice) ? fallbackPrice : undefined;
 }
 
 function PriceBookPriceCell({ value }: { value?: number }) {
   if (value === undefined) {
     return (
       <td className="text-foreground-muted px-3 py-1.5 text-right text-[13px] tabular-nums">—</td>
-    )
+    );
   }
   return (
     <td className="text-primary-600 dark:text-primary-400 px-3 py-1.5 text-right text-[13px] font-semibold tabular-nums">
       {formatMoney(value)}
     </td>
-  )
+  );
 }
 
 function buildVariantGroups(product: any) {
-  const rawVariants = Array.isArray(product.variants) ? product.variants : []
+  const rawVariants = Array.isArray(product.variants) ? product.variants : [];
   const items: ListVariantItem[] = rawVariants.map((variant: any) => {
-    const conversionRate = parseConversionRate(variant.conversions)
+    const conversionRate = parseConversionRate(variant.conversions);
     const parentVariant = conversionRate
       ? findParentTrueVariant(rawVariants, variant, product.name)
-      : null
-    const { variantLabel, unitLabel } = getResolvedVariantLabels(product.name, variant)
-    const displayUnit = conversionRate ? unitLabel || variant.unit : variant.unit
+      : null;
+    const { variantLabel, unitLabel } = getResolvedVariantLabels(product.name, variant);
+    const displayUnit = conversionRate ? unitLabel || variant.unit : variant.unit;
 
     return {
       id: variant.id,
@@ -326,17 +326,17 @@ function buildVariantGroups(product: any) {
         ? `${conversionRate} ${parentVariant?.unit || 'đơn vị gốc'} = 1 ${displayUnit || 'đơn vị'}`
         : null,
       branchStocks: getDisplayBranchStocks(product, variant.id) as BranchStockRow[],
-    }
-  })
+    };
+  });
 
-  const itemMap = new Map<string, ListVariantItem>(items.map((item) => [item.id, item]))
-  const grouped = groupVariantsWithConversions(rawVariants, product.name)
+  const itemMap = new Map<string, ListVariantItem>(items.map((item) => [item.id, item]));
+  const grouped = groupVariantsWithConversions(rawVariants, product.name);
   const groups: VariantGroup[] = grouped.groups.map(({ item, children }) => ({
     item: itemMap.get(item.id)!,
     children: children
       .map((child) => itemMap.get(child.id))
       .filter((child): child is ListVariantItem => Boolean(child)),
-  }))
+  }));
 
   return {
     groups,
@@ -344,85 +344,85 @@ function buildVariantGroups(product: any) {
       .map((item) => itemMap.get(item.id))
       .filter((item): item is ListVariantItem => Boolean(item)),
     totalChildren: grouped.totalItems,
-  }
+  };
 }
 
 function getSingleProductVariant(product: any) {
-  const variants = Array.isArray(product?.variants) ? product.variants : []
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
   return variants.length === 1 && !parseConversionRate(variants[0]?.conversions)
     ? variants[0]
-    : null
+    : null;
 }
 
 function getProductMainCode(product: any) {
-  return getSingleProductVariant(product)?.sku || null
+  return getSingleProductVariant(product)?.sku || null;
 }
 
 function getProductMainBarcode(product: any) {
-  return getSingleProductVariant(product)?.barcode || null
+  return getSingleProductVariant(product)?.barcode || null;
 }
 
 function getProductMainShift(product: any) {
-  return getSingleProductVariant(product)?.lastCountShift || null
+  return getSingleProductVariant(product)?.lastCountShift || null;
 }
 
 function reorderList<T>(items: T[], source: T, target: T) {
-  const sourceIndex = items.indexOf(source)
-  const targetIndex = items.indexOf(target)
-  if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return items
-  const next = [...items]
-  next.splice(sourceIndex, 1)
-  next.splice(targetIndex, 0, source)
-  return next
+  const sourceIndex = items.indexOf(source);
+  const targetIndex = items.indexOf(target);
+  if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return items;
+  const next = [...items];
+  next.splice(sourceIndex, 1);
+  next.splice(targetIndex, 0, source);
+  return next;
 }
 
 function compareText(left?: string | null, right?: string | null) {
-  return `${left ?? ''}`.localeCompare(`${right ?? ''}`, 'vi', { sensitivity: 'base' })
+  return `${left ?? ''}`.localeCompare(`${right ?? ''}`, 'vi', { sensitivity: 'base' });
 }
 
 const fileToDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.addEventListener('load', () => resolve(reader.result?.toString() || ''))
-    reader.addEventListener('error', () => reject(new Error('Không thể đọc file ảnh')))
-    reject(new Error('Unused local data URL helper'))
-  })
+    const reader = new FileReader();
+    reader.addEventListener('load', () => resolve(reader.result?.toString() || ''));
+    reader.addEventListener('error', () => reject(new Error('Không thể đọc file ảnh')));
+    reject(new Error('Unused local data URL helper'));
+  });
 
 export function ProductList() {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization()
-  const canReadProducts = hasPermission('product.read')
-  const canCreateProduct = hasPermission('product.create')
-  const canUpdateProduct = hasPermission('product.update')
-  const canDeleteProduct = hasPermission('product.delete')
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('')
-  const [saleStatus, setSaleStatus] = useState<SaleStatusFilter>('all')
-  const [brandQuery, setBrandQuery] = useState('')
-  const [stockStatus, setStockStatus] = useState<StockStatusFilter>('all')
-  const [systemStatus, setSystemStatus] = useState<SystemStatusFilter>('ACTIVE')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [isBulkEditOpen, setIsBulkEditOpen] = useState(false)
-  const [isExcelModalOpen, setIsExcelModalOpen] = useState(false)
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false)
-  const [showExcelMenu, setShowExcelMenu] = useState(false)
-  const [expandedProductIds, setExpandedProductIds] = useState<Set<string>>(new Set())
-  const excelMenuRef = useRef<HTMLDivElement | null>(null)
-  const canImportProducts = canCreateProduct || canUpdateProduct
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization();
+  const canReadProducts = hasPermission('product.read');
+  const canCreateProduct = hasPermission('product.create');
+  const canUpdateProduct = hasPermission('product.update');
+  const canDeleteProduct = hasPermission('product.delete');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [saleStatus, setSaleStatus] = useState<SaleStatusFilter>('all');
+  const [brandQuery, setBrandQuery] = useState('');
+  const [stockStatus, setStockStatus] = useState<StockStatusFilter>('all');
+  const [systemStatus, setSystemStatus] = useState<SystemStatusFilter>('ACTIVE');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
+  const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [showExcelMenu, setShowExcelMenu] = useState(false);
+  const [expandedProductIds, setExpandedProductIds] = useState<Set<string>>(new Set());
+  const excelMenuRef = useRef<HTMLDivElement | null>(null);
+  const canImportProducts = canCreateProduct || canUpdateProduct;
 
   // Reset page when any filter changes
   useEffect(() => {
-    setPage(1)
-  }, [search, category, saleStatus, brandQuery, stockStatus, systemStatus])
+    setPage(1);
+  }, [search, category, saleStatus, brandQuery, stockStatus, systemStatus]);
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
     initialTopFilterVisibility: { category: true, stock: false, sale: true },
     storageKey: 'product-list-columns-v4',
-  })
+  });
   const {
     topFilterVisibility,
     columnSort,
@@ -432,16 +432,16 @@ export function ProductList() {
     draggingColumnId,
     setColumnOrder,
     setVisibleColumns,
-  } = dataListState
+  } = dataListState;
 
   const { data: priceBooksRes } = useQuery({
     queryKey: PRICE_BOOK_QUERY_KEY,
     queryFn: () => inventoryApi.getPriceBooks(),
-  })
+  });
   const priceBooks = useMemo(
     () => extractPriceBooks(priceBooksRes).filter((priceBook: any) => priceBook.isActive !== false),
     [priceBooksRes],
-  )
+  );
   const priceBookColumns = useMemo(
     () =>
       priceBooks.map((priceBook) => ({
@@ -452,8 +452,8 @@ export function ProductList() {
         align: 'right' as const,
       })),
     [priceBooks],
-  )
-  const columnOptions = useMemo(() => [...COLUMN_OPTIONS, ...priceBookColumns], [priceBookColumns])
+  );
+  const columnOptions = useMemo(() => [...COLUMN_OPTIONS, ...priceBookColumns], [priceBookColumns]);
   const sortableColumns = useMemo(
     () =>
       new Set<DisplayColumnId>([
@@ -461,49 +461,49 @@ export function ProductList() {
         ...priceBookColumns.map((column) => column.id),
       ]),
     [priceBookColumns],
-  )
+  );
 
   useEffect(() => {
-    if (priceBookColumns.length === 0) return
-    const priceBookColumnIds = priceBookColumns.map((column) => column.id)
+    if (priceBookColumns.length === 0) return;
+    const priceBookColumnIds = priceBookColumns.map((column) => column.id);
 
     setColumnOrder((current) => {
-      const existing = new Set(current)
-      const missing = priceBookColumnIds.filter((id) => !existing.has(id))
-      return missing.length === 0 ? current : [...current, ...missing]
-    })
+      const existing = new Set(current);
+      const missing = priceBookColumnIds.filter((id) => !existing.has(id));
+      return missing.length === 0 ? current : [...current, ...missing];
+    });
     setVisibleColumns((current) => {
-      const next = new Set(current)
-      let changed = false
+      const next = new Set(current);
+      let changed = false;
       for (const id of priceBookColumnIds) {
         if (!next.has(id)) {
-          next.add(id)
-          changed = true
+          next.add(id);
+          changed = true;
         }
       }
-      return changed ? next : current
-    })
-  }, [priceBookColumns, setColumnOrder, setVisibleColumns])
+      return changed ? next : current;
+    });
+  }, [priceBookColumns, setColumnOrder, setVisibleColumns]);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (!canReadProducts) {
-      router.replace('/dashboard')
+      router.replace('/dashboard');
     }
-  }, [canReadProducts, isAuthLoading, router])
+  }, [canReadProducts, isAuthLoading, router]);
 
   useEffect(() => {
-    if (!showExcelMenu) return
+    if (!showExcelMenu) return;
 
     const handlePointerDown = (event: MouseEvent) => {
       if (!excelMenuRef.current?.contains(event.target as Node)) {
-        setShowExcelMenu(false)
+        setShowExcelMenu(false);
       }
-    }
+    };
 
-    window.addEventListener('mousedown', handlePointerDown)
-    return () => window.removeEventListener('mousedown', handlePointerDown)
-  }, [showExcelMenu])
+    window.addEventListener('mousedown', handlePointerDown);
+    return () => window.removeEventListener('mousedown', handlePointerDown);
+  }, [showExcelMenu]);
 
   const { data, isLoading } = useQuery({
     queryKey: [
@@ -528,35 +528,37 @@ export function ProductList() {
         page,
         limit: pageSize,
       }),
-  })
+  });
 
   const { data: categories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => inventoryApi.getCategories(),
-  })
+  });
 
-  const rawProducts = useMemo(() => (data as any)?.data ?? [], [data])
-  const total = (data as any)?.total ?? 0
-  const totalPages = (data as any)?.totalPages ?? 1
+  const rawProducts = useMemo(() => (data as any)?.data ?? [], [data]);
+  const total = (data as any)?.total ?? 0;
+  const totalPages = (data as any)?.totalPages ?? 1;
 
   const categoryOptions = getUniqueOptionValues(
     Array.isArray(categories) ? categories : ((categories as any)?.data ?? []),
-  )
+  );
 
   const productRows = useMemo(() => {
     const rows = rawProducts.map((product: any) => {
-      const { groups, looseConversions, totalChildren } = buildVariantGroups(product)
-      const productStocks = getDisplayBranchStocks(product) as BranchStockRow[]
-      const hasVariants = totalChildren > 0
-      const summary = product.inventorySummary
-      const summaryOnHand = Number(summary?.onHand)
-      const summarySellable = Number(summary?.sellable)
-      const summaryMin = Number(summary?.min)
-      const totalStock = Number.isFinite(summaryOnHand) ? summaryOnHand : sumStock(productStocks, 0)
+      const { groups, looseConversions, totalChildren } = buildVariantGroups(product);
+      const productStocks = getDisplayBranchStocks(product) as BranchStockRow[];
+      const hasVariants = totalChildren > 0;
+      const summary = product.inventorySummary;
+      const summaryOnHand = Number(summary?.onHand);
+      const summarySellable = Number(summary?.sellable);
+      const summaryMin = Number(summary?.min);
+      const totalStock = Number.isFinite(summaryOnHand)
+        ? summaryOnHand
+        : sumStock(productStocks, 0);
       const sellableStock = Number.isFinite(summarySellable)
         ? summarySellable
-        : Math.max(totalStock - sumReservedStock(productStocks), 0)
-      const minStock = Number.isFinite(summaryMin) ? summaryMin : sumMinStock(productStocks, 0)
+        : Math.max(totalStock - sumReservedStock(productStocks), 0);
+      const minStock = Number.isFinite(summaryMin) ? summaryMin : sumMinStock(productStocks, 0);
 
       return {
         ...product,
@@ -567,67 +569,67 @@ export function ProductList() {
         totalStock,
         sellableStock,
         minStock,
-      }
-    })
+      };
+    });
 
-    if (!columnSort.columnId || !columnSort.direction) return rows
+    if (!columnSort.columnId || !columnSort.direction) return rows;
 
-    const directionFactor = columnSort.direction === 'asc' ? 1 : -1
+    const directionFactor = columnSort.direction === 'asc' ? 1 : -1;
 
     return [...rows].sort((left: any, right: any) => {
-      let comparison = 0
+      let comparison = 0;
 
       switch (columnSort.columnId) {
         case 'product':
-          comparison = compareText(left.name, right.name)
-          break
+          comparison = compareText(left.name, right.name);
+          break;
         case 'sku':
-          comparison = compareText(getProductMainCode(left), getProductMainCode(right))
-          break
+          comparison = compareText(getProductMainCode(left), getProductMainCode(right));
+          break;
         case 'barcode':
-          comparison = compareText(getProductMainBarcode(left), getProductMainBarcode(right))
-          break
+          comparison = compareText(getProductMainBarcode(left), getProductMainBarcode(right));
+          break;
         case 'category':
-          comparison = compareText(left.category, right.category)
-          break
+          comparison = compareText(left.category, right.category);
+          break;
         case 'stock':
-          comparison = left.totalStock - right.totalStock
-          break
+          comparison = left.totalStock - right.totalStock;
+          break;
         case 'sellableStock':
-          comparison = left.sellableStock - right.sellableStock
-          break
+          comparison = left.sellableStock - right.sellableStock;
+          break;
         case 'minStock':
-          comparison = left.minStock - right.minStock
-          break
+          comparison = left.minStock - right.minStock;
+          break;
         case 'costPrice':
-          comparison = Number(left.costPrice ?? 0) - Number(right.costPrice ?? 0)
-          break
+          comparison = Number(left.costPrice ?? 0) - Number(right.costPrice ?? 0);
+          break;
         case 'status':
           comparison =
-            Number(Boolean(left.isActive ?? true)) - Number(Boolean(right.isActive ?? true))
-          break
+            Number(Boolean(left.isActive ?? true)) - Number(Boolean(right.isActive ?? true));
+          break;
         case 'lastCountShift':
-          comparison = compareText(getProductMainShift(left), getProductMainShift(right))
-          break
+          comparison = compareText(getProductMainShift(left), getProductMainShift(right));
+          break;
         default:
           if (columnSort.columnId) {
-            const priceBookId = getPriceBookIdFromColumnId(columnSort.columnId)
+            const priceBookId = getPriceBookIdFromColumnId(columnSort.columnId);
             comparison = priceBookId
               ? Number(getPriceBookPrice(left, priceBookId) ?? 0) -
                 Number(getPriceBookPrice(right, priceBookId) ?? 0)
-              : 0
+              : 0;
           }
       }
 
-      if (comparison === 0) comparison = compareText(left.name, right.name)
-      return comparison * directionFactor
-    })
-  }, [columnSort, rawProducts])
+      if (comparison === 0) comparison = compareText(left.name, right.name);
+      return comparison * directionFactor;
+    });
+  }, [columnSort, rawProducts]);
 
   const visibleProductRowIds = useMemo(
     () => productRows.map((product: any) => `product:${product.id}`),
     [productRows],
-  )
+  );
 
   const {
     selectedRowIds,
@@ -635,31 +637,32 @@ export function ProductList() {
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleProductRowIds)
+  } = useDataListSelection(visibleProductRowIds);
 
   const selectedProductIds = useMemo(() => {
     return Array.from(selectedRowIds)
       .filter((id) => id.startsWith('product:'))
-      .map((id) => id.replace('product:', ''))
-  }, [selectedRowIds])
+      .map((id) => id.replace('product:', ''));
+  }, [selectedRowIds]);
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (productIds: string[]) => inventoryApi.bulkDeleteProducts(productIds),
     onSuccess: (result) => {
-      if (result.deletedIds.length > 0) toast.success(`Đã xóa ${result.deletedIds.length} sản phẩm`)
-      if (result.blocked.length > 0) toast.error(`${result.blocked.length} sản phẩm không thể xóa`)
-      queryClient.invalidateQueries({ queryKey: ['products'] })
-      clearSelection()
+      if (result.deletedIds.length > 0)
+        toast.success(`Đã xóa ${result.deletedIds.length} sản phẩm`);
+      if (result.blocked.length > 0) toast.error(`${result.blocked.length} sản phẩm không thể xóa`);
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      clearSelection();
     },
     onError: (error: any) => {
-      const msg = error?.response?.data?.message || ''
+      const msg = error?.response?.data?.message || '';
       if (msg.includes('P2003')) {
-        toast.error('Không thể xoá vì sản phẩm đã phát sinh dữ liệu (đơn hàng, nhập kho...)')
+        toast.error('Không thể xoá vì sản phẩm đã phát sinh dữ liệu (đơn hàng, nhập kho...)');
       } else {
-        toast.error(msg || 'Không thể xóa một hoặc nhiều sản phẩm đã chọn')
+        toast.error(msg || 'Không thể xóa một hoặc nhiều sản phẩm đã chọn');
       }
     },
-  })
+  });
 
   const productFilters = useMemo(
     () => ({
@@ -671,7 +674,7 @@ export function ProductList() {
       status: systemStatus,
     }),
     [brandQuery, category, saleStatus, search, stockStatus, systemStatus],
-  )
+  );
 
   const productExportColumns = useMemo<ExportColumnOption[]>(
     () => [
@@ -683,14 +686,14 @@ export function ProductList() {
       })),
     ],
     [priceBooks],
-  )
+  );
 
   const exportMutation = useMutation({
     mutationFn: async (payload: { scope: ExportScope; columns: string[] }) => {
-      const staticColumns = payload.columns.filter((column) => !column.startsWith('priceBook:'))
+      const staticColumns = payload.columns.filter((column) => !column.startsWith('priceBook:'));
       const priceBookColumns = payload.columns
         .filter((column) => column.startsWith('priceBook:'))
-        .map((column) => column.slice('priceBook:'.length))
+        .map((column) => column.slice('priceBook:'.length));
       const filters =
         payload.scope === 'all'
           ? { status: systemStatus }
@@ -698,7 +701,7 @@ export function ProductList() {
             ? { ...productFilters, page, limit: pageSize }
             : {
                 ...productFilters,
-              }
+              };
 
       const response = await inventoryApi.exportProducts({
         scope: payload.scope,
@@ -706,11 +709,11 @@ export function ProductList() {
         productIds: payload.scope === 'selected' ? selectedProductIds : undefined,
         columns: staticColumns,
         priceBookColumns,
-      })
-      const exportData = response?.data ?? {}
-      const rows = exportData.rows ?? []
+      });
+      const exportData = response?.data ?? {};
+      const rows = exportData.rows ?? [];
       if (!Array.isArray(rows)) {
-        throw new Error('Phản hồi xuất Excel sản phẩm không hợp lệ.')
+        throw new Error('Phản hồi xuất Excel sản phẩm không hợp lệ.');
       }
 
       await exportProductWorkbook({
@@ -719,74 +722,74 @@ export function ProductList() {
         priceBookHeaders: exportData.priceBookHeaders ?? [],
         columns: staticColumns,
         fileName: `san-pham-${exportData.summary?.scope ?? 'export'}-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      })
+      });
 
-      return rows.length as number
+      return rows.length as number;
     },
     onSuccess: (rowCount) => {
-      toast.success(`Đã xuất ${rowCount} dòng dữ liệu sản phẩm ra Excel.`)
+      toast.success(`Đã xuất ${rowCount} dòng dữ liệu sản phẩm ra Excel.`);
     },
     onError: (error: any) => {
       toast.error(
         error?.response?.data?.message || error?.message || 'Không thể xuất Excel sản phẩm.',
-      )
+      );
     },
-  })
+  });
 
   const handleExportProducts = (payload: { scope: ExportScope; columns: string[] }) => {
     if (payload.scope === 'selected' && selectedProductIds.length === 0) {
-      toast.error('Hãy chọn ít nhất một sản phẩm để xuất.')
-      return
+      toast.error('Hãy chọn ít nhất một sản phẩm để xuất.');
+      return;
     }
 
     exportMutation.mutate(payload, {
       onSuccess: () => setIsExportModalOpen(false),
-    })
-  }
+    });
+  };
 
   const toggleExpanded = (productId: string) => {
     setExpandedProductIds((current) => {
-      const next = new Set(current)
-      if (next.has(productId)) next.delete(productId)
-      else next.add(productId)
-      return next
-    })
-  }
+      const next = new Set(current);
+      if (next.has(productId)) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+  };
 
   const toggleColumnSort = (columnId: DisplayColumnId) => {
-    if (!sortableColumns.has(columnId)) return
-    dataListState.toggleColumnSort(columnId)
-  }
+    if (!sortableColumns.has(columnId)) return;
+    dataListState.toggleColumnSort(columnId);
+  };
 
   const clearFilters = () => {
-    setCategory('')
-    setBrandQuery('')
-    setStockStatus('all')
-    setSaleStatus('all')
-    setSystemStatus('ACTIVE')
-    setPage(1)
-  }
+    setCategory('');
+    setBrandQuery('');
+    setStockStatus('all');
+    setSaleStatus('all');
+    setSystemStatus('ACTIVE');
+    setPage(1);
+  };
 
-  const visibleRangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
+  const visibleRangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const visibleRangeEnd =
-    total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawProducts.length)
+    total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawProducts.length);
   const activeVisibleColumns = useMemo(() => {
-    const optionIds = new Set(columnOptions.map((column) => column.id))
-    return orderedVisibleColumns.filter((columnId) => optionIds.has(columnId))
-  }, [columnOptions, orderedVisibleColumns])
+    const optionIds = new Set(columnOptions.map((column) => column.id));
+    return orderedVisibleColumns.filter((columnId) => optionIds.has(columnId));
+  }, [columnOptions, orderedVisibleColumns]);
 
   // Computed columns for DataListTable
   const tableColumns = activeVisibleColumns.flatMap((columnId) => {
-    const col = columnOptions.find((item) => item.id === columnId)
-    return col ? [{ ...col, id: columnId as DisplayColumnId }] : []
-  })
+    const col = columnOptions.find((item) => item.id === columnId);
+    return col ? [{ ...col, id: columnId as DisplayColumnId }] : [];
+  });
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canReadProducts) {
@@ -794,7 +797,7 @@ export function ProductList() {
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   return (
@@ -803,8 +806,8 @@ export function ProductList() {
       <DataListToolbar
         searchValue={search}
         onSearchChange={(value) => {
-          setSearch(value)
-          setPage(1)
+          setSearch(value);
+          setPage(1);
         }}
         searchPlaceholder="Tìm kiếm sản phẩm..."
         filterSlot={
@@ -813,8 +816,8 @@ export function ProductList() {
               <select
                 value={category}
                 onChange={(event) => {
-                  setCategory(event.target.value)
-                  setPage(1)
+                  setCategory(event.target.value);
+                  setPage(1);
                 }}
                 className={`${toolbarSelectClass} min-w-[140px]`}
               >
@@ -839,8 +842,8 @@ export function ProductList() {
               <select
                 value={saleStatus}
                 onChange={(event) => {
-                  setSaleStatus(event.target.value as SaleStatusFilter)
-                  setPage(1)
+                  setSaleStatus(event.target.value as SaleStatusFilter);
+                  setPage(1);
                 }}
                 className={`${toolbarSelectClass} min-w-[128px]`}
               >
@@ -854,8 +857,8 @@ export function ProductList() {
               <select
                 value={stockStatus}
                 onChange={(event) => {
-                  setStockStatus(event.target.value as StockStatusFilter)
-                  setPage(1)
+                  setStockStatus(event.target.value as StockStatusFilter);
+                  setPage(1);
                 }}
                 className={`${toolbarSelectClass} min-w-[150px]`}
               >
@@ -869,8 +872,8 @@ export function ProductList() {
             <select
               value={systemStatus}
               onChange={(event) => {
-                setSystemStatus(event.target.value as SystemStatusFilter)
-                setPage(1)
+                setSystemStatus(event.target.value as SystemStatusFilter);
+                setPage(1);
               }}
               className={`${toolbarSelectClass} min-w-[140px]`}
             >
@@ -921,8 +924,8 @@ export function ProductList() {
                     <button
                       type="button"
                       onClick={() => {
-                        setShowExcelMenu(false)
-                        setIsExportModalOpen(true)
+                        setShowExcelMenu(false);
+                        setIsExportModalOpen(true);
                       }}
                       disabled={exportMutation.isPending}
                       className="text-foreground hover:bg-background-secondary flex w-full items-center justify-between px-4 py-3 text-left text-sm transition-colors disabled:opacity-50"
@@ -933,10 +936,10 @@ export function ProductList() {
                     <button
                       type="button"
                       onClick={() => {
-                        setShowExcelMenu(false)
+                        setShowExcelMenu(false);
                         void downloadProductTemplate().catch((error: any) => {
-                          toast.error(error?.message || 'Không thể tạo file mẫu sản phẩm.')
-                        })
+                          toast.error(error?.message || 'Không thể tạo file mẫu sản phẩm.');
+                        });
                       }}
                       className="border-border text-foreground hover:bg-background-secondary flex w-full items-center justify-between border-t px-4 py-3 text-left text-sm transition-colors"
                     >
@@ -947,8 +950,8 @@ export function ProductList() {
                       <button
                         type="button"
                         onClick={async () => {
-                          setShowExcelMenu(false)
-                          setIsExcelModalOpen(true)
+                          setShowExcelMenu(false);
+                          setIsExcelModalOpen(true);
                         }}
                         className="border-border text-primary-500 hover:bg-primary-500/5 flex w-full items-center justify-between border-t px-4 py-3 text-left text-sm font-semibold transition-colors"
                       >
@@ -996,8 +999,8 @@ export function ProductList() {
           <select
             value={category}
             onChange={(event) => {
-              setCategory(event.target.value)
-              setPage(1)
+              setCategory(event.target.value);
+              setPage(1);
             }}
             className={filterSelectClass}
           >
@@ -1018,8 +1021,8 @@ export function ProductList() {
           <input
             value={brandQuery}
             onChange={(event) => {
-              setBrandQuery(event.target.value)
-              setPage(1)
+              setBrandQuery(event.target.value);
+              setPage(1);
             }}
             placeholder="Tên nhãn hiệu..."
             className={filterInputClass}
@@ -1047,8 +1050,8 @@ export function ProductList() {
           <select
             value={stockStatus}
             onChange={(event) => {
-              setStockStatus(event.target.value as StockStatusFilter)
-              setPage(1)
+              setStockStatus(event.target.value as StockStatusFilter);
+              setPage(1);
             }}
             className={filterSelectClass}
           >
@@ -1080,8 +1083,8 @@ export function ProductList() {
           <select
             value={saleStatus}
             onChange={(event) => {
-              setSaleStatus(event.target.value as SaleStatusFilter)
-              setPage(1)
+              setSaleStatus(event.target.value as SaleStatusFilter);
+              setPage(1);
             }}
             className={filterSelectClass}
           >
@@ -1110,8 +1113,8 @@ export function ProductList() {
             rangeEnd={visibleRangeEnd}
             onPageChange={setPage}
             onPageSizeChange={(size) => {
-              setPageSize(size)
-              setPage(1)
+              setPageSize(size);
+              setPage(1);
             }}
             attachedToTable
             totalItemText={
@@ -1140,7 +1143,7 @@ export function ProductList() {
                   type="button"
                   onClick={async () => {
                     if (await confirmDialog(`Xóa ${selectedProductIds.length} sản phẩm đã chọn?`)) {
-                      bulkDeleteMutation.mutate(selectedProductIds)
+                      bulkDeleteMutation.mutate(selectedProductIds);
                     }
                   }}
                   disabled={bulkDeleteMutation.isPending}
@@ -1171,8 +1174,8 @@ export function ProductList() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['products'] })
-          setIsModalOpen(false)
+          queryClient.invalidateQueries({ queryKey: ['products'] });
+          setIsModalOpen(false);
         }}
       />
 
@@ -1217,9 +1220,9 @@ export function ProductList() {
         isOpen={isExcelModalOpen}
         onClose={() => setIsExcelModalOpen(false)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['products'] })
-          clearSelection()
-          setIsExcelModalOpen(false)
+          queryClient.invalidateQueries({ queryKey: ['products'] });
+          clearSelection();
+          setIsExcelModalOpen(false);
         }}
       />
 
@@ -1229,13 +1232,13 @@ export function ProductList() {
         selectedProductIds={selectedProductIds}
         onClose={() => setIsBulkEditOpen(false)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['products'] })
-          clearSelection()
-          setIsBulkEditOpen(false)
+          queryClient.invalidateQueries({ queryKey: ['products'] });
+          clearSelection();
+          setIsBulkEditOpen(false);
         }}
       />
     </DataListShell>
-  )
+  );
 }
 
 function BulkEditProductsModal({
@@ -1245,11 +1248,11 @@ function BulkEditProductsModal({
   onClose,
   onSuccess,
 }: {
-  isOpen: boolean
-  selectedCount: number
-  selectedProductIds: string[]
-  onClose: () => void
-  onSuccess: () => void
+  isOpen: boolean;
+  selectedCount: number;
+  selectedProductIds: string[];
+  onClose: () => void;
+  onSuccess: () => void;
 }) {
   const [enabledFields, setEnabledFields] = useState<Record<BulkEditableField, boolean>>({
     image: false,
@@ -1257,29 +1260,29 @@ function BulkEditProductsModal({
     brand: false,
     price: false,
     costPrice: false,
-  })
+  });
   const [formData, setFormData] = useState({
     image: '',
     category: '',
     brand: '',
     price: '',
     costPrice: '',
-  })
+  });
 
   const { data: categories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => inventoryApi.getCategories(),
     enabled: isOpen,
-  })
+  });
   const { data: brands } = useQuery({
     queryKey: ['brands'],
     queryFn: () => inventoryApi.getBrands(),
     enabled: isOpen,
-  })
+  });
   const categoryOptions = getUniqueOptionValues(
     Array.isArray(categories) ? categories : ((categories as any)?.data ?? []),
-  )
-  const brandOptions = Array.isArray(brands) ? brands : ((brands as any)?.data ?? [])
+  );
+  const brandOptions = Array.isArray(brands) ? brands : ((brands as any)?.data ?? []);
   const resetState = () => {
     setEnabledFields({
       image: false,
@@ -1287,50 +1290,50 @@ function BulkEditProductsModal({
       brand: false,
       price: false,
       costPrice: false,
-    })
+    });
     setFormData({
       image: '',
       category: '',
       brand: '',
       price: '',
       costPrice: '',
-    })
-  }
+    });
+  };
 
   const bulkUpdateMutation = useMutation({
     mutationFn: async () => {
-      const payload: Record<string, unknown> = {}
+      const payload: Record<string, unknown> = {};
 
-      if (enabledFields.image && formData.image) payload.image = formData.image
-      if (enabledFields.category) payload.category = formData.category || null
-      if (enabledFields.brand) payload.brand = formData.brand || null
-      if (enabledFields.price) payload.price = Number(formData.price || 0)
-      if (enabledFields.costPrice) payload.costPrice = Number(formData.costPrice || 0)
+      if (enabledFields.image && formData.image) payload.image = formData.image;
+      if (enabledFields.category) payload.category = formData.category || null;
+      if (enabledFields.brand) payload.brand = formData.brand || null;
+      if (enabledFields.price) payload.price = Number(formData.price || 0);
+      if (enabledFields.costPrice) payload.costPrice = Number(formData.costPrice || 0);
 
       await Promise.all(
         selectedProductIds.map((productId) => inventoryApi.updateProduct(productId, payload)),
-      )
+      );
     },
     onSuccess: () => {
-      toast.success('Đã áp dụng chỉnh sửa hàng loạt')
-      resetState()
-      onSuccess()
+      toast.success('Đã áp dụng chỉnh sửa hàng loạt');
+      resetState();
+      onSuccess();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể áp dụng chỉnh sửa hàng loạt')
+      toast.error(error?.response?.data?.message || 'Không thể áp dụng chỉnh sửa hàng loạt');
     },
-  })
+  });
 
   const handleClose = () => {
-    resetState()
-    onClose()
-  }
+    resetState();
+    onClose();
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) handleClose()
+        if (!open) handleClose();
       }}
       title="Chỉnh sửa hàng loạt"
       description={
@@ -1385,8 +1388,8 @@ function BulkEditProductsModal({
               accept="image/*"
               className="hidden"
               onChange={async (event) => {
-                const file = event.target.files?.[0]
-                if (!file) return
+                const file = event.target.files?.[0];
+                if (!file) return;
                 try {
                   const image = await uploadApi.uploadImage(file, {
                     scope: 'products',
@@ -1394,13 +1397,13 @@ function BulkEditProductsModal({
                     ownerId: selectedProductIds.length === 1 ? selectedProductIds[0] : 'bulk',
                     fieldName: 'image',
                     displayName: selectedProductIds.length === 1 ? 'product' : 'bulk-products',
-                  })
-                  setFormData((current) => ({ ...current, image }))
-                  setEnabledFields((current) => ({ ...current, image: true }))
+                  });
+                  setFormData((current) => ({ ...current, image }));
+                  setEnabledFields((current) => ({ ...current, image: true }));
                 } catch (error: any) {
-                  toast.error(error?.message || 'Không thể tải ảnh')
+                  toast.error(error?.message || 'Không thể tải ảnh');
                 } finally {
-                  event.target.value = ''
+                  event.target.value = '';
                 }
               }}
             />
@@ -1446,13 +1449,13 @@ function BulkEditProductsModal({
           >
             <option value="">Chọn hoặc gõ tìm...</option>
             {brandOptions.map((item: any) => {
-              const value = typeof item === 'string' ? item : (item?.name ?? item?.value ?? '')
-              if (!value) return null
+              const value = typeof item === 'string' ? item : (item?.name ?? item?.value ?? '');
+              if (!value) return null;
               return (
                 <option key={value} value={value}>
                   {value}
                 </option>
-              )
+              );
             })}
           </select>
         </BulkEditField>
@@ -1506,7 +1509,7 @@ function BulkEditProductsModal({
         </BulkEditField>
       </div>
     </AppDialog>
-  )
+  );
 }
 
 function BulkEditField({
@@ -1515,10 +1518,10 @@ function BulkEditField({
   onToggle,
   children,
 }: {
-  checked: boolean
-  label: string
-  onToggle: () => void
-  children: ReactNode
+  checked: boolean;
+  label: string;
+  onToggle: () => void;
+  children: ReactNode;
 }) {
   return (
     <div
@@ -1539,7 +1542,7 @@ function BulkEditField({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function ProductRowBlock({
@@ -1550,15 +1553,15 @@ function ProductRowBlock({
   onToggleExpanded,
   onToggleRowSelection,
 }: {
-  product: any
-  orderedVisibleColumns: DisplayColumnId[]
-  expanded: boolean
-  selectedRowIds: Set<string>
-  onToggleExpanded: (productId: string) => void
-  onToggleRowSelection: (rowId: string, shiftKey?: boolean) => void
+  product: any;
+  orderedVisibleColumns: DisplayColumnId[];
+  expanded: boolean;
+  selectedRowIds: Set<string>;
+  onToggleExpanded: (productId: string) => void;
+  onToggleRowSelection: (rowId: string, shiftKey?: boolean) => void;
 }) {
-  const rowId = `product:${product.id}`
-  const isSelected = selectedRowIds.has(rowId)
+  const rowId = `product:${product.id}`;
+  const isSelected = selectedRowIds.has(rowId);
 
   return (
     <>
@@ -1580,7 +1583,7 @@ function ProductRowBlock({
                 <td key={columnId} className="px-3 py-1.5">
                   <ImageCell image={product.image} size="sm" />
                 </td>
-              )
+              );
             case 'product':
               return (
                 <td key={columnId} className="min-w-[220px] px-3 py-1.5 text-[13px]">
@@ -1600,7 +1603,7 @@ function ProductRowBlock({
                     }
                   />
                 </td>
-              )
+              );
             case 'sku':
               return (
                 <td
@@ -1609,7 +1612,7 @@ function ProductRowBlock({
                 >
                   {getProductMainCode(product) || '—'}
                 </td>
-              )
+              );
             case 'barcode':
               return (
                 <td
@@ -1618,13 +1621,13 @@ function ProductRowBlock({
                 >
                   {getProductMainBarcode(product) || '—'}
                 </td>
-              )
+              );
             case 'category':
               return (
                 <td key={columnId} className="text-foreground-base px-3 py-1.5 text-[13px]">
                   {product.category || '—'}
                 </td>
-              )
+              );
             case 'stock':
               return (
                 <td
@@ -1633,7 +1636,7 @@ function ProductRowBlock({
                 >
                   {formatQuantity(product.totalStock)}
                 </td>
-              )
+              );
             case 'sellableStock':
               return (
                 <td
@@ -1642,7 +1645,7 @@ function ProductRowBlock({
                 >
                   {formatQuantity(product.sellableStock)}
                 </td>
-              )
+              );
             case 'minStock':
               return (
                 <td
@@ -1651,7 +1654,7 @@ function ProductRowBlock({
                 >
                   {formatQuantity(product.minStock)}
                 </td>
-              )
+              );
             case 'costPrice':
               return (
                 <td
@@ -1660,7 +1663,7 @@ function ProductRowBlock({
                 >
                   {formatMoney(product.costPrice)}
                 </td>
-              )
+              );
             case 'status':
               if (product.deletedAt) {
                 return (
@@ -1669,7 +1672,7 @@ function ProductRowBlock({
                       Đã xóa
                     </span>
                   </td>
-                )
+                );
               }
               return (
                 <td key={columnId} className="px-3 py-1.5">
@@ -1683,7 +1686,7 @@ function ProductRowBlock({
                     {(product.isActive ?? true) ? 'Đang bán' : 'Ngưng bán'}
                   </span>
                 </td>
-              )
+              );
             case 'lastCountShift':
               return (
                 <td
@@ -1698,35 +1701,35 @@ function ProductRowBlock({
                     <span className="text-foreground-muted text-xs">—</span>
                   )}
                 </td>
-              )
+              );
             default:
               {
-                const priceBookId = getPriceBookIdFromColumnId(columnId)
+                const priceBookId = getPriceBookIdFromColumnId(columnId);
                 if (priceBookId) {
                   return (
                     <PriceBookPriceCell
                       key={columnId}
                       value={getPriceBookPrice(product, priceBookId)}
                     />
-                  )
+                  );
                 }
               }
-              return null
+              return null;
           }
         })}
       </tr>
 
       {expanded && <VariantRows product={product} orderedVisibleColumns={orderedVisibleColumns} />}
     </>
-  )
+  );
 }
 
 function VariantRows({
   product,
   orderedVisibleColumns,
 }: {
-  product: any
-  orderedVisibleColumns: DisplayColumnId[]
+  product: any;
+  orderedVisibleColumns: DisplayColumnId[];
 }) {
   return (
     <>
@@ -1734,7 +1737,7 @@ function VariantRows({
         const variantSellable = Math.max(
           sumStock(group.item.branchStocks) - sumReservedStock(group.item.branchStocks),
           0,
-        )
+        );
 
         return (
           <FragmentRows key={group.item.id}>
@@ -1750,7 +1753,7 @@ function VariantRows({
                       <td key={columnId} className="px-3 py-1.5">
                         <ImageCell image={group.item.image} size="sm" />
                       </td>
-                    )
+                    );
                   case 'product':
                     return (
                       <td key={columnId} className="min-w-[220px] px-3 py-1.5 text-[13px]">
@@ -1766,7 +1769,7 @@ function VariantRows({
                           tone="variant"
                         />
                       </td>
-                    )
+                    );
                   case 'sku':
                     return (
                       <td
@@ -1775,7 +1778,7 @@ function VariantRows({
                       >
                         {group.item.sku || '—'}
                       </td>
-                    )
+                    );
                   case 'barcode':
                     return (
                       <td
@@ -1784,13 +1787,13 @@ function VariantRows({
                       >
                         {group.item.barcode || '—'}
                       </td>
-                    )
+                    );
                   case 'category':
                     return (
                       <td key={columnId} className="text-foreground-base px-3 py-1.5 text-[13px]">
                         {product.category || '—'}
                       </td>
-                    )
+                    );
                   case 'stock':
                     return (
                       <td
@@ -1799,7 +1802,7 @@ function VariantRows({
                       >
                         {formatQuantity(sumStock(group.item.branchStocks))}
                       </td>
-                    )
+                    );
                   case 'sellableStock':
                     return (
                       <td
@@ -1808,7 +1811,7 @@ function VariantRows({
                       >
                         {variantSellable}
                       </td>
-                    )
+                    );
                   case 'minStock':
                     return (
                       <td
@@ -1819,7 +1822,7 @@ function VariantRows({
                           group.item.minStock ?? sumMinStock(group.item.branchStocks),
                         )}
                       </td>
-                    )
+                    );
                   case 'costPrice':
                     return (
                       <td
@@ -1828,7 +1831,7 @@ function VariantRows({
                       >
                         {formatMoney(group.item.costPrice)}
                       </td>
-                    )
+                    );
                   case 'status':
                     return (
                       <td key={columnId} className="px-3 py-1.5">
@@ -1836,7 +1839,7 @@ function VariantRows({
                           Phiên bản
                         </span>
                       </td>
-                    )
+                    );
                   case 'lastCountShift':
                     return (
                       <td key={columnId} className="text-foreground-base px-3 py-1.5 text-[13px]">
@@ -1848,20 +1851,20 @@ function VariantRows({
                           <span className="text-foreground-muted text-xs">—</span>
                         )}
                       </td>
-                    )
+                    );
                   default:
                     {
-                      const priceBookId = getPriceBookIdFromColumnId(columnId)
+                      const priceBookId = getPriceBookIdFromColumnId(columnId);
                       if (priceBookId) {
                         return (
                           <PriceBookPriceCell
                             key={columnId}
                             value={getPriceBookPrice(group.item, priceBookId)}
                           />
-                        )
+                        );
                       }
                     }
-                    return null
+                    return null;
                 }
               })}
             </tr>
@@ -1876,7 +1879,7 @@ function VariantRows({
               />
             ))}
           </FragmentRows>
-        )
+        );
       })}
 
       {product.looseConversions.map((item: ListVariantItem) => (
@@ -1889,7 +1892,7 @@ function VariantRows({
         />
       ))}
     </>
-  )
+  );
 }
 
 function ConversionRow({
@@ -1898,12 +1901,12 @@ function ConversionRow({
   productCategory,
   productId,
 }: {
-  item: ListVariantItem
-  orderedVisibleColumns: DisplayColumnId[]
-  productCategory?: string | null
-  productId: string
+  item: ListVariantItem;
+  orderedVisibleColumns: DisplayColumnId[];
+  productCategory?: string | null;
+  productId: string;
 }) {
-  const sellable = Math.max(sumStock(item.branchStocks) - sumReservedStock(item.branchStocks), 0)
+  const sellable = Math.max(sumStock(item.branchStocks) - sumReservedStock(item.branchStocks), 0);
 
   return (
     <tr className="border-border/30 bg-background-tertiary/20 border-b align-middle">
@@ -1918,7 +1921,7 @@ function ConversionRow({
               <td key={columnId} className="px-3 py-1.5">
                 <ImageCell image={item.image} size="sm" />
               </td>
-            )
+            );
           case 'product':
             return (
               <td key={columnId} className="min-w-[280px] px-3 py-1.5 text-[13px]">
@@ -1934,7 +1937,7 @@ function ConversionRow({
                   tone="conversion"
                 />
               </td>
-            )
+            );
           case 'sku':
             return (
               <td
@@ -1943,7 +1946,7 @@ function ConversionRow({
               >
                 {item.sku || '—'}
               </td>
-            )
+            );
           case 'barcode':
             return (
               <td
@@ -1952,13 +1955,13 @@ function ConversionRow({
               >
                 {item.barcode || '—'}
               </td>
-            )
+            );
           case 'category':
             return (
               <td key={columnId} className="text-foreground-base px-3 py-1.5 text-[13px]">
                 {productCategory || '—'}
               </td>
-            )
+            );
           case 'stock':
             return (
               <td
@@ -1967,7 +1970,7 @@ function ConversionRow({
               >
                 {formatQuantity(sumStock(item.branchStocks))}
               </td>
-            )
+            );
           case 'sellableStock':
             return (
               <td
@@ -1976,7 +1979,7 @@ function ConversionRow({
               >
                 {formatQuantity(sellable)}
               </td>
-            )
+            );
           case 'minStock':
             return (
               <td
@@ -1985,7 +1988,7 @@ function ConversionRow({
               >
                 {formatQuantity(item.minStock ?? sumMinStock(item.branchStocks))}
               </td>
-            )
+            );
           case 'costPrice':
             return (
               <td
@@ -1994,7 +1997,7 @@ function ConversionRow({
               >
                 {formatMoney(item.costPrice)}
               </td>
-            )
+            );
           case 'status':
             return (
               <td key={columnId} className="px-3 py-1.5">
@@ -2002,7 +2005,7 @@ function ConversionRow({
                   Quy đổi
                 </span>
               </td>
-            )
+            );
           case 'lastCountShift':
             return (
               <td key={columnId} className="text-foreground-base px-3 py-1.5 text-[13px]">
@@ -2014,23 +2017,23 @@ function ConversionRow({
                   <span className="text-foreground-muted text-xs">—</span>
                 )}
               </td>
-            )
+            );
           default:
             {
-              const priceBookId = getPriceBookIdFromColumnId(columnId)
+              const priceBookId = getPriceBookIdFromColumnId(columnId);
               if (priceBookId) {
                 return (
                   <PriceBookPriceCell key={columnId} value={getPriceBookPrice(item, priceBookId)} />
-                )
+                );
               }
             }
-            return null
+            return null;
         }
       })}
     </tr>
-  )
+  );
 }
 
 function FragmentRows({ children }: { children: ReactNode }) {
-  return <>{children}</>
+  return <>{children}</>;
 }

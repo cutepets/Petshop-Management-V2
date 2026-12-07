@@ -21,7 +21,10 @@ import {
   assertServiceItemsReadyForCompletion,
 } from '../policies/order-workflow.policy.js';
 
-type AccessUser = Pick<JwtPayload, 'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'>;
+type AccessUser = Pick<
+  JwtPayload,
+  'userId' | 'role' | 'permissions' | 'branchId' | 'authorizedBranchIds'
+>;
 
 @Injectable()
 export class OrderLifecycleService {
@@ -33,13 +36,18 @@ export class OrderLifecycleService {
     private readonly paymentIntentService: OrderPaymentIntentService,
     private readonly inventoryService: OrderInventoryService,
     private readonly timelineService: OrderTimelineService,
-  ) { }
+  ) {}
 
   private assertOrderScope(order: { branchId?: string | null }, user?: AccessUser) {
     this.accessService.assertOrderScope(order, user);
   }
 
-  async completeOrder(id: string, dto: CompleteOrderDto, staffId: string, user?: AccessUser): Promise<any> {
+  async completeOrder(
+    id: string,
+    dto: CompleteOrderDto,
+    staffId: string,
+    user?: AccessUser,
+  ): Promise<any> {
     const order = await this.prisma.order.findFirst({
       where: { OR: [{ id }, { orderNumber: id }] },
       include: {
@@ -58,7 +66,10 @@ export class OrderLifecycleService {
     if (order.status === 'COMPLETED') throw new BadRequestException('Đơn hàng đã hoàn thành');
 
     if (!dto.forceComplete) {
-      const { groomingSessions, hotelStays } = await loadOrderServiceReadiness(this.prisma as any, order.items);
+      const { groomingSessions, hotelStays } = await loadOrderServiceReadiness(
+        this.prisma as any,
+        order.items,
+      );
       assertServiceItemsReadyForCompletion({
         forceComplete: dto.forceComplete,
         groomingSessions,
@@ -74,33 +85,35 @@ export class OrderLifecycleService {
       const traceParts = this.paymentService.buildOrderServiceTraceParts(order);
       const now = new Date();
 
-      const exportedProductItems = await exportCompletedOrderItems(tx as any, {
-        items: order.items,
-        branchId: order.branchId ?? null,
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        staffId,
-        exportedAt: now,
-      }, {
-        deductProductBranchStock: (transaction, payload) => this.inventoryService.deductProductBranchStock(transaction, payload),
-      });
-
-      await this.paymentService.recordOrderPayments(
+      const exportedProductItems = await exportCompletedOrderItems(
         tx as any,
         {
-          order: {
-            id: order.id,
-            orderNumber: order.orderNumber,
-            branchId: order.branchId ?? null,
-            customerId: order.customerId ?? null,
-            customerName: order.customerName,
-          },
-          payments: extraPayments,
+          items: order.items,
+          branchId: order.branchId ?? null,
+          orderId: order.id,
+          orderNumber: order.orderNumber,
           staffId,
-          traceParts,
-          defaultNote: dto.settlementNote ?? null,
+          exportedAt: now,
+        },
+        {
+          deductProductBranchStock: (transaction, payload) =>
+            this.inventoryService.deductProductBranchStock(transaction, payload),
         },
       );
+
+      await this.paymentService.recordOrderPayments(tx as any, {
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          branchId: order.branchId ?? null,
+          customerId: order.customerId ?? null,
+          customerName: order.customerName,
+        },
+        payments: extraPayments,
+        staffId,
+        traceParts,
+        defaultNote: dto.settlementNote ?? null,
+      });
 
       await this.paymentIntentService.expirePendingPaymentIntents(tx as any, { orderId: id });
 
@@ -131,7 +144,8 @@ export class OrderLifecycleService {
           amount: settlement.adjustment.amount,
           paymentMethod: refundPaymentAccount.paymentMethod ?? dto.refundMethod ?? 'CASH',
           paymentAccountId: refundPaymentAccount.paymentAccountId,
-          paymentAccountLabel: dto.refundPaymentAccountLabel?.trim() || refundPaymentAccount.paymentAccountLabel,
+          paymentAccountLabel:
+            dto.refundPaymentAccountLabel?.trim() || refundPaymentAccount.paymentAccountLabel,
           description: `Hoan tien du đơn hàng ${order.orderNumber}`,
           note: dto.settlementNote ?? null,
           source: 'ORDER_ADJUSTMENT',
@@ -139,7 +153,11 @@ export class OrderLifecycleService {
           traceParts,
         });
       } else if (settlement.adjustment?.type === 'KEEP_CREDIT') {
-        await this.paymentService.updateCustomerDebt(tx as any, order.customerId, -settlement.adjustment.amount);
+        await this.paymentService.updateCustomerDebt(
+          tx as any,
+          order.customerId,
+          -settlement.adjustment.amount,
+        );
       }
 
       const hasPhysicalItems = exportedProductItems.length > 0;
@@ -191,12 +209,14 @@ export class OrderLifecycleService {
             }));
           }
           return item.productId
-            ? [{
-              productId: item.productId,
-              productVariantId: item.productVariantId,
-              quantity: item.quantity,
-              subtotal: item.subtotal,
-            }]
+            ? [
+                {
+                  productId: item.productId,
+                  productVariantId: item.productVariantId,
+                  quantity: item.quantity,
+                  subtotal: item.subtotal,
+                },
+              ]
             : [];
         }),
       });
@@ -205,7 +225,12 @@ export class OrderLifecycleService {
     });
   }
 
-  async cancelOrder(id: string, dto: CancelOrderDto, staffId: string, user?: AccessUser): Promise<any> {
+  async cancelOrder(
+    id: string,
+    dto: CancelOrderDto,
+    staffId: string,
+    user?: AccessUser,
+  ): Promise<any> {
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: { items: { include: { comboComponents: true } } },
@@ -218,7 +243,11 @@ export class OrderLifecycleService {
       await cancelLinkedOrderServices(tx as any, order.items);
 
       const hasService = order.items.some(
-        (item) => item.groomingSessionId || item.hotelStayId || item.type === 'grooming' || item.type === 'hotel',
+        (item) =>
+          item.groomingSessionId ||
+          item.hotelStayId ||
+          item.type === 'grooming' ||
+          item.type === 'hotel',
       );
       if (!hasService) {
         for (const item of order.items) {
@@ -275,7 +304,9 @@ export class OrderLifecycleService {
     id = order.id;
 
     if (order.status !== 'PENDING') {
-      throw new BadRequestException(`Cannot approve order with status ${order.status}. Only PENDING orders can be approved.`);
+      throw new BadRequestException(
+        `Cannot approve order with status ${order.status}. Only PENDING orders can be approved.`,
+      );
     }
 
     const now = new Date();
@@ -306,7 +337,12 @@ export class OrderLifecycleService {
     return this.queryService.findOne(id, user);
   }
 
-  async exportStock(id: string, dto: { note?: string; confirmServiceReturn?: boolean }, staffId: string, user: AccessUser) {
+  async exportStock(
+    id: string,
+    dto: { note?: string; confirmServiceReturn?: boolean },
+    staffId: string,
+    user: AccessUser,
+  ) {
     const order = await this.prisma.order.findFirst({
       where: { OR: [{ id }, { orderNumber: id }] },
       include: {
@@ -328,51 +364,61 @@ export class OrderLifecycleService {
     id = order.id;
 
     const isPaid = order.paymentStatus === 'PAID' || order.paymentStatus === 'COMPLETED';
-    const hasServiceItems = order.items.some((item: any) => (
-      item.type === 'service' ||
-      item.type === 'grooming' ||
-      item.type === 'hotel' ||
-      Boolean(item.groomingSession) ||
-      Boolean(item.hotelStay)
-    ));
-    const canExportPendingPaidProductOrder = order.status === 'PENDING' && isPaid && !hasServiceItems;
+    const hasServiceItems = order.items.some(
+      (item: any) =>
+        item.type === 'service' ||
+        item.type === 'grooming' ||
+        item.type === 'hotel' ||
+        Boolean(item.groomingSession) ||
+        Boolean(item.hotelStay),
+    );
+    const canExportPendingPaidProductOrder =
+      order.status === 'PENDING' && isPaid && !hasServiceItems;
 
     if (!['CONFIRMED', 'PROCESSING'].includes(order.status) && !canExportPendingPaidProductOrder) {
       throw new BadRequestException(`Cannot export stock for order with status ${order.status}.`);
     }
 
     const groomingSessions = hasServiceItems
-      ? order.items.filter((item: any) => item.groomingSession).map((item: any) => item.groomingSession!)
+      ? order.items
+          .filter((item: any) => item.groomingSession)
+          .map((item: any) => item.groomingSession!)
       : [];
     const hotelStays = hasServiceItems
       ? order.items.filter((item: any) => item.hotelStay).map((item: any) => item.hotelStay!)
       : [];
-    const groomingSessionsToReturn = groomingSessions.filter((session: any) =>
-      !['RETURNED', 'CANCELLED'].includes(session.status),
+    const groomingSessionsToReturn = groomingSessions.filter(
+      (session: any) => !['RETURNED', 'CANCELLED'].includes(session.status),
     );
-    const hotelStaysToCheckOut = hotelStays.filter((stay: any) => !['CHECKED_OUT', 'CANCELLED'].includes(stay.status));
+    const hotelStaysToCheckOut = hotelStays.filter(
+      (stay: any) => !['CHECKED_OUT', 'CANCELLED'].includes(stay.status),
+    );
 
     if (hasServiceItems && !dto.confirmServiceReturn) {
       const allGroomingReadyForExport = groomingSessions.every((session: any) =>
         ['COMPLETED', 'RETURNED', 'CANCELLED'].includes(session.status),
       );
-      const allHotelReadyForExport = hotelStays.every((stay: any) => ['CHECKED_OUT', 'CANCELLED'].includes(stay.status));
+      const allHotelReadyForExport = hotelStays.every((stay: any) =>
+        ['CHECKED_OUT', 'CANCELLED'].includes(stay.status),
+      );
 
       if (!allGroomingReadyForExport || !allHotelReadyForExport) {
-        throw new BadRequestException('Cần xác nhận cập nhật đã trả cho dịch vụ trước khi xuất kho.');
+        throw new BadRequestException(
+          'Cần xác nhận cập nhật đã trả cho dịch vụ trước khi xuất kho.',
+        );
       }
     }
 
     const now = new Date();
-    const exportableItems = order.items.filter((item: any) => (
-      (
-        (item.type === 'product' && item.productId)
-        || item.comboId
-      )
-      && !(item as any).isTemp
-      && !(item as any).stockExportedAt
-    ));
-    const pendingTempCount = order.items.filter((item: any) => item.type === 'product' && (item as any).isTemp).length;
+    const exportableItems = order.items.filter(
+      (item: any) =>
+        ((item.type === 'product' && item.productId) || item.comboId) &&
+        !(item as any).isTemp &&
+        !(item as any).stockExportedAt,
+    );
+    const pendingTempCount = order.items.filter(
+      (item: any) => item.type === 'product' && (item as any).isTemp,
+    ).length;
 
     if (exportableItems.length === 0 && pendingTempCount === 0 && !hasServiceItems) {
       throw new BadRequestException('Không có sản phẩm nào cần xuất kho.');
@@ -380,7 +426,9 @@ export class OrderLifecycleService {
 
     const nextStatus = isPaid ? 'COMPLETED' : 'PROCESSING';
 
-    const autoReturnedGroomingCount = dto.confirmServiceReturn ? groomingSessionsToReturn.length : 0;
+    const autoReturnedGroomingCount = dto.confirmServiceReturn
+      ? groomingSessionsToReturn.length
+      : 0;
     const autoCheckedOutHotelCount = dto.confirmServiceReturn ? hotelStaysToCheckOut.length : 0;
 
     await this.prisma.$transaction(async (tx) => {
@@ -413,7 +461,9 @@ export class OrderLifecycleService {
             ? item.comboComponents
             : await (tx as any).orderItemComponent.findMany({ where: { orderItemId: item.id } });
           if (components.length === 0) {
-            throw new BadRequestException(`Combo ${item.description ?? item.comboId} chua co snapshot thanh phan`);
+            throw new BadRequestException(
+              `Combo ${item.description ?? item.comboId} chua co snapshot thanh phan`,
+            );
           }
           for (const component of components) {
             if (component.stockExportedAt) continue;
@@ -424,7 +474,9 @@ export class OrderLifecycleService {
               quantity: Number(component.quantity ?? 0),
               orderId: id,
               staffId,
-              reason: order.linkedReturnId ? `Xuat kho don doi #${order.orderNumber}` : `Xuat kho don #${order.orderNumber}`,
+              reason: order.linkedReturnId
+                ? `Xuat kho don doi #${order.orderNumber}`
+                : `Xuat kho don #${order.orderNumber}`,
             });
             await (tx as any).orderItemComponent.update({
               where: { id: component.id },
@@ -444,7 +496,9 @@ export class OrderLifecycleService {
           quantity: Number(item.quantity ?? 0),
           orderId: id,
           staffId,
-          reason: order.linkedReturnId ? `Xuất kho đơn đổi #${order.orderNumber}` : `Xuất kho đơn #${order.orderNumber}`,
+          reason: order.linkedReturnId
+            ? `Xuất kho đơn đổi #${order.orderNumber}`
+            : `Xuất kho đơn #${order.orderNumber}`,
         });
         await (tx as any).orderItem.update({
           where: { id: item.id },
@@ -489,7 +543,12 @@ export class OrderLifecycleService {
     return this.queryService.findOne(id, user);
   }
 
-  async settleOrder(id: string, dto: { note?: string; additionalPayments?: any[] }, staffId: string, user: AccessUser) {
+  async settleOrder(
+    id: string,
+    dto: { note?: string; additionalPayments?: any[] },
+    staffId: string,
+    user: AccessUser,
+  ) {
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: { items: true, payments: true },

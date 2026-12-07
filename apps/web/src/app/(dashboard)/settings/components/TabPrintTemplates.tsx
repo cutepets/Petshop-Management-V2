@@ -1,83 +1,83 @@
-'use client'
+'use client';
 
-import React, { useEffect, useMemo, useState } from 'react'
-import { Printer } from 'lucide-react'
-import { settingsApi, PrintTemplate } from '@/lib/api/settings.api'
-import { sanitizePrintHtml } from '@/lib/sanitize-print-html'
-import { cn } from '@/lib/utils'
-import { toast } from 'sonner'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { FormSection, uiSelectClass, uiTextareaClass } from '@/components/ui/form-layout'
-import { StickyActionBar } from '@/components/ui/sticky-action-bar'
+import React, { useEffect, useMemo, useState } from 'react';
+import { Printer } from 'lucide-react';
+import { settingsApi, PrintTemplate } from '@/lib/api/settings.api';
+import { sanitizePrintHtml } from '@/lib/sanitize-print-html';
+import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { FormSection, uiSelectClass, uiTextareaClass } from '@/components/ui/form-layout';
+import { StickyActionBar } from '@/components/ui/sticky-action-bar';
 
 export function TabPrintTemplates() {
-  const queryClient = useQueryClient()
-  const [activeTemplate, setActiveTemplate] = useState<PrintTemplate | null>(null)
+  const queryClient = useQueryClient();
+  const [activeTemplate, setActiveTemplate] = useState<PrintTemplate | null>(null);
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['settings.print-templates'],
     queryFn: () => settingsApi.getPrintTemplates(),
-  })
+  });
 
   useEffect(() => {
     if (!activeTemplate && templates.length > 0) {
-      setActiveTemplate(templates[0]!)
+      setActiveTemplate(templates[0]!);
     }
-  }, [templates, activeTemplate])
+  }, [templates, activeTemplate]);
 
   const mutation = useMutation({
     mutationFn: (data: { type: string; payload: { content: string; paperSize: string } }) =>
       settingsApi.updatePrintTemplate(data.type, data.payload),
     onSuccess: (updated) => {
-      toast.success('Lưu mẫu in thành công')
+      toast.success('Lưu mẫu in thành công');
       queryClient.setQueryData(['settings.print-templates'], (old: PrintTemplate[] = []) =>
         old.map((t) => (t.type === updated.type ? updated : t)),
-      )
-      setActiveTemplate(updated)
+      );
+      setActiveTemplate(updated);
     },
     onError: () => {
-      toast.error('Có lỗi xảy ra khi lưu mẫu in')
+      toast.error('Có lỗi xảy ra khi lưu mẫu in');
     },
-  })
+  });
 
-  const [content, setContent] = useState('')
-  const [paperSize, setPaperSize] = useState('')
+  const [content, setContent] = useState('');
+  const [paperSize, setPaperSize] = useState('');
 
   // Stored XSS protection: always sanitize HTML before preview rendering
-  const sanitizedPreviewHtml = useMemo(() => sanitizePrintHtml(content), [content])
+  const sanitizedPreviewHtml = useMemo(() => sanitizePrintHtml(content), [content]);
 
   useEffect(() => {
     if (activeTemplate) {
-      setContent(activeTemplate.content)
-      setPaperSize(activeTemplate.paperSize)
+      setContent(activeTemplate.content);
+      setPaperSize(activeTemplate.paperSize);
     }
-  }, [activeTemplate])
+  }, [activeTemplate]);
 
   const isDirty = Boolean(
     activeTemplate &&
-    (content !== activeTemplate.content || paperSize !== activeTemplate.paperSize),
-  )
+      (content !== activeTemplate.content || paperSize !== activeTemplate.paperSize),
+  );
 
   const handleReset = () => {
-    if (!activeTemplate) return
-    setContent(activeTemplate.content)
-    setPaperSize(activeTemplate.paperSize)
-  }
+    if (!activeTemplate) return;
+    setContent(activeTemplate.content);
+    setPaperSize(activeTemplate.paperSize);
+  };
 
   const handleSave = () => {
-    if (!activeTemplate) return
+    if (!activeTemplate) return;
     mutation.mutate({
       type: activeTemplate.type,
       payload: { content, paperSize },
-    })
-  }
+    });
+  };
 
   if (isLoading) {
     return (
       <div className="border-border bg-background-secondary text-foreground-muted flex h-48 items-center justify-center rounded-xl border text-sm">
         Đang tải mẫu in...
       </div>
-    )
+    );
   }
 
   return (
@@ -107,7 +107,7 @@ export function TabPrintTemplates() {
           <div className="border-border bg-background-base/60 w-full shrink-0 border-b p-2 lg:w-[220px] lg:border-b-0 lg:border-r">
             <div className="no-scrollbar flex gap-1 overflow-x-auto lg:flex-col">
               {templates.map((template) => {
-                const isSelected = activeTemplate?.type === template.type
+                const isSelected = activeTemplate?.type === template.type;
                 return (
                   <button
                     key={template.type}
@@ -122,7 +122,7 @@ export function TabPrintTemplates() {
                   >
                     {template.name}
                   </button>
-                )
+                );
               })}
             </div>
           </div>
@@ -204,5 +204,5 @@ export function TabPrintTemplates() {
         />
       ) : null}
     </div>
-  )
+  );
 }

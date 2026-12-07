@@ -1,20 +1,20 @@
-'use client'
+'use client';
 
-import { X } from 'lucide-react'
-import { money } from '@/app/(dashboard)/_shared/payment/payment.utils'
+import { X } from 'lucide-react';
+import { money } from '@/app/(dashboard)/_shared/payment/payment.utils';
 
 type DiscountEditorPopoverProps = {
-  title?: string
-  amountLabel?: string
-  percentLabel?: string
-  summaryLabel?: string
-  discountAmount: number
-  discountPercent: number
-  isOpen: boolean
-  onClose: () => void
-  onAmountChange: (discount: number) => void
-  onPercentChange: (percent: number) => void
-}
+  title?: string;
+  amountLabel?: string;
+  percentLabel?: string;
+  summaryLabel?: string;
+  discountAmount: number;
+  discountPercent: number;
+  isOpen: boolean;
+  onClose: () => void;
+  onAmountChange: (discount: number) => void;
+  onPercentChange: (percent: number) => void;
+};
 
 export function DiscountEditorPopover({
   title = 'Chiết khấu',
@@ -28,7 +28,7 @@ export function DiscountEditorPopover({
   onAmountChange,
   onPercentChange,
 }: DiscountEditorPopoverProps) {
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   return (
     <>
@@ -36,7 +36,11 @@ export function DiscountEditorPopover({
       <div className="absolute right-0 top-full z-50 mt-2 w-80 cursor-default rounded-[20px] border border-gray-200 bg-white p-5 text-left shadow-xl shadow-primary-500/10 animate-in fade-in zoom-in-95 duration-200">
         <div className="mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
           <h4 className="text-[15px] font-bold text-gray-800">{title}</h4>
-          <button type="button" className="text-gray-400 transition-colors hover:text-gray-600" onClick={onClose}>
+          <button
+            type="button"
+            className="text-gray-400 transition-colors hover:text-gray-600"
+            onClick={onClose}
+          >
             <X size={18} />
           </button>
         </div>
@@ -44,7 +48,9 @@ export function DiscountEditorPopover({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[13px] font-medium text-gray-500">{amountLabel}</label>
+              <label className="mb-1 block text-[13px] font-medium text-gray-500">
+                {amountLabel}
+              </label>
               <div className="relative">
                 <input
                   type="text"
@@ -53,8 +59,8 @@ export function DiscountEditorPopover({
                   placeholder="0"
                   value={discountAmount > 0 ? money(discountAmount) : ''}
                   onChange={(event) => {
-                    const value = parseInt(event.target.value.replace(/\D/g, ''), 10)
-                    onAmountChange(Number.isNaN(value) ? 0 : value)
+                    const value = parseInt(event.target.value.replace(/\D/g, ''), 10);
+                    onAmountChange(Number.isNaN(value) ? 0 : value);
                   }}
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-amber-500">
@@ -64,7 +70,9 @@ export function DiscountEditorPopover({
             </div>
 
             <div>
-              <label className="mb-1 block text-[13px] font-medium text-gray-500">{percentLabel}</label>
+              <label className="mb-1 block text-[13px] font-medium text-gray-500">
+                {percentLabel}
+              </label>
               <div className="relative">
                 <input
                   type="text"
@@ -73,8 +81,8 @@ export function DiscountEditorPopover({
                   placeholder="0"
                   value={discountAmount > 0 ? discountPercent : ''}
                   onChange={(event) => {
-                    const value = parseFloat(event.target.value.replace(/[^\d.]/g, ''))
-                    onPercentChange(Number.isNaN(value) ? 0 : value)
+                    const value = parseFloat(event.target.value.replace(/[^\d.]/g, ''));
+                    onPercentChange(Number.isNaN(value) ? 0 : value);
                   }}
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-amber-500">
@@ -93,5 +101,5 @@ export function DiscountEditorPopover({
         </div>
       </div>
     </>
-  )
+  );
 }

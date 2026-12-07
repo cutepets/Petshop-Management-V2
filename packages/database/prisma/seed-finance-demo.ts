@@ -1,58 +1,55 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient()
-const DEMO_TAG = 'FINANCE_DEMO'
+const prisma = new PrismaClient();
+const DEMO_TAG = 'FINANCE_DEMO';
 
-const PAYMENT_METHODS = ['CASH', 'BANK', 'MOMO', 'CARD'] as const
+const PAYMENT_METHODS = ['CASH', 'BANK', 'MOMO', 'CARD'] as const;
 
 function offsetDate(daysAgo: number, hour: number, minute: number) {
-  const value = new Date()
-  value.setDate(value.getDate() - daysAgo)
-  value.setHours(hour, minute, 0, 0)
-  return value
+  const value = new Date();
+  value.setDate(value.getDate() - daysAgo);
+  value.setHours(hour, minute, 0, 0);
+  return value;
 }
 
 async function main() {
   const [branch, fallbackBranch] = await prisma.branch.findMany({
     orderBy: { createdAt: 'asc' },
     take: 2,
-  })
+  });
   const [staff] = await prisma.user.findMany({
     orderBy: { createdAt: 'asc' },
     take: 1,
-  })
+  });
   const customers = await prisma.customer.findMany({
     orderBy: { createdAt: 'asc' },
     take: 4,
-  })
+  });
   const suppliers = await prisma.supplier.findMany({
     orderBy: { createdAt: 'asc' },
     take: 3,
-  })
+  });
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: 'desc' },
     take: 5,
-  })
+  });
 
   await prisma.transaction.deleteMany({
     where: {
-      OR: [
-        { tags: { contains: DEMO_TAG } },
-        { voucherNumber: { startsWith: 'DEMO-' } },
-      ],
+      OR: [{ tags: { contains: DEMO_TAG } }, { voucherNumber: { startsWith: 'DEMO-' } }],
     },
-  })
+  });
 
   const demoTransactions = Array.from({ length: 15 }, (_, index) => {
-    const isIncome = index % 3 !== 0
-    const primaryBranch = index % 2 === 0 ? branch : fallbackBranch ?? branch
-    const customer = customers[index % Math.max(customers.length, 1)] ?? null
-    const supplier = suppliers[index % Math.max(suppliers.length, 1)] ?? null
-    const order = orders[index % Math.max(orders.length, 1)] ?? null
-    const paymentMethod = PAYMENT_METHODS[index % PAYMENT_METHODS.length]
-    const date = offsetDate(index, 8 + (index % 8), 10 + ((index * 7) % 45))
-    const voucherNumber = `DEMO-${isIncome ? 'PT' : 'PC'}-${date.toISOString().slice(0, 10).replace(/-/g, '')}-${String(index + 1).padStart(3, '0')}`
-    const amount = 180000 + index * 95000
+    const isIncome = index % 3 !== 0;
+    const primaryBranch = index % 2 === 0 ? branch : (fallbackBranch ?? branch);
+    const customer = customers[index % Math.max(customers.length, 1)] ?? null;
+    const supplier = suppliers[index % Math.max(suppliers.length, 1)] ?? null;
+    const order = orders[index % Math.max(orders.length, 1)] ?? null;
+    const paymentMethod = PAYMENT_METHODS[index % PAYMENT_METHODS.length];
+    const date = offsetDate(index, 8 + (index % 8), 10 + ((index * 7) % 45));
+    const voucherNumber = `DEMO-${isIncome ? 'PT' : 'PC'}-${date.toISOString().slice(0, 10).replace(/-/g, '')}-${String(index + 1).padStart(3, '0')}`;
+    const amount = 180000 + index * 95000;
 
     if (index % 5 === 0) {
       return {
@@ -76,7 +73,7 @@ async function main() {
         date,
         orderId: order?.id ?? null,
         staffId: staff?.id ?? null,
-      }
+      };
     }
 
     if (index % 4 === 0) {
@@ -101,7 +98,7 @@ async function main() {
         date,
         orderId: order?.id ?? null,
         staffId: staff?.id ?? null,
-      }
+      };
     }
 
     if (!isIncome) {
@@ -125,7 +122,7 @@ async function main() {
         isManual: false,
         date,
         staffId: staff?.id ?? null,
-      }
+      };
     }
 
     return {
@@ -148,21 +145,21 @@ async function main() {
       isManual: true,
       date,
       staffId: staff?.id ?? null,
-    }
-  })
+    };
+  });
 
   await prisma.transaction.createMany({
     data: demoTransactions,
-  })
+  });
 
-  console.log(`Seeded ${demoTransactions.length} finance demo transactions`)
+  console.log(`Seeded ${demoTransactions.length} finance demo transactions`);
 }
 
 main()
   .catch((error) => {
-    console.error(error)
-    process.exit(1)
+    console.error(error);
+    process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect()
-  })
+    await prisma.$disconnect();
+  });

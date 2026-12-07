@@ -1,13 +1,13 @@
-'use client'
+'use client';
 
-import Image from 'next/image'
-import Link from 'next/link'
-import dynamic from 'next/dynamic'
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ImagePlus, Loader2, Minus, PackagePlus, Plus, RefreshCw, Search, X } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
+import Image from 'next/image';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ImagePlus, Loader2, Minus, PackagePlus, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import {
   DataListBulkBar,
   DataListColumnPanel,
@@ -19,29 +19,29 @@ import {
   toolbarSelectClass,
   useDataListCore,
   useDataListSelection,
-} from '@petshop/ui/data-list'
-import { PageContainer } from '@/components/layout/PageLayout'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from '@petshop/ui/data-list';
+import { PageContainer } from '@/components/layout/PageLayout';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { uploadApi } from '@/lib/api'
-import { comboApi, type ComboComponentPayload } from '@/lib/api/combo.api'
-import type { ComboImportMode, ComboImportPreviewResult } from '@/lib/api/combo.api'
-import { inventoryApi } from '@/lib/api/inventory.api'
-import { extractPriceBooks, PRICE_BOOK_QUERY_KEY } from '@/lib/price-books'
-import { ImageCell } from './product-list.cells'
-import { CatalogExcelActionMenu } from '@/components/catalog/CatalogExcelActionMenu'
+} from '@/components/ui/form-layout';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { uploadApi } from '@/lib/api';
+import { comboApi, type ComboComponentPayload } from '@/lib/api/combo.api';
+import type { ComboImportMode, ComboImportPreviewResult } from '@/lib/api/combo.api';
+import { inventoryApi } from '@/lib/api/inventory.api';
+import { extractPriceBooks, PRICE_BOOK_QUERY_KEY } from '@/lib/price-books';
+import { ImageCell } from './product-list.cells';
+import { CatalogExcelActionMenu } from '@/components/catalog/CatalogExcelActionMenu';
 import {
   downloadComboTemplate,
   exportComboWorkbook,
   parseComboExcel,
   type ParsedComboExcel,
-} from '@/lib/catalog-excel/combo-excel'
+} from '@/lib/catalog-excel/combo-excel';
 
 const CatalogExcelImportModal = dynamic(
   () =>
@@ -49,24 +49,24 @@ const CatalogExcelImportModal = dynamic(
       (mod) => mod.CatalogExcelImportModal,
     ),
   { ssr: false },
-) as typeof import('@/components/catalog/CatalogExcelImportModal').CatalogExcelImportModal
+) as typeof import('@/components/catalog/CatalogExcelImportModal').CatalogExcelImportModal;
 
-type DraftComponent = ComboComponentPayload & { key: string }
+type DraftComponent = ComboComponentPayload & { key: string };
 type ProductChoice = {
-  key: string
-  product: any
-  variant?: any
-  productId: string
-  productVariantId?: string
-}
-type ComboColumn = 'image' | 'code' | 'name' | 'price' | 'availability' | 'status'
+  key: string;
+  product: any;
+  variant?: any;
+  productId: string;
+  productVariantId?: string;
+};
+type ComboColumn = 'image' | 'code' | 'name' | 'price' | 'availability' | 'status';
 
 const COMBO_COLUMNS: Array<{
-  id: ComboColumn
-  label: string
-  width?: string
-  minWidth?: string
-  align?: 'left' | 'center' | 'right'
+  id: ComboColumn;
+  label: string;
+  width?: string;
+  minWidth?: string;
+  align?: 'left' | 'center' | 'right';
 }> = [
   { id: 'image', label: 'Ảnh', width: 'w-16' },
   { id: 'code', label: 'Mã Combo', minWidth: 'min-w-[120px]' },
@@ -74,50 +74,50 @@ const COMBO_COLUMNS: Array<{
   { id: 'price', label: 'Giá bán', minWidth: 'min-w-[120px]', align: 'right' },
   { id: 'availability', label: 'Tồn có thể bán', minWidth: 'min-w-[130px]', align: 'right' },
   { id: 'status', label: 'Trạng thái', minWidth: 'min-w-[120px]' },
-]
+];
 
 function formatMoney(value: number) {
-  return `${value.toLocaleString('vi-VN')} đ`
+  return `${value.toLocaleString('vi-VN')} đ`;
 }
 
 function parsePriceBookPrices(value: unknown): Record<string, number> {
-  if (!value) return {}
-  if (typeof value === 'object') return value as Record<string, number>
-  if (typeof value !== 'string') return {}
+  if (!value) return {};
+  if (typeof value === 'object') return value as Record<string, number>;
+  if (typeof value !== 'string') return {};
   try {
-    const parsed = JSON.parse(value)
-    return parsed && typeof parsed === 'object' ? parsed : {}
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
-    return {}
+    return {};
   }
 }
 
 function extractProducts(response: any): any[] {
-  if (Array.isArray(response?.data)) return response.data
-  if (Array.isArray(response?.items)) return response.items
-  return Array.isArray(response) ? response : []
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.items)) return response.items;
+  return Array.isArray(response) ? response : [];
 }
 
 function productPrice(product: any, variantId?: string, priceBookId?: string) {
-  const variant = product?.variants?.find((item: any) => item.id === variantId)
-  const source = variant ?? product
-  const priceBooks = parsePriceBookPrices(source?.priceBookPrices)
-  const price = priceBookId ? priceBooks[priceBookId] : undefined
-  return Number(price ?? source?.price ?? source?.basePrice ?? product?.price ?? 0)
+  const variant = product?.variants?.find((item: any) => item.id === variantId);
+  const source = variant ?? product;
+  const priceBooks = parsePriceBookPrices(source?.priceBookPrices);
+  const price = priceBookId ? priceBooks[priceBookId] : undefined;
+  return Number(price ?? source?.price ?? source?.basePrice ?? product?.price ?? 0);
 }
 
 function productLabel(product: any) {
-  return [product?.name, product?.sku].filter(Boolean).join(' · ')
+  return [product?.name, product?.sku].filter(Boolean).join(' · ');
 }
 
 function choiceLabel(choice: ProductChoice) {
-  if (!choice.variant) return productLabel(choice.product)
+  if (!choice.variant) return productLabel(choice.product);
   return [
     choice.product?.name,
     choice.variant.name || choice.variant.variantLabel || choice.variant.sku,
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(' · ');
 }
 
 function choiceSearchText(choice: ProductChoice) {
@@ -132,7 +132,7 @@ function choiceSearchText(choice: ProductChoice) {
   ]
     .filter(Boolean)
     .join(' ')
-    .toLowerCase()
+    .toLowerCase();
 }
 
 function ProductSearchBox({
@@ -140,15 +140,15 @@ function ProductSearchBox({
   onSelect,
   placeholder = 'Tìm và chọn phiên bản cuối...',
 }: {
-  choices: ProductChoice[]
-  onSelect: (choice: ProductChoice) => void
-  placeholder?: string
+  choices: ProductChoice[];
+  onSelect: (choice: ProductChoice) => void;
+  placeholder?: string;
 }) {
-  const [query, setQuery] = useState('')
-  const normalizedQuery = query.trim().toLowerCase()
+  const [query, setQuery] = useState('');
+  const normalizedQuery = query.trim().toLowerCase();
   const matches = normalizedQuery
     ? choices.filter((choice) => choiceSearchText(choice).includes(normalizedQuery)).slice(0, 10)
-    : []
+    : [];
 
   return (
     <div className="relative">
@@ -169,8 +169,8 @@ function ProductSearchBox({
               type="button"
               key={choice.key}
               onClick={() => {
-                onSelect(choice)
-                setQuery('')
+                onSelect(choice);
+                setQuery('');
               }}
               className="hover:bg-background flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm"
             >
@@ -194,62 +194,62 @@ function ProductSearchBox({
         </div>
       )}
     </div>
-  )
+  );
 }
 
 export function ComboCatalog() {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { hasAnyPermission, isLoading: authLoading } = useAuthorization()
-  const canRead = hasAnyPermission(['combo.read'])
-  const canCreate = hasAnyPermission(['combo.create'])
-  const canImport = hasAnyPermission(['combo.create', 'combo.update'])
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<'all' | 'active' | 'inactive'>('all')
-  const [showCreate, setShowCreate] = useState(false)
-  const [code, setCode] = useState('')
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [isActive, setIsActive] = useState(true)
-  const [fallbackPrice, setFallbackPrice] = useState('')
-  const [priceBookPrices, setPriceBookPrices] = useState<Record<string, number>>({})
-  const [image, setImage] = useState('')
-  const [imageUploading, setImageUploading] = useState(false)
-  const [components, setComponents] = useState<DraftComponent[]>([])
-  const [showExcelImport, setShowExcelImport] = useState(false)
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { hasAnyPermission, isLoading: authLoading } = useAuthorization();
+  const canRead = hasAnyPermission(['combo.read']);
+  const canCreate = hasAnyPermission(['combo.create']);
+  const canImport = hasAnyPermission(['combo.create', 'combo.update']);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [showCreate, setShowCreate] = useState(false);
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [isActive, setIsActive] = useState(true);
+  const [fallbackPrice, setFallbackPrice] = useState('');
+  const [priceBookPrices, setPriceBookPrices] = useState<Record<string, number>>({});
+  const [image, setImage] = useState('');
+  const [imageUploading, setImageUploading] = useState(false);
+  const [components, setComponents] = useState<DraftComponent[]>([]);
+  const [showExcelImport, setShowExcelImport] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
   const dataListState = useDataListCore<ComboColumn, 'status'>({
     initialColumnOrder: COMBO_COLUMNS.map((column) => column.id),
     storageKey: 'combo-list-columns-v2',
-  })
-  const { columnOrder, visibleColumns, orderedVisibleColumns, draggingColumnId } = dataListState
+  });
+  const { columnOrder, visibleColumns, orderedVisibleColumns, draggingColumnId } = dataListState;
 
   const combosQuery = useQuery({
     queryKey: ['combos', search],
     queryFn: () => comboApi.list({ q: search || undefined, includeInactive: true }),
     enabled: canRead,
-  })
+  });
   const productsQuery = useQuery({
     queryKey: ['combo-product-options'],
     queryFn: () => inventoryApi.getProducts({ limit: 200, saleStatus: 'active' }),
     enabled: showCreate,
-  })
+  });
   const priceBooksQuery = useQuery({
     queryKey: PRICE_BOOK_QUERY_KEY,
     queryFn: () => inventoryApi.getPriceBooks(),
     enabled: showCreate,
-  })
-  const products = useMemo(() => extractProducts(productsQuery.data), [productsQuery.data])
+  });
+  const products = useMemo(() => extractProducts(productsQuery.data), [productsQuery.data]);
   const productChoices = useMemo<ProductChoice[]>(
     () =>
       products.flatMap((product) => {
         const variants = (product.variants ?? []).filter(
           (variant: any) => variant.isActive !== false && !variant.deletedAt,
-        )
+        );
         if (variants.length === 0) {
-          return [{ key: `${product.id}:base`, product, productId: product.id }]
+          return [{ key: `${product.id}:base`, product, productId: product.id }];
         }
         return variants.map((variant: any) => ({
           key: `${product.id}:${variant.id}`,
@@ -257,55 +257,55 @@ export function ComboCatalog() {
           variant,
           productId: product.id,
           productVariantId: variant.id,
-        }))
+        }));
       }),
     [products],
-  )
+  );
   const priceBooks = useMemo(
     () =>
       extractPriceBooks(priceBooksQuery.data).filter(
         (priceBook: any) => priceBook.isActive !== false,
       ),
     [priceBooksQuery.data],
-  )
+  );
   const retailPriceBook =
-    priceBooks.find((priceBook: any) => /lẻ|retail/i.test(priceBook.name ?? '')) ?? priceBooks[0]
+    priceBooks.find((priceBook: any) => /lẻ|retail/i.test(priceBook.name ?? '')) ?? priceBooks[0];
   const combos = useMemo(
     () =>
       (combosQuery.data?.items ?? []).filter((combo: any) => {
-        if (status === 'active') return combo.isActive !== false
-        if (status === 'inactive') return combo.isActive === false
-        return true
+        if (status === 'active') return combo.isActive !== false;
+        if (status === 'inactive') return combo.isActive === false;
+        return true;
       }),
     [combosQuery.data?.items, status],
-  )
-  const totalCombos = combos.length
-  const totalPages = Math.max(1, Math.ceil(totalCombos / pageSize))
-  const currentPage = Math.min(page, totalPages)
+  );
+  const totalCombos = combos.length;
+  const totalPages = Math.max(1, Math.ceil(totalCombos / pageSize));
+  const currentPage = Math.min(page, totalPages);
   const pagedCombos = useMemo(
     () => combos.slice((currentPage - 1) * pageSize, currentPage * pageSize),
     [combos, currentPage, pageSize],
-  )
-  const visibleRowIds = useMemo(() => pagedCombos.map((combo: any) => combo.id), [pagedCombos])
+  );
+  const visibleRowIds = useMemo(() => pagedCombos.map((combo: any) => combo.id), [pagedCombos]);
   const {
     selectedRowIds,
     toggleRowSelection,
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
   const visibleTableColumns = useMemo(
     () =>
       orderedVisibleColumns.flatMap((columnId) => {
-        const col = COMBO_COLUMNS.find((item) => item.id === columnId)
-        return col ? [col] : []
+        const col = COMBO_COLUMNS.find((item) => item.id === columnId);
+        return col ? [col] : [];
       }),
     [orderedVisibleColumns],
-  )
+  );
 
   useEffect(() => {
-    setPage(1)
-  }, [search, status])
+    setPage(1);
+  }, [search, status]);
   const availabilityListQuery = useQuery({
     queryKey: ['combo-availability-list', combos.map((combo: any) => combo.id)],
     queryFn: async () => {
@@ -313,37 +313,37 @@ export function ComboCatalog() {
         combos
           .filter((combo: any) => combo.isActive !== false && combo.versions?.[0])
           .map(async (combo: any) => [combo.id, await comboApi.availability(combo.id)] as const),
-      )
-      return Object.fromEntries(entries) as Record<string, { availableCombos?: number }>
+      );
+      return Object.fromEntries(entries) as Record<string, { availableCombos?: number }>;
     },
     enabled: canRead && combos.length > 0,
-  })
+  });
 
   useEffect(() => {
-    if (priceBooks.length === 0) return
+    if (priceBooks.length === 0) return;
     setPriceBookPrices((current) => {
-      const next = { ...current }
-      let changed = false
+      const next = { ...current };
+      let changed = false;
       for (const priceBook of priceBooks) {
         if (next[priceBook.id] === undefined) {
-          next[priceBook.id] = 0
-          changed = true
+          next[priceBook.id] = 0;
+          changed = true;
         }
       }
-      return changed ? next : current
-    })
-  }, [priceBooks])
+      return changed ? next : current;
+    });
+  }, [priceBooks]);
 
   const resetForm = () => {
-    setCode('')
-    setName('')
-    setDescription('')
-    setIsActive(true)
-    setFallbackPrice('')
-    setPriceBookPrices({})
-    setImage('')
-    setComponents([])
-  }
+    setCode('');
+    setName('');
+    setDescription('');
+    setIsActive(true);
+    setFallbackPrice('');
+    setPriceBookPrices({});
+    setImage('');
+    setComponents([]);
+  };
 
   const addComponent = (choice: ProductChoice) => {
     setComponents((current) => {
@@ -351,13 +351,13 @@ export function ComboCatalog() {
         (component) =>
           component.productId === choice.productId &&
           component.productVariantId === choice.productVariantId,
-      )
+      );
       if (existing) {
         return current.map((component) =>
           component.key === existing.key
             ? { ...component, quantity: component.quantity + 1 }
             : component,
-        )
+        );
       }
       return [
         ...current,
@@ -367,22 +367,22 @@ export function ComboCatalog() {
           productVariantId: choice.productVariantId,
           quantity: 1,
         },
-      ]
-    })
-  }
+      ];
+    });
+  };
 
   const createMutation = useMutation({
     mutationFn: async () => {
       const basePrice = retailPriceBook
         ? Number(priceBookPrices[retailPriceBook.id] ?? 0)
-        : Number(fallbackPrice)
+        : Number(fallbackPrice);
       const combo = await comboApi.create({
         code,
         name,
         description: description.trim() || undefined,
         image: image || undefined,
         isActive,
-      })
+      });
       await comboApi.createVersion(combo.id, {
         basePrice,
         priceBookPrices: priceBooks.length > 0 ? JSON.stringify(priceBookPrices) : undefined,
@@ -390,22 +390,22 @@ export function ComboCatalog() {
           ...component,
           productVariantId: component.productVariantId || undefined,
         })),
-      })
-      return combo
+      });
+      return combo;
     },
     onSuccess: () => {
-      toast.success('Đã tạo Combo')
-      queryClient.invalidateQueries({ queryKey: ['combos'] })
-      setShowCreate(false)
-      resetForm()
+      toast.success('Đã tạo Combo');
+      queryClient.invalidateQueries({ queryKey: ['combos'] });
+      setShowCreate(false);
+      resetForm();
     },
     onError: (error: any) => toast.error(error?.response?.data?.message ?? 'Không thể tạo Combo'),
-  })
+  });
 
   const updateComponent = (key: string, patch: Partial<DraftComponent>) =>
     setComponents((current) =>
       current.map((component) => (component.key === key ? { ...component, ...patch } : component)),
-    )
+    );
   const fixedTotal = useMemo(
     () =>
       components.reduce(
@@ -420,11 +420,11 @@ export function ComboCatalog() {
         0,
       ),
     [components, products, retailPriceBook?.id],
-  )
+  );
   const comboPrice = retailPriceBook
     ? Number(priceBookPrices[retailPriceBook.id] ?? 0)
-    : Number(fallbackPrice || 0)
-  const priceDifference = comboPrice - fixedTotal
+    : Number(fallbackPrice || 0);
+  const priceDifference = comboPrice - fixedTotal;
   const hasValidPrices =
     priceBooks.length > 0
       ? priceBooks.every(
@@ -432,42 +432,42 @@ export function ComboCatalog() {
             Number.isFinite(Number(priceBookPrices[priceBook.id])) &&
             Number(priceBookPrices[priceBook.id]) >= 0,
         )
-      : Number.isFinite(Number(fallbackPrice)) && Number(fallbackPrice) >= 0
+      : Number.isFinite(Number(fallbackPrice)) && Number(fallbackPrice) >= 0;
   const totalComponentQuantity = components.reduce(
     (total, component) => total + Number(component.quantity || 0),
     0,
-  )
+  );
   const canSave = Boolean(
     code.trim() &&
-    name.trim() &&
-    components.length > 0 &&
-    hasValidPrices &&
-    totalComponentQuantity >= 2 &&
-    components.every((component) => component.productId && component.quantity > 0),
-  )
+      name.trim() &&
+      components.length > 0 &&
+      hasValidPrices &&
+      totalComponentQuantity >= 2 &&
+      components.every((component) => component.productId && component.quantity > 0),
+  );
 
   const exportCombos = async () => {
     try {
-      const result = await comboApi.exportExcel({ includeInactive: status !== 'active' })
-      await exportComboWorkbook(result?.data?.rows ?? [], result?.data?.components ?? [])
+      const result = await comboApi.exportExcel({ includeInactive: status !== 'active' });
+      await exportComboWorkbook(result?.data?.rows ?? [], result?.data?.components ?? []);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không thể xuất Excel Combo.')
+      toast.error(error?.response?.data?.message || 'Không thể xuất Excel Combo.');
     }
-  }
+  };
 
   const requestComboPreview = async (mode: ComboImportMode, payload: ParsedComboExcel) => {
-    const result = await comboApi.previewExcelImport({ mode, ...payload })
-    return result.data as ComboImportPreviewResult
-  }
+    const result = await comboApi.previewExcelImport({ mode, ...payload });
+    return result.data as ComboImportPreviewResult;
+  };
 
   const commitComboImport = async (mode: ComboImportMode, payload: ParsedComboExcel) => {
-    const result = await comboApi.commitExcelImport({ mode, ...payload })
-    return { message: result.message }
-  }
+    const result = await comboApi.commitExcelImport({ mode, ...payload });
+    return { message: result.message };
+  };
 
   if (!authLoading && !canRead) {
-    router.replace('/dashboard')
-    return null
+    router.replace('/dashboard');
+    return null;
   }
 
   return (
@@ -558,8 +558,8 @@ export function ComboCatalog() {
               rangeEnd={Math.min(totalCombos, currentPage * pageSize)}
               onPageChange={setPage}
               onPageSizeChange={(size) => {
-                setPageSize(size)
-                setPage(1)
+                setPageSize(size);
+                setPage(1);
               }}
               attachedToTable
               totalItemText={
@@ -571,8 +571,8 @@ export function ComboCatalog() {
           }
         >
           {pagedCombos.map((combo: any) => {
-            const version = combo.versions?.[0]
-            const isSelected = selectedRowIds.has(combo.id)
+            const version = combo.versions?.[0];
+            const isSelected = selectedRowIds.has(combo.id);
             return (
               <tr
                 key={combo.id}
@@ -591,13 +591,13 @@ export function ComboCatalog() {
                         <td key={columnId} className="px-3 py-1.5">
                           <ImageCell image={combo.image} size="sm" />
                         </td>
-                      )
+                      );
                     case 'code':
                       return (
                         <td key={columnId} className="px-3 py-1.5 font-mono text-[12.5px]">
                           {combo.code}
                         </td>
-                      )
+                      );
                     case 'name':
                       return (
                         <td
@@ -611,7 +611,7 @@ export function ComboCatalog() {
                             {combo.name}
                           </Link>
                         </td>
-                      )
+                      );
                     case 'price':
                       return (
                         <td
@@ -620,7 +620,7 @@ export function ComboCatalog() {
                         >
                           {version ? formatMoney(Number(version.basePrice ?? 0)) : '—'}
                         </td>
-                      )
+                      );
                     case 'availability':
                       return (
                         <td
@@ -633,7 +633,7 @@ export function ComboCatalog() {
                               : (availabilityListQuery.data?.[combo.id]?.availableCombos ?? '—')
                             : '—'}
                         </td>
-                      )
+                      );
                     case 'status':
                       return (
                         <td key={columnId} className="px-3 py-1.5">
@@ -643,11 +643,11 @@ export function ComboCatalog() {
                             {combo.isActive === false ? 'Ngừng bán' : 'Có thể bán'}
                           </span>
                         </td>
-                      )
+                      );
                   }
                 })}
               </tr>
-            )
+            );
           })}
         </DataListTable>
       </DataListShell>
@@ -655,7 +655,7 @@ export function ComboCatalog() {
       <AppDialog
         open={showCreate}
         onOpenChange={(open) => {
-          if (!open) setShowCreate(false)
+          if (!open) setShowCreate(false);
         }}
         title="Tạo Combo"
         description="Cấu hình giá, ảnh và thành phần của gói."
@@ -739,10 +739,10 @@ export function ComboCatalog() {
                     className="hidden"
                     disabled={imageUploading}
                     onChange={async (event) => {
-                      const file = event.target.files?.[0]
-                      event.target.value = ''
-                      if (!file) return
-                      setImageUploading(true)
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (!file) return;
+                      setImageUploading(true);
                       try {
                         setImage(
                           await uploadApi.uploadImage(file, {
@@ -752,11 +752,11 @@ export function ComboCatalog() {
                             fieldName: 'image',
                             displayName: name || 'combo',
                           }),
-                        )
+                        );
                       } catch (error: any) {
-                        toast.error(error?.message || 'Không thể tải ảnh')
+                        toast.error(error?.message || 'Không thể tải ảnh');
                       } finally {
-                        setImageUploading(false)
+                        setImageUploading(false);
                       }
                     }}
                   />
@@ -874,15 +874,15 @@ export function ComboCatalog() {
                         (item) =>
                           item.productId === component.productId &&
                           item.productVariantId === component.productVariantId,
-                      )
+                      );
                       const product =
-                        choice?.product ?? products.find((item) => item.id === component.productId)
+                        choice?.product ?? products.find((item) => item.id === component.productId);
                       const unitPrice = productPrice(
                         product,
                         component.productVariantId,
                         retailPriceBook?.id,
-                      )
-                      const lineTotal = unitPrice * Number(component.quantity || 0)
+                      );
+                      const lineTotal = unitPrice * Number(component.quantity || 0);
                       return (
                         <tr key={component.key} className="hover:bg-background-tertiary/40 h-10">
                           <td className="text-foreground-muted px-3 py-1.5 text-right tabular-nums">
@@ -970,7 +970,7 @@ export function ComboCatalog() {
                             {formatMoney(lineTotal)}
                           </td>
                         </tr>
-                      )
+                      );
                     })
                   )}
                 </tbody>
@@ -1018,9 +1018,9 @@ export function ComboCatalog() {
         requestPreview={requestComboPreview}
         commit={commitComboImport}
         onSuccess={() => {
-          void combosQuery.refetch()
+          void combosQuery.refetch();
         }}
       />
     </PageContainer>
-  )
+  );
 }

@@ -2,11 +2,11 @@ import {
   buildFinanceTransactionWhere,
   getFinanceTransactionCapability,
   normalizeFinanceTransaction,
-} from './finance-transactions.application'
+} from './finance-transactions.application';
 
 describe('finance-transactions.application', () => {
   it('returns full capability for manual transactions inside the edit window', () => {
-    const createdAt = new Date('2026-04-20T01:00:00.000Z')
+    const createdAt = new Date('2026-04-20T01:00:00.000Z');
 
     const capability = getFinanceTransactionCapability(
       { isManual: true, createdAt },
@@ -14,14 +14,14 @@ describe('finance-transactions.application', () => {
         manualFullEditWindowMs: 24 * 60 * 60 * 1000,
         nowMs: new Date('2026-04-20T10:00:00.000Z').getTime(),
       },
-    )
+    );
 
     expect(capability).toEqual({
       editScope: 'FULL',
       canDelete: true,
       lockReason: null,
-    })
-  })
+    });
+  });
 
   it('normalizes finance transactions with capability and creator info', () => {
     const normalized = normalizeFinanceTransaction(
@@ -42,7 +42,7 @@ describe('finance-transactions.application', () => {
         manualFullEditWindowMs: 24 * 60 * 60 * 1000,
         nowMs: new Date('2026-04-20T10:00:00.000Z').getTime(),
       },
-    )
+    );
 
     expect(normalized).toEqual(
       expect.objectContaining({
@@ -53,8 +53,8 @@ describe('finance-transactions.application', () => {
         editScope: 'FULL',
         canDelete: true,
       }),
-    )
-  })
+    );
+  });
 
   it('builds transaction filters from branch scope, payment filter, date range, and search terms', () => {
     const where = buildFinanceTransactionWhere(
@@ -76,7 +76,7 @@ describe('finance-transactions.application', () => {
         startOfDay: (value: string) => new Date(`${value}T00:00:00.000Z`),
         endOfDay: (value: string) => new Date(`${value}T23:59:59.999Z`),
       },
-    )
+    );
 
     expect(where).toEqual({
       type: 'INCOME',
@@ -106,6 +106,6 @@ describe('finance-transactions.application', () => {
           ],
         },
       ],
-    })
-  })
-})
+    });
+  });
+});

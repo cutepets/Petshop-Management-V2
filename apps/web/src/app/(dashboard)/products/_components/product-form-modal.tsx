@@ -1,7 +1,7 @@
-'use client'
-import Image from 'next/image'
+'use client';
+import Image from 'next/image';
 
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
   Save,
@@ -12,78 +12,78 @@ import {
   ChevronUp,
   Tag,
   Loader2,
-} from 'lucide-react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared'
-import { inventoryApi } from '@/lib/api/inventory.api'
-import { uploadApi } from '@/lib/api'
-import { PRICE_BOOK_QUERY_KEY, extractPriceBooks } from '@/lib/price-books'
-import { toast } from 'sonner'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared';
+import { inventoryApi } from '@/lib/api/inventory.api';
+import { uploadApi } from '@/lib/api';
+import { PRICE_BOOK_QUERY_KEY, extractPriceBooks } from '@/lib/price-books';
+import { toast } from 'sonner';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
-import { VariantTable } from './variant-table'
-import { COMMON_MEASUREMENT_UNITS } from '@/lib/measurement-units'
-import { parseConversionRate } from '@/lib/inventory-conversion-stock'
+} from '@/components/ui/form-layout';
+import { VariantTable } from './variant-table';
+import { COMMON_MEASUREMENT_UNITS } from '@/lib/measurement-units';
+import { parseConversionRate } from '@/lib/inventory-conversion-stock';
 
 interface ProductFormModalProps {
-  isOpen: boolean
-  onClose: () => void
-  initialData?: any
-  onSuccess: () => void
+  isOpen: boolean;
+  onClose: () => void;
+  initialData?: any;
+  onSuccess: () => void;
 }
 
-type PriceBookValueMap = Record<string, number>
+type PriceBookValueMap = Record<string, number>;
 
 interface VariantOverride {
-  sku?: string
-  barcode?: string
-  unit?: string
-  weight?: number
-  minStock?: number
-  lastCountShift?: string
-  priceBookPrices?: PriceBookValueMap
-  costPrice?: number
+  sku?: string;
+  barcode?: string;
+  unit?: string;
+  weight?: number;
+  minStock?: number;
+  lastCountShift?: string;
+  priceBookPrices?: PriceBookValueMap;
+  costPrice?: number;
 }
 
 interface VariantDefinition {
-  key: string
-  isConversion: boolean
-  parentKey: string | null
-  name: string
-  displayName: string
-  variantLabel: string | null
-  unitLabel: string | null
-  imageKey: string
-  sku: string
-  barcode: string
-  unit: string
-  attrs: string[]
-  conversionRate?: number
-  conversionUnit?: string
-  weight: number
-  minStock: number
-  lastCountShift: string
-  image: string | null
-  priceBookPrices: Record<string, number>
+  key: string;
+  isConversion: boolean;
+  parentKey: string | null;
+  name: string;
+  displayName: string;
+  variantLabel: string | null;
+  unitLabel: string | null;
+  imageKey: string;
+  sku: string;
+  barcode: string;
+  unit: string;
+  attrs: string[];
+  conversionRate?: number;
+  conversionUnit?: string;
+  weight: number;
+  minStock: number;
+  lastCountShift: string;
+  image: string | null;
+  priceBookPrices: Record<string, number>;
 }
 
 interface ParsedConversion {
-  rate?: number
-  unit?: string
-  sourceSku?: string
+  rate?: number;
+  unit?: string;
+  sourceSku?: string;
 }
 
 interface ConversionDraft {
-  applyTo: string
-  mainQty: number
-  mainUnit: string
-  convQty: number
-  convUnit: string
+  applyTo: string;
+  mainQty: number;
+  mainUnit: string;
+  convQty: number;
+  convUnit: string;
 }
 
 const removeAccents = (str: string) => {
@@ -91,8 +91,8 @@ const removeAccents = (str: string) => {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-}
+    .replace(/Đ/g, 'D');
+};
 
 const sanitizeSku = (value: string) =>
   value
@@ -100,57 +100,57 @@ const sanitizeSku = (value: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[đĐ]/g, (char) => (char === 'đ' ? 'd' : 'D'))
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
+    .replace(/[^A-Z0-9]/g, '');
 
 const generateSKU = (name: string) => {
-  if (!name) return ''
+  if (!name) return '';
   return name
     .split(/\s+/)
     .map((word) => {
-      return sanitizeSku(word.charAt(0))
+      return sanitizeSku(word.charAt(0));
     })
-    .join('')
-}
+    .join('');
+};
 
 const cartesian = (arrays: string[][]) => {
-  if (arrays.length === 0) return [[]] as string[][]
+  if (arrays.length === 0) return [[]] as string[][];
   return arrays.reduce((a, b) => a.flatMap((d) => b.map((e) => [d, e].flat() as string[])), [
     [],
-  ] as string[][])
-}
+  ] as string[][]);
+};
 
 const parseJson = <T,>(value: string | null | undefined, fallback: T): T => {
-  if (!value) return fallback
+  if (!value) return fallback;
   try {
-    return JSON.parse(value) as T
+    return JSON.parse(value) as T;
   } catch {
-    return fallback
+    return fallback;
   }
-}
+};
 
 const createVariantKey = ({
   attrs,
   isConversion,
   conversionUnit,
 }: {
-  attrs: string[]
-  isConversion: boolean
-  conversionUnit?: string
+  attrs: string[];
+  isConversion: boolean;
+  conversionUnit?: string;
 }) => {
-  const attrsKey = attrs.length > 0 ? attrs.map((attr) => sanitizeSku(attr)).join('_') : 'BASE'
-  return `${isConversion ? 'CONV' : 'BASE'}__${attrsKey}__${sanitizeSku(conversionUnit || 'ROOT') || 'ROOT'}`
-}
+  const attrsKey = attrs.length > 0 ? attrs.map((attr) => sanitizeSku(attr)).join('_') : 'BASE';
+  return `${isConversion ? 'CONV' : 'BASE'}__${attrsKey}__${sanitizeSku(conversionUnit || 'ROOT') || 'ROOT'}`;
+};
 
 const createVariantIdentityKey = (variantLabel?: string | null, unitLabel?: string | null) =>
-  `${sanitizeSku(variantLabel || 'BASE') || 'BASE'}__${sanitizeSku(unitLabel || 'ROOT') || 'ROOT'}`
+  `${sanitizeSku(variantLabel || 'BASE') || 'BASE'}__${sanitizeSku(unitLabel || 'ROOT') || 'ROOT'}`;
 
 const buildDisplayVariantName = (
   productName: string,
   variantLabel?: string | null,
   unitLabel?: string | null,
-) => buildProductVariantName(productName || 'SP', variantLabel, unitLabel) || productName || 'SP'
+) => buildProductVariantName(productName || 'SP', variantLabel, unitLabel) || productName || 'SP';
 
-const roundMoney = (value: number) => Math.round(Number.isFinite(value) ? value : 0)
+const roundMoney = (value: number) => Math.round(Number.isFinite(value) ? value : 0);
 
 const scalePriceBookPrices = (prices: PriceBookValueMap, multiplier: number) =>
   Object.fromEntries(
@@ -158,15 +158,15 @@ const scalePriceBookPrices = (prices: PriceBookValueMap, multiplier: number) =>
       priceBookId,
       roundMoney(Number(value || 0) * multiplier),
     ]),
-  ) as PriceBookValueMap
+  ) as PriceBookValueMap;
 
 const fileToDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.addEventListener('load', () => resolve(reader.result?.toString() || ''))
-    reader.addEventListener('error', () => reject(new Error('Không thể đọc file ảnh')))
-    reject(new Error('Unused local data URL helper'))
-  })
+    const reader = new FileReader();
+    reader.addEventListener('load', () => resolve(reader.result?.toString() || ''));
+    reader.addEventListener('error', () => reject(new Error('Không thể đọc file ảnh')));
+    reject(new Error('Unused local data URL helper'));
+  });
 
 export function ProductFormModal({
   isOpen,
@@ -174,42 +174,42 @@ export function ProductFormModal({
   initialData,
   onSuccess,
 }: ProductFormModalProps) {
-  const isEditing = !!initialData
-  const queryClient = useQueryClient()
+  const isEditing = !!initialData;
+  const queryClient = useQueryClient();
 
   const { data: categories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => inventoryApi.getCategories(),
-  })
+  });
   const { data: brands } = useQuery({
     queryKey: ['brands'],
     queryFn: () => inventoryApi.getBrands(),
-  })
+  });
   const { data: unitsRes } = useQuery({
     queryKey: ['units'],
     queryFn: () => inventoryApi.getUnits(),
-  })
+  });
   const { data: priceBooksRes } = useQuery({
     queryKey: PRICE_BOOK_QUERY_KEY,
     queryFn: () => inventoryApi.getPriceBooks(),
-  })
+  });
 
   const units = useMemo(() => {
-    const configuredUnits = unitsRes?.data || []
+    const configuredUnits = unitsRes?.data || [];
     const configuredNames = new Set(
       configuredUnits.map((unit: any) => unit.name.trim().toLowerCase()),
-    )
+    );
     return [
       ...configuredUnits,
       ...COMMON_MEASUREMENT_UNITS.filter((name) => !configuredNames.has(name.toLowerCase())).map(
         (name) => ({ id: `common-${name}`, name }),
       ),
-    ]
-  }, [unitsRes?.data])
-  const priceBooks = extractPriceBooks(priceBooksRes)
+    ];
+  }, [unitsRes?.data]);
+  const priceBooks = extractPriceBooks(priceBooksRes);
   const retailPriceBook = priceBooks.find(
     (pb: any) => pb.name.toLowerCase().includes('lẻ') || pb.name.toLowerCase() === 'retail price',
-  )
+  );
 
   const [formData, setFormData] = useState({
     name: '',
@@ -229,27 +229,27 @@ export function ProductFormModal({
     isActive: true,
     priceBookPrices: {} as Record<string, number>,
     lastCountShift: '',
-  })
-  const [productImage, setProductImage] = useState<string | null>(null)
-  const [variantImages, setVariantImages] = useState<Record<string, string | null>>({})
-  const [variantOverrides, setVariantOverrides] = useState<Record<string, VariantOverride>>({})
+  });
+  const [productImage, setProductImage] = useState<string | null>(null);
+  const [variantImages, setVariantImages] = useState<Record<string, string | null>>({});
+  const [variantOverrides, setVariantOverrides] = useState<Record<string, VariantOverride>>({});
 
   // === Attributes ===
-  const [hasAttributes, setHasAttributes] = useState(false)
+  const [hasAttributes, setHasAttributes] = useState(false);
   const [attributes, setAttributes] = useState<{ name: string; values: string[] }[]>([
     { name: 'Loại', values: [] },
-  ])
+  ]);
 
   // === Conversions ===
-  const [hasConversions, setHasConversions] = useState(false)
+  const [hasConversions, setHasConversions] = useState(false);
   const [conversions, setConversions] = useState<ConversionDraft[]>([
     { applyTo: 'all', mainQty: 12, mainUnit: '', convQty: 1, convUnit: '' },
-  ])
+  ]);
 
   // Initial load
   useEffect(() => {
     if (initialData && isOpen) {
-      let initialPriceBookPrices = parseJson<PriceBookValueMap>(initialData.priceBookPrices, {})
+      let initialPriceBookPrices = parseJson<PriceBookValueMap>(initialData.priceBookPrices, {});
       if (
         Array.isArray(initialData.variants) &&
         initialData.variants.length > 0 &&
@@ -257,27 +257,27 @@ export function ProductFormModal({
       ) {
         const baseVariant =
           initialData.variants.find((v: any) => {
-            const conversion = parseJson<{ unit?: string }>(v.conversions, {})
-            return !conversion?.unit
-          }) || initialData.variants[0]
-        initialPriceBookPrices = parseJson<PriceBookValueMap>(baseVariant.priceBookPrices, {})
+            const conversion = parseJson<{ unit?: string }>(v.conversions, {});
+            return !conversion?.unit;
+          }) || initialData.variants[0];
+        initialPriceBookPrices = parseJson<PriceBookValueMap>(baseVariant.priceBookPrices, {});
       }
       const parsedAttributes = parseJson<{ name: string; values: string[] }[]>(
         initialData.attributes,
         [],
-      )
+      );
       const parsedConversions: ParsedConversion[] = Array.isArray(initialData.variants)
         ? initialData.variants
             .map((variant: any) => parseJson<ParsedConversion | null>(variant.conversions, null))
             .filter((conversion: ParsedConversion | null): conversion is ParsedConversion =>
               Boolean(conversion?.unit),
             )
-        : []
+        : [];
       const uniqueConversions: ConversionDraft[] = Array.from(
         new Map(
           parsedConversions.map((conversion: ParsedConversion) => {
-            const mainQty = Number(conversion.rate) || 1
-            const convUnit = `${conversion.unit || ''}`.trim()
+            const mainQty = Number(conversion.rate) || 1;
+            const convUnit = `${conversion.unit || ''}`.trim();
             return [
               `${mainQty}__${convUnit}`,
               {
@@ -290,16 +290,16 @@ export function ProductFormModal({
                 convQty: 1,
                 convUnit,
               },
-            ] as const
+            ] as const;
           }),
         ).values(),
-      )
+      );
 
-      const initialVariants = Array.isArray(initialData.variants) ? initialData.variants : []
+      const initialVariants = Array.isArray(initialData.variants) ? initialData.variants : [];
       const initialBaseVariant = initialVariants.find(
         (variant: any) => !parseConversionRate(variant.conversions),
-      )
-      const isSimpleProduct = initialVariants.length === 1 && Boolean(initialBaseVariant)
+      );
+      const isSimpleProduct = initialVariants.length === 1 && Boolean(initialBaseVariant);
 
       setFormData({
         name: initialData.name || '',
@@ -319,13 +319,15 @@ export function ProductFormModal({
         isActive: initialData.isActive ?? true,
         priceBookPrices: initialPriceBookPrices,
         lastCountShift: initialBaseVariant?.lastCountShift || '',
-      })
-      setProductImage(initialData.image || null)
-      setVariantImages({})
-      setVariantOverrides({})
-      setHasAttributes(parsedAttributes.length > 0)
-      setAttributes(parsedAttributes.length > 0 ? parsedAttributes : [{ name: 'Loại', values: [] }])
-      setHasConversions(uniqueConversions.length > 0)
+      });
+      setProductImage(initialData.image || null);
+      setVariantImages({});
+      setVariantOverrides({});
+      setHasAttributes(parsedAttributes.length > 0);
+      setAttributes(
+        parsedAttributes.length > 0 ? parsedAttributes : [{ name: 'Loại', values: [] }],
+      );
+      setHasConversions(uniqueConversions.length > 0);
       setConversions(
         uniqueConversions.length > 0
           ? uniqueConversions
@@ -341,7 +343,7 @@ export function ProductFormModal({
                 convUnit: '',
               },
             ],
-      )
+      );
     } else if (isOpen) {
       setFormData({
         name: '',
@@ -361,51 +363,51 @@ export function ProductFormModal({
         isActive: true,
         priceBookPrices: {},
         lastCountShift: '',
-      })
-      setProductImage(null)
-      setVariantImages({})
-      setVariantOverrides({})
-      setHasAttributes(false)
-      setAttributes([{ name: 'Loại', values: [] }])
-      setHasConversions(false)
-      setConversions([{ applyTo: 'all', mainQty: 12, mainUnit: '', convQty: 1, convUnit: '' }])
+      });
+      setProductImage(null);
+      setVariantImages({});
+      setVariantOverrides({});
+      setHasAttributes(false);
+      setAttributes([{ name: 'Loại', values: [] }]);
+      setHasConversions(false);
+      setConversions([{ applyTo: 'all', mainQty: 12, mainUnit: '', convQty: 1, convUnit: '' }]);
     }
-  }, [initialData, isOpen])
+  }, [initialData, isOpen]);
 
   // Automatically update unit of conversions when main unit changes
   useEffect(() => {
-    setConversions((c) => c.map((item) => ({ ...item, mainUnit: formData.unit })))
-  }, [formData.unit])
+    setConversions((c) => c.map((item) => ({ ...item, mainUnit: formData.unit })));
+  }, [formData.unit]);
 
   // Auto Generate Variants
   const variantDefinitions = useMemo<VariantDefinition[]>(() => {
-    let baseCombo = [{ name: formData.name || 'Sản phẩm mới', attrs: [] as string[] }]
+    let baseCombo = [{ name: formData.name || 'Sản phẩm mới', attrs: [] as string[] }];
 
     // 1. Multiply by Attributes
     if (hasAttributes) {
-      const validAttrs = attributes.filter((a) => a.values.length > 0)
+      const validAttrs = attributes.filter((a) => a.values.length > 0);
       if (validAttrs.length > 0) {
-        const valueArrays = validAttrs.map((a) => a.values)
-        const matrix = cartesian(valueArrays)
+        const valueArrays = validAttrs.map((a) => a.values);
+        const matrix = cartesian(valueArrays);
         baseCombo = matrix.map((combo) => ({
           name: `${formData.name || 'SP'} - ${combo.join(' - ')}`,
           attrs: combo,
-        }))
+        }));
       }
     }
 
     // 2. Base Variants Array
-    const result: VariantDefinition[] = []
+    const result: VariantDefinition[] = [];
 
     baseCombo.forEach((bc, idx) => {
-      const baseKey = createVariantKey({ attrs: bc.attrs, isConversion: false })
-      const variantLabel = bc.attrs.length > 0 ? bc.attrs.join(' - ') : null
-      const attrSuffix = bc.attrs.map((attr) => generateSKU(attr)).join('')
-      const generatedBaseSku = generateSKU(formData.name) || `SKU${idx + 1}`
+      const baseKey = createVariantKey({ attrs: bc.attrs, isConversion: false });
+      const variantLabel = bc.attrs.length > 0 ? bc.attrs.join(' - ') : null;
+      const attrSuffix = bc.attrs.map((attr) => generateSKU(attr)).join('');
+      const generatedBaseSku = generateSKU(formData.name) || `SKU${idx + 1}`;
       const baseSku = formData.sku
         ? `${sanitizeSku(formData.sku)}${attrSuffix}`
-        : `${generatedBaseSku}${attrSuffix}`
-      const baseDisplayName = buildDisplayVariantName(formData.name || 'SP', variantLabel, null)
+        : `${generatedBaseSku}${attrSuffix}`;
+      const baseDisplayName = buildDisplayVariantName(formData.name || 'SP', variantLabel, null);
 
       // Add Base
       result.push({
@@ -426,7 +428,7 @@ export function ProductFormModal({
         lastCountShift: formData.lastCountShift,
         image: null,
         priceBookPrices: {},
-      })
+      });
 
       // Add Conversions
       if (hasConversions) {
@@ -434,19 +436,19 @@ export function ProductFormModal({
           .filter((c) => `${c.convUnit || ''}`.trim())
           .filter((c) => c.applyTo === 'all' || (hasAttributes && bc.attrs.includes(c.applyTo)))
           .forEach((conv) => {
-            const unitLabel = `${conv.convUnit || ''}`.trim() || null
+            const unitLabel = `${conv.convUnit || ''}`.trim() || null;
             const conversionName = buildDisplayVariantName(
               formData.name || 'SP',
               variantLabel,
               unitLabel,
-            )
+            );
             const conversionKey = createVariantKey({
               attrs: bc.attrs,
               isConversion: true,
               conversionUnit: conv.convUnit,
-            })
-            const convUnitSuffix = generateSKU(conv.convUnit)
-            const conversionSku = `${baseSku}${convUnitSuffix || 'QD'}`
+            });
+            const convUnitSuffix = generateSKU(conv.convUnit);
+            const conversionSku = `${baseSku}${convUnitSuffix || 'QD'}`;
             result.push({
               key: conversionKey,
               isConversion: true,
@@ -467,36 +469,38 @@ export function ProductFormModal({
               lastCountShift: formData.lastCountShift,
               image: null,
               priceBookPrices: {},
-            })
-          })
+            });
+          });
       }
-    })
+    });
 
-    return result
-  }, [formData, hasAttributes, attributes, hasConversions, conversions])
+    return result;
+  }, [formData, hasAttributes, attributes, hasConversions, conversions]);
 
   const basePrice = retailPriceBook
     ? Number(formData.priceBookPrices[retailPriceBook.id] || 0)
-    : Number(formData.price)
+    : Number(formData.price);
 
   const initialVariantMap = useMemo(() => {
-    if (!isEditing || !Array.isArray(initialData?.variants)) return {} as Record<string, any>
+    if (!isEditing || !Array.isArray(initialData?.variants)) return {} as Record<string, any>;
 
-    const remainingVariants = [...initialData.variants]
+    const remainingVariants = [...initialData.variants];
     return variantDefinitions.reduce(
       (acc, variantDefinition) => {
         const exactSkuIndex = variantDefinition.sku
           ? remainingVariants.findIndex((variant: any) => variant.sku === variantDefinition.sku)
-          : -1
+          : -1;
         const nameMatchIndex =
           exactSkuIndex >= 0
             ? -1
-            : remainingVariants.findIndex((variant: any) => variant.name === variantDefinition.name)
+            : remainingVariants.findIndex(
+                (variant: any) => variant.name === variantDefinition.name,
+              );
         const identityMatchIndex =
           exactSkuIndex >= 0 || nameMatchIndex >= 0
             ? -1
             : remainingVariants.findIndex((variant: any) => {
-                const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
+                const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant);
                 return (
                   createVariantIdentityKey(
                     resolvedLabels.variantLabel,
@@ -506,24 +510,24 @@ export function ProductFormModal({
                     variantDefinition.variantLabel,
                     variantDefinition.unitLabel,
                   )
-                )
-              })
+                );
+              });
         const typeMatchIndex =
           exactSkuIndex >= 0 || nameMatchIndex >= 0 || identityMatchIndex >= 0
             ? -1
             : remainingVariants.findIndex((variant: any) => {
-                const conversion = parseJson<{ unit?: string } | null>(variant.conversions, null)
-                return Boolean(conversion?.unit) === variantDefinition.isConversion
-              })
+                const conversion = parseJson<{ unit?: string } | null>(variant.conversions, null);
+                return Boolean(conversion?.unit) === variantDefinition.isConversion;
+              });
         const matchedIndex =
           [exactSkuIndex, nameMatchIndex, identityMatchIndex, typeMatchIndex].find(
             (index) => index >= 0,
-          ) ?? -1
+          ) ?? -1;
 
-        if (matchedIndex < 0) return acc
+        if (matchedIndex < 0) return acc;
 
-        const [matchedVariant] = remainingVariants.splice(matchedIndex, 1)
-        const resolvedLabels = resolveProductVariantLabels(initialData?.name, matchedVariant)
+        const [matchedVariant] = remainingVariants.splice(matchedIndex, 1);
+        const resolvedLabels = resolveProductVariantLabels(initialData?.name, matchedVariant);
         acc[variantDefinition.key] = {
           sku: matchedVariant.sku || variantDefinition.sku,
           barcode: matchedVariant.barcode || '',
@@ -536,54 +540,54 @@ export function ProductFormModal({
           lastCountShift: matchedVariant.lastCountShift || variantDefinition.lastCountShift || '',
           variantLabel: resolvedLabels.variantLabel,
           unitLabel: resolvedLabels.unitLabel,
-        }
-        return acc
+        };
+        return acc;
       },
       {} as Record<string, any>,
-    )
-  }, [initialData, isEditing, variantDefinitions])
+    );
+  }, [initialData, isEditing, variantDefinitions]);
 
   const generatedVariants = useMemo(() => {
     return variantDefinitions.map((variantDefinition) => {
-      const initialVariant = initialVariantMap[variantDefinition.key]
-      const override = variantOverrides[variantDefinition.key]
+      const initialVariant = initialVariantMap[variantDefinition.key];
+      const override = variantOverrides[variantDefinition.key];
       const multiplier = variantDefinition.isConversion
         ? Number(variantDefinition.conversionRate || 1)
-        : 1
+        : 1;
       const parentInitialVariant = variantDefinition.parentKey
         ? initialVariantMap[variantDefinition.parentKey]
-        : null
+        : null;
       const parentOverride = variantDefinition.parentKey
         ? variantOverrides[variantDefinition.parentKey]
-        : null
+        : null;
       const parentPriceBookPrices = {
         ...formData.priceBookPrices,
         ...(parentInitialVariant?.priceBookPrices ?? {}),
         ...(parentOverride?.priceBookPrices ?? {}),
-      }
+      };
       const defaultPriceBookPrices = variantDefinition.isConversion
         ? scalePriceBookPrices(parentPriceBookPrices, multiplier)
-        : formData.priceBookPrices
+        : formData.priceBookPrices;
       const parentCostPrice = Number(
         parentOverride?.costPrice ?? parentInitialVariant?.costPrice ?? formData.costPrice ?? 0,
-      )
+      );
       const defaultCostPrice = variantDefinition.isConversion
         ? roundMoney(parentCostPrice * multiplier)
-        : Number(formData.costPrice ?? 0)
-      const initialPriceBookPrices = initialVariant?.priceBookPrices ?? {}
+        : Number(formData.costPrice ?? 0);
+      const initialPriceBookPrices = initialVariant?.priceBookPrices ?? {};
       const effectiveInitialPriceBookPrices = variantDefinition.isConversion
         ? Object.fromEntries(
             Object.entries(initialPriceBookPrices).filter(([priceBookId, value]) => {
-              const parentValue = Number(parentPriceBookPrices[priceBookId] ?? 0)
-              const initialValue = Number(value ?? 0)
-              return !(multiplier !== 1 && parentValue > 0 && initialValue === parentValue)
+              const parentValue = Number(parentPriceBookPrices[priceBookId] ?? 0);
+              const initialValue = Number(value ?? 0);
+              return !(multiplier !== 1 && parentValue > 0 && initialValue === parentValue);
             }),
           )
-        : initialPriceBookPrices
+        : initialPriceBookPrices;
       const initialCostPrice =
         initialVariant?.costPrice === undefined || initialVariant?.costPrice === null
           ? undefined
-          : Number(initialVariant.costPrice)
+          : Number(initialVariant.costPrice);
       const shouldUseInitialCostPrice =
         initialCostPrice !== undefined &&
         !(
@@ -591,13 +595,13 @@ export function ProductFormModal({
           multiplier !== 1 &&
           ((parentCostPrice > 0 && initialCostPrice === parentCostPrice) ||
             (initialCostPrice <= 0 && defaultCostPrice > 0))
-        )
+        );
       const mergedPriceBookPrices = {
         ...defaultPriceBookPrices,
         ...effectiveInitialPriceBookPrices,
         ...(override?.priceBookPrices ?? {}),
-      }
-      const explicitImage = variantImages[variantDefinition.imageKey]
+      };
+      const explicitImage = variantImages[variantDefinition.imageKey];
 
       return {
         ...variantDefinition,
@@ -628,8 +632,8 @@ export function ProductFormModal({
           override?.costPrice ??
           (shouldUseInitialCostPrice ? initialCostPrice : undefined) ??
           defaultCostPrice,
-      }
-    })
+      };
+    });
   }, [
     formData.name,
     formData.costPrice,
@@ -638,7 +642,7 @@ export function ProductFormModal({
     variantDefinitions,
     variantImages,
     variantOverrides,
-  ])
+  ]);
 
   const variantSkuByKey = useMemo(
     () =>
@@ -647,7 +651,7 @@ export function ProductFormModal({
         string
       >,
     [generatedVariants],
-  )
+  );
 
   const buildVariantPayload = (variant: any) => ({
     name: variant.name,
@@ -675,7 +679,7 @@ export function ProductFormModal({
         ? JSON.stringify(variant.priceBookPrices)
         : undefined,
     costPrice: Number(variant.costPrice) || undefined,
-  })
+  });
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -693,152 +697,152 @@ export function ProductFormModal({
         isActive: formData.isActive,
         image: productImage || undefined,
         attributes: hasAttributes ? JSON.stringify(attributes) : undefined,
-      }
+      };
 
-      const variantPayload = generatedVariants.map(buildVariantPayload)
+      const variantPayload = generatedVariants.map(buildVariantPayload);
 
       if (isEditing) {
         // 1. Update thông tin cơ bản
-        await inventoryApi.updateProduct(initialData.id, basePayload)
+        await inventoryApi.updateProduct(initialData.id, basePayload);
 
         const unmatchedExisting = Array.isArray(initialData.variants)
           ? [...initialData.variants]
-          : []
+          : [];
         const matchedVariants = variantPayload.map((payload) => {
           const skuMatchIndex = payload.sku
             ? unmatchedExisting.findIndex((variant: any) => variant.sku === payload.sku)
-            : -1
+            : -1;
           const nameMatchIndex =
             skuMatchIndex >= 0
               ? -1
-              : unmatchedExisting.findIndex((variant: any) => variant.name === payload.name)
+              : unmatchedExisting.findIndex((variant: any) => variant.name === payload.name);
           const identityMatchIndex =
             skuMatchIndex >= 0 || nameMatchIndex >= 0
               ? -1
               : unmatchedExisting.findIndex((variant: any) => {
-                  const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
+                  const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant);
                   return (
                     createVariantIdentityKey(
                       resolvedLabels.variantLabel,
                       resolvedLabels.unitLabel,
                     ) === createVariantIdentityKey(payload.variantLabel, payload.unitLabel)
-                  )
-                })
+                  );
+                });
           const matchedIndex =
             skuMatchIndex >= 0
               ? skuMatchIndex
               : nameMatchIndex >= 0
                 ? nameMatchIndex
-                : identityMatchIndex
+                : identityMatchIndex;
 
           if (matchedIndex >= 0) {
-            const [matchedVariant] = unmatchedExisting.splice(matchedIndex, 1)
-            return { existingVariant: matchedVariant, payload }
+            const [matchedVariant] = unmatchedExisting.splice(matchedIndex, 1);
+            return { existingVariant: matchedVariant, payload };
           }
 
-          return { existingVariant: undefined, payload }
-        })
+          return { existingVariant: undefined, payload };
+        });
 
-        const variantsToUpdate = matchedVariants.filter((item) => item.existingVariant)
+        const variantsToUpdate = matchedVariants.filter((item) => item.existingVariant);
         const variantsToCreate = matchedVariants
           .filter((item) => !item.existingVariant)
-          .map((item) => item.payload)
+          .map((item) => item.payload);
 
         if (variantsToUpdate.length > 0) {
           await Promise.all(
             variantsToUpdate.map((item) =>
               inventoryApi.updateVariant(item.existingVariant.id, item.payload),
             ),
-          )
+          );
         }
 
         if (variantsToCreate.length > 0) {
-          await inventoryApi.batchCreateVariants(initialData.id, { variants: variantsToCreate })
+          await inventoryApi.batchCreateVariants(initialData.id, { variants: variantsToCreate });
         }
 
         if (unmatchedExisting.length > 0) {
           await Promise.all(
             unmatchedExisting.map((variant: any) => inventoryApi.deleteVariant(variant.id)),
-          )
+          );
         }
 
-        return { success: true }
+        return { success: true };
       } else {
         // Tạo mới: gửi dạng nested create
-        const payload: any = { ...basePayload }
+        const payload: any = { ...basePayload };
         if (variantPayload.length > 0) {
           payload.variants = {
             create: variantPayload,
-          }
+          };
         }
-        return inventoryApi.createProduct(payload)
+        return inventoryApi.createProduct(payload);
       }
     },
     onSuccess: () => {
-      toast.success(isEditing ? 'Cập nhật thành công' : 'Thêm sản phẩm thành công')
-      onSuccess()
-      onClose()
+      toast.success(isEditing ? 'Cập nhật thành công' : 'Thêm sản phẩm thành công');
+      onSuccess();
+      onClose();
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message || err?.message || 'Có lỗi xảy ra, vui lòng thử lại'
-      toast.error(msg)
+      const msg = err?.response?.data?.message || err?.message || 'Có lỗi xảy ra, vui lòng thử lại';
+      toast.error(msg);
     },
-  })
+  });
 
   // --- Handlers ---
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
 
-    if (!formData.name) return toast.error('Vui lòng nhập Tên sản phẩm')
+    if (!formData.name) return toast.error('Vui lòng nhập Tên sản phẩm');
     // Check required Giá lẻ
     const giaLeBook = priceBooks.find(
       (pb: any) => pb.name.toLowerCase().includes('lẻ') || pb.name.toLowerCase() === 'retail price',
-    )
+    );
     if (giaLeBook && !formData.priceBookPrices[giaLeBook.id]) {
-      return toast.error('Vui lòng nhập Giá lẻ ở Bảng giá')
+      return toast.error('Vui lòng nhập Giá lẻ ở Bảng giá');
     }
 
     if (generatedVariants.some((variant) => !variant.sku)) {
-      return toast.error('Mỗi phiên bản cần có SKU hợp lệ')
+      return toast.error('Mỗi phiên bản cần có SKU hợp lệ');
     }
 
-    mutation.mutate()
-  }
+    mutation.mutate();
+  };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => {
-    const { name, value, type } = e.target
+    const { name, value, type } = e.target;
     if (type === 'checkbox') {
-      setFormData((f) => ({ ...f, [name]: (e.target as HTMLInputElement).checked }))
+      setFormData((f) => ({ ...f, [name]: (e.target as HTMLInputElement).checked }));
     } else {
       setFormData((f) => {
-        let finalValue = value
+        let finalValue = value;
         if (name === 'sku') {
-          finalValue = sanitizeSku(finalValue)
+          finalValue = sanitizeSku(finalValue);
         }
-        const newData = { ...f, [name]: type === 'number' ? Number(finalValue) : finalValue }
+        const newData = { ...f, [name]: type === 'number' ? Number(finalValue) : finalValue };
         // Khi tạo mới: tự động gợi ý SKU theo chữ cái đầu của mỗi từ trong tên,
         // chỉ khi SKU hiện tại chưa bị user sửa tay (bằng với gợi ý trước từ tên cũ)
         if (name === 'name' && !isEditing) {
-          const prevSuggested = generateSKU(f.name)
+          const prevSuggested = generateSKU(f.name);
           if (!f.sku || f.sku === prevSuggested) {
-            newData.sku = generateSKU(value)
+            newData.sku = generateSKU(value);
           }
         }
-        return newData
-      })
+        return newData;
+      });
     }
-  }
+  };
 
   const handleImageChange = async (
     e: React.ChangeEvent<HTMLInputElement>,
     onSuccessAction: (image: string) => void,
     displayName?: string,
   ) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
 
     try {
       const image = await uploadApi.uploadImage(file, {
@@ -847,12 +851,12 @@ export function ProductFormModal({
         ownerId: initialData?.id || 'draft',
         fieldName: 'image',
         displayName: displayName || formData.name || initialData?.name || 'product',
-      })
-      onSuccessAction(image)
+      });
+      onSuccessAction(image);
     } catch (error: any) {
-      toast.error(error?.message || 'Không thể tải ảnh, vui lòng thử lại')
+      toast.error(error?.message || 'Không thể tải ảnh, vui lòng thử lại');
     }
-  }
+  };
 
   const updateVariantOverride = (
     variantKey: string,
@@ -861,43 +865,43 @@ export function ProductFormModal({
     setVariantOverrides((current) => ({
       ...current,
       [variantKey]: updater(current[variantKey] ?? {}),
-    }))
-  }
+    }));
+  };
 
   const handleVariantSkuChange = (variantKey: string, value: string) => {
-    updateVariantOverride(variantKey, (current) => ({ ...current, sku: sanitizeSku(value) }))
-  }
+    updateVariantOverride(variantKey, (current) => ({ ...current, sku: sanitizeSku(value) }));
+  };
 
   const handleVariantBarcodeChange = (variantKey: string, value: string) => {
     updateVariantOverride(variantKey, (current) => ({
       ...current,
       barcode: value.replace(/\s+/g, ''),
-    }))
-  }
+    }));
+  };
 
   const handleVariantUnitChange = (variantKey: string, value: string) => {
-    updateVariantOverride(variantKey, (current) => ({ ...current, unit: value }))
-    const variant = generatedVariants.find((item) => item.key === variantKey)
+    updateVariantOverride(variantKey, (current) => ({ ...current, unit: value }));
+    const variant = generatedVariants.find((item) => item.key === variantKey);
     if (variant && !variant.isConversion) {
-      setFormData((current) => ({ ...current, unit: value }))
+      setFormData((current) => ({ ...current, unit: value }));
     }
-  }
+  };
 
   const handleVariantWeightChange = (variantKey: string, value: number) => {
-    updateVariantOverride(variantKey, (current) => ({ ...current, weight: value }))
-  }
+    updateVariantOverride(variantKey, (current) => ({ ...current, weight: value }));
+  };
 
   const handleVariantMinStockChange = (variantKey: string, value: number) => {
-    updateVariantOverride(variantKey, (current) => ({ ...current, minStock: value }))
-  }
+    updateVariantOverride(variantKey, (current) => ({ ...current, minStock: value }));
+  };
 
   const handleVariantShiftChange = (variantKey: string, value: string) => {
-    updateVariantOverride(variantKey, (current) => ({ ...current, lastCountShift: value }))
-  }
+    updateVariantOverride(variantKey, (current) => ({ ...current, lastCountShift: value }));
+  };
 
   const handleVariantCostPriceChange = (variantKey: string, value: number) => {
-    updateVariantOverride(variantKey, (current) => ({ ...current, costPrice: value }))
-  }
+    updateVariantOverride(variantKey, (current) => ({ ...current, costPrice: value }));
+  };
 
   const handleVariantPriceBookChange = (variantKey: string, priceBookId: string, value: number) => {
     updateVariantOverride(variantKey, (current) => ({
@@ -906,19 +910,19 @@ export function ProductFormModal({
         ...(current.priceBookPrices ?? initialVariantMap[variantKey]?.priceBookPrices ?? {}),
         [priceBookId]: value,
       },
-    }))
-  }
+    }));
+  };
 
   const clearVariantImage = (imageKey: string) => {
-    setVariantImages((current) => ({ ...current, [imageKey]: null }))
-  }
+    setVariantImages((current) => ({ ...current, [imageKey]: null }));
+  };
 
   // --- Render Options ---
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={isEditing ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm'}
       icon={
@@ -1047,14 +1051,14 @@ export function ProductFormModal({
                     <SearchableCreatableSelect
                       options={(categories?.data || [])
                         .filter((c: any) => {
-                          if (!formData.targetSpecies) return true
-                          const cTarget = c.targetSpecies || 'OTHER'
-                          if (formData.targetSpecies === cTarget) return true
+                          if (!formData.targetSpecies) return true;
+                          const cTarget = c.targetSpecies || 'OTHER';
+                          if (formData.targetSpecies === cTarget) return true;
                           if (formData.targetSpecies === 'DOG' || formData.targetSpecies === 'CAT')
-                            return cTarget === 'BOTH' || cTarget === 'OTHER'
+                            return cTarget === 'BOTH' || cTarget === 'OTHER';
                           if (formData.targetSpecies === 'BOTH')
-                            return cTarget === 'DOG' || cTarget === 'CAT' || cTarget === 'OTHER'
-                          return true
+                            return cTarget === 'DOG' || cTarget === 'CAT' || cTarget === 'OTHER';
+                          return true;
                         })
                         .filter(
                           (c: any, index: number, self: any[]) =>
@@ -1079,8 +1083,8 @@ export function ProductFormModal({
                         await inventoryApi.createCategory({
                           name: search,
                           targetSpecies: formData.targetSpecies || 'OTHER',
-                        })
-                        queryClient.invalidateQueries({ queryKey: ['categories'] })
+                        });
+                        queryClient.invalidateQueries({ queryKey: ['categories'] });
                       }}
                     />
                   </div>
@@ -1108,8 +1112,8 @@ export function ProductFormModal({
                       onChange={(v) => setFormData((f) => ({ ...f, brand: v }))}
                       placeholder="Tìm hoặc thêm..."
                       onAdd={async (search) => {
-                        await inventoryApi.createBrand({ name: search })
-                        queryClient.invalidateQueries({ queryKey: ['brands'] })
+                        await inventoryApi.createBrand({ name: search });
+                        queryClient.invalidateQueries({ queryKey: ['brands'] });
                       }}
                     />
                   </div>
@@ -1131,7 +1135,7 @@ export function ProductFormModal({
               />
             </div>
             {priceBooks.map((pb: any) => {
-              const isGiaLe = pb.name.toLowerCase().includes('lẻ')
+              const isGiaLe = pb.name.toLowerCase().includes('lẻ');
               return (
                 <div className="w-40 min-w-0" key={pb.id}>
                   <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
@@ -1148,7 +1152,7 @@ export function ProductFormModal({
                     }
                   />
                 </div>
-              )
+              );
             })}
           </div>
         </div>
@@ -1181,8 +1185,8 @@ export function ProductFormModal({
               <CustomToggle
                 checked={hasAttributes}
                 onChange={(e) => {
-                  e.stopPropagation()
-                  setHasAttributes(!hasAttributes)
+                  e.stopPropagation();
+                  setHasAttributes(!hasAttributes);
                 }}
               />
             </div>
@@ -1209,9 +1213,9 @@ export function ProductFormModal({
                         className={`${uiInputClass} font-medium`}
                         value={attr.name}
                         onChange={(e) => {
-                          const next = [...attributes]
-                          next[index].name = e.target.value
-                          setAttributes(next)
+                          const next = [...attributes];
+                          next[index].name = e.target.value;
+                          setAttributes(next);
                         }}
                         placeholder=""
                       />
@@ -1223,9 +1227,9 @@ export function ProductFormModal({
                       <TagInput
                         values={attr.values}
                         onChange={(newVals) => {
-                          const next = [...attributes]
-                          next[index].values = newVals
-                          setAttributes(next)
+                          const next = [...attributes];
+                          next[index].values = newVals;
+                          setAttributes(next);
                         }}
                         placeholder=""
                       />
@@ -1271,8 +1275,8 @@ export function ProductFormModal({
                 variant="success"
                 checked={hasConversions}
                 onChange={(e) => {
-                  e.stopPropagation()
-                  setHasConversions(!hasConversions)
+                  e.stopPropagation();
+                  setHasConversions(!hasConversions);
                 }}
               />
             </div>
@@ -1292,9 +1296,9 @@ export function ProductFormModal({
                         className={uiSelectClass}
                         value={conv.applyTo}
                         onChange={(e) => {
-                          const n = [...conversions]
-                          n[index].applyTo = e.target.value
-                          setConversions(n)
+                          const n = [...conversions];
+                          n[index].applyTo = e.target.value;
+                          setConversions(n);
                         }}
                       >
                         <option value="all">Tất cả phiên bản</option>
@@ -1317,9 +1321,9 @@ export function ProductFormModal({
                         className={`${uiInputClass} text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
                         value={conv.mainQty}
                         onChange={(e) => {
-                          const n = [...conversions]
-                          n[index].mainQty = Number(e.target.value)
-                          setConversions(n)
+                          const n = [...conversions];
+                          n[index].mainQty = Number(e.target.value);
+                          setConversions(n);
                         }}
                       />
                     </div>
@@ -1351,14 +1355,14 @@ export function ProductFormModal({
                         options={units}
                         value={conv.convUnit}
                         onChange={(v) => {
-                          const n = [...conversions]
-                          n[index].convUnit = v
-                          setConversions(n)
+                          const n = [...conversions];
+                          n[index].convUnit = v;
+                          setConversions(n);
                         }}
                         placeholder=""
                         onAdd={async (search) => {
-                          await inventoryApi.createUnit({ name: search })
-                          queryClient.invalidateQueries({ queryKey: ['units'] })
+                          await inventoryApi.createUnit({ name: search });
+                          queryClient.invalidateQueries({ queryKey: ['units'] });
                         }}
                       />
                     </div>
@@ -1413,7 +1417,7 @@ export function ProductFormModal({
         />
       </form>
     </AppDialog>
-  )
+  );
 }
 
 function BoxIcon({ size = 24, className = '' }) {
@@ -1434,7 +1438,7 @@ function BoxIcon({ size = 24, className = '' }) {
       <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
       <line x1="12" y1="22.08" x2="12" y2="12"></line>
     </svg>
-  )
+  );
 }
 function RefreshIcon({ size = 24, className = '' }) {
   return (
@@ -1453,7 +1457,7 @@ function RefreshIcon({ size = 24, className = '' }) {
       <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
       <polyline points="3 3 3 8 8 8"></polyline>
     </svg>
-  )
+  );
 }
 
 // ── UI UI Components ──
@@ -1463,9 +1467,9 @@ function CustomToggle({
   onChange,
   variant = 'primary',
 }: {
-  checked: boolean
-  onChange: (e: any) => void
-  variant?: 'primary' | 'success'
+  checked: boolean;
+  onChange: (e: any) => void;
+  variant?: 'primary' | 'success';
 }) {
   return (
     <div className="relative inline-flex cursor-pointer items-center" onClick={onChange}>
@@ -1481,7 +1485,7 @@ function CustomToggle({
         }}
       />
     </div>
-  )
+  );
 }
 
 function TagInput({
@@ -1489,37 +1493,37 @@ function TagInput({
   onChange,
   placeholder,
 }: {
-  values: string[]
-  onChange: (v: string[]) => void
-  placeholder?: string
+  values: string[];
+  onChange: (v: string[]) => void;
+  placeholder?: string;
 }) {
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState('');
 
   const commitTag = () => {
     const nextValues = input
       .split(',')
       .map((v) => v.trim())
       .filter(Boolean)
-      .filter((v) => !values.includes(v))
+      .filter((v) => !values.includes(v));
 
     if (nextValues.length > 0) {
-      onChange([...values, ...nextValues])
-      setInput('')
+      onChange([...values, ...nextValues]);
+      setInput('');
     }
-  }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault()
-      commitTag()
+      e.preventDefault();
+      commitTag();
     } else if (e.key === 'Backspace' && !input && values.length > 0) {
-      onChange(values.slice(0, -1))
+      onChange(values.slice(0, -1));
     }
-  }
+  };
 
   const removeTag = (tag: string) => {
-    onChange(values.filter((v) => v !== tag))
-  }
+    onChange(values.filter((v) => v !== tag));
+  };
 
   return (
     <div className="border-input-border bg-input focus-within:border-primary-500 focus-within:ring-primary-500/20 flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border p-1.5 transition-all focus-within:ring-2">
@@ -1543,30 +1547,30 @@ function TagInput({
         placeholder={values.length === 0 ? placeholder : ''}
       />
     </div>
-  )
+  );
 }
 
 export function PriceInput({ value, onChange, placeholder, className, required = false }: any) {
   const [displayValue, setDisplayValue] = useState(
     value ? Number(value).toLocaleString('vi-VN') : '',
-  )
+  );
 
   useEffect(() => {
-    setDisplayValue(value ? Number(value).toLocaleString('vi-VN') : value === 0 ? '0' : '')
-  }, [value])
+    setDisplayValue(value ? Number(value).toLocaleString('vi-VN') : value === 0 ? '0' : '');
+  }, [value]);
 
   const handleBlur = () => {
-    const parsed = Number(displayValue.replace(/[^0-9]/g, ''))
-    setDisplayValue(parsed ? parsed.toLocaleString('vi-VN') : displayValue === '0' ? '0' : '')
-    onChange(parsed || 0)
-  }
+    const parsed = Number(displayValue.replace(/[^0-9]/g, ''));
+    setDisplayValue(parsed ? parsed.toLocaleString('vi-VN') : displayValue === '0' ? '0' : '');
+    onChange(parsed || 0);
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value
-    const rawValue = val.replace(/[^0-9]/g, '')
-    setDisplayValue(rawValue ? Number(rawValue).toLocaleString('vi-VN') : '')
-    onChange(Number(rawValue) || 0)
-  }
+    const val = e.target.value;
+    const rawValue = val.replace(/[^0-9]/g, '');
+    setDisplayValue(rawValue ? Number(rawValue).toLocaleString('vi-VN') : '');
+    onChange(Number(rawValue) || 0);
+  };
 
   return (
     <div className="relative">
@@ -1583,7 +1587,7 @@ export function PriceInput({ value, onChange, placeholder, className, required =
         đ
       </span>
     </div>
-  )
+  );
 }
 
 function SearchableCreatableSelect({
@@ -1594,50 +1598,52 @@ function SearchableCreatableSelect({
   onAdd,
   addLabel,
 }: {
-  options: { id: string; name: string }[]
-  value: string
-  onChange: (v: string) => void
-  placeholder?: string
-  onAdd: (v: string) => Promise<void>
-  addLabel?: string
+  options: { id: string; name: string }[];
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  onAdd: (v: string) => Promise<void>;
+  addLabel?: string;
 }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const [isAdding, setIsAdding] = useState(false)
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
 
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) {
-        setIsOpen(false)
+        setIsOpen(false);
       }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
-  const filtered = options.filter((o) => o.name.toLowerCase().includes(search.toLowerCase()))
-  const normalizedSearch = search.trim()
+  const filtered = options.filter((o) => o.name.toLowerCase().includes(search.toLowerCase()));
+  const normalizedSearch = search.trim();
   const exactMatch = options.find(
     (o) => o.name.trim().toLowerCase() === normalizedSearch.toLowerCase(),
-  )
+  );
 
   const handleAdd = async () => {
-    if (!normalizedSearch || exactMatch) return
-    setIsAdding(true)
+    if (!normalizedSearch || exactMatch) return;
+    setIsAdding(true);
     try {
-      await onAdd(normalizedSearch)
-      onChange(normalizedSearch)
-      setSearch('')
-      setIsOpen(false)
+      await onAdd(normalizedSearch);
+      onChange(normalizedSearch);
+      setSearch('');
+      setIsOpen(false);
     } catch (error: any) {
-      const message = error?.response?.data?.message
-      toast.error(Array.isArray(message) ? message.join(', ') : message || 'Không thể thêm mục mới')
+      const message = error?.response?.data?.message;
+      toast.error(
+        Array.isArray(message) ? message.join(', ') : message || 'Không thể thêm mục mới',
+      );
     } finally {
-      setIsAdding(false)
+      setIsAdding(false);
     }
-  }
+  };
 
   return (
     <div className="relative" ref={ref}>
@@ -1672,9 +1678,9 @@ function SearchableCreatableSelect({
                 key={opt.id}
                 className="text-foreground-base hover:bg-background-tertiary cursor-pointer px-3 py-2 text-[13px]"
                 onClick={() => {
-                  onChange(opt.name)
-                  setIsOpen(false)
-                  setSearch('')
+                  onChange(opt.name);
+                  setIsOpen(false);
+                  setSearch('');
                 }}
               >
                 {opt.name}
@@ -1703,5 +1709,5 @@ function SearchableCreatableSelect({
         </div>
       )}
     </div>
-  )
+  );
 }

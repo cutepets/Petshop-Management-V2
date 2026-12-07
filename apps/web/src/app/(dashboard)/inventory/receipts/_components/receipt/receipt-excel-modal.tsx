@@ -1,93 +1,93 @@
-'use client'
+'use client';
 
-import React, { useState, useRef } from 'react'
-import { FileUp, Download, AlertCircle } from 'lucide-react'
-import { downloadReceiptTemplate, parseReceiptExcel } from './receipt-excel'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { inventoryApi } from '@/lib/api/inventory.api'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { uiButtonSecondaryClass } from '@/components/ui/form-layout'
-import type { SelectedItem } from './receipt.types'
-import { applyVariantSelection, normalizeProduct } from './receipt.utils'
+import React, { useState, useRef } from 'react';
+import { FileUp, Download, AlertCircle } from 'lucide-react';
+import { downloadReceiptTemplate, parseReceiptExcel } from './receipt-excel';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { inventoryApi } from '@/lib/api/inventory.api';
+import { AppDialog } from '@/components/ui/app-dialog';
+import { uiButtonSecondaryClass } from '@/components/ui/form-layout';
+import type { SelectedItem } from './receipt.types';
+import { applyVariantSelection, normalizeProduct } from './receipt.utils';
 
 interface ReceiptExcelModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onImported: (items: SelectedItem[]) => void
+  isOpen: boolean;
+  onClose: () => void;
+  onImported: (items: SelectedItem[]) => void;
 }
 
 export function ReceiptExcelModal({ isOpen, onClose, onImported }: ReceiptExcelModalProps) {
-  const [isProcessing, setIsProcessing] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [isProcessing, setIsProcessing] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDownloadTemplate = async () => {
     try {
-      await downloadReceiptTemplate()
+      await downloadReceiptTemplate();
     } catch (error) {
-      console.error('Lỗi tải template:', error)
-      toast.error('Có lỗi xảy ra khi tạo template.')
+      console.error('Lỗi tải template:', error);
+      toast.error('Có lỗi xảy ra khi tạo template.');
     }
-  }
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    setIsProcessing(true)
+    setIsProcessing(true);
     try {
-      const parsedRows = await parseReceiptExcel(file)
+      const parsedRows = await parseReceiptExcel(file);
       if (parsedRows.length === 0) {
-        toast.error('File Excel không có dữ liệu.')
-        setIsProcessing(false)
-        return
+        toast.error('File Excel không có dữ liệu.');
+        setIsProcessing(false);
+        return;
       }
 
-      const skus = Array.from(new Set(parsedRows.map((r) => r.sku)))
+      const skus = Array.from(new Set(parsedRows.map((r) => r.sku)));
 
       // Batch fetch products by SKUs
-      const chunkSize = 20
-      const matchedProducts: any[] = []
+      const chunkSize = 20;
+      const matchedProducts: any[] = [];
 
       for (let i = 0; i < skus.length; i += chunkSize) {
-        const chunk = skus.slice(i, i + chunkSize)
+        const chunk = skus.slice(i, i + chunkSize);
         const res = await inventoryApi.getProducts(
           { search: chunk.join(' '), limit: 50 },
           { timeout: 30000 },
-        )
+        );
         if (res.success && res.data) {
-          matchedProducts.push(...res.data)
+          matchedProducts.push(...res.data);
         }
       }
 
-      const newItems: SelectedItem[] = []
-      const unknownSkus: string[] = []
+      const newItems: SelectedItem[] = [];
+      const unknownSkus: string[] = [];
 
       for (const row of parsedRows) {
-        let matchedProduct = null
-        let matchedVariant = null
+        let matchedProduct = null;
+        let matchedVariant = null;
 
-        matchedProduct = matchedProducts.find((p) => p.sku === row.sku || p.barcode === row.sku)
+        matchedProduct = matchedProducts.find((p) => p.sku === row.sku || p.barcode === row.sku);
 
         if (!matchedProduct) {
           for (const p of matchedProducts) {
-            const v = p.variants?.find((v: any) => v.sku === row.sku || v.barcode === row.sku)
+            const v = p.variants?.find((v: any) => v.sku === row.sku || v.barcode === row.sku);
             if (v) {
-              matchedProduct = p
-              matchedVariant = v
-              break
+              matchedProduct = p;
+              matchedVariant = v;
+              break;
             }
           }
         }
 
         if (!matchedProduct) {
-          unknownSkus.push(row.sku)
-          continue
+          unknownSkus.push(row.sku);
+          continue;
         }
 
-        let nextItem = normalizeProduct(matchedProduct)
+        let nextItem = normalizeProduct(matchedProduct);
 
         if (matchedVariant?.id) {
-          nextItem = applyVariantSelection(nextItem, matchedVariant.id)
+          nextItem = applyVariantSelection(nextItem, matchedVariant.id);
         }
 
         newItems.push({
@@ -97,40 +97,40 @@ export function ReceiptExcelModal({ isOpen, onClose, onImported }: ReceiptExcelM
           unitCost: row.unitCost || nextItem.unitCost || 0,
           discount: row.discount || 0,
           note: '',
-        })
+        });
       }
 
       if (unknownSkus.length > 0) {
         if (newItems.length > 0) {
           toast.warning(
             `Đã bỏ qua ${unknownSkus.length} mã SP không tồn tại: ${unknownSkus.slice(0, 5).join(', ')}${unknownSkus.length > 5 ? '...' : ''}`,
-          )
+          );
         } else {
-          toast.error('Không tìm thấy bất kỳ mã SP nào trong hệ thống!')
-          setIsProcessing(false)
-          if (fileInputRef.current) fileInputRef.current.value = ''
-          return
+          toast.error('Không tìm thấy bất kỳ mã SP nào trong hệ thống!');
+          setIsProcessing(false);
+          if (fileInputRef.current) fileInputRef.current.value = '';
+          return;
         }
       }
 
-      onImported(newItems)
-      onClose()
+      onImported(newItems);
+      onClose();
 
-      toast.success(`Đã nhập thành công ${newItems.length} dòng sản phẩm.`)
+      toast.success(`Đã nhập thành công ${newItems.length} dòng sản phẩm.`);
     } catch (error: any) {
-      console.error(error)
-      toast.error(error.message || 'Lỗi đọc file Excel.')
+      console.error(error);
+      toast.error(error.message || 'Lỗi đọc file Excel.');
     } finally {
-      setIsProcessing(false)
-      if (fileInputRef.current) fileInputRef.current.value = ''
+      setIsProcessing(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
-  }
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Nhập sản phẩm từ Excel"
       icon={
@@ -196,5 +196,5 @@ export function ReceiptExcelModal({ isOpen, onClose, onImported }: ReceiptExcelM
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

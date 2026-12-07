@@ -1,4 +1,4 @@
-import { applyHotelCheckInConfirmationToItems } from './order-hotel-checkin-confirmation.application.js'
+import { applyHotelCheckInConfirmationToItems } from './order-hotel-checkin-confirmation.application.js';
 
 describe('applyHotelCheckInConfirmationToItems', () => {
   it('adds required hotel dates without defaulting estimated checkout', () => {
@@ -24,7 +24,7 @@ describe('applyHotelCheckInConfirmationToItems', () => {
           },
         ],
       },
-    )
+    );
 
     expect((result[0] as any).hotelDetails).toEqual(
       expect.objectContaining({
@@ -39,9 +39,9 @@ describe('applyHotelCheckInConfirmationToItems', () => {
         accessories: 'Lồng',
         notes: 'Theo dõi thêm',
       }),
-    )
-    expect((result[0] as any).hotelDetails).not.toHaveProperty('estimatedCheckOut')
-  })
+    );
+    expect((result[0] as any).hotelDetails).not.toHaveProperty('estimatedCheckOut');
+  });
 
   it('keeps a shared estimated checkout for every confirmed hotel pet', () => {
     const result = applyHotelCheckInConfirmationToItems(
@@ -58,12 +58,12 @@ describe('applyHotelCheckInConfirmationToItems', () => {
           { petId: 'pet-2', slotIndex: 2, estimatedCheckOut: '2026-05-03T10:00:00.000Z' },
         ],
       },
-    )
+    );
 
     expect(result.map((item) => (item as any).hotelDetails?.estimatedCheckOut)).toEqual([
       '2026-05-03T10:00:00.000Z',
       '2026-05-03T10:00:00.000Z',
-    ])
-    expect(result.map((item) => (item as any).hotelDetails?.slotIndex)).toEqual([1, 2])
-  })
-})
+    ]);
+    expect(result.map((item) => (item as any).hotelDetails?.slotIndex)).toEqual([1, 2]);
+  });
+});

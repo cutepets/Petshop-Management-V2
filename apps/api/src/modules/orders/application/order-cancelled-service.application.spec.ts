@@ -1,6 +1,4 @@
-import {
-  buildCancelledServiceOrderMutation,
-} from './order-cancelled-service.application';
+import { buildCancelledServiceOrderMutation } from './order-cancelled-service.application';
 
 describe('buildCancelledServiceOrderMutation', () => {
   it('cancels the order and clears totals when the cancelled service is the only item', () => {
@@ -13,9 +11,7 @@ describe('buildCancelledServiceOrderMutation', () => {
         discount: 0,
         shippingFee: 0,
       },
-      items: [
-        { id: 'item-spa', subtotal: 160_000 },
-      ],
+      items: [{ id: 'item-spa', subtotal: 160_000 }],
       cancelledItemIds: ['item-spa'],
     });
 

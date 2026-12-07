@@ -1,18 +1,18 @@
-import { PromotionsService } from './promotions.service'
+import { PromotionsService } from './promotions.service';
 
 describe('PromotionsService', () => {
   it('scopes promotion listing to the actor workspace', async () => {
     const db: any = {
       promotion: { findMany: jest.fn().mockResolvedValue([]) },
-    }
-    const service = new PromotionsService(db, {} as any)
+    };
+    const service = new PromotionsService(db, {} as any);
 
-    await service.list({}, { workspaceId: 'workspace-a' })
+    await service.list({}, { workspaceId: 'workspace-a' });
 
     expect(db.promotion.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { workspaceId: 'workspace-a' } }),
-    )
-  })
+    );
+  });
 
   it('creates promotion schedules and optional voucher batch after creating a voucher promotion', async () => {
     const db: any = {
@@ -34,8 +34,8 @@ describe('PromotionsService', () => {
           },
         }),
       ),
-    }
-    const service = new PromotionsService(db, {} as any)
+    };
+    const service = new PromotionsService(db, {} as any);
 
     await service.create(
       {
@@ -47,13 +47,13 @@ describe('PromotionsService', () => {
         voucherBatch: { name: 'Launch batch', prefix: 'PET', quantity: 2, usageLimitPerCode: 1 },
       } as any,
       'staff-1',
-    )
+    );
 
     expect(db.promotion.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ code: 'PET10', name: 'Pet 10' }),
       }),
-    )
+    );
     expect(db.promotionSchedule.createMany).toHaveBeenCalledWith({
       data: [
         {
@@ -64,7 +64,7 @@ describe('PromotionsService', () => {
           timeRanges: [{ start: '09:00', end: '18:00' }],
         },
       ],
-    })
-    expect(db.$transaction).toHaveBeenCalled()
-  })
-})
+    });
+    expect(db.$transaction).toHaveBeenCalled();
+  });
+});

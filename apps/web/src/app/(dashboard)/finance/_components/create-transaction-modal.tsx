@@ -1,23 +1,23 @@
-'use client'
-import Image from 'next/image'
-import Link from 'next/link'
-import { useDeferredValue, useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Printer, ReceiptText, Trash2, X, Paperclip } from 'lucide-react'
-import type { Customer } from '@petshop/shared'
-import { customerApi } from '@/lib/api/customer.api'
+'use client';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Printer, ReceiptText, Trash2, X, Paperclip } from 'lucide-react';
+import type { Customer } from '@petshop/shared';
+import { customerApi } from '@/lib/api/customer.api';
 import {
   financeApi,
   type CreateFinanceTransactionInput,
   type FinanceTransaction,
-} from '@/lib/api/finance.api'
-import { settingsApi, type CashbookCategory, type PaymentMethod } from '@/lib/api/settings.api'
-import { buildFinanceVoucherHref } from '@/lib/finance-routes'
-import { filterVisiblePaymentMethods } from '@/lib/payment-methods'
-import { useAuthStore } from '@/stores/auth.store'
-import { escapeHtml } from '@/lib/sanitize-print-html'
-import { toast } from 'sonner'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from '@/lib/api/finance.api';
+import { settingsApi, type CashbookCategory, type PaymentMethod } from '@/lib/api/settings.api';
+import { buildFinanceVoucherHref } from '@/lib/finance-routes';
+import { filterVisiblePaymentMethods } from '@/lib/payment-methods';
+import { useAuthStore } from '@/stores/auth.store';
+import { escapeHtml } from '@/lib/sanitize-print-html';
+import { toast } from 'sonner';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
@@ -26,37 +26,37 @@ import {
   uiButtonSecondaryClass,
   uiInputClass,
   uiSelectClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
-type TransactionWindowMode = 'create' | 'view' | 'edit'
-type ManualReferenceKind = 'NONE' | 'ORDER' | 'STOCK_RECEIPT'
+type TransactionWindowMode = 'create' | 'view' | 'edit';
+type ManualReferenceKind = 'NONE' | 'ORDER' | 'STOCK_RECEIPT';
 
 interface BranchOption {
-  id: string
-  name: string
+  id: string;
+  name: string;
 }
 
 interface CreateTransactionModalProps {
-  branches: BranchOption[]
-  mode: TransactionWindowMode
-  transaction?: FinanceTransaction | null
-  initialType?: 'INCOME' | 'EXPENSE'
-  onClose: () => void
-  onEditRequest?: () => void
-  onDeleteRequest?: () => void
-  onOpenCompare?: () => void
-  onSaved?: (transaction: FinanceTransaction) => void
+  branches: BranchOption[];
+  mode: TransactionWindowMode;
+  transaction?: FinanceTransaction | null;
+  initialType?: 'INCOME' | 'EXPENSE';
+  onClose: () => void;
+  onEditRequest?: () => void;
+  onDeleteRequest?: () => void;
+  onOpenCompare?: () => void;
+  onSaved?: (transaction: FinanceTransaction) => void;
 }
 
 type TransactionFormState = CreateFinanceTransactionInput & {
-  manualReferenceKind: ManualReferenceKind
-}
+  manualReferenceKind: ManualReferenceKind;
+};
 
 const MANUAL_LINK_TAGS = {
   ORDER: 'MANUAL_LINK_ORDER',
   STOCK_RECEIPT: 'MANUAL_LINK_STOCK_RECEIPT',
-} as const
+} as const;
 
 const INCOME_THEME = {
   icon: 'bg-sky-500/12 text-sky-700 dark:text-sky-400',
@@ -67,7 +67,7 @@ const INCOME_THEME = {
   accentCard: 'border-sky-500/25 bg-sky-500/8',
   focus: 'focus:border-sky-500',
   primaryButton: 'bg-sky-600 hover:bg-sky-700',
-} as const
+} as const;
 
 const EXPENSE_THEME = {
   icon: 'bg-rose-500/12 text-rose-700 dark:text-rose-400',
@@ -78,25 +78,25 @@ const EXPENSE_THEME = {
   accentCard: 'border-rose-500/25 bg-rose-500/8',
   focus: 'focus:border-rose-500',
   primaryButton: 'bg-rose-600 hover:bg-rose-700',
-} as const
+} as const;
 
 function parseManualReferenceKind(
   tags?: string | null,
   refType?: string | null,
 ): ManualReferenceKind {
-  if (refType === 'ORDER') return 'ORDER'
-  if (refType === 'STOCK_RECEIPT') return 'STOCK_RECEIPT'
+  if (refType === 'ORDER') return 'ORDER';
+  if (refType === 'STOCK_RECEIPT') return 'STOCK_RECEIPT';
 
   const tagSet = new Set(
     (tags ?? '')
       .split(',')
       .map((item) => item.trim())
       .filter(Boolean),
-  )
+  );
 
-  if (tagSet.has(MANUAL_LINK_TAGS.ORDER)) return 'ORDER'
-  if (tagSet.has(MANUAL_LINK_TAGS.STOCK_RECEIPT)) return 'STOCK_RECEIPT'
-  return 'NONE'
+  if (tagSet.has(MANUAL_LINK_TAGS.ORDER)) return 'ORDER';
+  if (tagSet.has(MANUAL_LINK_TAGS.STOCK_RECEIPT)) return 'STOCK_RECEIPT';
+  return 'NONE';
 }
 
 function mergeManualReferenceTags(existingTags: string | undefined, kind: ManualReferenceKind) {
@@ -109,12 +109,12 @@ function mergeManualReferenceTags(existingTags: string | undefined, kind: Manual
         !Object.values(MANUAL_LINK_TAGS).includes(
           item as (typeof MANUAL_LINK_TAGS)[keyof typeof MANUAL_LINK_TAGS],
         ),
-    )
+    );
 
-  if (kind === 'ORDER') nextTags.push(MANUAL_LINK_TAGS.ORDER)
-  if (kind === 'STOCK_RECEIPT') nextTags.push(MANUAL_LINK_TAGS.STOCK_RECEIPT)
+  if (kind === 'ORDER') nextTags.push(MANUAL_LINK_TAGS.ORDER);
+  if (kind === 'STOCK_RECEIPT') nextTags.push(MANUAL_LINK_TAGS.STOCK_RECEIPT);
 
-  return nextTags.length > 0 ? nextTags.join(',') : undefined
+  return nextTags.length > 0 ? nextTags.join(',') : undefined;
 }
 
 function buildInitialForm(
@@ -144,14 +144,14 @@ function buildInitialForm(
     attachmentUrl: transaction?.attachmentUrl ?? undefined,
     date: transaction?.date ? transaction.date.slice(0, 10) : undefined,
     manualReferenceKind: parseManualReferenceKind(transaction?.tags, transaction?.refType),
-  }
+  };
 }
 
 function resolveLinkedEntity(transaction?: FinanceTransaction | null) {
-  if (!transaction) return null
+  if (!transaction) return null;
 
-  const manualReferenceKind = parseManualReferenceKind(transaction.tags, transaction.refType)
-  const isManualSource = transaction.isManual || transaction.source === 'MANUAL'
+  const manualReferenceKind = parseManualReferenceKind(transaction.tags, transaction.refType);
+  const isManualSource = transaction.isManual || transaction.source === 'MANUAL';
 
   if (transaction.refType === 'ORDER' && (transaction.refNumber || transaction.refId)) {
     return {
@@ -160,7 +160,7 @@ function resolveLinkedEntity(transaction?: FinanceTransaction | null) {
       value: transaction.refNumber || transaction.refId,
       description: isManualSource ? 'Liên kết thủ công với đơn hàng' : 'Đồng bộ từ đơn hàng',
       canCompare: false,
-    }
+    };
   }
 
   if (transaction.refType === 'STOCK_RECEIPT' && (transaction.refNumber || transaction.refId)) {
@@ -170,7 +170,7 @@ function resolveLinkedEntity(transaction?: FinanceTransaction | null) {
       value: transaction.refNumber || transaction.refId || '-',
       description: isManualSource ? 'Liên kết thủ công với phiếu nhập' : 'Đồng bộ từ phiếu nhập',
       canCompare: Boolean(transaction.refId),
-    }
+    };
   }
 
   if (manualReferenceKind === 'ORDER') {
@@ -180,7 +180,7 @@ function resolveLinkedEntity(transaction?: FinanceTransaction | null) {
       value: transaction.refNumber || transaction.refId || '-',
       description: 'Liên kết thủ công với đơn hàng',
       canCompare: false,
-    }
+    };
   }
 
   if (manualReferenceKind === 'STOCK_RECEIPT') {
@@ -190,47 +190,47 @@ function resolveLinkedEntity(transaction?: FinanceTransaction | null) {
       value: transaction.refNumber || transaction.refId || '-',
       description: 'Liên kết thủ công với phiếu nhập',
       canCompare: false,
-    }
+    };
   }
 
-  return null
+  return null;
 }
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat('vi-VN').format(value)
+  return new Intl.NumberFormat('vi-VN').format(value);
 }
 
 function parseCurrencyInput(value: string) {
-  const digits = value.replace(/\D/g, '')
-  return digits ? Number(digits) : 0
+  const digits = value.replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
 }
 
 function formatDateTime(value?: string | null) {
-  if (!value) return '-'
-  return new Date(value).toLocaleString('vi-VN')
+  if (!value) return '-';
+  return new Date(value).toLocaleString('vi-VN');
 }
 
 function formatDateDdMmYyyy(value?: string | null) {
-  const date = value ? new Date(value) : new Date()
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
 function formatNowDdMmYyyyHm() {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
 function getTypeLabel(type: 'INCOME' | 'EXPENSE') {
-  return type === 'INCOME' ? 'Phiếu thu' : 'Phiếu chi'
+  return type === 'INCOME' ? 'Phiếu thu' : 'Phiếu chi';
 }
 
 function getManualReferenceLabel(kind: ManualReferenceKind) {
-  if (kind === 'ORDER') return 'Đơn hàng'
-  if (kind === 'STOCK_RECEIPT') return 'Phiếu nhập'
-  return 'Không gán'
+  if (kind === 'ORDER') return 'Đơn hàng';
+  if (kind === 'STOCK_RECEIPT') return 'Phiếu nhập';
+  return 'Không gán';
 }
 
 export function CreateTransactionModal({
@@ -243,84 +243,84 @@ export function CreateTransactionModal({
   onDeleteRequest,
   onSaved,
 }: CreateTransactionModalProps) {
-  const queryClient = useQueryClient()
-  const activeBranchId = useAuthStore((state) => state.activeBranchId)
-  const allowedBranches = useAuthStore((state) => state.allowedBranches)
-  const defaultBranchId = activeBranchId ?? allowedBranches[0]?.id ?? branches[0]?.id ?? ''
+  const queryClient = useQueryClient();
+  const activeBranchId = useAuthStore((state) => state.activeBranchId);
+  const allowedBranches = useAuthStore((state) => state.allowedBranches);
+  const defaultBranchId = activeBranchId ?? allowedBranches[0]?.id ?? branches[0]?.id ?? '';
   const [form, setForm] = useState<TransactionFormState>(() =>
     buildInitialForm(transaction, initialType, defaultBranchId),
-  )
-  const [customerSearch, setCustomerSearch] = useState('')
-  const [isUploading, setIsUploading] = useState(false)
-  const deferredCustomerSearch = useDeferredValue(customerSearch)
-  const customerPanelRef = useRef<HTMLDivElement | null>(null)
-  const categoryPanelRef = useRef<HTMLDivElement | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const [isCategoryFocused, setIsCategoryFocused] = useState(false)
+  );
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const deferredCustomerSearch = useDeferredValue(customerSearch);
+  const customerPanelRef = useRef<HTMLDivElement | null>(null);
+  const categoryPanelRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isCategoryFocused, setIsCategoryFocused] = useState(false);
 
   const { data: rawCategories = [] } = useQuery({
     queryKey: ['cashbook-categories', form.type],
     queryFn: () => settingsApi.getCashbookCategories(form.type),
-  })
+  });
   const { data: rawPaymentMethods = [] } = useQuery({
     queryKey: ['settings', 'payment-methods'],
     queryFn: () => settingsApi.getPaymentMethods(),
     staleTime: 30_000,
-  })
+  });
 
   // Chỉ hiển thị các danh mục đang active hoặc danh mục đang được chọn
-  const categories = rawCategories.filter((c) => c?.isActive || c?.name === form.category)
+  const categories = rawCategories.filter((c) => c?.isActive || c?.name === form.category);
   const filteredCategories = categories.filter((c) =>
     (c?.name || '').toLowerCase().includes((form.category ?? '').toLowerCase()),
-  )
+  );
   const showQuickAdd =
     form.category &&
     form.category.trim() !== '' &&
-    !categories.some((c) => (c?.name || '').toLowerCase() === form.category?.toLowerCase())
+    !categories.some((c) => (c?.name || '').toLowerCase() === form.category?.toLowerCase());
   const paymentMethods = filterVisiblePaymentMethods(rawPaymentMethods, {
     branchId: form.branchId || defaultBranchId,
     amount: form.amount,
     selectedId: form.paymentAccountId,
-  })
+  });
 
   const createCategoryMutation = useMutation({
     mutationFn: (name: string) => settingsApi.createCashbookCategory({ type: form.type, name }),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['cashbook-categories'] })
-      setForm((prev) => ({ ...prev, category: data.name }))
-      setIsCategoryFocused(false)
-      toast.success('Đã thêm danh mục mới')
+      queryClient.invalidateQueries({ queryKey: ['cashbook-categories'] });
+      setForm((prev) => ({ ...prev, category: data.name }));
+      setIsCategoryFocused(false);
+      toast.success('Đã thêm danh mục mới');
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message ?? 'Lỗi thêm danh mục mới')
+      toast.error(err?.response?.data?.message ?? 'Lỗi thêm danh mục mới');
     },
-  })
+  });
 
   const uploadMutation = useMutation({
     mutationFn: async (files: File[]) => {
-      const urls: string[] = []
+      const urls: string[] = [];
       for (const file of files) {
-        urls.push(await financeApi.uploadAttachment(file))
+        urls.push(await financeApi.uploadAttachment(file));
       }
-      return urls
+      return urls;
     },
     onMutate: () => setIsUploading(true),
     onSuccess: (newUrls) => {
       setForm((current) => {
         const existing = current.attachmentUrl
           ? current.attachmentUrl.split(',').filter(Boolean)
-          : []
-        return { ...current, attachmentUrl: [...existing, ...newUrls].join(',') }
-      })
-      toast.success('Đã tải lên ảnh mới')
-      setIsUploading(false)
+          : [];
+        return { ...current, attachmentUrl: [...existing, ...newUrls].join(',') };
+      });
+      toast.success('Đã tải lên ảnh mới');
+      setIsUploading(false);
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Lỗi tải ảnh lên')
-      setIsUploading(false)
+      toast.error(error?.response?.data?.message ?? 'Lỗi tải ảnh lên');
+      setIsUploading(false);
     },
-  })
-  const { mutate: uploadFiles } = uploadMutation
+  });
+  const { mutate: uploadFiles } = uploadMutation;
   const currentBranch =
     branches.find(
       (branch) => branch.id === (transaction?.branchId ?? form.branchId ?? defaultBranchId),
@@ -328,119 +328,119 @@ export function CreateTransactionModal({
     allowedBranches.find(
       (branch) => branch.id === (transaction?.branchId ?? form.branchId ?? defaultBranchId),
     ) ??
-    null
+    null;
 
   useEffect(() => {
-    setForm(buildInitialForm(transaction, initialType, defaultBranchId))
-    setCustomerSearch('')
-  }, [defaultBranchId, initialType, transaction, mode])
+    setForm(buildInitialForm(transaction, initialType, defaultBranchId));
+    setCustomerSearch('');
+  }, [defaultBranchId, initialType, transaction, mode]);
 
   useEffect(() => {
-    if (transaction || form.branchId || !defaultBranchId) return
-    setForm((current) => ({ ...current, branchId: defaultBranchId }))
-  }, [defaultBranchId, form.branchId, transaction])
+    if (transaction || form.branchId || !defaultBranchId) return;
+    setForm((current) => ({ ...current, branchId: defaultBranchId }));
+  }, [defaultBranchId, form.branchId, transaction]);
 
   useEffect(() => {
-    if (paymentMethods.length === 0) return
+    if (paymentMethods.length === 0) return;
     if (
       form.paymentAccountId &&
       paymentMethods.some((method) => method.id === form.paymentAccountId)
     )
-      return
+      return;
 
     const preferred =
       paymentMethods.find((method) => method.id === transaction?.paymentAccountId) ??
       paymentMethods.find((method) => method.type === form.paymentMethod && method.isDefault) ??
       paymentMethods.find((method) => method.type === form.paymentMethod) ??
       paymentMethods.find((method) => method.isDefault) ??
-      paymentMethods[0]
+      paymentMethods[0];
 
-    if (!preferred) return
+    if (!preferred) return;
 
     setForm((current) => ({
       ...current,
       paymentMethod: preferred.type,
       paymentAccountId: preferred.id,
       paymentAccountLabel: preferred.name,
-    }))
-  }, [form.paymentAccountId, form.paymentMethod, paymentMethods, transaction?.paymentAccountId])
+    }));
+  }, [form.paymentAccountId, form.paymentMethod, paymentMethods, transaction?.paymentAccountId]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (customerPanelRef.current && !customerPanelRef.current.contains(event.target as Node)) {
-        setCustomerSearch('')
+        setCustomerSearch('');
       }
       if (categoryPanelRef.current && !categoryPanelRef.current.contains(event.target as Node)) {
-        setIsCategoryFocused(false)
+        setIsCategoryFocused(false);
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
-  const isCreate = mode === 'create'
-  const isEdit = mode === 'edit'
-  const isView = mode === 'view'
-  const editScope = transaction?.editScope ?? 'FULL'
-  const canEditCore = isCreate || (isEdit && editScope === 'FULL')
-  const canEditReference = canEditCore && (isCreate || Boolean(transaction?.isManual))
-  const linkedEntity = resolveLinkedEntity(transaction)
-  const theme = form.type === 'INCOME' ? INCOME_THEME : EXPENSE_THEME
-  const amountDisplay = form.amount > 0 ? formatCurrency(form.amount) : ''
-  const headerCode = transaction?.voucherNumber ?? null
-  const inputClass = cn(uiInputClass, theme.focus)
-  const selectClass = cn(uiSelectClass, theme.focus)
+  const isCreate = mode === 'create';
+  const isEdit = mode === 'edit';
+  const isView = mode === 'view';
+  const editScope = transaction?.editScope ?? 'FULL';
+  const canEditCore = isCreate || (isEdit && editScope === 'FULL');
+  const canEditReference = canEditCore && (isCreate || Boolean(transaction?.isManual));
+  const linkedEntity = resolveLinkedEntity(transaction);
+  const theme = form.type === 'INCOME' ? INCOME_THEME : EXPENSE_THEME;
+  const amountDisplay = form.amount > 0 ? formatCurrency(form.amount) : '';
+  const headerCode = transaction?.voucherNumber ?? null;
+  const inputClass = cn(uiInputClass, theme.focus);
+  const selectClass = cn(uiSelectClass, theme.focus);
 
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       if (canEditCore && e.clipboardData?.files?.length) {
-        const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith('image/'))
-        if (files.length > 0) uploadFiles(files as any)
+        const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith('image/'));
+        if (files.length > 0) uploadFiles(files as any);
       }
-    }
+    };
     const handleDrop = (e: DragEvent) => {
-      e.preventDefault()
+      e.preventDefault();
       if (canEditCore && e.dataTransfer?.files?.length) {
-        const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'))
-        if (files.length > 0) uploadFiles(files as any)
+        const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
+        if (files.length > 0) uploadFiles(files as any);
       }
-    }
+    };
     const handleDragOver = (e: DragEvent) => {
-      e.preventDefault()
-    }
+      e.preventDefault();
+    };
 
-    window.addEventListener('paste', handlePaste as any)
-    window.addEventListener('drop', handleDrop)
-    window.addEventListener('dragover', handleDragOver)
+    window.addEventListener('paste', handlePaste as any);
+    window.addEventListener('drop', handleDrop);
+    window.addEventListener('dragover', handleDragOver);
     return () => {
-      window.removeEventListener('paste', handlePaste as any)
-      window.removeEventListener('drop', handleDrop)
-      window.removeEventListener('dragover', handleDragOver)
-    }
-  }, [canEditCore, uploadFiles])
+      window.removeEventListener('paste', handlePaste as any);
+      window.removeEventListener('drop', handleDrop);
+      window.removeEventListener('dragover', handleDragOver);
+    };
+  }, [canEditCore, uploadFiles]);
 
   const { data: customers = [] } = useQuery({
     queryKey: ['finance', 'customer-search', deferredCustomerSearch],
     queryFn: async () => {
-      const response = await customerApi.getCustomers({ search: deferredCustomerSearch, limit: 8 })
-      return response.data ?? []
+      const response = await customerApi.getCustomers({ search: deferredCustomerSearch, limit: 8 });
+      return response.data ?? [];
     },
     enabled: canEditCore && deferredCustomerSearch.trim().length >= 2,
     staleTime: 10_000,
-  })
+  });
 
   const saveTransaction = useMutation({
     mutationFn: async () => {
-      const normalizedTags = mergeManualReferenceTags(form.tags, form.manualReferenceKind)
+      const normalizedTags = mergeManualReferenceTags(form.tags, form.manualReferenceKind);
       const manualReferenceType: CreateFinanceTransactionInput['refType'] =
-        form.manualReferenceKind === 'NONE' ? 'MANUAL' : form.manualReferenceKind
+        form.manualReferenceKind === 'NONE' ? 'MANUAL' : form.manualReferenceKind;
       const normalizedRefNumber =
         form.manualReferenceKind === 'NONE'
           ? undefined
           : form.refNumber?.trim()
             ? form.refNumber.trim()
-            : undefined
+            : undefined;
 
       if (transaction) {
         const payload =
@@ -462,9 +462,9 @@ export function CreateTransactionModal({
                 date: form.date,
                 attachmentUrl: form.attachmentUrl,
               }
-            : {}
+            : {};
 
-        return financeApi.update(transaction.id, payload)
+        return financeApi.update(transaction.id, payload);
       }
 
       return financeApi.create({
@@ -477,7 +477,7 @@ export function CreateTransactionModal({
         paymentAccountLabel: form.paymentAccountLabel,
         notes: form.notes || undefined,
         tags: normalizedTags ?? '',
-      })
+      });
     },
     onSuccess: (savedTransaction) => {
       toast.success(
@@ -486,17 +486,17 @@ export function CreateTransactionModal({
             ? 'Đã cập nhật phiếu thu chi'
             : 'Không có thay đổi nào được phép'
           : 'Đã tạo phiếu thu chi',
-      )
-      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] })
-      onSaved?.(savedTransaction)
-      onClose()
+      );
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      onSaved?.(savedTransaction);
+      onClose();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể lưu phiếu thu chi')
+      toast.error(error?.response?.data?.message ?? 'Không thể lưu phiếu thu chi');
     },
-  })
+  });
 
-  const hasPaymentAccount = Boolean(form.paymentAccountId?.trim())
+  const hasPaymentAccount = Boolean(form.paymentAccountId?.trim());
   const canSubmit = transaction
     ? editScope === 'FULL'
       ? Number(form.amount) > 0 &&
@@ -507,20 +507,20 @@ export function CreateTransactionModal({
     : Number(form.amount) > 0 &&
       form.description.trim().length > 0 &&
       hasPaymentAccount &&
-      (form.manualReferenceKind === 'NONE' || Boolean(form.refNumber?.trim()))
+      (form.manualReferenceKind === 'NONE' || Boolean(form.refNumber?.trim()));
 
   const title = isCreate
     ? getTypeLabel(form.type)
     : isEdit
       ? `Sửa ${getTypeLabel(form.type).toLowerCase()}`
-      : getTypeLabel(form.type)
+      : getTypeLabel(form.type);
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
-      const receiptCode = transaction?.voucherNumber || '—'
-      const printedDate = formatDateDdMmYyyy(form.date)
-      const targetName = form.payerName || '—'
-      const invoiceTypeLabel = getTypeLabel(form.type)
-      const isIncome = form.type === 'INCOME'
+      const receiptCode = transaction?.voucherNumber || '—';
+      const printedDate = formatDateDdMmYyyy(form.date);
+      const targetName = form.payerName || '—';
+      const invoiceTypeLabel = getTypeLabel(form.type);
+      const isIncome = form.type === 'INCOME';
 
       const html = `<!DOCTYPE html>
 <html lang="vi">
@@ -590,30 +590,30 @@ export function CreateTransactionModal({
   
   <div class="footer">In lúc ${escapeHtml(formatNowDdMmYyyyHm())}</div>
 </body>
-</html>`
+</html>`;
 
-      const win = window.open('', '_blank', 'width=400,height=600')
+      const win = window.open('', '_blank', 'width=400,height=600');
       if (!win) {
-        toast.error('Trình duyệt chặn popup. Vui lòng cho phép popup để in.')
-        return
+        toast.error('Trình duyệt chặn popup. Vui lòng cho phép popup để in.');
+        return;
       }
 
-      win.document.write(html)
-      win.document.close()
+      win.document.write(html);
+      win.document.close();
       win.onload = () => {
-        win.focus()
-        win.print()
-      }
+        win.focus();
+        win.print();
+      };
     }
-  }
+  };
 
-  const branchLabel = currentBranch?.name ?? transaction?.branchName ?? 'Toàn hệ thống'
+  const branchLabel = currentBranch?.name ?? transaction?.branchName ?? 'Toàn hệ thống';
 
   return (
     <AppDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       maxWidth="3xl"
       contentClassName="max-w-4xl"
@@ -688,9 +688,9 @@ export function CreateTransactionModal({
                 value={form.payerName ?? ''}
                 disabled={!canEditCore}
                 onChange={(event) => {
-                  const value = event.target.value
-                  setForm((current) => ({ ...current, payerName: value, payerId: undefined }))
-                  setCustomerSearch(value)
+                  const value = event.target.value;
+                  setForm((current) => ({ ...current, payerName: value, payerId: undefined }));
+                  setCustomerSearch(value);
                 }}
                 className={inputClass}
                 placeholder="Tên khách hàng hoặc đối tác"
@@ -707,8 +707,8 @@ export function CreateTransactionModal({
                         ...current,
                         payerName: customer.fullName,
                         payerId: customer.id,
-                      }))
-                      setCustomerSearch('')
+                      }));
+                      setCustomerSearch('');
                     }}
                     className="text-foreground-base hover:bg-background-tertiary flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[13px] transition-colors"
                   >
@@ -749,13 +749,13 @@ export function CreateTransactionModal({
                 onChange={(event) => {
                   const selectedMethod = paymentMethods.find(
                     (method) => method.id === event.target.value,
-                  )
+                  );
                   setForm((current) => ({
                     ...current,
                     paymentMethod: selectedMethod?.type ?? current.paymentMethod,
                     paymentAccountId: event.target.value || undefined,
                     paymentAccountLabel: selectedMethod?.name ?? undefined,
-                  }))
+                  }));
                 }}
                 className={cn(selectClass, 'h-10')}
               >
@@ -796,8 +796,8 @@ export function CreateTransactionModal({
                     setForm((current) => ({
                       ...current,
                       category: event.target.value || undefined,
-                    }))
-                    setIsCategoryFocused(true)
+                    }));
+                    setIsCategoryFocused(true);
                   }}
                   onFocus={() => setIsCategoryFocused(true)}
                   className={inputClass}
@@ -812,8 +812,8 @@ export function CreateTransactionModal({
                           key={cat.id}
                           type="button"
                           onClick={() => {
-                            setForm((current) => ({ ...current, category: cat.name }))
-                            setIsCategoryFocused(false)
+                            setForm((current) => ({ ...current, category: cat.name }));
+                            setIsCategoryFocused(false);
                           }}
                           className="text-foreground-base hover:bg-background-tertiary flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[13px] transition-colors"
                         >
@@ -831,7 +831,7 @@ export function CreateTransactionModal({
                       type="button"
                       onClick={() => {
                         if (form.category) {
-                          createCategoryMutation.mutate(form.category)
+                          createCategoryMutation.mutate(form.category);
                         }
                       }}
                       disabled={createCategoryMutation.isPending}
@@ -884,9 +884,9 @@ export function CreateTransactionModal({
               accept="image/*"
               className="hidden"
               onChange={(e) => {
-                const files = Array.from(e.target.files ?? [])
+                const files = Array.from(e.target.files ?? []);
                 if (files.length > 0) {
-                  uploadMutation.mutate(files)
+                  uploadMutation.mutate(files);
                 }
               }}
             />
@@ -917,13 +917,13 @@ export function CreateTransactionModal({
                           type="button"
                           onClick={() => {
                             setForm((current) => {
-                              const newUrls = current.attachmentUrl!.split(',').filter(Boolean)
-                              newUrls.splice(index, 1)
+                              const newUrls = current.attachmentUrl!.split(',').filter(Boolean);
+                              newUrls.splice(index, 1);
                               return {
                                 ...current,
                                 attachmentUrl: newUrls.length > 0 ? newUrls.join(',') : null,
-                              }
-                            })
+                              };
+                            });
                           }}
                           className="border-border bg-background-secondary text-foreground-muted shadow-xs absolute -right-1.5 -top-1.5 rounded-full border p-0.5 hover:text-rose-600"
                         >
@@ -1083,5 +1083,5 @@ export function CreateTransactionModal({
         </aside>
       </div>
     </AppDialog>
-  )
+  );
 }

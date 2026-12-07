@@ -1,13 +1,13 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, Camera, Keyboard, ScanLine } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
-import { equipmentApi } from '@/lib/equipment'
-import { useEquipmentAccess } from './use-equipment-access'
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMutation } from '@tanstack/react-query';
+import { ArrowLeft, Camera, Keyboard, ScanLine } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { equipmentApi } from '@/lib/equipment';
+import { useEquipmentAccess } from './use-equipment-access';
 import {
   FormField,
   FormSection,
@@ -15,131 +15,131 @@ import {
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
+} from '@/components/ui/form-layout';
 
 export function EquipmentScanView() {
-  const router = useRouter()
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const frameRef = useRef<number | null>(null)
-  const [code, setCode] = useState('')
-  const [cameraEnabled, setCameraEnabled] = useState(false)
-  const [cameraSupported, setCameraSupported] = useState(false)
-  const { isLoading: isAuthLoading, canRead, canCreate, canAccessScan } = useEquipmentAccess()
+  const router = useRouter();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const [code, setCode] = useState('');
+  const [cameraEnabled, setCameraEnabled] = useState(false);
+  const [cameraSupported, setCameraSupported] = useState(false);
+  const { isLoading: isAuthLoading, canRead, canCreate, canAccessScan } = useEquipmentAccess();
 
   const scanMutation = useMutation({
     mutationFn: async (scanCode: string) => equipmentApi.resolveScan(scanCode.trim().toUpperCase()),
     onSuccess: (result) => {
       if (result.found && result.equipment) {
         if (!canRead) {
-          toast.error('Bạn không có quyền xem chi tiết thiết bị đã tồn tại')
-          return
+          toast.error('Bạn không có quyền xem chi tiết thiết bị đã tồn tại');
+          return;
         }
-        toast.success(`Mở thiết bị ${result.equipment.code}`)
-        router.push(`/equipment/${result.equipment.code}`)
-        return
+        toast.success(`Mở thiết bị ${result.equipment.code}`);
+        router.push(`/equipment/${result.equipment.code}`);
+        return;
       }
 
       if (result.draft?.code) {
         if (!canCreate) {
-          toast.error('Bạn không có quyền tạo thiết bị mới')
-          return
+          toast.error('Bạn không có quyền tạo thiết bị mới');
+          return;
         }
-        toast.success(`Mã ${result.draft.code} chưa có, chuyển về form tạo mới`)
-        router.push(`/equipment?draft=${result.draft.code}`)
+        toast.success(`Mã ${result.draft.code} chưa có, chuyển về form tạo mới`);
+        router.push(`/equipment?draft=${result.draft.code}`);
       }
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'Không thể xử lý mã thiết bị')
+      toast.error(error?.response?.data?.message || 'Không thể xử lý mã thiết bị');
     },
-  })
+  });
 
   useEffect(() => {
     setCameraSupported(
       typeof navigator !== 'undefined' &&
         'mediaDevices' in navigator &&
         'BarcodeDetector' in window,
-    )
-  }, [])
+    );
+  }, []);
 
   useEffect(() => {
-    if (isAuthLoading) return
-    if (canAccessScan) return
-    router.replace('/dashboard')
-  }, [canAccessScan, isAuthLoading, router])
+    if (isAuthLoading) return;
+    if (canAccessScan) return;
+    router.replace('/dashboard');
+  }, [canAccessScan, isAuthLoading, router]);
 
   const stopCamera = () => {
     if (frameRef.current) {
-      window.cancelAnimationFrame(frameRef.current)
-      frameRef.current = null
+      window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
     }
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-    streamRef.current = null
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
     if (videoRef.current) {
-      videoRef.current.srcObject = null
+      videoRef.current.srcObject = null;
     }
-  }
+  };
 
   useEffect(() => {
-    if (!cameraEnabled || !cameraSupported) return
+    if (!cameraEnabled || !cameraSupported) return;
 
-    let cancelled = false
+    let cancelled = false;
 
     const startCamera = async () => {
       try {
         const detector = new (window as any).BarcodeDetector({
           formats: ['qr_code'],
-        })
+        });
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: 'environment' },
           },
           audio: false,
-        })
-        if (cancelled) return
+        });
+        if (cancelled) return;
 
-        streamRef.current = stream
-        const video = videoRef.current
-        if (!video) return
-        video.srcObject = stream
-        await video.play()
+        streamRef.current = stream;
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        await video.play();
 
         const tick = async () => {
           if (!videoRef.current || scanMutation.isPending) {
-            frameRef.current = window.requestAnimationFrame(tick)
-            return
+            frameRef.current = window.requestAnimationFrame(tick);
+            return;
           }
 
           try {
-            const codes = await detector.detect(videoRef.current)
-            const value = codes?.[0]?.rawValue
+            const codes = await detector.detect(videoRef.current);
+            const value = codes?.[0]?.rawValue;
             if (value) {
-              setCode(value)
-              stopCamera()
-              scanMutation.mutate(value)
-              return
+              setCode(value);
+              stopCamera();
+              scanMutation.mutate(value);
+              return;
             }
           } catch {
             // Ignore a single frame failure and continue scanning.
           }
 
-          frameRef.current = window.requestAnimationFrame(tick)
-        }
+          frameRef.current = window.requestAnimationFrame(tick);
+        };
 
-        frameRef.current = window.requestAnimationFrame(tick)
+        frameRef.current = window.requestAnimationFrame(tick);
       } catch (error: any) {
-        setCameraEnabled(false)
-        toast.error(error?.message || 'Không thể mở camera')
+        setCameraEnabled(false);
+        toast.error(error?.message || 'Không thể mở camera');
       }
-    }
+    };
 
-    void startCamera()
+    void startCamera();
 
     return () => {
-      cancelled = true
-      stopCamera()
-    }
-  }, [cameraEnabled, cameraSupported, scanMutation])
+      cancelled = true;
+      stopCamera();
+    };
+  }, [cameraEnabled, cameraSupported, scanMutation]);
 
   if (isAuthLoading) {
     return (
@@ -148,7 +148,7 @@ export function EquipmentScanView() {
           <p className="text-foreground-muted text-sm">Đang kiểm tra quyền truy cập...</p>
         </FormSection>
       </FormWorkspace>
-    )
+    );
   }
 
   if (!canAccessScan) {
@@ -158,7 +158,7 @@ export function EquipmentScanView() {
           <p className="text-foreground-muted text-sm">Đang chuyển hướng...</p>
         </FormSection>
       </FormWorkspace>
-    )
+    );
   }
 
   return (
@@ -186,10 +186,10 @@ export function EquipmentScanView() {
               type="button"
               onClick={() => {
                 if (cameraEnabled) {
-                  stopCamera()
-                  setCameraEnabled(false)
+                  stopCamera();
+                  setCameraEnabled(false);
                 } else {
-                  setCameraEnabled(true)
+                  setCameraEnabled(true);
                 }
               }}
               disabled={!cameraSupported}
@@ -219,12 +219,12 @@ export function EquipmentScanView() {
         >
           <form
             onSubmit={(event) => {
-              event.preventDefault()
+              event.preventDefault();
               if (!code.trim()) {
-                toast.error('Nhập mã thiết bị trước khi quét')
-                return
+                toast.error('Nhập mã thiết bị trước khi quét');
+                return;
               }
-              scanMutation.mutate(code)
+              scanMutation.mutate(code);
             }}
             className="space-y-4"
           >
@@ -255,5 +255,5 @@ export function EquipmentScanView() {
         </FormSection>
       </div>
     </FormWorkspace>
-  )
+  );
 }

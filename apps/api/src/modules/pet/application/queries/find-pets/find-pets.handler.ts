@@ -1,9 +1,9 @@
-import { Inject } from '@nestjs/common'
-import { IQueryHandler, QueryHandler } from '@nestjs/cqrs'
-import { FindPetsQuery } from './find-pets.query.js'
-import { PET_REPOSITORY, type IPetRepository } from '../../../domain/ports/pet.repository.js'
-import type { PetEntity } from '../../../domain/entities/pet.entity.js'
-import { PetAccessPolicy } from '../../policies/pet-access.policy.js'
+import { Inject } from '@nestjs/common';
+import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
+import { FindPetsQuery } from './find-pets.query.js';
+import { PET_REPOSITORY, type IPetRepository } from '../../../domain/ports/pet.repository.js';
+import type { PetEntity } from '../../../domain/entities/pet.entity.js';
+import { PetAccessPolicy } from '../../policies/pet-access.policy.js';
 
 @QueryHandler(FindPetsQuery)
 export class FindPetsHandler implements IQueryHandler<FindPetsQuery> {
@@ -23,7 +23,7 @@ export class FindPetsHandler implements IQueryHandler<FindPetsQuery> {
       branchIds: this.accessPolicy.getListBranchIds(actor),
       page: filter.page ?? 1,
       limit: filter.limit ?? 10,
-    })
+    });
 
     return {
       success: true,
@@ -34,6 +34,6 @@ export class FindPetsHandler implements IQueryHandler<FindPetsQuery> {
         limit: Number(filter.limit ?? 10),
         totalPages: Math.ceil(result.total / Number(filter.limit ?? 10)),
       },
-    }
+    };
   }
 }

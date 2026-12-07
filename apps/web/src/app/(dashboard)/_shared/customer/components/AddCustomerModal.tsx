@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
@@ -14,31 +14,31 @@ import {
   ToggleRight,
   User,
   UserPlus,
-} from 'lucide-react'
-import { api } from '@/lib/api'
-import { customToast as toast } from '@/components/ui/toast-with-copy'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { api } from '@/lib/api';
+import { customToast as toast } from '@/components/ui/toast-with-copy';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   FormGrid,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
 interface AddCustomerModalProps {
-  isOpen: boolean
-  onClose: () => void
-  initialData?: any
-  onSaved: (customer: any) => void
+  isOpen: boolean;
+  onClose: () => void;
+  initialData?: any;
+  onSaved: (customer: any) => void;
 }
 
 export function AddCustomerModal({ isOpen, onClose, initialData, onSaved }: AddCustomerModalProps) {
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [showAdvanced, setShowAdvanced] = useState(false)
-  const [customerIsRepresentative, setCustomerIsRepresentative] = useState(true)
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [customerIsRepresentative, setCustomerIsRepresentative] = useState(true);
   const [form, setForm] = useState({
     fullName: '',
     phone: '',
@@ -49,10 +49,10 @@ export function AddCustomerModal({ isOpen, onClose, initialData, onSaved }: AddC
     companyAddress: '',
     representativeName: '',
     representativePhone: '',
-  })
+  });
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     if (initialData) {
       setForm({
@@ -65,12 +65,12 @@ export function AddCustomerModal({ isOpen, onClose, initialData, onSaved }: AddC
         companyAddress: initialData.companyAddress || '',
         representativeName: initialData.representativeName || '',
         representativePhone: initialData.representativePhone || '',
-      })
+      });
       setCustomerIsRepresentative(
         !initialData.representativeName ||
           (initialData.representativeName === (initialData.fullName || '') &&
             (initialData.representativePhone || '') === (initialData.phone || '')),
-      )
+      );
     } else {
       setForm({
         fullName: '',
@@ -82,56 +82,56 @@ export function AddCustomerModal({ isOpen, onClose, initialData, onSaved }: AddC
         companyAddress: '',
         representativeName: '',
         representativePhone: '',
-      })
-      setCustomerIsRepresentative(true)
+      });
+      setCustomerIsRepresentative(true);
     }
 
-    setError('')
-    setShowAdvanced(false)
-  }, [isOpen, initialData])
+    setError('');
+    setShowAdvanced(false);
+  }, [isOpen, initialData]);
 
   const handleSave = async () => {
     if (!form.fullName || !form.phone) {
-      const message = 'Vui lòng nhập tên và số điện thoại'
-      setError(message)
-      toast.error(message)
-      return
+      const message = 'Vui lòng nhập tên và số điện thoại';
+      setError(message);
+      toast.error(message);
+      return;
     }
 
     try {
-      setLoading(true)
-      setError('')
+      setLoading(true);
+      setError('');
       const payload = customerIsRepresentative
         ? {
             ...form,
             representativeName: form.fullName,
             representativePhone: form.phone,
           }
-        : form
+        : form;
 
       if (initialData?.id) {
-        const res = await api.put(`/customers/${initialData.id}`, payload)
-        toast.success('Cập nhật khách hàng thành công')
-        onSaved(res.data.data ?? res.data)
+        const res = await api.put(`/customers/${initialData.id}`, payload);
+        toast.success('Cập nhật khách hàng thành công');
+        onSaved(res.data.data ?? res.data);
       } else {
-        const res = await api.post('/customers', { ...payload, isActive: true })
-        toast.success('Thêm khách hàng thành công')
-        onSaved(res.data.data ?? res.data)
+        const res = await api.post('/customers', { ...payload, isActive: true });
+        toast.success('Thêm khách hàng thành công');
+        onSaved(res.data.data ?? res.data);
       }
     } catch (e: any) {
-      const message = e.response?.data?.message || 'Có lỗi xảy ra khi lưu khách hàng'
-      setError(message)
-      toast.error(message)
+      const message = e.response?.data?.message || 'Có lỗi xảy ra khi lưu khách hàng';
+      setError(message);
+      toast.error(message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title={initialData?.id ? 'Cập nhật khách hàng' : 'Thêm khách hàng nhanh'}
       description={
@@ -366,5 +366,5 @@ export function AddCustomerModal({ isOpen, onClose, initialData, onSaved }: AddC
         </div>
       </div>
     </AppDialog>
-  )
+  );
 }

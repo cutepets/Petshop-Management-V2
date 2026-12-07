@@ -1,4 +1,4 @@
-import { decodeBackupArchive, encodeBackupArchive } from './backup.format'
+import { decodeBackupArchive, encodeBackupArchive } from './backup.format';
 
 describe('backup.format', () => {
   it('encodes and decodes a valid .appbak payload with the correct password', () => {
@@ -18,13 +18,13 @@ describe('backup.format', () => {
         modules: [],
       },
       modules: {},
-    }
+    };
 
-    const archive = encodeBackupArchive(payload, 'backup-password')
-    const decoded = decodeBackupArchive(archive, 'backup-password')
+    const archive = encodeBackupArchive(payload, 'backup-password');
+    const decoded = decodeBackupArchive(archive, 'backup-password');
 
-    expect(decoded).toEqual(payload)
-  })
+    expect(decoded).toEqual(payload);
+  });
 
   it('rejects decoding when the password is wrong', () => {
     const archive = encodeBackupArchive(
@@ -46,11 +46,10 @@ describe('backup.format', () => {
         modules: {},
       },
       'correct-password',
-    )
+    );
 
     expect(() => decodeBackupArchive(archive, 'wrong-password')).toThrow(
       'Không giai ma được file backup. Kiem tra lai mật khẩu',
-    )
-  })
-})
-
+    );
+  });
+});

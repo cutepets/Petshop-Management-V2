@@ -1,140 +1,148 @@
-import { Type } from 'class-transformer'
-import { IsString, IsOptional, IsEnum, IsNumber, IsDateString, IsArray, ValidateNested } from 'class-validator'
-import { GroomingStatus } from '@petshop/database'
+import { Type } from 'class-transformer';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsNumber,
+  IsDateString,
+  IsArray,
+  ValidateNested,
+} from 'class-validator';
+import { GroomingStatus } from '@petshop/database';
 
 export class GroomingExtraServiceDto {
   @IsString()
   @IsOptional()
-  pricingRuleId?: string
+  pricingRuleId?: string;
 
   @IsString()
   @IsOptional()
-  sku?: string | null
+  sku?: string | null;
 
   @IsString()
-  name!: string
+  name!: string;
 
   @IsNumber()
-  price!: number
-
-  @IsNumber()
-  @IsOptional()
-  quantity?: number
+  price!: number;
 
   @IsNumber()
   @IsOptional()
-  durationMinutes?: number | null
+  quantity?: number;
+
+  @IsNumber()
+  @IsOptional()
+  durationMinutes?: number | null;
 }
 
 export class CreateGroomingDto {
   @IsString()
-  petId!: string
+  petId!: string;
 
   @IsString()
   @IsOptional()
-  branchId?: string
+  branchId?: string;
 
   @IsString()
   @IsOptional()
-  staffId?: string
+  staffId?: string;
 
   @IsOptional()
-  staffIds?: string[]
-
-  @IsString()
-  @IsOptional()
-  serviceId?: string
+  staffIds?: string[];
 
   @IsString()
   @IsOptional()
-  packageCode?: string
+  serviceId?: string;
+
+  @IsString()
+  @IsOptional()
+  packageCode?: string;
 
   @IsDateString()
   @IsOptional()
-  startTime?: string
+  startTime?: string;
 
   @IsString()
   @IsOptional()
-  notes?: string
+  notes?: string;
 
   @IsNumber()
   @IsOptional()
-  price?: number
+  price?: number;
 
   @IsNumber()
   @IsOptional()
-  surcharge?: number
+  surcharge?: number;
 
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => GroomingExtraServiceDto)
   @IsOptional()
-  extraServices?: GroomingExtraServiceDto[]
+  extraServices?: GroomingExtraServiceDto[];
 }
 
 export class CalculateSpaPriceDto {
   @IsString()
-  petId!: string
+  petId!: string;
 
   @IsString()
-  packageCode!: string
+  packageCode!: string;
 
   @IsNumber()
   @IsOptional()
-  weight?: number
+  weight?: number;
 
   @IsString()
   @IsOptional()
-  species?: string
+  species?: string;
 }
 
 export class UpdateGroomingDto {
   @IsEnum(GroomingStatus)
   @IsOptional()
-  status?: GroomingStatus
+  status?: GroomingStatus;
 
   @IsString()
   @IsOptional()
-  contactStatus?: string
+  contactStatus?: string;
 
   @IsString()
   @IsOptional()
-  branchId?: string
+  branchId?: string;
 
   @IsString()
   @IsOptional()
-  staffId?: string
+  staffId?: string;
 
   @IsOptional()
-  staffIds?: string[]
+  staffIds?: string[];
 
   @IsString()
   @IsOptional()
-  packageCode?: string
+  packageCode?: string;
 
   @IsDateString()
   @IsOptional()
-  startTime?: string
+  startTime?: string;
 
   @IsDateString()
   @IsOptional()
-  endTime?: string
+  endTime?: string;
 
   @IsString()
   @IsOptional()
-  notes?: string
+  notes?: string;
 
   @IsNumber()
   @IsOptional()
-  price?: number
+  price?: number;
 
   @IsNumber()
   @IsOptional()
-  surcharge?: number
+  surcharge?: number;
 
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => GroomingExtraServiceDto)
   @IsOptional()
-  extraServices?: GroomingExtraServiceDto[]
+  extraServices?: GroomingExtraServiceDto[];
 }

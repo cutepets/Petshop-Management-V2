@@ -1,9 +1,9 @@
-'use client'
-import Image from 'next/image'
+'use client';
+import Image from 'next/image';
 
-import { useEffect, useMemo, useState } from 'react'
-import dynamic from 'next/dynamic'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   Building2,
@@ -15,10 +15,10 @@ import {
   UserCircle2,
   Wallet,
   Trash2,
-} from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { stockApi } from '@/lib/api/stock.api'
-import { useAuthorization } from '@/hooks/useAuthorization'
+} from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { stockApi } from '@/lib/api/stock.api';
+import { useAuthorization } from '@/hooks/useAuthorization';
 import {
   DataListShell,
   DataListToolbar,
@@ -29,66 +29,66 @@ import {
   TableCheckbox,
   useDataListCore,
   useDataListSelection,
-} from '@petshop/ui/data-list'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { uiButtonPrimaryClass } from '@/components/ui/form-layout'
+} from '@petshop/ui/data-list';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { uiButtonPrimaryClass } from '@/components/ui/form-layout';
 
 const SupplierFormModal = dynamic(
   () => import('./supplier-form-modal').then((mod) => mod.SupplierFormModal),
   { ssr: false },
-)
+);
 const SupplierDetailDrawer = dynamic(
   () => import('./supplier-detail-drawer').then((mod) => mod.SupplierDetailDrawer),
   { ssr: false },
-)
+);
 
-type DisplayColumnId = 'name' | 'contact' | 'activity' | 'score' | 'debt'
-type PinFilterId = never
+type DisplayColumnId = 'name' | 'contact' | 'activity' | 'score' | 'debt';
+type PinFilterId = never;
 
 type SupplierSummary = {
-  totalSuppliers: number
-  activeSuppliers: number
-  suppliersWithDebt: number
-  totalDebt: number
-  spendLast30Days: number
-  avgEvaluationScore: number
-}
+  totalSuppliers: number;
+  activeSuppliers: number;
+  suppliersWithDebt: number;
+  totalDebt: number;
+  spendLast30Days: number;
+  avgEvaluationScore: number;
+};
 
 interface SupplierListProps {
-  initialSupplierCode?: string
+  initialSupplierCode?: string;
 }
 
 const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  sortable?: boolean
-  width?: string
-  minWidth?: string
+  id: DisplayColumnId;
+  label: string;
+  sortable?: boolean;
+  width?: string;
+  minWidth?: string;
 }> = [
   { id: 'name', label: 'Nhà cung cấp', sortable: true, minWidth: 'min-w-[220px]' },
   { id: 'contact', label: 'Liên hệ', width: 'w-56' },
   { id: 'activity', label: 'Hoạt động nhập', sortable: true, minWidth: 'min-w-[220px]' },
   { id: 'score', label: 'Đánh giá', sortable: true, width: 'w-44' },
   { id: 'debt', label: 'Công nợ', sortable: true, width: 'w-44' },
-]
+];
 
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
   COLUMN_OPTIONS.filter((column) => column.sortable).map((column) => column.id),
-)
+);
 
 function formatCurrency(value: number | null | undefined) {
-  const amount = Number(value ?? 0)
-  return Math.round(amount).toLocaleString('vi-VN')
+  const amount = Number(value ?? 0);
+  return Math.round(amount).toLocaleString('vi-VN');
 }
 
 function formatDate(value: string | Date | null | undefined) {
-  if (!value) return 'Chưa có'
-  return new Date(value).toLocaleDateString('vi-VN')
+  if (!value) return 'Chưa có';
+  return new Date(value).toLocaleDateString('vi-VN');
 }
 
 function getSuppliers(response: any) {
-  const data = response?.data?.data
-  return Array.isArray(data) ? data : []
+  const data = response?.data?.data;
+  return Array.isArray(data) ? data : [];
 }
 
 function buildFallbackSummary(suppliers: any[]): SupplierSummary {
@@ -113,20 +113,20 @@ function buildFallbackSummary(suppliers: any[]): SupplierSummary {
               suppliers.length,
           )
         : 0,
-  }
+  };
 }
 
 function getScoreTone(score: number) {
   if (score >= 85)
-    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-  if (score >= 70) return 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400'
-  if (score >= 55) return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-  return 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400'
+    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+  if (score >= 70) return 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400';
+  if (score >= 55) return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400';
+  return 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400';
 }
 
 function toAmount(value: unknown) {
-  const parsed = Number(value ?? 0)
-  return Number.isFinite(parsed) ? parsed : 0
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function buildFilteredSupplierStats(
@@ -135,49 +135,49 @@ function buildFilteredSupplierStats(
   dateFrom?: string,
   dateTo?: string,
 ) {
-  const from = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null
-  const to = dateTo ? new Date(`${dateTo}T23:59:59.999`) : null
-  const now = new Date()
-  const last30Days = new Date(now)
-  last30Days.setDate(last30Days.getDate() - 30)
+  const from = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+  const to = dateTo ? new Date(`${dateTo}T23:59:59.999`) : null;
+  const now = new Date();
+  const last30Days = new Date(now);
+  last30Days.setDate(last30Days.getDate() - 30);
 
   const receipts = Array.isArray(supplier.stockReceipts)
     ? supplier.stockReceipts.filter((receipt: any) => {
-        if (receipt.status === 'CANCELLED') return false
-        if (branchId && receipt.branchId !== branchId) return false
-        const createdAt = new Date(receipt.createdAt)
-        if (from && createdAt < from) return false
-        if (to && createdAt > to) return false
-        return true
+        if (receipt.status === 'CANCELLED') return false;
+        if (branchId && receipt.branchId !== branchId) return false;
+        const createdAt = new Date(receipt.createdAt);
+        if (from && createdAt < from) return false;
+        if (to && createdAt > to) return false;
+        return true;
       })
-    : []
+    : [];
 
-  const totalOrders = receipts.length
+  const totalOrders = receipts.length;
   const totalSpent = receipts.reduce(
     (sum: number, receipt: any) =>
       sum + toAmount(receipt.payableAmount ?? receipt.totalReceivedAmount ?? receipt.totalAmount),
     0,
-  )
+  );
   const totalDebt = receipts.reduce((sum: number, receipt: any) => {
     const payableAmount = toAmount(
       receipt.payableAmount ?? receipt.totalReceivedAmount ?? receipt.totalAmount,
-    )
-    const paidAmount = toAmount(receipt.paidAmount)
-    return sum + Math.max(0, toAmount(receipt.debtAmount) || payableAmount - paidAmount)
-  }, 0)
+    );
+    const paidAmount = toAmount(receipt.paidAmount);
+    return sum + Math.max(0, toAmount(receipt.debtAmount) || payableAmount - paidAmount);
+  }, 0);
   const spendLast30Days = receipts
     .filter((receipt: any) => new Date(receipt.createdAt) >= last30Days)
     .reduce(
       (sum: number, receipt: any) =>
         sum + toAmount(receipt.payableAmount ?? receipt.totalReceivedAmount ?? receipt.totalAmount),
       0,
-    )
+    );
   const lastOrderAt =
     receipts
       .map((receipt: any) => receipt.createdAt)
       .sort(
         (left: string, right: string) => new Date(right).getTime() - new Date(left).getTime(),
-      )[0] ?? null
+      )[0] ?? null;
 
   return {
     ...supplier,
@@ -190,43 +190,43 @@ function buildFilteredSupplierStats(
       avgOrderValue: totalOrders > 0 ? totalSpent / totalOrders : 0,
       lastOrderAt,
     },
-  }
+  };
 }
 
 export function SupplierList({ initialSupplierCode }: SupplierListProps) {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const queryClient = useQueryClient()
-  const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization()
-  const canReadSuppliers = hasPermission('supplier.read')
-  const canCreateSupplier = hasPermission('supplier.create')
-  const canUpdateSupplier = hasPermission('supplier.update')
-  const reportSource = searchParams.get('from')
-  const scopedBranchId = searchParams.get('branchId')?.trim() || undefined
-  const scopedDateFrom = searchParams.get('dateFrom')?.trim() || undefined
-  const scopedDateTo = searchParams.get('dateTo')?.trim() || undefined
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization();
+  const canReadSuppliers = hasPermission('supplier.read');
+  const canCreateSupplier = hasPermission('supplier.create');
+  const canUpdateSupplier = hasPermission('supplier.update');
+  const reportSource = searchParams.get('from');
+  const scopedBranchId = searchParams.get('branchId')?.trim() || undefined;
+  const scopedDateFrom = searchParams.get('dateFrom')?.trim() || undefined;
+  const scopedDateTo = searchParams.get('dateTo')?.trim() || undefined;
 
-  const [search, setSearch] = useState('')
-  const [pageSize, setPageSize] = useState(20)
-  const [page, setPage] = useState(1)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedSupplier, setSelectedSupplier] = useState<any | null>(null)
-  const [drawerSupplierId, setDrawerSupplierId] = useState<string | null>(null)
-  const [initialSupplierResolved, setInitialSupplierResolved] = useState(false)
+  const [search, setSearch] = useState('');
+  const [pageSize, setPageSize] = useState(20);
+  const [page, setPage] = useState(1);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedSupplier, setSelectedSupplier] = useState<any | null>(null);
+  const [drawerSupplierId, setDrawerSupplierId] = useState<string | null>(null);
+  const [initialSupplierResolved, setInitialSupplierResolved] = useState(false);
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (isAuthLoading) return;
     if (!canReadSuppliers) {
-      router.replace('/dashboard')
+      router.replace('/dashboard');
     }
-  }, [canReadSuppliers, isAuthLoading, router])
+  }, [canReadSuppliers, isAuthLoading, router]);
 
   useEffect(() => {
-    const nextSearch = searchParams.get('search') ?? ''
-    const nextPage = Number(searchParams.get('page') ?? '1')
-    const nextPageSize = Number(searchParams.get('limit') ?? '20')
+    const nextSearch = searchParams.get('search') ?? '';
+    const nextPage = Number(searchParams.get('page') ?? '1');
+    const nextPageSize = Number(searchParams.get('limit') ?? '20');
 
-    setSearch((current) => (current !== nextSearch ? nextSearch : current))
+    setSearch((current) => (current !== nextSearch ? nextSearch : current));
     setPage((current) =>
       Number.isFinite(nextPage) && nextPage > 0
         ? current !== nextPage
@@ -235,7 +235,7 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
         : current !== 1
           ? 1
           : current,
-    )
+    );
     setPageSize((current) =>
       Number.isFinite(nextPageSize) && nextPageSize > 0
         ? current !== nextPageSize
@@ -244,45 +244,45 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
         : current !== 20
           ? 20
           : current,
-    )
-  }, [searchParams])
+    );
+  }, [searchParams]);
 
   useEffect(() => {
-    if (isAuthLoading || !canReadSuppliers) return
+    if (isAuthLoading || !canReadSuppliers) return;
 
-    const nextParams = new URLSearchParams(searchParams.toString())
+    const nextParams = new URLSearchParams(searchParams.toString());
 
-    if (search.trim()) nextParams.set('search', search.trim())
-    else nextParams.delete('search')
+    if (search.trim()) nextParams.set('search', search.trim());
+    else nextParams.delete('search');
 
-    if (page > 1) nextParams.set('page', String(page))
-    else nextParams.delete('page')
+    if (page > 1) nextParams.set('page', String(page));
+    else nextParams.delete('page');
 
-    if (pageSize !== 20) nextParams.set('limit', String(pageSize))
-    else nextParams.delete('limit')
+    if (pageSize !== 20) nextParams.set('limit', String(pageSize));
+    else nextParams.delete('limit');
 
-    const currentQuery = searchParams.toString()
-    const nextQuery = nextParams.toString()
+    const currentQuery = searchParams.toString();
+    const nextQuery = nextParams.toString();
     if (currentQuery !== nextQuery) {
       router.replace(nextQuery ? `/inventory/suppliers?${nextQuery}` : '/inventory/suppliers', {
         scroll: false,
-      })
+      });
     }
-  }, [canReadSuppliers, isAuthLoading, page, pageSize, router, search, searchParams])
+  }, [canReadSuppliers, isAuthLoading, page, pageSize, router, search, searchParams]);
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
     initialVisibleColumns: ['name', 'contact', 'activity', 'score', 'debt'],
     initialTopFilterVisibility: {},
-  })
+  });
 
   const { columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } =
-    dataListState
+    dataListState;
 
   const { data: suppliersResponse, isLoading } = useQuery({
     queryKey: ['suppliers'],
     queryFn: () => stockApi.getSuppliers(),
-  })
+  });
 
   const suppliers = useMemo(
     () =>
@@ -290,12 +290,12 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
         buildFilteredSupplierStats(supplier, scopedBranchId, scopedDateFrom, scopedDateTo),
       ),
     [scopedBranchId, scopedDateFrom, scopedDateTo, suppliersResponse],
-  )
-  const summary = useMemo(() => buildFallbackSummary(suppliers), [suppliers])
+  );
+  const summary = useMemo(() => buildFallbackSummary(suppliers), [suppliers]);
 
   const filteredSuppliers = useMemo(() => {
-    const keyword = search.trim().toLowerCase()
-    if (!keyword) return suppliers
+    const keyword = search.trim().toLowerCase();
+    if (!keyword) return suppliers;
 
     return suppliers.filter((supplier: any) => {
       return [
@@ -307,51 +307,51 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
         supplier.evaluation?.label,
       ]
         .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(keyword))
-    })
-  }, [suppliers, search])
+        .some((value) => String(value).toLowerCase().includes(keyword));
+    });
+  }, [suppliers, search]);
 
   const sortedSuppliers = useMemo(() => {
     return [...filteredSuppliers].sort((left: any, right: any) => {
-      const leftStats = left.stats ?? {}
-      const rightStats = right.stats ?? {}
+      const leftStats = left.stats ?? {};
+      const rightStats = right.stats ?? {};
 
-      let comparison = 0
+      let comparison = 0;
       if (columnSort.columnId === 'name') {
-        comparison = String(left.name ?? '').localeCompare(String(right.name ?? ''))
+        comparison = String(left.name ?? '').localeCompare(String(right.name ?? ''));
       } else if (columnSort.columnId === 'activity') {
-        comparison = Number(leftStats.totalOrders ?? 0) - Number(rightStats.totalOrders ?? 0)
+        comparison = Number(leftStats.totalOrders ?? 0) - Number(rightStats.totalOrders ?? 0);
       } else if (columnSort.columnId === 'score') {
-        comparison = Number(left.evaluation?.score ?? 0) - Number(right.evaluation?.score ?? 0)
+        comparison = Number(left.evaluation?.score ?? 0) - Number(right.evaluation?.score ?? 0);
       } else if (columnSort.columnId === 'debt') {
         comparison =
           Number(leftStats.totalDebt ?? left.debt ?? 0) -
-          Number(rightStats.totalDebt ?? right.debt ?? 0)
+          Number(rightStats.totalDebt ?? right.debt ?? 0);
       }
 
-      return columnSort.direction === 'asc' ? comparison : -comparison
-    })
-  }, [filteredSuppliers, columnSort])
+      return columnSort.direction === 'asc' ? comparison : -comparison;
+    });
+  }, [filteredSuppliers, columnSort]);
 
   const paginatedSuppliers = useMemo(
     () => sortedSuppliers.slice((page - 1) * pageSize, page * pageSize),
     [page, pageSize, sortedSuppliers],
-  )
+  );
 
-  const total = sortedSuppliers.length
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const total = sortedSuppliers.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   useEffect(() => {
     if (page > totalPages) {
-      setPage(totalPages)
+      setPage(totalPages);
     }
-  }, [page, totalPages])
+  }, [page, totalPages]);
 
   const visibleRowIds = useMemo(
     () => paginatedSuppliers.map((supplier: any) => `supplier:${supplier.id}`),
     [paginatedSuppliers],
-  )
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = total === 0 ? 0 : Math.min(total, page * pageSize)
+  );
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(total, page * pageSize);
 
   const {
     selectedRowIds,
@@ -359,83 +359,83 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
     toggleSelectAllVisible,
     clearSelection,
     allVisibleSelected,
-  } = useDataListSelection(visibleRowIds)
+  } = useDataListSelection(visibleRowIds);
   const selectedSupplierIds = useMemo(
     () => Array.from(selectedRowIds).map((rowId) => rowId.replace(/^supplier:/, '')),
     [selectedRowIds],
-  )
+  );
   const bulkUpdateMutation = useMutation({
     mutationFn: (payload: { ids: string[]; updates: any }) =>
       stockApi.bulkUpdateSuppliers(payload.ids, payload.updates),
     onSuccess: () => {
-      clearSelection()
-      queryClient.invalidateQueries({ queryKey: ['suppliers'] })
+      clearSelection();
+      queryClient.invalidateQueries({ queryKey: ['suppliers'] });
     },
-  })
+  });
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => stockApi.bulkDeleteSuppliers(ids),
     onSuccess: () => {
-      clearSelection()
-      queryClient.invalidateQueries({ queryKey: ['suppliers'] })
+      clearSelection();
+      queryClient.invalidateQueries({ queryKey: ['suppliers'] });
     },
-  })
+  });
 
   const activeColumns = useMemo(() => {
     return orderedVisibleColumns.map((id) => {
-      const column = COLUMN_OPTIONS.find((item) => item.id === id)!
-      return { ...column, id }
-    })
-  }, [orderedVisibleColumns])
+      const column = COLUMN_OPTIONS.find((item) => item.id === id)!;
+      return { ...column, id };
+    });
+  }, [orderedVisibleColumns]);
 
   const drawerSupplier = useMemo(
     () => suppliers.find((supplier: any) => supplier.id === drawerSupplierId) ?? null,
     [drawerSupplierId, suppliers],
-  )
+  );
 
   useEffect(() => {
-    if (!initialSupplierCode || initialSupplierResolved || suppliers.length === 0) return
+    if (!initialSupplierCode || initialSupplierResolved || suppliers.length === 0) return;
 
     const matchedSupplier =
       suppliers.find((supplier: any) => supplier.code === initialSupplierCode) ??
-      suppliers.find((supplier: any) => supplier.id === initialSupplierCode)
+      suppliers.find((supplier: any) => supplier.id === initialSupplierCode);
 
     if (matchedSupplier) {
-      setDrawerSupplierId(matchedSupplier.id)
+      setDrawerSupplierId(matchedSupplier.id);
       if (matchedSupplier.code && matchedSupplier.code !== initialSupplierCode) {
-        router.replace(`/inventory/suppliers/${matchedSupplier.code}`)
+        router.replace(`/inventory/suppliers/${matchedSupplier.code}`);
       }
     }
 
-    setInitialSupplierResolved(true)
-  }, [initialSupplierCode, initialSupplierResolved, router, suppliers])
+    setInitialSupplierResolved(true);
+  }, [initialSupplierCode, initialSupplierResolved, router, suppliers]);
 
   const handleCreate = () => {
-    setSelectedSupplier(null)
-    setIsModalOpen(true)
-  }
+    setSelectedSupplier(null);
+    setIsModalOpen(true);
+  };
 
   const handleOpenDetail = (supplier: any) => {
-    setDrawerSupplierId(supplier.id)
-  }
+    setDrawerSupplierId(supplier.id);
+  };
 
   const handleEdit = (supplier: any) => {
-    if (!canUpdateSupplier) return
-    setDrawerSupplierId(null)
-    setSelectedSupplier(supplier)
-    requestAnimationFrame(() => setIsModalOpen(true))
-  }
+    if (!canUpdateSupplier) return;
+    setDrawerSupplierId(null);
+    setSelectedSupplier(supplier);
+    requestAnimationFrame(() => setIsModalOpen(true));
+  };
 
   const toggleColumnSort = (columnId: DisplayColumnId) => {
-    if (!SORTABLE_COLUMNS.has(columnId)) return
-    dataListState.toggleColumnSort(columnId)
-  }
+    if (!SORTABLE_COLUMNS.has(columnId)) return;
+    dataListState.toggleColumnSort(columnId);
+  };
 
   if (isAuthLoading) {
     return (
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Đang kiểm tra quyền truy cập...
       </div>
-    )
+    );
   }
 
   if (!canReadSuppliers) {
@@ -443,7 +443,7 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
       <div className="text-foreground-muted flex h-64 items-center justify-center">
         Đang chuyển hướng...
       </div>
-    )
+    );
   }
 
   return (
@@ -504,8 +504,8 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
         <DataListToolbar
           searchValue={search}
           onSearchChange={(value) => {
-            setSearch(value)
-            setPage(1)
+            setSearch(value);
+            setPage(1);
           }}
           searchPlaceholder="Tìm ID NCC, tên, SĐT, email hoặc trạng thái..."
           showColumnToggle={true}
@@ -573,13 +573,13 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
                   defaultValue=""
                   disabled={bulkUpdateMutation.isPending}
                   onChange={(event) => {
-                    const value = event.target.value
-                    event.target.value = ''
+                    const value = event.target.value;
+                    event.target.value = '';
                     if (value)
                       bulkUpdateMutation.mutate({
                         ids: selectedSupplierIds,
                         updates: { isActive: value === 'ACTIVE' },
-                      })
+                      });
                   }}
                 >
                   <option value="" disabled>
@@ -599,7 +599,7 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
                           `Xóa vĩnh viễn ${selectedSupplierIds.length} nhà cung cấp đã chọn?`,
                         )
                       ) {
-                        bulkDeleteMutation.mutate(selectedSupplierIds)
+                        bulkDeleteMutation.mutate(selectedSupplierIds);
                       }
                     }}
                     disabled={bulkDeleteMutation.isPending}
@@ -613,10 +613,10 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
           }
         >
           {paginatedSuppliers.map((supplier: any) => {
-            const rowId = `supplier:${supplier.id}`
-            const isSelected = selectedRowIds.has(rowId)
-            const stats = supplier.stats ?? {}
-            const score = Number(supplier.evaluation?.score ?? 0)
+            const rowId = `supplier:${supplier.id}`;
+            const isSelected = selectedRowIds.has(rowId);
+            const stats = supplier.stats ?? {};
+            const score = Number(supplier.evaluation?.score ?? 0);
 
             return (
               <tr
@@ -675,7 +675,7 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
                             </div>
                           </div>
                         </td>
-                      )
+                      );
                     case 'contact':
                       return (
                         <td key={columnId} className="w-56 px-3 py-1.5">
@@ -696,7 +696,7 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
                             ) : null}
                           </div>
                         </td>
-                      )
+                      );
                     case 'activity':
                       return (
                         <td key={columnId} className="min-w-[220px] px-3 py-1.5 tabular-nums">
@@ -710,7 +710,7 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
                             {formatCurrency(stats.spendLast30Days)}
                           </div>
                         </td>
-                      )
+                      );
                     case 'score':
                       return (
                         <td key={columnId} className="w-44 px-3 py-1.5">
@@ -725,7 +725,7 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
                             </span>
                           </div>
                         </td>
-                      )
+                      );
                     case 'debt':
                       return (
                         <td key={columnId} className="w-44 px-3 py-1.5 text-right tabular-nums">
@@ -738,11 +738,11 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
                             TB/phiếu {formatCurrency(stats.avgOrderValue)}
                           </div>
                         </td>
-                      )
+                      );
                   }
                 })}
               </tr>
-            )
+            );
           })}
         </DataListTable>
       </DataListShell>
@@ -762,5 +762,5 @@ export function SupplierList({ initialSupplierCode }: SupplierListProps) {
         initialData={selectedSupplier}
       />
     </>
-  )
+  );
 }

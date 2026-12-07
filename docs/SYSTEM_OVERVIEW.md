@@ -87,30 +87,30 @@ Petshop_Management_V2/
 
 ### 3.1 Bounded-context map
 
-| Context | API modules | Web surfaces |
-| --- | --- | --- |
-| Identity and tenant | `auth`, `workspace`, `roles`, `settings` | `settings`, `admin` |
-| Commerce | `crm`, `customer`, `pet`, `orders`, `pricing`, `promotions`, `reports` | `customers`, `pets`, `pos`, `orders`, `finance`, `reports` |
-| Services | `grooming`, `hotel`, `service-prepayments` | `grooming`, `hotel`, `products` |
-| Inventory | `inventory`, `stock`, `stock-count`, `equipment`, `storage` | `inventory`, `products`, `equipment` |
-| Workforce | `staff`, `attendance`, `leave`, `payroll`, `schedule`, `shifts` | `staff`, `attendance`, `leave`, `payroll`, `schedule` |
-| Platform | `ai`, `queue`, `realtime`, `sapo` | `assistant`, shared realtime and diagnostics |
+| Context             | API modules                                                            | Web surfaces                                               |
+| ------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Identity and tenant | `auth`, `workspace`, `roles`, `settings`                               | `settings`, `admin`                                        |
+| Commerce            | `crm`, `customer`, `pet`, `orders`, `pricing`, `promotions`, `reports` | `customers`, `pets`, `pos`, `orders`, `finance`, `reports` |
+| Services            | `grooming`, `hotel`, `service-prepayments`                             | `grooming`, `hotel`, `products`                            |
+| Inventory           | `inventory`, `stock`, `stock-count`, `equipment`, `storage`            | `inventory`, `products`, `equipment`                       |
+| Workforce           | `staff`, `attendance`, `leave`, `payroll`, `schedule`, `shifts`        | `staff`, `attendance`, `leave`, `payroll`, `schedule`      |
+| Platform            | `ai`, `queue`, `realtime`, `sapo`                                      | `assistant`, shared realtime and diagnostics               |
 
 ## 4. Trang thai theo lop
 
-| Lop | Da co | Khoang trong can xu ly |
-| --- | --- | --- |
-| Web app | App Router, dashboard domains, POS, settings, AI assistant, domain API clients | Chuan hoa workspace lon, loading/error/accessibility, tenant onboarding UI |
-| API | Modular NestJS, REST, Swagger, cookie auth, RBAC, branch scope | Tenant context, policy/repository boundary, consistent response/error contract |
-| Database | PostgreSQL + Prisma migrations, branch-scoped data, AI audit data, workspace/membership migration | Tenant key on branchless owned records and RLS |
-| Auth | JWT access/refresh cookies, Google OAuth, refresh token records, workspace-aware claims, shared permission policy | Platform/workspace/branch role hierarchy, explicit tenant guard and complete domain policy propagation |
-| Frontend | Next.js 15/React 19, domain pages, API clients, shared UI mot phan | Chuan hoa workspace lon, tenant switcher, error/loading contract |
-| Queue | Typed envelope, in-memory fallback, BullMQ runtime, worker use-cases, retry/backoff, timeout, DLQ and replay/status API | External alert delivery and report artifact persistence remain domain-specific |
-| Realtime | Payment intent SSE plus authenticated workspace event stream with replay and branch filters | Add domain publishers as grooming/hotel/stock UI workflows need them |
-| Storage | Workspace-owned public/private assets, guarded private delivery, Google Drive provider and worker retention cleanup | Object-storage adapter/signed URLs for staging/prod hardening |
-| AI | Providers, encrypted credentials, Gemini OAuth core, tool registry, SSE, runs/traces, assistant UI, dedicated AI permissions | Full tenant isolation, quotas/cost policy, prompt-injection tests, more safe tools |
-| Delivery | Docker Compose, deploy script, CI lint/type-check/API test/build | E2E in CI, migration gate, image scanning, metrics/alerts, worker deployment |
-| SaaS billing | Chua co plan/subscription/usage enforcement | Lam sau tenant foundation |
+| Lop          | Da co                                                                                                                        | Khoang trong can xu ly                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Web app      | App Router, dashboard domains, POS, settings, AI assistant, domain API clients                                               | Chuan hoa workspace lon, loading/error/accessibility, tenant onboarding UI                             |
+| API          | Modular NestJS, REST, Swagger, cookie auth, RBAC, branch scope                                                               | Tenant context, policy/repository boundary, consistent response/error contract                         |
+| Database     | PostgreSQL + Prisma migrations, branch-scoped data, AI audit data, workspace/membership migration                            | Tenant key on branchless owned records and RLS                                                         |
+| Auth         | JWT access/refresh cookies, Google OAuth, refresh token records, workspace-aware claims, shared permission policy            | Platform/workspace/branch role hierarchy, explicit tenant guard and complete domain policy propagation |
+| Frontend     | Next.js 15/React 19, domain pages, API clients, shared UI mot phan                                                           | Chuan hoa workspace lon, tenant switcher, error/loading contract                                       |
+| Queue        | Typed envelope, in-memory fallback, BullMQ runtime, worker use-cases, retry/backoff, timeout, DLQ and replay/status API      | External alert delivery and report artifact persistence remain domain-specific                         |
+| Realtime     | Payment intent SSE plus authenticated workspace event stream with replay and branch filters                                  | Add domain publishers as grooming/hotel/stock UI workflows need them                                   |
+| Storage      | Workspace-owned public/private assets, guarded private delivery, Google Drive provider and worker retention cleanup          | Object-storage adapter/signed URLs for staging/prod hardening                                          |
+| AI           | Providers, encrypted credentials, Gemini OAuth core, tool registry, SSE, runs/traces, assistant UI, dedicated AI permissions | Full tenant isolation, quotas/cost policy, prompt-injection tests, more safe tools                     |
+| Delivery     | Docker Compose, deploy script, CI lint/type-check/API test/build                                                             | E2E in CI, migration gate, image scanning, metrics/alerts, worker deployment                           |
+| SaaS billing | Chua co plan/subscription/usage enforcement                                                                                  | Lam sau tenant foundation                                                                              |
 
 ## 5. Kien truc SaaS dich
 

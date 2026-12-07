@@ -74,6 +74,24 @@ const DESTRUCTIVE_SQL_RULES = [
   },
 ];
 
+const PRISMA_DESTRUCTIVE_RULES = [
+  { id: 'PRISMA_RESET', re: /\bprisma\s+migrate\s+reset\b/i },
+  {
+    id: 'PRISMA_FORCE_PUSH',
+    re: /\bprisma\s+db\s+push\b[^\r\n]*(?:--force-reset|--accept-data-loss)\b/i,
+  },
+];
+
+const SQL_EXEC_CONTEXT_RE =
+  /(?:\$(?:execute|query)Raw(?:Unsafe)?\b|\.query\s*\(|\.raw\s*\(|\bsql\s*`|\b(?:psql|mysql|sqlite3)\b)/i;
+const JSX_CLASS_HELPER_RE = /\b(?:className|cn|clsx|twMerge|cva)\s*(?:=|\()/i;
+const DROP_OBJECT_SQL_RE =
+  /\bDROP\s+(?:TABLE|DATABASE|SCHEMA|COLUMN)\s+(?:IF\s+EXISTS\s+)?[A-Za-z_"`[][A-Za-z0-9_."`[\]]*/i;
+const TRUNCATE_TABLE_SQL_RE =
+  /\bTRUNCATE\s+TABLE\s+(?:ONLY\s+)?(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][A-Za-z0-9_.]*(?![A-Za-z0-9_-]*-))/i;
+const TRUNCATE_ANY_SQL_RE =
+  /\bTRUNCATE\s+(?:TABLE\s+)?(?:ONLY\s+)?[A-Za-z_"`[][A-Za-z0-9_."`[\]]*/i;
+
 const SECRET_RULES = [
   { id: 'private-key', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/ },
   { id: 'aws-access-key', re: /\bAKIA[0-9A-Z]{16}\b/ },
@@ -195,6 +213,36 @@ function scanStagedSqlFile(cwd, filePath) {
   return findings;
 }
 
+function detectCodeLineDestructiveSql(line) {
+  const hits = [];
+  for (const rule of PRISMA_DESTRUCTIVE_RULES) {
+    if (rule.re.test(line)) {
+      hits.push(rule.id);
+    }
+  }
+
+  const hasSqlContext = SQL_EXEC_CONTEXT_RE.test(line);
+  const sanitized = line.replace(/\bclassName\s*=\s*(?:"[^"]*"|'[^']*')/g, 'className=""');
+
+  if (hasSqlContext) {
+    if (DROP_OBJECT_SQL_RE.test(sanitized)) hits.push('DROP_OBJECT');
+    if (TRUNCATE_ANY_SQL_RE.test(sanitized)) hits.push('TRUNCATE');
+    if (hasUnqualifiedDeleteFrom(sanitized)) hits.push('UNQUALIFIED_DELETE');
+    return hits;
+  }
+
+  // Skip JSX/Tailwind className & class-helper lines without SQL execution context
+  if (JSX_CLASS_HELPER_RE.test(line)) {
+    return hits;
+  }
+
+  // Require explicit SQL statement shape (never match bare `truncate` in UI/app code)
+  if (DROP_OBJECT_SQL_RE.test(sanitized)) hits.push('DROP_OBJECT');
+  if (TRUNCATE_TABLE_SQL_RE.test(sanitized)) hits.push('TRUNCATE');
+  if (hasUnqualifiedDeleteFrom(sanitized)) hits.push('UNQUALIFIED_DELETE');
+  return hits;
+}
+
 function scanStagedDiff(diffText) {
   const mergeConflicts = [];
   const secretFindings = [];
@@ -241,21 +289,11 @@ function scanStagedDiff(diffText) {
       !QUALITY_GATE_SQL_SELF_SKIP_RE.test(currentFile) &&
       !/^\s*(?:\/\/|\/\*|\*|--|#)/.test(added)
     ) {
-      for (const rule of DESTRUCTIVE_SQL_RULES) {
-        if (rule.re.test(added)) {
-          sqlFindings.push({
-            file: currentFile,
-            line: currentLine,
-            rule: rule.id,
-            snippet: trimmed.slice(0, 120),
-          });
-        }
-      }
-      if (hasUnqualifiedDeleteFrom(added)) {
+      for (const ruleId of detectCodeLineDestructiveSql(added)) {
         sqlFindings.push({
           file: currentFile,
           line: currentLine,
-          rule: 'UNQUALIFIED_DELETE',
+          rule: ruleId,
           snippet: trimmed.slice(0, 120),
         });
       }

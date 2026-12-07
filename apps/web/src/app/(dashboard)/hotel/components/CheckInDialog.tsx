@@ -1,29 +1,29 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { format } from 'date-fns'
-import { AppDialog } from '@/components/ui/app-dialog'
+import { useEffect, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormField,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
   uiTextareaClass,
-} from '@/components/ui/form-layout'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { hotelApi, Cage, HotelStay } from '@/lib/api/hotel.api'
+} from '@/components/ui/form-layout';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { hotelApi, Cage, HotelStay } from '@/lib/api/hotel.api';
 import {
   buildBookedStayCheckInPayload,
   buildNewStayCheckInPayload,
   deriveCheckInDialogDefaults,
-} from './check-in-dialog.utils'
+} from './check-in-dialog.utils';
 
 interface CheckInDialogProps {
-  slotIndex?: number | null
-  bookedStay?: HotelStay | null
-  isOpen: boolean
-  onClose: () => void
+  slotIndex?: number | null;
+  bookedStay?: HotelStay | null;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 export default function CheckInDialog({
@@ -32,53 +32,53 @@ export default function CheckInDialog({
   isOpen,
   onClose,
 }: CheckInDialogProps) {
-  const queryClient = useQueryClient()
-  const { hasAnyPermission } = useAuthorization()
+  const queryClient = useQueryClient();
+  const { hasAnyPermission } = useAuthorization();
 
-  const [petName, setPetName] = useState('')
-  const petId = bookedStay?.petId || 'TEMP_ID'
-  const [lineType, setLineType] = useState<Cage['type']>('REGULAR')
-  const [notes, setNotes] = useState('')
-  const [accessories, setAccessories] = useState('')
-  const [estCheckOut, setEstCheckOut] = useState('')
-  const canCheckIn = hasAnyPermission(['hotel.create', 'hotel.checkin'])
+  const [petName, setPetName] = useState('');
+  const petId = bookedStay?.petId || 'TEMP_ID';
+  const [lineType, setLineType] = useState<Cage['type']>('REGULAR');
+  const [notes, setNotes] = useState('');
+  const [accessories, setAccessories] = useState('');
+  const [estCheckOut, setEstCheckOut] = useState('');
+  const canCheckIn = hasAnyPermission(['hotel.create', 'hotel.checkin']);
 
   // Pre-fill from booked stay
   useEffect(() => {
-    const defaults = deriveCheckInDialogDefaults(bookedStay)
-    setPetName(defaults.petName)
-    setLineType(defaults.lineType)
-    setNotes(defaults.notes)
-    setAccessories(defaults.accessories)
-    setEstCheckOut(defaults.estimatedCheckOut)
-  }, [bookedStay, isOpen])
+    const defaults = deriveCheckInDialogDefaults(bookedStay);
+    setPetName(defaults.petName);
+    setLineType(defaults.lineType);
+    setNotes(defaults.notes);
+    setAccessories(defaults.accessories);
+    setEstCheckOut(defaults.estimatedCheckOut);
+  }, [bookedStay, isOpen]);
 
   const checkInMutation = useMutation({
     mutationFn: (data: {
-      slotIndex?: number | null
-      petId: string
-      petName: string
-      notes: string
-      accessories: string
-      estimatedCheckOut: string
+      slotIndex?: number | null;
+      petId: string;
+      petName: string;
+      notes: string;
+      accessories: string;
+      estimatedCheckOut: string;
     }) =>
       bookedStay
         ? hotelApi.updateStay(bookedStay.id, buildBookedStayCheckInPayload(data))
         : hotelApi.createStay(buildNewStayCheckInPayload(data)),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cages'] })
-      queryClient.invalidateQueries({ queryKey: ['stays'] })
+      queryClient.invalidateQueries({ queryKey: ['cages'] });
+      queryClient.invalidateQueries({ queryKey: ['stays'] });
       // Reset form state
-      setNotes('')
-      setAccessories('')
-      setEstCheckOut('')
-      onClose()
+      setNotes('');
+      setAccessories('');
+      setEstCheckOut('');
+      onClose();
     },
-  })
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!canCheckIn) return
+    e.preventDefault();
+    if (!canCheckIn) return;
 
     checkInMutation.mutate({
       slotIndex: slotIndex ?? null,
@@ -87,16 +87,16 @@ export default function CheckInDialog({
       estimatedCheckOut: estCheckOut,
       notes,
       accessories,
-    })
-  }
+    });
+  };
 
-  if (!isOpen || !canCheckIn) return null
+  if (!isOpen || !canCheckIn) return null;
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Xác nhận Check-in"
       description="Điền thông tin thú cưng để bắt đầu gửi tại khách sạn."
@@ -161,5 +161,5 @@ export default function CheckInDialog({
         </FormField>
       </form>
     </AppDialog>
-  )
+  );
 }

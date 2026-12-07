@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { useEffect, useMemo, useState, type ComponentType } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
@@ -13,132 +13,134 @@ import {
   Settings,
   WalletCards,
   X,
-} from 'lucide-react'
-import { toast } from 'sonner'
-import { settingsApi, type CashbookCategory } from '@/lib/api'
-import { useAuthorization } from '@/hooks/useAuthorization'
-import { confirmDialog } from '@/components/ui/confirmation-provider'
-import { AppDialog } from '@/components/ui/app-dialog'
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { settingsApi, type CashbookCategory } from '@/lib/api';
+import { useAuthorization } from '@/hooks/useAuthorization';
+import { confirmDialog } from '@/components/ui/confirmation-provider';
+import { AppDialog } from '@/components/ui/app-dialog';
 import {
   FormGrid,
   FormSection,
   uiButtonPrimaryClass,
   uiButtonSecondaryClass,
   uiInputClass,
-} from '@/components/ui/form-layout'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/form-layout';
+import { cn } from '@/lib/utils';
 
-type CashbookCategoryType = 'INCOME' | 'EXPENSE'
+type CashbookCategoryType = 'INCOME' | 'EXPENSE';
 
 type CategoryCardProps = {
-  type: CashbookCategoryType
-  title: string
-  subtitle: string
-  icon: ComponentType<{ size?: number; className?: string }>
-}
+  type: CashbookCategoryType;
+  title: string;
+  subtitle: string;
+  icon: ComponentType<{ size?: number; className?: string }>;
+};
 
 type BranchReserveSetting = {
-  id: string
-  code: string
-  name: string
-  isActive: boolean
-  cashReserveTargetAmount?: number | null
-}
+  id: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+  cashReserveTargetAmount?: number | null;
+};
 
 function normalizeText(value: string) {
-  return value.trim().toLowerCase()
+  return value.trim().toLowerCase();
 }
 
 function formatCurrency(value: number | null | undefined) {
-  return new Intl.NumberFormat('vi-VN').format(Math.round(Number(value) || 0))
+  return new Intl.NumberFormat('vi-VN').format(Math.round(Number(value) || 0));
 }
 
 function parseAmount(value: string) {
-  const parsed = Number(value.replace(/\D/g, ''))
-  return Number.isFinite(parsed) ? parsed : 0
+  const parsed = Number(value.replace(/\D/g, ''));
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) {
-  const queryClient = useQueryClient()
-  const [draft, setDraft] = useState('')
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ['settings', 'cashbook-categories', type],
     queryFn: () => settingsApi.getCashbookCategories(type),
-  })
+  });
 
-  const normalizedDraft = normalizeText(draft)
-  const activeEditingItem = editingId ? (items.find((item) => item.id === editingId) ?? null) : null
+  const normalizedDraft = normalizeText(draft);
+  const activeEditingItem = editingId
+    ? (items.find((item) => item.id === editingId) ?? null)
+    : null;
 
   const filteredItems = useMemo(() => {
-    if (!normalizedDraft) return items
-    return items.filter((item) => normalizeText(item.name).includes(normalizedDraft))
-  }, [items, normalizedDraft])
+    if (!normalizedDraft) return items;
+    return items.filter((item) => normalizeText(item.name).includes(normalizedDraft));
+  }, [items, normalizedDraft]);
 
   const hasExactMatch = items.some(
     (item) => item.id !== editingId && normalizeText(item.name) === normalizedDraft,
-  )
+  );
 
   const refreshCategories = () => {
-    queryClient.invalidateQueries({ queryKey: ['settings', 'cashbook-categories'] })
-  }
+    queryClient.invalidateQueries({ queryKey: ['settings', 'cashbook-categories'] });
+  };
 
   const resetDraft = () => {
-    setDraft('')
-    setEditingId(null)
-  }
+    setDraft('');
+    setEditingId(null);
+  };
 
   const createCategory = useMutation({
     mutationFn: (name: string) => settingsApi.createCashbookCategory({ type, name }),
     onSuccess: () => {
-      toast.success(`Đã thêm ${type === 'INCOME' ? 'danh mục thu' : 'danh mục chi'}`)
-      resetDraft()
-      refreshCategories()
+      toast.success(`Đã thêm ${type === 'INCOME' ? 'danh mục thu' : 'danh mục chi'}`);
+      resetDraft();
+      refreshCategories();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể thêm danh mục')
+      toast.error(error?.response?.data?.message ?? 'Không thể thêm danh mục');
     },
-  })
+  });
 
   const updateCategory = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       settingsApi.updateCashbookCategory(id, { name }),
     onSuccess: () => {
-      toast.success('Đã cập nhật danh mục')
-      resetDraft()
-      refreshCategories()
+      toast.success('Đã cập nhật danh mục');
+      resetDraft();
+      refreshCategories();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể cập nhật danh mục')
+      toast.error(error?.response?.data?.message ?? 'Không thể cập nhật danh mục');
     },
-  })
+  });
 
   const deleteCategory = useMutation({
     mutationFn: (id: string) => settingsApi.deleteCashbookCategory(id),
     onSuccess: () => {
-      toast.success('Đã xóa danh mục')
-      resetDraft()
-      refreshCategories()
+      toast.success('Đã xóa danh mục');
+      resetDraft();
+      refreshCategories();
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể xóa danh mục')
+      toast.error(error?.response?.data?.message ?? 'Không thể xóa danh mục');
     },
-  })
+  });
 
-  const isSubmitting = createCategory.isPending || updateCategory.isPending
+  const isSubmitting = createCategory.isPending || updateCategory.isPending;
 
   const submitCreateOrUpdate = () => {
-    const value = draft.trim()
-    if (!value || hasExactMatch || isSubmitting) return
+    const value = draft.trim();
+    if (!value || hasExactMatch || isSubmitting) return;
 
     if (editingId) {
-      updateCategory.mutate({ id: editingId, name: value })
-      return
+      updateCategory.mutate({ id: editingId, name: value });
+      return;
     }
 
-    createCategory.mutate(value)
-  }
+    createCategory.mutate(value);
+  };
 
   return (
     <FormSection
@@ -163,11 +165,11 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
-                  event.preventDefault()
-                  submitCreateOrUpdate()
+                  event.preventDefault();
+                  submitCreateOrUpdate();
                 }
                 if (event.key === 'Escape') {
-                  resetDraft()
+                  resetDraft();
                 }
               }}
               placeholder={
@@ -230,8 +232,8 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
                 <button
                   type="button"
                   onClick={() => {
-                    setEditingId(item.id)
-                    setDraft(item.name)
+                    setEditingId(item.id);
+                    setDraft(item.name);
                   }}
                   className="text-foreground-muted hover:bg-primary-500/10 hover:text-primary-600 dark:hover:text-primary-400 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors"
                   title={`Sửa "${item.name}"`}
@@ -242,7 +244,7 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
                   type="button"
                   onClick={async () => {
                     if (await confirmDialog(`Xóa "${item.name}"?`)) {
-                      deleteCategory.mutate(item.id)
+                      deleteCategory.mutate(item.id);
                     }
                   }}
                   className="text-foreground-muted inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
@@ -256,22 +258,22 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
         )}
       </div>
     </FormSection>
-  )
+  );
 }
 
 function ReserveTargetCard() {
-  const queryClient = useQueryClient()
-  const { hasPermission } = useAuthorization()
-  const canManageReserve = hasPermission('branch.update') || hasPermission('settings.app.update')
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const queryClient = useQueryClient();
+  const { hasPermission } = useAuthorization();
+  const canManageReserve = hasPermission('branch.update') || hasPermission('settings.app.update');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const branchesQuery = useQuery({
     queryKey: ['settings', 'branches', 'cash-reserve-target'],
     queryFn: () => settingsApi.getBranches() as Promise<BranchReserveSetting[]>,
-  })
+  });
 
   useEffect(() => {
-    if (!branchesQuery.data) return
+    if (!branchesQuery.data) return;
     setDrafts(
       Object.fromEntries(
         branchesQuery.data.map((branch) => [
@@ -279,47 +281,50 @@ function ReserveTargetCard() {
           String(Math.max(0, Math.round(Number(branch.cashReserveTargetAmount) || 0))),
         ]),
       ),
-    )
-  }, [branchesQuery.data])
+    );
+  }, [branchesQuery.data]);
 
   const updateReserveTargets = useMutation({
     mutationFn: async () => {
-      const branches = branchesQuery.data ?? []
+      const branches = branchesQuery.data ?? [];
       const dirtyBranches = branches
         .map((branch) => {
-          const nextAmount = parseAmount(drafts[branch.id] ?? '')
-          const currentAmount = Math.max(0, Math.round(Number(branch.cashReserveTargetAmount) || 0))
-          return nextAmount !== currentAmount ? { branchId: branch.id, amount: nextAmount } : null
+          const nextAmount = parseAmount(drafts[branch.id] ?? '');
+          const currentAmount = Math.max(
+            0,
+            Math.round(Number(branch.cashReserveTargetAmount) || 0),
+          );
+          return nextAmount !== currentAmount ? { branchId: branch.id, amount: nextAmount } : null;
         })
-        .filter(Boolean) as Array<{ branchId: string; amount: number }>
+        .filter(Boolean) as Array<{ branchId: string; amount: number }>;
 
-      if (dirtyBranches.length === 0) return 0
+      if (dirtyBranches.length === 0) return 0;
 
       await Promise.all(
         dirtyBranches.map((item) =>
           settingsApi.updateBranch(item.branchId, { cashReserveTargetAmount: item.amount }),
         ),
-      )
+      );
 
-      return dirtyBranches.length
+      return dirtyBranches.length;
     },
     onSuccess: (updatedCount) => {
       if (!updatedCount) {
-        toast.info('Không có thay đổi tồn két')
-        return
+        toast.info('Không có thay đổi tồn két');
+        return;
       }
 
-      toast.success(`Đã lưu tồn két cho ${updatedCount} chi nhánh`)
-      queryClient.invalidateQueries({ queryKey: ['settings', 'branches'] })
-      queryClient.invalidateQueries({ queryKey: ['finance', 'cash-vault'] })
-      queryClient.invalidateQueries({ queryKey: ['shifts'] })
+      toast.success(`Đã lưu tồn két cho ${updatedCount} chi nhánh`);
+      queryClient.invalidateQueries({ queryKey: ['settings', 'branches'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'cash-vault'] });
+      queryClient.invalidateQueries({ queryKey: ['shifts'] });
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'Không thể lưu cấu hình tồn két')
+      toast.error(error?.response?.data?.message ?? 'Không thể lưu cấu hình tồn két');
     },
-  })
+  });
 
-  const branches = branchesQuery.data ?? []
+  const branches = branchesQuery.data ?? [];
 
   return (
     <FormSection
@@ -356,7 +361,7 @@ function ReserveTargetCard() {
           {branches.map((branch) => {
             const inputValue =
               drafts[branch.id] ??
-              String(Math.max(0, Math.round(Number(branch.cashReserveTargetAmount) || 0)))
+              String(Math.max(0, Math.round(Number(branch.cashReserveTargetAmount) || 0)));
             return (
               <div
                 key={branch.id}
@@ -389,36 +394,36 @@ function ReserveTargetCard() {
                   placeholder="0"
                 />
               </div>
-            )
+            );
           })}
         </div>
       )}
     </FormSection>
-  )
+  );
 }
 
 interface CashbookSettingsDrawerProps {
-  isOpen: boolean
-  onClose: () => void
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 export function CashbookSettingsDrawer({ isOpen, onClose }: CashbookSettingsDrawerProps) {
-  const { hasPermission } = useAuthorization()
-  const canManageCategories = hasPermission('settings.app.update')
+  const { hasPermission } = useAuthorization();
+  const canManageCategories = hasPermission('settings.app.update');
 
   useEffect(() => {
     if (isOpen && !canManageCategories) {
-      onClose()
+      onClose();
     }
-  }, [canManageCategories, isOpen, onClose])
+  }, [canManageCategories, isOpen, onClose]);
 
-  if (!canManageCategories) return null
+  if (!canManageCategories) return null;
 
   return (
     <AppDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open) onClose();
       }}
       title="Cấu hình Sổ quỹ"
       description="Quản lý danh mục thu chi và tồn két cho từng chi nhánh"
@@ -451,5 +456,5 @@ export function CashbookSettingsDrawer({ isOpen, onClose }: CashbookSettingsDraw
         <ReserveTargetCard />
       </FormGrid>
     </AppDialog>
-  )
+  );
 }
