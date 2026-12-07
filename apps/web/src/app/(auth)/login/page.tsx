@@ -12,36 +12,37 @@ export default async function LoginPage() {
   const branding = await getPublicLoginBranding()
 
   return (
-    <div className="min-h-screen flex bg-grid-pattern relative overflow-hidden" style={{ background: 'var(--color-background-base)' }}>
+    <div className="bg-background-base relative flex min-h-screen overflow-hidden">
       {/* Decorative gradient blobs */}
       <div
-        className="absolute top-[-20%] left-[-10%] w-[50%] h-[60%] rounded-full opacity-30 animate-spin-slow"
+        className="animate-spin-slow absolute left-[-10%] top-[-20%] h-[60%] w-[50%] rounded-full opacity-30"
         style={{
           background: 'radial-gradient(circle, var(--color-primary-500) 0%, transparent 70%)',
-          filter: 'blur(100px)'
+          filter: 'blur(100px)',
         }}
       />
       <div
-        className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full opacity-20"
+        className="absolute bottom-[-20%] right-[-10%] h-[60%] w-[60%] rounded-full opacity-20"
         style={{
           background: 'radial-gradient(circle, var(--color-accent-500) 0%, transparent 60%)',
-          filter: 'blur(80px)'
+          filter: 'blur(80px)',
         }}
       />
 
-      {/* Main glass container wrapping both sides */}
-      <div className="flex-1 flex max-w-6xl mx-auto my-12 glass-panel rounded-3xl overflow-hidden relative z-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)]">
+      {/* Main flat container wrapping both sides */}
+      <div className="bg-background-secondary border-border relative z-10 mx-auto my-6 flex max-w-5xl flex-1 overflow-hidden rounded-2xl border shadow-lg sm:my-10">
         {/* ---- Left panel — Brand ---- */}
         <div
-          className="hidden lg:flex flex-1 flex-col justify-between p-12 relative overflow-hidden text-white"
+          className="relative hidden flex-1 flex-col justify-between overflow-hidden p-12 text-white lg:flex"
           style={{
-            background: 'linear-gradient(135deg, var(--color-primary-500) 0%, var(--color-primary-700) 100%)',
+            background:
+              'linear-gradient(135deg, var(--color-primary-500) 0%, var(--color-primary-700) 100%)',
           }}
         >
           {/* Decorative circles inside left panel */}
           <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-            <div className="absolute w-[400px] h-[400px] rounded-full bg-white/5 top-[-120px] right-[-80px]" />
-            <div className="absolute w-[300px] h-[300px] rounded-full bg-white/5 bottom-[80px] left-[-60px]" />
+            <div className="absolute right-[-80px] top-[-120px] h-[400px] w-[400px] rounded-full bg-white/5" />
+            <div className="absolute bottom-[80px] left-[-60px] h-[300px] w-[300px] rounded-full bg-white/5" />
           </div>
 
           <div className="relative z-10 flex items-center gap-4">
@@ -55,7 +56,7 @@ export default async function LoginPage() {
                 unoptimized
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center overflow-hidden text-3xl backdrop-blur-xl shadow-lg border border-white/30">
+              <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/30 bg-white/20 text-3xl shadow-lg backdrop-blur-xl">
                 🐾
               </div>
             )}
@@ -65,19 +66,20 @@ export default async function LoginPage() {
           </div>
 
           <div className="relative z-10">
-            <h2 className="text-4xl font-extrabold leading-tight mb-4">
-              Quản lý bán hàng<br />
+            <h2 className="mb-4 text-4xl font-extrabold leading-tight">
+              Quản lý bán hàng
+              <br />
               <span className="text-white/70">Chuyên nghiệp & dễ thao tác</span>
             </h2>
-            <p className="text-white/80 text-lg max-w-[360px]">
+            <p className="max-w-[360px] text-lg text-white/80">
               Trải nghiệm hệ thống mượt mà, quản lý mọi dịch vụ dễ dàng với giao diện hiện đại.
             </p>
 
-            <div className="flex flex-wrap gap-2 mt-8">
+            <div className="mt-8 flex flex-wrap gap-2">
               {['💅 Grooming', '🏨 Hotel', '📦 Tồn kho', '💰 POS'].map((feat) => (
                 <span
                   key={feat}
-                  className="bg-white/10 backdrop-blur-md text-white border border-white/20 rounded-full px-4 py-1.5 text-sm font-semibold shadow-sm"
+                  className="rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-sm font-semibold text-white shadow-sm backdrop-blur-md"
                 >
                   {feat}
                 </span>
@@ -86,15 +88,17 @@ export default async function LoginPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-white/50 text-sm">
-              © 2026 Powered by Phan Thanh
-            </p>
+            <p className="text-sm text-white/50">© 2026 Powered by Phan Thanh</p>
           </div>
         </div>
 
         {/* ---- Right panel — Login form ---- */}
-        <div className="flex-[0.8] flex items-center justify-center p-8 bg-transparent">
-          <Suspense fallback={<div className="animate-spin w-8 h-8 border-4 border-primary-500 border-t-transparent rounded-full" />}>
+        <div className="flex flex-[0.8] items-center justify-center bg-transparent p-8">
+          <Suspense
+            fallback={
+              <div className="border-primary-500 h-8 w-8 animate-spin rounded-full border-4 border-t-transparent" />
+            }
+          >
             <LoginForm />
           </Suspense>
         </div>

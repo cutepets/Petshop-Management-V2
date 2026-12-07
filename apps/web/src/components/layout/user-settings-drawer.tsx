@@ -81,7 +81,11 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
 
     currentUrl.searchParams.delete('google_link')
     currentUrl.searchParams.delete('message')
-    window.history.replaceState({}, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`)
+    window.history.replaceState(
+      {},
+      '',
+      `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`,
+    )
   }, [fetchMe, mounted])
 
   if (!user || !mounted) return null
@@ -107,7 +111,7 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 app-modal-overlay"
+            className="app-modal-overlay fixed inset-0 z-50"
           />
 
           <motion.div
@@ -115,25 +119,25 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 z-50 flex h-full w-[360px] flex-col overflow-y-auto border-l border-border bg-background-secondary"
+            className="border-border bg-background-secondary fixed right-0 top-0 z-50 flex h-full w-[360px] flex-col overflow-y-auto border-l"
             style={{ boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.4)' }}
           >
-            <div className="flex items-center justify-between border-b border-border p-5">
-              <div className="flex items-center gap-2 text-primary-400">
+            <div className="border-border flex items-center justify-between border-b p-5">
+              <div className="text-primary-700 dark:text-primary-400 flex items-center gap-2">
                 <Settings className="h-5 w-5" />
-                <h2 className="text-lg font-semibold text-foreground-base">Cài đặt tài khoản</h2>
+                <h2 className="text-foreground-base text-lg font-semibold">Cài đặt tài khoản</h2>
               </div>
               <button
                 onClick={onClose}
-                className="rounded-full p-1.5 text-foreground-muted transition-colors hover:bg-white/10"
+                className="text-foreground-muted rounded-full p-1.5 transition-colors hover:bg-white/10"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div className="flex-1 space-y-6 p-5">
-              <div className="group relative flex items-center gap-4 rounded-2xl border border-border bg-background-base p-4">
-                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-primary-400 to-primary-600 text-xl font-bold text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--color-primary-500)_40%,transparent)]">
+              <div className="border-border bg-background-base group relative flex items-center gap-4 rounded-2xl border p-4">
+                <div className="bg-primary-600 shadow-xs flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl text-xl font-bold text-white">
                   {user.avatar ? (
                     <Image
                       src={user.avatar}
@@ -148,9 +152,13 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-base font-bold text-foreground-base">{user.fullName}</h3>
-                  <p className="truncate text-sm text-foreground-muted">@{user.username}</p>
-                  <p className="mt-0.5 text-xs text-primary-400">{currentBranch?.name || 'Chưa chọn nhánh'}</p>
+                  <h3 className="text-foreground-base truncate text-base font-bold">
+                    {user.fullName}
+                  </h3>
+                  <p className="text-foreground-muted truncate text-sm">@{user.username}</p>
+                  <p className="text-primary-700 dark:text-primary-400 mt-0.5 text-xs font-medium">
+                    {currentBranch?.name || 'Chưa chọn nhánh'}
+                  </p>
                 </div>
                 <button
                   onClick={() => {
@@ -158,13 +166,13 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
                     window.location.href = `/staff/${user.username}`
                   }}
                   title="Chỉnh sửa tài khoản"
-                  className="absolute right-4 top-4 rounded-lg p-1.5 text-foreground-muted opacity-0 transition-all hover:bg-white/10 hover:text-white group-hover:opacity-100"
+                  className="text-foreground-muted absolute right-4 top-4 rounded-lg p-1.5 opacity-0 transition-all hover:bg-white/10 hover:text-white group-hover:opacity-100"
                 >
                   <Edit2 className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="flex items-center justify-between rounded-2xl border border-border bg-background-base p-4">
+              <div className="border-border bg-background-base flex items-center justify-between rounded-2xl border p-4">
                 <div className="flex items-center gap-3">
                   <div className="rounded-lg bg-orange-500/10 p-2 text-orange-400">
                     <Shield className="h-4 w-4" />
@@ -173,21 +181,21 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
                 <button
                   type="button"
                   onClick={() => setShowPasswordDialog(true)}
-                  className="text-sm font-medium text-primary-400 transition-colors hover:text-primary-300"
+                  className="text-primary-700 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 text-sm font-medium transition-colors"
                 >
                   Đổi mật khẩu
                 </button>
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-border bg-background-base p-4">
+              <div className="border-border bg-background-base space-y-3 rounded-2xl border p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="rounded-lg bg-sky-500/10 p-2 text-sky-400">
                       <Link2 className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-foreground-base">Google login</p>
-                      <p className="text-xs text-foreground-muted">
+                      <p className="text-foreground-base text-sm font-medium">Google login</p>
+                      <p className="text-foreground-muted text-xs">
                         {user.googleLinked
                           ? user.googleEmail || 'Tài khoản Google đã được liên kết'
                           : 'Liên kết để đăng nhập bằng Google ở những lần sau'}
@@ -195,31 +203,35 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
                     </div>
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${user.googleLinked
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                      user.googleLinked
                         ? 'bg-emerald-500/10 text-emerald-300'
-                        : 'bg-white/10 text-foreground-muted'
-                      }`}
+                        : 'text-foreground-muted bg-white/10'
+                    }`}
                   >
                     {user.googleLinked ? 'Đã liên kết' : 'Chưa liên kết'}
                   </span>
                 </div>
 
                 {googleStatusQuery.isLoading ? (
-                  <div className="rounded-xl border border-border/60 bg-background-base px-4 py-3 text-sm text-foreground-muted">
+                  <div className="border-border/60 bg-background-base text-foreground-muted rounded-xl border px-4 py-3 text-sm">
                     Đang tải trạng thái Google...
                   </div>
                 ) : canUseGoogleLink ? (
                   <>
                     {googleStatus?.allowedDomain ? (
-                      <p className="text-xs text-foreground-muted">
-                        Domain được phép: <span className="font-medium text-foreground-base">{googleStatus.allowedDomain}</span>
+                      <p className="text-foreground-muted text-xs">
+                        Domain được phép:{' '}
+                        <span className="text-foreground-base font-medium">
+                          {googleStatus.allowedDomain}
+                        </span>
                       </p>
                     ) : null}
                     <button
                       type="button"
                       onClick={handleGoogleLink}
                       disabled={isConnectingGoogle}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-border/60 bg-background-base px-4 py-3 text-sm font-semibold text-foreground-base transition-colors hover:bg-background-elevated disabled:cursor-not-allowed disabled:opacity-60"
+                      className="border-border/60 bg-background-base text-foreground-base hover:bg-background-elevated flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <span className="text-base">G</span>
                       {isConnectingGoogle
@@ -230,47 +242,52 @@ export function UserSettingsDrawer({ isOpen, onClose }: UserSettingsDrawerProps)
                     </button>
                   </>
                 ) : (
-                  <div className="rounded-xl border border-border/60 bg-background-base px-4 py-3 text-sm text-foreground-muted">
+                  <div className="border-border/60 bg-background-base text-foreground-muted rounded-xl border px-4 py-3 text-sm">
                     Google login hiện chưa sẵn sàng. Liên hệ admin để hoàn tất cấu hình OAuth.
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-between rounded-2xl border border-border bg-background-base p-4">
+              <div className="border-border bg-background-base flex items-center justify-between rounded-2xl border p-4">
                 <div className="flex items-center gap-3">
                   <div className="rounded-lg bg-blue-500/10 p-2 text-blue-400">
                     <Monitor className="h-4 w-4" />
                   </div>
-                  <span className="text-sm font-medium text-foreground-base">Giao diện</span>
+                  <span className="text-foreground-base text-sm font-medium">Giao diện</span>
                 </div>
-                <div className="flex items-center rounded-full border border-border bg-background-secondary p-1">
+                <div className="border-border bg-background-secondary flex items-center rounded-full border p-1">
                   <button
                     onClick={() => setTheme('light')}
-                  className={`flex items-center justify-center rounded-full p-1.5 transition-all ${theme === 'light' ? 'bg-background-tertiary text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                      }`}
+                    className={`flex items-center justify-center rounded-full p-1.5 transition-all ${
+                      theme === 'light'
+                        ? 'bg-background-tertiary text-primary-500'
+                        : 'text-foreground-muted hover:text-foreground'
+                    }`}
                   >
                     <Sun className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setTheme('dark')}
-                  className={`flex items-center justify-center rounded-full p-1.5 transition-all ${theme === 'dark' ? 'bg-background-tertiary text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                      }`}
+                    className={`flex items-center justify-center rounded-full p-1.5 transition-all ${
+                      theme === 'dark'
+                        ? 'bg-background-tertiary text-primary-500'
+                        : 'text-foreground-muted hover:text-foreground'
+                    }`}
                   >
                     <Moon className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-
             </div>
 
-            <div className="mt-auto border-t border-border bg-background-base p-5">
+            <div className="border-border bg-background-base mt-auto border-t p-5">
               <button
                 onClick={async () => {
                   onClose()
                   await logout()
                   window.location.href = '/login'
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-error/30 py-3 font-medium text-error transition-all hover:border-error/50 hover:bg-error/10"
+                className="border-error/30 text-error hover:border-error/50 hover:bg-error/10 flex w-full items-center justify-center gap-2 rounded-xl border py-3 font-medium transition-all"
               >
                 <LogOut className="h-4 w-4" />
                 Đăng xuất
