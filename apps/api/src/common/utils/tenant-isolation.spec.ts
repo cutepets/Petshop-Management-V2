@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import { AuthService } from '../../modules/auth/auth.service';
 import {
@@ -28,7 +29,7 @@ describe('workspace tenant isolation', () => {
   it('puts workspace scope into newly issued sessions and filters admin branches', async () => {
     const db = {
       user: {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: vi.fn().mockResolvedValue({
           id: 'user-a',
           username: 'admin-a',
           fullName: 'Admin A',
@@ -48,7 +49,7 @@ describe('workspace tenant isolation', () => {
         }),
       },
       workspaceMembership: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           workspaceId: 'workspace-a',
           isOwner: true,
           role: { code: 'ADMIN', permissions: ['FULL_BRANCH_ACCESS'] },
@@ -64,11 +65,11 @@ describe('workspace tenant isolation', () => {
           },
         }),
       },
-      refreshToken: { create: jest.fn() },
+      refreshToken: { create: vi.fn() },
     } as any;
     const jwt = {
-      sign: jest.fn().mockReturnValueOnce('access').mockReturnValueOnce('refresh'),
-      decode: jest.fn().mockReturnValue({ exp: 1_900_000_000 }),
+      sign: vi.fn().mockReturnValueOnce('access').mockReturnValueOnce('refresh'),
+      decode: vi.fn().mockReturnValue({ exp: 1_900_000_000 }),
     } as any;
     process.env['JWT_REFRESH_SECRET'] = 'test-refresh-secret';
 

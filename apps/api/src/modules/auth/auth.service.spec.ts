@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import * as bcrypt from 'bcryptjs';
 import { createHash } from 'crypto';
 import { AuthService } from './auth.service';
@@ -15,13 +16,13 @@ describe('AuthService', () => {
 
   afterEach(() => {
     process.env = originalEnv;
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('stores hashed refresh tokens on login', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'user-1',
           username: 'admin',
           fullName: 'Admin',
@@ -35,18 +36,18 @@ describe('AuthService', () => {
         }),
       },
       branch: {
-        findMany: jest
+        findMany: vi
           .fn()
           .mockResolvedValue([{ id: 'branch-1', name: 'Main', address: null, isActive: true }]),
       },
       refreshToken: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     } as any;
 
     const jwt = {
-      sign: jest.fn().mockReturnValueOnce('access-token-1').mockReturnValueOnce('refresh-token-1'),
-      decode: jest.fn().mockReturnValue({ exp: 1_900_000_000 }),
+      sign: vi.fn().mockReturnValueOnce('access-token-1').mockReturnValueOnce('refresh-token-1'),
+      decode: vi.fn().mockReturnValue({ exp: 1_900_000_000 }),
     } as any;
 
     const service = new AuthService(db, jwt);
@@ -72,7 +73,7 @@ describe('AuthService', () => {
   it('retries refresh token persistence after a token uniqueness collision', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'user-1',
           username: 'admin',
           fullName: 'Admin',
@@ -86,24 +87,24 @@ describe('AuthService', () => {
         }),
       },
       branch: {
-        findMany: jest
+        findMany: vi
           .fn()
           .mockResolvedValue([{ id: 'branch-1', name: 'Main', address: null, isActive: true }]),
       },
       refreshToken: {
-        create: jest
+        create: vi
           .fn()
           .mockRejectedValueOnce({ code: 'P2002', meta: { target: ['token'] } })
           .mockResolvedValueOnce(undefined),
       },
     } as any;
     const jwt = {
-      sign: jest
+      sign: vi
         .fn()
         .mockReturnValueOnce('access-token')
         .mockReturnValueOnce('refresh-token-1')
         .mockReturnValueOnce('refresh-token-2'),
-      decode: jest.fn().mockReturnValue({ exp: 1_900_000_000 }),
+      decode: vi.fn().mockReturnValue({ exp: 1_900_000_000 }),
     } as any;
 
     const result = await new AuthService(db, jwt).login({ username: 'admin', password: 'secret' });
@@ -117,7 +118,7 @@ describe('AuthService', () => {
   it('logs in with a staff phone number through the username field', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'user-1',
           username: 'admin',
           fullName: 'Admin',
@@ -131,12 +132,12 @@ describe('AuthService', () => {
         }),
       },
       refreshToken: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     } as any;
     const jwt = {
-      sign: jest.fn().mockReturnValueOnce('access-token').mockReturnValueOnce('refresh-token'),
-      decode: jest.fn().mockReturnValue({ exp: 1_900_000_000 }),
+      sign: vi.fn().mockReturnValueOnce('access-token').mockReturnValueOnce('refresh-token'),
+      decode: vi.fn().mockReturnValue({ exp: 1_900_000_000 }),
     } as any;
     const service = new AuthService(db, jwt);
 
@@ -155,7 +156,7 @@ describe('AuthService', () => {
   it('rejects a phone login when the password is invalid', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'user-1',
           username: 'admin',
           fullName: 'Admin',
@@ -169,7 +170,7 @@ describe('AuthService', () => {
         }),
       },
       refreshToken: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     } as any;
     const service = new AuthService(db, {} as any);
@@ -183,7 +184,7 @@ describe('AuthService', () => {
   it('runs bootstrap before login so a zero-user database can recreate superadmin', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'root-1',
           username: 'superadmin',
           fullName: 'Super Admin',
@@ -197,20 +198,20 @@ describe('AuthService', () => {
         }),
       },
       branch: {
-        findMany: jest
+        findMany: vi
           .fn()
           .mockResolvedValue([{ id: 'branch-1', name: 'Main', address: null, isActive: true }]),
       },
       refreshToken: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     } as any;
     const jwt = {
-      sign: jest.fn().mockReturnValueOnce('access-token').mockReturnValueOnce('refresh-token'),
-      decode: jest.fn().mockReturnValue({ exp: 1_900_000_000 }),
+      sign: vi.fn().mockReturnValueOnce('access-token').mockReturnValueOnce('refresh-token'),
+      decode: vi.fn().mockReturnValue({ exp: 1_900_000_000 }),
     } as any;
     const bootstrap = {
-      ensureDefaultSuperAdmin: jest.fn().mockResolvedValue(undefined),
+      ensureDefaultSuperAdmin: vi.fn().mockResolvedValue(undefined),
     };
     const service = new AuthService(db, jwt, bootstrap as any);
 
@@ -223,7 +224,7 @@ describe('AuthService', () => {
   it('accepts legacy raw refresh tokens and rotates to hashed storage', async () => {
     const db = {
       refreshToken: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'token-1',
           user: {
             id: 'user-1',
@@ -236,29 +237,29 @@ describe('AuthService', () => {
             role: { code: 'ADMIN', permissions: ['MANAGE_STAFF', 'FULL_BRANCH_ACCESS'] },
           },
         }),
-        deleteMany: jest.fn(),
-        create: jest.fn(),
+        deleteMany: vi.fn(),
+        create: vi.fn(),
       },
       branch: {
-        findMany: jest
+        findMany: vi
           .fn()
           .mockResolvedValue([{ id: 'branch-1', name: 'Main', address: null, isActive: true }]),
       },
     } as any;
 
     const jwt = {
-      verify: jest.fn().mockReturnValue({
+      verify: vi.fn().mockReturnValue({
         userId: 'user-1',
         role: 'ADMIN',
         permissions: [],
         branchId: 'branch-1',
         authorizedBranchIds: ['branch-1'],
       }),
-      sign: jest
+      sign: vi
         .fn()
         .mockReturnValueOnce('new-access-token')
         .mockReturnValueOnce('new-refresh-token'),
-      decode: jest.fn().mockReturnValue({ exp: 1_900_000_000 }),
+      decode: vi.fn().mockReturnValue({ exp: 1_900_000_000 }),
     } as any;
 
     const service = new AuthService(db, jwt);
@@ -293,7 +294,7 @@ describe('AuthService', () => {
   it('deletes raw and hashed token candidates on logout', async () => {
     const db = {
       refreshToken: {
-        deleteMany: jest.fn(),
+        deleteMany: vi.fn(),
       },
     } as any;
 
@@ -312,7 +313,7 @@ describe('AuthService', () => {
   });
 
   it('supports explicit session, workspace, and user revocation scopes', async () => {
-    const db = { refreshToken: { deleteMany: jest.fn() } } as any;
+    const db = { refreshToken: { deleteMany: vi.fn() } } as any;
     const service = new AuthService(db, {} as any);
 
     await service.revokeSession('user-1', 'session-1');
@@ -331,7 +332,7 @@ describe('AuthService', () => {
   it('returns google link status in getMe', async () => {
     const db = {
       user: {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: vi.fn().mockResolvedValue({
           id: 'user-1',
           username: 'admin',
           fullName: 'Admin',

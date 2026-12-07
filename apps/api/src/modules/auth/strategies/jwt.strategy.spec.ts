@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtStrategy } from './jwt.strategy';
 
@@ -6,7 +7,7 @@ describe('JwtStrategy', () => {
   const makeDb = (user?: any) =>
     ({
       user: {
-        findUnique: jest.fn().mockResolvedValue(
+        findUnique: vi.fn().mockResolvedValue(
           user ?? {
             id: 'user-1',
             role: { code: 'STAFF', permissions: ['dashboard.read'] },

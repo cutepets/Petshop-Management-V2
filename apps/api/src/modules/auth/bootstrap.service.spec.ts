@@ -1,20 +1,21 @@
+import { vi, type Mock } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { BootstrapService } from './bootstrap.service';
 
 function makeDb() {
   const tx = {
     branch: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'branch-1' }),
-      create: jest.fn(),
+      findFirst: vi.fn().mockResolvedValue({ id: 'branch-1' }),
+      create: vi.fn(),
     },
     role: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
-      create: jest.fn(),
+      findFirst: vi.fn().mockResolvedValue({ id: 'role-1' }),
+      create: vi.fn(),
     },
     user: {
-      count: jest.fn().mockResolvedValue(0),
-      findUnique: jest.fn().mockResolvedValue(null),
-      create: jest.fn(),
+      count: vi.fn().mockResolvedValue(0),
+      findUnique: vi.fn().mockResolvedValue(null),
+      create: vi.fn(),
     },
   };
 
@@ -22,19 +23,19 @@ function makeDb() {
     tx,
     db: {
       user: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        count: jest.fn().mockResolvedValue(0),
+        findFirst: vi.fn().mockResolvedValue(null),
+        count: vi.fn().mockResolvedValue(0),
       },
       serviceWeightBand: {
-        count: jest.fn().mockResolvedValue(1),
+        count: vi.fn().mockResolvedValue(1),
       },
       moduleConfig: {
-        count: jest.fn().mockResolvedValue(1),
+        count: vi.fn().mockResolvedValue(1),
       },
       paymentMethod: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'payment-method-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'payment-method-1' }),
       },
-      $transaction: jest.fn((callback) => callback(tx)),
+      $transaction: vi.fn((callback) => callback(tx)),
     },
   };
 }
@@ -44,13 +45,13 @@ describe('BootstrapService', () => {
 
   beforeEach(() => {
     process.env = { ...originalEnv };
-    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     process.env = originalEnv;
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('throws in production when BOOTSTRAP_ADMIN_PASSWORD is missing', async () => {
@@ -78,8 +79,8 @@ describe('BootstrapService', () => {
       }),
     });
     const logged = [
-      ...(Logger.prototype.log as jest.Mock).mock.calls,
-      ...(Logger.prototype.warn as jest.Mock).mock.calls,
+      ...(Logger.prototype.log as Mock).mock.calls,
+      ...(Logger.prototype.warn as Mock).mock.calls,
     ]
       .flat()
       .join('\n');

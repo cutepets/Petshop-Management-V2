@@ -1,30 +1,32 @@
+import { vi } from 'vitest';
+import * as secretBoxUtil from '../../common/utils/secret-box.util.js';
 import { UnauthorizedException } from '@nestjs/common';
 import { GoogleAuthService } from './google-auth.service';
 
 describe('GoogleAuthService', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('creates a session when the Google account is already linked', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-1' }),
+        update: vi.fn(),
       },
     } as any;
 
     const authService = {
-      createSessionForUserId: jest
+      createSessionForUserId: vi
         .fn()
         .mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { id: 'user-1' } }),
     } as any;
 
     const service = new GoogleAuthService(db, authService);
-    jest.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
+    vi.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
       googleId: 'google-1',
       email: 'admin@example.com',
       avatar: 'https://avatar.test/a.png',
@@ -46,16 +48,16 @@ describe('GoogleAuthService', () => {
   it('rejects login when the Google account has not been linked yet', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
       user: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue(null),
+        update: vi.fn(),
       },
     } as any;
 
-    const service = new GoogleAuthService(db, { createSessionForUserId: jest.fn() } as any);
-    jest.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
+    const service = new GoogleAuthService(db, { createSessionForUserId: vi.fn() } as any);
+    vi.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
       googleId: 'google-1',
       email: 'admin@example.com',
       avatar: null,
@@ -70,11 +72,11 @@ describe('GoogleAuthService', () => {
   it('links the current logged-in user to Google', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
       user: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        update: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue(null),
+        update: vi.fn().mockResolvedValue({
           id: 'user-1',
           googleId: 'google-1',
           googleEmail: 'admin@example.com',
@@ -83,8 +85,8 @@ describe('GoogleAuthService', () => {
       },
     } as any;
 
-    const service = new GoogleAuthService(db, { createSessionForUserId: jest.fn() } as any);
-    const resolveSpy = jest.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
+    const service = new GoogleAuthService(db, { createSessionForUserId: vi.fn() } as any);
+    const resolveSpy = vi.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
       googleId: 'google-1',
       email: 'admin@example.com',
       avatar: 'https://avatar.test/a.png',
@@ -129,16 +131,16 @@ describe('GoogleAuthService', () => {
   it('rejects link when the Google account belongs to another user', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-2' }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-2' }),
+        update: vi.fn(),
       },
     } as any;
 
-    const service = new GoogleAuthService(db, { createSessionForUserId: jest.fn() } as any);
-    jest.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
+    const service = new GoogleAuthService(db, { createSessionForUserId: vi.fn() } as any);
+    vi.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
       googleId: 'google-1',
       email: 'admin@example.com',
       avatar: null,
@@ -153,7 +155,7 @@ describe('GoogleAuthService', () => {
   it('returns public config for login page and settings guidance', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           googleAuthEnabled: true,
           googleAuthClientId: 'google-client-id',
           googleAuthClientSecretEnc: null,
@@ -163,11 +165,9 @@ describe('GoogleAuthService', () => {
     } as any;
 
     const service = new GoogleAuthService(db, {} as any);
-    jest.spyOn(service as any, 'getApiBaseUrl').mockReturnValue('http://localhost:3001');
-    jest.spyOn(service, 'getWebAppBaseUrl').mockReturnValue('http://localhost:3000');
-    const decryptSpy = jest
-      .spyOn(require('../../common/utils/secret-box.util.js'), 'decryptSecret')
-      .mockReturnValue('client-secret');
+    vi.spyOn(service as any, 'getApiBaseUrl').mockReturnValue('http://localhost:3001');
+    vi.spyOn(service, 'getWebAppBaseUrl').mockReturnValue('http://localhost:3000');
+    const decryptSpy = vi.spyOn(secretBoxUtil, 'decryptSecret').mockReturnValue('client-secret');
 
     const result = await service.getPublicConfig();
 
@@ -187,7 +187,7 @@ describe('GoogleAuthService', () => {
   it('normalizes app host values to the email domain', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           googleAuthEnabled: true,
           googleAuthClientId: 'google-client-id',
           googleAuthClientSecretEnc: null,
@@ -197,11 +197,9 @@ describe('GoogleAuthService', () => {
     } as any;
 
     const service = new GoogleAuthService(db, {} as any);
-    jest.spyOn(service as any, 'getApiBaseUrl').mockReturnValue('http://localhost:3001');
-    jest.spyOn(service, 'getWebAppBaseUrl').mockReturnValue('http://localhost:3000');
-    jest
-      .spyOn(require('../../common/utils/secret-box.util.js'), 'decryptSecret')
-      .mockReturnValue('client-secret');
+    vi.spyOn(service as any, 'getApiBaseUrl').mockReturnValue('http://localhost:3001');
+    vi.spyOn(service, 'getWebAppBaseUrl').mockReturnValue('http://localhost:3000');
+    vi.spyOn(secretBoxUtil, 'decryptSecret').mockReturnValue('client-secret');
 
     await expect(service.getPublicConfig()).resolves.toMatchObject({
       allowedDomain: 'petshophanoi.com',
@@ -211,7 +209,7 @@ describe('GoogleAuthService', () => {
   it('does not expose client id when google auth is not configured', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           googleAuthEnabled: true,
           googleAuthClientId: '',
           googleAuthClientSecretEnc: null,
@@ -221,8 +219,8 @@ describe('GoogleAuthService', () => {
     } as any;
 
     const service = new GoogleAuthService(db, {} as any);
-    jest.spyOn(service as any, 'getApiBaseUrl').mockReturnValue('http://localhost:3001');
-    jest.spyOn(service, 'getWebAppBaseUrl').mockReturnValue('http://localhost:3000');
+    vi.spyOn(service as any, 'getApiBaseUrl').mockReturnValue('http://localhost:3001');
+    vi.spyOn(service, 'getWebAppBaseUrl').mockReturnValue('http://localhost:3000');
 
     await expect(service.getPublicConfig()).resolves.toMatchObject({
       enabled: true,
@@ -234,22 +232,22 @@ describe('GoogleAuthService', () => {
   it('creates a session from a popup authorization code', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-1' }),
+        update: vi.fn(),
       },
     } as any;
 
     const authService = {
-      createSessionForUserId: jest
+      createSessionForUserId: vi
         .fn()
         .mockResolvedValue({ accessToken: 'a', refreshToken: 'r', user: { id: 'user-1' } }),
     } as any;
 
     const service = new GoogleAuthService(db, authService);
-    const resolveSpy = jest.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
+    const resolveSpy = vi.spyOn(service as any, 'resolveGoogleUserFromCode').mockResolvedValue({
       googleId: 'google-1',
       email: 'admin@example.com',
       avatar: null,
@@ -264,10 +262,10 @@ describe('GoogleAuthService', () => {
 
   it('resolves a verified Google user from the ID token claims', async () => {
     const service = new GoogleAuthService({} as any, {} as any);
-    jest.spyOn(service as any, 'createOAuthClient').mockResolvedValue({
+    vi.spyOn(service as any, 'createOAuthClient').mockResolvedValue({
       client: {
-        getToken: jest.fn().mockResolvedValue({ tokens: { id_token: 'id-token' } }),
-        verifyIdToken: jest.fn().mockResolvedValue({
+        getToken: vi.fn().mockResolvedValue({ tokens: { id_token: 'id-token' } }),
+        verifyIdToken: vi.fn().mockResolvedValue({
           getPayload: () => ({
             sub: 'google-1',
             email: 'admin@example.com',
@@ -294,10 +292,10 @@ describe('GoogleAuthService', () => {
 
   it('rejects Google users with unverified email claims', async () => {
     const service = new GoogleAuthService({} as any, {} as any);
-    jest.spyOn(service as any, 'createOAuthClient').mockResolvedValue({
+    vi.spyOn(service as any, 'createOAuthClient').mockResolvedValue({
       client: {
-        getToken: jest.fn().mockResolvedValue({ tokens: { id_token: 'id-token' } }),
-        verifyIdToken: jest.fn().mockResolvedValue({
+        getToken: vi.fn().mockResolvedValue({ tokens: { id_token: 'id-token' } }),
+        verifyIdToken: vi.fn().mockResolvedValue({
           getPayload: () => ({
             sub: 'google-1',
             email: 'admin@example.com',
@@ -318,10 +316,10 @@ describe('GoogleAuthService', () => {
 
   it('rejects Google users outside the allowed domain', async () => {
     const service = new GoogleAuthService({} as any, {} as any);
-    jest.spyOn(service as any, 'createOAuthClient').mockResolvedValue({
+    vi.spyOn(service as any, 'createOAuthClient').mockResolvedValue({
       client: {
-        getToken: jest.fn().mockResolvedValue({ tokens: { id_token: 'id-token' } }),
-        verifyIdToken: jest.fn().mockResolvedValue({
+        getToken: vi.fn().mockResolvedValue({ tokens: { id_token: 'id-token' } }),
+        verifyIdToken: vi.fn().mockResolvedValue({
           getPayload: () => ({
             sub: 'google-1',
             email: 'admin@other.test',
