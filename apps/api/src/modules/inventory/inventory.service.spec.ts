@@ -379,7 +379,7 @@ describe('InventoryService', () => {
         durationMinutes: 45,
       }),
     });
-    expect(db.service.create.mock.calls[0][0].data).not.toHaveProperty('basePrice');
+    expect(db.service.create.mock.calls[0]?.[0].data).not.toHaveProperty('basePrice');
   });
 
   it('archives services instead of deleting their history', async () => {

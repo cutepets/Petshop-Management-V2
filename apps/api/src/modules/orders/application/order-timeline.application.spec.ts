@@ -61,7 +61,7 @@ describe('order-timeline.application', () => {
         },
       }),
     });
-    const note = writer.create.mock.calls[0][0].data.note as string;
+    const note = writer.create.mock.calls[0]?.[0].data.note as string;
     expect(note).toContain('3 sản phẩm được trừ kho');
     expect(note).toContain('1 sản phẩm tạm chưa đổi');
     expect(note).toContain('ghi chú thêm');

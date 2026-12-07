@@ -229,7 +229,7 @@ describe('OrderCreateService', () => {
       'staff-1',
     );
 
-    const deps = (applyCreateOrderPostActions as Mock).mock.calls.at(-1)[1];
+    const deps = (applyCreateOrderPostActions as Mock).mock.calls.at(-1)?.[1];
     await deps.handleQuickProductItem({
       item: { productId: 'product-1', quantity: 2 },
       orderItem: { id: 'item-1' },

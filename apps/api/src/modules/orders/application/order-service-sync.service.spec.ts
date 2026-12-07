@@ -65,12 +65,12 @@ describe('OrderServiceSyncService', () => {
     });
 
     expect(tx.hotelStay.create).toHaveBeenCalledTimes(1);
-    expect(tx.hotelStay.create.mock.calls[0][0].data).not.toHaveProperty('totalDays');
-    expect(tx.hotelStay.create.mock.calls[0][0].data).toEqual(
+    expect(tx.hotelStay.create.mock.calls[0]?.[0].data).not.toHaveProperty('totalDays');
+    expect(tx.hotelStay.create.mock.calls[0]?.[0].data).toEqual(
       expect.objectContaining({ status: 'BOOKED' }),
     );
-    expect(tx.hotelStay.create.mock.calls[0][0].data).not.toHaveProperty('checkedInAt');
-    expect(tx.hotelStay.create.mock.calls[0][0].data.breakdownSnapshot).toEqual(
+    expect(tx.hotelStay.create.mock.calls[0]?.[0].data).not.toHaveProperty('checkedInAt');
+    expect(tx.hotelStay.create.mock.calls[0]?.[0].data.breakdownSnapshot).toEqual(
       expect.objectContaining({ totalDays: 1 }),
     );
   });
@@ -121,7 +121,7 @@ describe('OrderServiceSyncService', () => {
       ],
     });
 
-    expect(tx.hotelStay.create.mock.calls[0][0].data).toEqual(
+    expect(tx.hotelStay.create.mock.calls[0]?.[0].data).toEqual(
       expect.objectContaining({
         status: 'CHECKED_IN',
         checkedInAt: expect.any(Date),
@@ -244,7 +244,7 @@ describe('OrderServiceSyncService', () => {
       ],
     });
 
-    expect(tx.hotelStay.create.mock.calls[0][0].data).toEqual(
+    expect(tx.hotelStay.create.mock.calls[0]?.[0].data).toEqual(
       expect.objectContaining({
         price: 200_000,
         totalPrice: 200_000,
@@ -327,7 +327,7 @@ describe('OrderServiceSyncService', () => {
       ],
     });
 
-    expect(tx.hotelStay.create.mock.calls[0][0].data).toEqual(
+    expect(tx.hotelStay.create.mock.calls[0]?.[0].data).toEqual(
       expect.objectContaining({
         status: 'CHECKED_IN',
         slotIndex: 6,
@@ -392,7 +392,7 @@ describe('OrderServiceSyncService', () => {
         }),
       }),
     );
-    expect(tx.hotelStay.create.mock.calls[0][0].data).toEqual(
+    expect(tx.hotelStay.create.mock.calls[0]?.[0].data).toEqual(
       expect.objectContaining({
         estimatedCheckOut: null,
       }),

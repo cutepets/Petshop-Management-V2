@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-// @ts-ignore Node ESM test runner needs the explicit .ts extension here.
 import {
   buildSpaServiceImageMap,
   getGroomingColumnAvatarKey,
   getSpaServiceImageLookupKey,
   resolveSpaServiceImage,
-} from './spa-service-image.utils.ts';
+} from './spa-service-image.utils';
 
 test('resolves grooming service images by exact species before shared fallback', () => {
   const imageMap = buildSpaServiceImageMap([

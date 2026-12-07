@@ -67,9 +67,9 @@ describe('PetController uploads', () => {
       }),
     );
     expect(commandBus.execute).toHaveBeenCalledTimes(1);
-    expect((commandBus.execute.mock.calls[0][0] as { avatarUrl: string }).avatarUrl).toBe(
-      'http://localhost:3001/api/storage/assets/asset-1/content',
-    );
+    expect(
+      (commandBus.execute.mock.calls[0]?.[0] as { avatarUrl: string } | undefined)?.avatarUrl,
+    ).toBe('http://localhost:3001/api/storage/assets/asset-1/content');
     expect(result.success).toBe(true);
   });
 

@@ -391,7 +391,7 @@ describe('Pet CQRS Handlers', () => {
         nextDueDate: new Date('2026-02-01'),
         notes: 'Dose 2',
       });
-      expect(medicalRecords.updateVaccination.mock.calls[0][0]).not.toHaveProperty('photoUrl');
+      expect(medicalRecords.updateVaccination.mock.calls[0]?.[0]).not.toHaveProperty('photoUrl');
       expect(medicalRecords.appendTimelineEntry).toHaveBeenCalledWith({
         petId: 'pet-1',
         action: 'VACCINATION_UPDATED',
@@ -603,7 +603,7 @@ describe('Pet CQRS Handlers', () => {
         new FindPetsQuery({ page: 1, limit: 10 }, makeActor({ authorizedBranchIds: ['branch-2'] })),
       );
 
-      expect(petRepo.findAll.mock.calls[0][0].branchIds).toEqual(
+      expect(petRepo.findAll.mock.calls[0]?.[0].branchIds).toEqual(
         expect.arrayContaining(['branch-1', 'branch-2']),
       );
     });
@@ -625,7 +625,7 @@ describe('Pet CQRS Handlers', () => {
         ),
       );
 
-      expect(petRepo.findAll.mock.calls[0][0].branchIds).toBeUndefined();
+      expect(petRepo.findAll.mock.calls[0]?.[0].branchIds).toBeUndefined();
     });
 
     it('returns owner summary from pet list snapshots', async () => {

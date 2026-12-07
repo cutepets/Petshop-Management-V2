@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-// @ts-expect-error Node's strip-types runner needs the explicit .ts extension for this local test.
 import {
   buildHotelDraftLineFields,
   formatHotelStayRange,
   getHotelStatusLabel,
-} from './order-hotel-line.ts';
+} from './order-hotel-line';
 
 test('builds saved hotel charge lines from actual days and unit price', () => {
   const fields = buildHotelDraftLineFields({

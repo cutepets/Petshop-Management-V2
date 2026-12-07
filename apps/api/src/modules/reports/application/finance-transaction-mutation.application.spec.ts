@@ -52,11 +52,14 @@ function createTransaction(overrides?: Record<string, unknown>) {
 }
 
 const deps: {
-  buildVoucherNumber: Mock<Promise<string>, [type: 'INCOME' | 'EXPENSE', issuedAt: Date]>;
-  normalizeTransaction: Mock<any, [tx: any]>;
+  buildVoucherNumber: Mock<(type: 'INCOME' | 'EXPENSE', issuedAt: Date) => Promise<string>>;
+  normalizeTransaction: Mock<(tx: any) => any>;
   getTransactionCapability: Mock<
-    { editScope: 'FULL' | 'NOTES_ONLY'; canDelete: boolean; lockReason: string | null },
-    [tx?: any]
+    (tx?: any) => {
+      editScope: 'FULL' | 'NOTES_ONLY';
+      canDelete: boolean;
+      lockReason: string | null;
+    }
   >;
 } = {
   buildVoucherNumber: vi.fn(async (_type: 'INCOME' | 'EXPENSE', _issuedAt: Date) => 'PT260408001'),

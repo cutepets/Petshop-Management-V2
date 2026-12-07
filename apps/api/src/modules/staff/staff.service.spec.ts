@@ -96,10 +96,10 @@ describe('StaffService self update', () => {
       }),
       select: expect.any(Object),
     });
-    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('fullName');
-    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('branchId');
-    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty('baseSalary');
-    expect(db.user.update.mock.calls[0][0].data.passwordHash).toEqual(expect.any(String));
+    expect(db.user.update.mock.calls[0]?.[0].data).not.toHaveProperty('fullName');
+    expect(db.user.update.mock.calls[0]?.[0].data).not.toHaveProperty('branchId');
+    expect(db.user.update.mock.calls[0]?.[0].data).not.toHaveProperty('baseSalary');
+    expect(db.user.update.mock.calls[0]?.[0].data.passwordHash).toEqual(expect.any(String));
   });
 });
 
@@ -122,7 +122,7 @@ describe('StaffService role restrictions', () => {
       fullName: 'Staff One',
     });
 
-    const passwordHash = db.user.create.mock.calls[0][0].data.passwordHash;
+    const passwordHash = db.user.create.mock.calls[0]?.[0].data.passwordHash;
     await expect(bcrypt.compare('Abcd@123', passwordHash)).resolves.toBe(true);
   });
 

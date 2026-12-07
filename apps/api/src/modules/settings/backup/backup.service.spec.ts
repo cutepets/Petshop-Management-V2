@@ -228,7 +228,7 @@ describe('BackupService', () => {
     process.env['BUILD_DATE'] = '2026-05-01T15:30:00Z';
     const { service } = createService();
     const releaseMetadata = JSON.parse(
-      readFileSync(resolve(process.cwd(), '../../release.json'), 'utf8'),
+      readFileSync(resolve(__dirname, '../../../../../../release.json'), 'utf8'),
     ) as { appId: string; version: string };
 
     const metadata = service.getAppMetadata();
