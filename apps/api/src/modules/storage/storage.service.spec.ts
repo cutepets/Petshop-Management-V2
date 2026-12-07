@@ -1,21 +1,22 @@
+import { vi } from 'vitest';
 import { StorageProviderKind } from '@prisma/client';
 import { StorageService } from './storage.service';
 
 describe('StorageService', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('creates a stored asset record after local upload', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           storageProvider: StorageProviderKind.LOCAL,
           googleDriveEnabled: false,
         }),
       },
       storedAsset: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           id: 'asset-1',
           url: 'http://localhost:3001/api/storage/assets/asset-1/content',
         }),
@@ -23,7 +24,7 @@ describe('StorageService', () => {
     } as any;
 
     const service = new StorageService(db, {} as any);
-    jest.spyOn(service as any, 'storeLocally').mockResolvedValue({
+    vi.spyOn(service as any, 'storeLocally').mockResolvedValue({
       provider: StorageProviderKind.LOCAL,
       storageKey: 'storage/image/test.png',
       googleFileId: null,
@@ -48,7 +49,7 @@ describe('StorageService', () => {
   it('rejects private assets through the public content path', async () => {
     const db = {
       storedAsset: {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: vi.fn().mockResolvedValue({
           id: 'private-asset',
           workspaceId: 'workspace-a',
           category: 'document',
@@ -68,13 +69,13 @@ describe('StorageService', () => {
   it('passes the storage scope through when uploading a scoped image asset', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           storageProvider: StorageProviderKind.LOCAL,
           googleDriveEnabled: false,
         }),
       },
       storedAsset: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           id: 'asset-2',
           url: 'http://localhost:3001/api/storage/assets/asset-2/content',
         }),
@@ -82,7 +83,7 @@ describe('StorageService', () => {
     } as any;
 
     const service = new StorageService(db, {} as any);
-    const storeLocallySpy = jest.spyOn(service as any, 'storeLocally').mockResolvedValue({
+    const storeLocallySpy = vi.spyOn(service as any, 'storeLocally').mockResolvedValue({
       provider: StorageProviderKind.LOCAL,
       storageKey: 'storage/image/equipment/test.png',
       googleFileId: null,
@@ -120,13 +121,13 @@ describe('StorageService', () => {
   it('normalizes Vietnamese display names before storing new files', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           storageProvider: StorageProviderKind.LOCAL,
           googleDriveEnabled: false,
         }),
       },
       storedAsset: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           id: 'asset-normalized',
           url: 'http://localhost:3001/api/storage/assets/asset-normalized/content',
         }),
@@ -134,7 +135,7 @@ describe('StorageService', () => {
     } as any;
 
     const service = new StorageService(db, {} as any);
-    const storeLocallySpy = jest.spyOn(service as any, 'storeLocally').mockResolvedValue({
+    const storeLocallySpy = vi.spyOn(service as any, 'storeLocally').mockResolvedValue({
       provider: StorageProviderKind.LOCAL,
       storageKey: 'storage/image/pets/pets-avatar-meo-anh-long-dai-20260428-153000-hash12.png',
       googleFileId: null,
@@ -174,20 +175,20 @@ describe('StorageService', () => {
   it('sends the normalized file name to Google Drive uploads', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           storageProvider: StorageProviderKind.GOOGLE_DRIVE,
           googleDriveEnabled: true,
         }),
       },
       storedAsset: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           id: 'asset-drive',
           url: 'http://localhost:3001/api/storage/assets/asset-drive/content',
         }),
       },
     } as any;
     const googleDriveStorageProvider = {
-      uploadFile: jest.fn().mockResolvedValue({ fileId: 'drive-1', name: 'stored-name.png' }),
+      uploadFile: vi.fn().mockResolvedValue({ fileId: 'drive-1', name: 'stored-name.png' }),
     } as any;
     const service = new StorageService(db, googleDriveStorageProvider);
 
@@ -218,22 +219,22 @@ describe('StorageService', () => {
   it('deletes a Google Drive asset and removes DB metadata', async () => {
     const db = {
       storedAsset: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'asset-1',
           provider: StorageProviderKind.GOOGLE_DRIVE,
           googleFileId: 'drive-1',
           storageKey: null,
           deletedAt: null,
         }),
-        delete: jest.fn(),
+        delete: vi.fn(),
       },
       storedAssetReference: {
-        deleteMany: jest.fn(),
+        deleteMany: vi.fn(),
       },
     } as any;
 
     const googleDriveStorageProvider = {
-      deleteFile: jest.fn(),
+      deleteFile: vi.fn(),
     } as any;
 
     const service = new StorageService(db, googleDriveStorageProvider);
@@ -251,17 +252,17 @@ describe('StorageService', () => {
   it('removes local asset metadata even when the physical file is already missing', async () => {
     const db = {
       storedAsset: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'asset-local',
           provider: StorageProviderKind.LOCAL,
           googleFileId: null,
           storageKey: 'missing-local.png',
           deletedAt: null,
         }),
-        delete: jest.fn(),
+        delete: vi.fn(),
       },
       storedAssetReference: {
-        deleteMany: jest.fn(),
+        deleteMany: vi.fn(),
       },
     } as any;
 
@@ -279,7 +280,7 @@ describe('StorageService', () => {
   it('bulk deletes stored assets and reports failures', async () => {
     const db = {
       storedAsset: {
-        findUnique: jest
+        findUnique: vi
           .fn()
           .mockResolvedValueOnce({
             id: 'asset-1',
@@ -288,13 +289,13 @@ describe('StorageService', () => {
             storageKey: null,
           })
           .mockResolvedValueOnce(null),
-        delete: jest.fn(),
+        delete: vi.fn(),
       },
       storedAssetReference: {
-        deleteMany: jest.fn(),
+        deleteMany: vi.fn(),
       },
     } as any;
-    const googleDriveStorageProvider = { deleteFile: jest.fn() } as any;
+    const googleDriveStorageProvider = { deleteFile: vi.fn() } as any;
     const service = new StorageService(db, googleDriveStorageProvider);
 
     const result = await service.bulkDeleteAssets(['asset-1', 'missing']);
@@ -307,13 +308,13 @@ describe('StorageService', () => {
   it('allows backup uploads to force Google Drive even when the default provider is local', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           storageProvider: StorageProviderKind.LOCAL,
           googleDriveEnabled: true,
         }),
       },
       storedAsset: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           id: 'asset-3',
           url: 'http://localhost:3001/api/storage/assets/asset-3/content',
         }),
@@ -321,14 +322,12 @@ describe('StorageService', () => {
     } as any;
 
     const service = new StorageService(db, {} as any);
-    const storeInGoogleDriveSpy = jest
-      .spyOn(service as any, 'storeInGoogleDrive')
-      .mockResolvedValue({
-        provider: StorageProviderKind.GOOGLE_DRIVE,
-        storageKey: 'storage/backup/backup.appbak',
-        googleFileId: 'drive-backup-1',
-        previewUrl: null,
-      });
+    const storeInGoogleDriveSpy = vi.spyOn(service as any, 'storeInGoogleDrive').mockResolvedValue({
+      provider: StorageProviderKind.GOOGLE_DRIVE,
+      storageKey: 'storage/backup/backup.appbak',
+      googleFileId: 'drive-backup-1',
+      previewUrl: null,
+    });
 
     await service.uploadAsset({
       category: 'backup',
@@ -362,20 +361,20 @@ describe('StorageService', () => {
     };
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           storageProvider: StorageProviderKind.GOOGLE_DRIVE,
           googleDriveEnabled: true,
         }),
       },
       storedAsset: {
-        findFirst: jest.fn().mockResolvedValue(existingAsset),
-        update: jest.fn().mockResolvedValue(existingAsset),
-        create: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue(existingAsset),
+        update: vi.fn().mockResolvedValue(existingAsset),
+        create: vi.fn(),
       },
     } as any;
 
     const googleDriveStorageProvider = {
-      uploadFile: jest.fn(),
+      uploadFile: vi.fn(),
     } as any;
     const service = new StorageService(db, googleDriveStorageProvider);
 
@@ -406,11 +405,11 @@ describe('StorageService', () => {
   it('marks the previous asset orphaned when unbinding the last reference', async () => {
     const db = {
       storedAssetReference: {
-        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-        count: jest.fn().mockResolvedValue(0),
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+        count: vi.fn().mockResolvedValue(0),
       },
       storedAsset: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     } as any;
 
@@ -445,7 +444,7 @@ describe('StorageService', () => {
     const legacyUrl = '/uploads/products/legacy.png';
     const db = {
       systemConfig: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'config-1',
             shopLogo: storedUrl,
@@ -453,24 +452,24 @@ describe('StorageService', () => {
           },
         ]),
       },
-      product: { findMany: jest.fn().mockResolvedValue([{ id: 'product-1', image: legacyUrl }]) },
-      productVariant: { findMany: jest.fn().mockResolvedValue([]) },
-      pet: { findMany: jest.fn().mockResolvedValue([]) },
-      user: { findMany: jest.fn().mockResolvedValue([]) },
-      employeeDocument: { findMany: jest.fn().mockResolvedValue([]) },
+      product: { findMany: vi.fn().mockResolvedValue([{ id: 'product-1', image: legacyUrl }]) },
+      productVariant: { findMany: vi.fn().mockResolvedValue([]) },
+      pet: { findMany: vi.fn().mockResolvedValue([]) },
+      user: { findMany: vi.fn().mockResolvedValue([]) },
+      employeeDocument: { findMany: vi.fn().mockResolvedValue([]) },
       storedAsset: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'asset-logo',
           url: storedUrl,
           storageKey: null,
           googleFileId: null,
           sha256: 'hash',
         }),
-        update: jest.fn(),
+        update: vi.fn(),
       },
       storedAssetReference: {
-        upsert: jest.fn(),
-        count: jest.fn().mockResolvedValue(1),
+        upsert: vi.fn(),
+        count: vi.fn().mockResolvedValue(1),
       },
     } as any;
 
@@ -499,15 +498,15 @@ describe('StorageService', () => {
   it('restores an orphaned asset by binding a selected reference', async () => {
     const db = {
       storedAsset: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'asset-1',
           url: 'http://localhost:3001/api/storage/assets/asset-1/content',
         }),
-        update: jest.fn().mockResolvedValue({ id: 'asset-1', status: 'ACTIVE' }),
+        update: vi.fn().mockResolvedValue({ id: 'asset-1', status: 'ACTIVE' }),
       },
       storedAssetReference: {
-        upsert: jest.fn(),
-        count: jest.fn().mockResolvedValue(1),
+        upsert: vi.fn(),
+        count: vi.fn().mockResolvedValue(1),
       },
     } as any;
 
@@ -530,7 +529,7 @@ describe('StorageService', () => {
     const oldDate = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
     const db = {
       storedAsset: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'old-local',
             provider: StorageProviderKind.LOCAL,
@@ -539,10 +538,10 @@ describe('StorageService', () => {
             orphanedAt: oldDate,
           },
         ]),
-        delete: jest.fn(),
+        delete: vi.fn(),
       },
       storedAssetReference: {
-        deleteMany: jest.fn(),
+        deleteMany: vi.fn(),
       },
     } as any;
 
@@ -567,13 +566,13 @@ describe('StorageService', () => {
   it('excludes deleted assets from the default all filter but allows explicit deleted filter', async () => {
     const db = {
       storedAsset: {
-        findMany: jest.fn().mockResolvedValue([]),
-        count: jest.fn().mockResolvedValue(0),
+        findMany: vi.fn().mockResolvedValue([]),
+        count: vi.fn().mockResolvedValue(0),
       },
     } as any;
 
     const service = new StorageService(db, {} as any);
-    jest.spyOn(service, 'scanAssetReferences').mockResolvedValue({
+    vi.spyOn(service, 'scanAssetReferences').mockResolvedValue({
       scannedReferences: 0,
       boundReferences: 0,
       missingStoredAssets: 0,

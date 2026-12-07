@@ -1,11 +1,12 @@
+import { vi } from 'vitest';
 import { GlobalExceptionFilter } from './global-exception.filter';
 import { AiProviderError } from '../../modules/ai/ai.errors';
 
 describe('GlobalExceptionFilter', () => {
   it('maps provider contract failures to a sanitized 502 response', () => {
     const response = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn(),
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
     };
     const host = {
       switchToHttp: () => ({
@@ -31,7 +32,7 @@ describe('GlobalExceptionFilter', () => {
   });
 
   it('uses a path without query secrets in the response envelope', () => {
-    const response = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() };
     const host = {
       switchToHttp: () => ({
         getResponse: () => response,

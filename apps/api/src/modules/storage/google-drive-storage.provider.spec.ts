@@ -1,16 +1,17 @@
+import { vi } from 'vitest';
 import { GoogleDriveStorageProvider } from './google-drive-storage.provider';
 import { google } from 'googleapis';
 
 describe('GoogleDriveStorageProvider', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('uploads scoped images into the matching child folder under the image root', async () => {
     const provider = new GoogleDriveStorageProvider({} as any);
     const drive = {
       files: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           data: {
             id: 'drive-file-1',
             name: 'equipment.png',
@@ -21,7 +22,7 @@ describe('GoogleDriveStorageProvider', () => {
       },
     };
 
-    jest.spyOn(provider as any, 'createDriveClient').mockResolvedValue({
+    vi.spyOn(provider as any, 'createDriveClient').mockResolvedValue({
       drive,
       config: {
         clientEmail: 'storage@test.local',
@@ -33,7 +34,7 @@ describe('GoogleDriveStorageProvider', () => {
         backupFolderId: 'backup-root-1',
       },
     });
-    const findOrCreateChildFolderSpy = jest
+    const findOrCreateChildFolderSpy = vi
       .spyOn(provider as any, 'findOrCreateChildFolder')
       .mockResolvedValue('equipment-folder-1');
 
@@ -74,7 +75,7 @@ describe('GoogleDriveStorageProvider', () => {
     const provider = new GoogleDriveStorageProvider({} as any);
     const drive = {
       files: {
-        create: jest.fn().mockRejectedValue({
+        create: vi.fn().mockRejectedValue({
           response: {
             status: 403,
             data: {
@@ -100,13 +101,15 @@ describe('GoogleDriveStorageProvider', () => {
 
   it('creates an OAuth Drive client from the stored refresh token', async () => {
     const provider = new GoogleDriveStorageProvider({} as any);
-    const setCredentials = jest.fn();
+    const setCredentials = vi.fn();
     const oauthClient = { setCredentials };
     const driveClient = { files: {} };
-    const oauthSpy = jest.spyOn(google.auth as any, 'OAuth2').mockImplementation(() => oauthClient);
-    const driveSpy = jest.spyOn(google as any, 'drive').mockReturnValue(driveClient);
+    const oauthSpy = vi.spyOn(google.auth as any, 'OAuth2').mockImplementation(function () {
+      return oauthClient;
+    });
+    const driveSpy = vi.spyOn(google as any, 'drive').mockReturnValue(driveClient);
 
-    jest.spyOn(provider as any, 'loadRuntimeConfig').mockResolvedValue({
+    vi.spyOn(provider as any, 'loadRuntimeConfig').mockResolvedValue({
       authMode: 'OAUTH',
       clientId: 'google-client-id',
       clientSecret: 'google-client-secret',

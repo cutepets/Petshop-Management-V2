@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { WorkspaceInviteService } from './workspace-invite.service.js';
 
@@ -18,23 +19,23 @@ function buildDb() {
 
   const tx = {
     workspaceInvite: {
-      findUnique: jest.fn().mockResolvedValue(invite),
-      update: jest.fn().mockResolvedValue({ ...invite, acceptedAt: new Date() }),
+      findUnique: vi.fn().mockResolvedValue(invite),
+      update: vi.fn().mockResolvedValue({ ...invite, acceptedAt: new Date() }),
     },
     workspaceMembership: {
-      upsert: jest.fn().mockResolvedValue({
+      upsert: vi.fn().mockResolvedValue({
         id: 'membership-1',
         workspaceId: 'workspace-a',
         userId: 'member-1',
         status: 'ACTIVE',
       }),
     },
-    activityLog: { create: jest.fn().mockResolvedValue({ id: 'activity-1' }) },
+    activityLog: { create: vi.fn().mockResolvedValue({ id: 'activity-1' }) },
   };
 
   const db: any = {
     workspace: {
-      findUnique: jest.fn().mockResolvedValue({
+      findUnique: vi.fn().mockResolvedValue({
         id: 'workspace-a',
         slug: 'workspace-a',
         name: 'Workspace A',
@@ -42,29 +43,29 @@ function buildDb() {
       }),
     },
     workspaceMembership: {
-      findFirst: jest
+      findFirst: vi
         .fn()
         .mockResolvedValue({ isOwner: true, role: { code: 'ADMIN' }, userId: actor.userId }),
-      findUnique: jest.fn().mockResolvedValue(null),
+      findUnique: vi.fn().mockResolvedValue(null),
     },
-    role: { findUnique: jest.fn().mockResolvedValue({ id: 'role-staff' }) },
+    role: { findUnique: vi.fn().mockResolvedValue({ id: 'role-staff' }) },
     user: {
-      findFirst: jest.fn().mockResolvedValue(null),
-      findUnique: jest.fn().mockResolvedValue({ id: 'member-1', email: 'member@example.com' }),
+      findFirst: vi.fn().mockResolvedValue(null),
+      findUnique: vi.fn().mockResolvedValue({ id: 'member-1', email: 'member@example.com' }),
     },
     workspaceInvite: {
-      create: jest.fn(async ({ data }: any) => ({
+      create: vi.fn(async ({ data }: any) => ({
         id: 'invite-1',
         email: data.email,
         roleId: data.roleId,
         invitedAt: data.invitedAt ?? new Date(),
         expiresAt: data.expiresAt,
       })),
-      findMany: jest.fn().mockResolvedValue([]),
-      findFirst: jest.fn().mockResolvedValue(invite),
-      update: jest.fn().mockResolvedValue({ id: invite.id, revokedAt: new Date() }),
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(invite),
+      update: vi.fn().mockResolvedValue({ id: invite.id, revokedAt: new Date() }),
     },
-    $transaction: jest.fn(async (callback: any) => callback(tx)),
+    $transaction: vi.fn(async (callback: any) => callback(tx)),
   };
 
   return { db, invite, tx };

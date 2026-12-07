@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { RequestMetricsService } from './request-metrics.service.js';
 
 describe('RequestMetricsService', () => {
@@ -6,12 +7,12 @@ describe('RequestMetricsService', () => {
     let finish: (() => void) | undefined;
     const response = {
       statusCode: 500,
-      once: jest.fn((_event: string, callback: () => void) => {
+      once: vi.fn((_event: string, callback: () => void) => {
         finish = callback;
       }),
     };
     const request = { method: 'GET', path: '/api/health', route: { path: '/health' } };
-    const next = jest.fn();
+    const next = vi.fn();
 
     service.middleware(request as any, response as any, next);
     expect(next).toHaveBeenCalled();

@@ -1,22 +1,24 @@
+import { vi } from 'vitest';
+import * as secretBoxUtil from '../../common/utils/secret-box.util.js';
 import { BadRequestException } from '@nestjs/common';
 import { SettingsService } from './settings.service';
 
 describe('SettingsService google auth config', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('scopes payment method reads to the actor workspace', async () => {
     const db = {
       paymentMethod: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'cash-a',
           code: 'SYS_CASH',
           isSystem: true,
           type: 'CASH',
           isActive: true,
         }),
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as any;
     const service = new SettingsService(db);
@@ -34,13 +36,13 @@ describe('SettingsService google auth config', () => {
   it('returns branch Sapo location IDs from external entity mapping', async () => {
     const db = {
       branch: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           { id: 'branch-1', code: 'TH', name: 'Tô Hiếu' },
           { id: 'branch-2', code: 'Q1', name: 'Cầu Giấy' },
         ]),
       },
       externalEntityMap: {
-        findMany: jest.fn().mockResolvedValue([{ localId: 'branch-1', externalId: '54943' }]),
+        findMany: vi.fn().mockResolvedValue([{ localId: 'branch-1', externalId: '54943' }]),
       },
     } as any;
     const service = new SettingsService(db);
@@ -64,12 +66,12 @@ describe('SettingsService google auth config', () => {
   it('Cập nhật bản đồ vị trí nhánh Sapo mà không lưu trữ trên nhánh.', async () => {
     const db = {
       branch: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'TH', name: 'Tô Hiếu' }),
-        update: jest.fn(async ({ data }) => ({ id: 'branch-1', code: 'TH', ...data })),
+        findUnique: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'TH', name: 'Tô Hiếu' }),
+        update: vi.fn(async ({ data }) => ({ id: 'branch-1', code: 'TH', ...data })),
       },
       externalEntityMap: {
-        deleteMany: jest.fn(),
-        upsert: jest.fn(),
+        deleteMany: vi.fn(),
+        upsert: vi.fn(),
       },
     } as any;
     const service = new SettingsService(db);
@@ -91,8 +93,8 @@ describe('SettingsService google auth config', () => {
   it('normalizes allowed Google domain when a root URL is pasted', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn(async ({ data }) => ({ id: 'config-1', ...data })),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn(async ({ data }) => ({ id: 'config-1', ...data })),
       },
     } as any;
     const service = new SettingsService(db);
@@ -112,8 +114,8 @@ describe('SettingsService google auth config', () => {
   it('rejects allowed Google domain values with URL paths', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'config-1' }),
+        update: vi.fn(),
       },
     } as any;
     const service = new SettingsService(db);
@@ -129,8 +131,8 @@ describe('SettingsService google auth config', () => {
   it('saves a valid order return window in days', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
-        update: jest.fn(async ({ data }) => ({ id: 'config-1', ...data })),
+        findFirst: vi.fn().mockResolvedValue({ id: 'config-1' }),
+        update: vi.fn(async ({ data }) => ({ id: 'config-1', ...data })),
       },
     } as any;
     const service = new SettingsService(db);
@@ -151,8 +153,8 @@ describe('SettingsService google auth config', () => {
   it('rejects negative order return window days', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'config-1' }),
+        update: vi.fn(),
       },
     } as any;
     const service = new SettingsService(db);
@@ -168,8 +170,8 @@ describe('SettingsService google auth config', () => {
   it('rejects non-integer order return window days', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'config-1' }),
+        update: vi.fn(),
       },
     } as any;
     const service = new SettingsService(db);
@@ -185,8 +187,8 @@ describe('SettingsService google auth config', () => {
   it('saves loyalty exclusion config and normalizes non-negative numeric fields', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
-        update: jest.fn(async ({ data }) => ({ id: 'config-1', ...data })),
+        findFirst: vi.fn().mockResolvedValue({ id: 'config-1' }),
+        update: vi.fn(async ({ data }) => ({ id: 'config-1', ...data })),
       },
     } as any;
     const service = new SettingsService(db);
@@ -215,8 +217,8 @@ describe('SettingsService google auth config', () => {
   it('rejects negative loyalty config values', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'config-1' }),
+        update: vi.fn(),
       },
     } as any;
     const service = new SettingsService(db);
@@ -232,7 +234,7 @@ describe('SettingsService google auth config', () => {
   it('creates a Google Drive OAuth URL with offline Drive consent', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           googleAuthEnabled: true,
           googleAuthClientId: 'google-client-id',
           googleAuthClientSecretEnc: 'encrypted-secret',
@@ -240,13 +242,11 @@ describe('SettingsService google auth config', () => {
       },
     } as any;
     const service = new SettingsService(db);
-    jest
-      .spyOn(require('../../common/utils/secret-box.util.js'), 'decryptSecret')
-      .mockReturnValue('google-client-secret');
-    jest.spyOn(service as any, 'getApiBaseUrl').mockReturnValue('http://localhost:3001');
-    jest.spyOn(service as any, 'createGoogleDriveOAuthClient').mockResolvedValue({
+    vi.spyOn(secretBoxUtil, 'decryptSecret').mockReturnValue('google-client-secret');
+    vi.spyOn(service as any, 'getApiBaseUrl').mockReturnValue('http://localhost:3001');
+    vi.spyOn(service as any, 'createGoogleDriveOAuthClient').mockResolvedValue({
       client: {
-        generateAuthUrl: jest.fn().mockReturnValue('https://accounts.google.test/oauth'),
+        generateAuthUrl: vi.fn().mockReturnValue('https://accounts.google.test/oauth'),
       },
     });
 
@@ -261,20 +261,20 @@ describe('SettingsService google auth config', () => {
     process.env['APP_SECRET_ENCRYPTION_KEY'] = 'settings-service-test-key';
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
-        update: jest.fn().mockResolvedValue({ id: 'config-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'config-1' }),
+        update: vi.fn().mockResolvedValue({ id: 'config-1' }),
       },
     } as any;
     const service = new SettingsService(db);
-    jest.spyOn(service as any, 'createGoogleDriveOAuthClient').mockResolvedValue({
+    vi.spyOn(service as any, 'createGoogleDriveOAuthClient').mockResolvedValue({
       client: {
-        getToken: jest.fn().mockResolvedValue({
+        getToken: vi.fn().mockResolvedValue({
           tokens: {
             refresh_token: 'refresh-token-1',
             id_token: 'id-token-1',
           },
         }),
-        verifyIdToken: jest.fn().mockResolvedValue({
+        verifyIdToken: vi.fn().mockResolvedValue({
           getPayload: () => ({
             email: 'owner@gmail.com',
             email_verified: true,
@@ -304,9 +304,9 @@ describe('SettingsService google auth config', () => {
 
   it('rejects Google Drive OAuth callback without a refresh token', async () => {
     const service = new SettingsService({} as any);
-    jest.spyOn(service as any, 'createGoogleDriveOAuthClient').mockResolvedValue({
+    vi.spyOn(service as any, 'createGoogleDriveOAuthClient').mockResolvedValue({
       client: {
-        getToken: jest.fn().mockResolvedValue({
+        getToken: vi.fn().mockResolvedValue({
           tokens: {
             id_token: 'id-token-1',
           },
@@ -323,8 +323,8 @@ describe('SettingsService google auth config', () => {
   it('disconnects Google Drive OAuth credentials', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'config-1' }),
-        update: jest.fn().mockResolvedValue({ id: 'config-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'config-1' }),
+        update: vi.fn().mockResolvedValue({ id: 'config-1' }),
       },
     } as any;
     const service = new SettingsService(db);
@@ -346,7 +346,7 @@ describe('Xây dựng thương hiệu công khai của SettingService', () => {
   it('Chỉ trả về các trường thông tin thương hiệu công khai an toàn từ cấu hình hệ thống', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           shopName: 'Cutepets',
           shopLogo: 'https://cdn.example/logo.png',
           googleAuthClientSecretEnc: 'secret',
@@ -373,7 +373,7 @@ describe('Xây dựng thương hiệu công khai của SettingService', () => {
   it('Khi thương hiệu công khai không có thông tin, hệ thống sẽ chuyển về tên ShopName', async () => {
     const db = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           shopName: '   ',
           shopLogo: '',
         }),

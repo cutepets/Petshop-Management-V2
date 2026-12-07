@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { formatFinanceVoucherNumber, generateFinanceVoucherNumber } from './finance-voucher.util';
 
 describe('finance voucher util', () => {
@@ -16,7 +17,7 @@ describe('finance voucher util', () => {
   it('increments from the latest voucher sharing the same prefix and date stem', async () => {
     const db = {
       transaction: {
-        findFirst: jest.fn().mockResolvedValue({ voucherNumber: 'PT260408009' }),
+        findFirst: vi.fn().mockResolvedValue({ voucherNumber: 'PT260408009' }),
       },
     } as any;
 

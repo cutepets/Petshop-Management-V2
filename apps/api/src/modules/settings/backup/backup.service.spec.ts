@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BackupService } from './backup.service';
 import * as bcrypt from 'bcryptjs';
 import { readFileSync } from 'fs';
@@ -34,7 +35,7 @@ describe('BackupService', () => {
     } else {
       process.env['BUILD_DATE'] = originalBuildDate;
     }
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   function createService() {
@@ -84,14 +85,14 @@ describe('BackupService', () => {
     ];
 
     const delegate = (state: any[]) => ({
-      findMany: jest.fn(async (args?: { where?: Record<string, unknown> }) => {
+      findMany: vi.fn(async (args?: { where?: Record<string, unknown> }) => {
         const notCategory = (args?.where as any)?.category?.not;
         if (notCategory) {
           return state.filter((entry) => entry.category !== notCategory);
         }
         return state;
       }),
-      deleteMany: jest.fn(async (args?: { where?: Record<string, unknown> }) => {
+      deleteMany: vi.fn(async (args?: { where?: Record<string, unknown> }) => {
         const notCategory = (args?.where as any)?.category?.not;
         if (notCategory) {
           for (let index = state.length - 1; index >= 0; index -= 1) {
@@ -103,14 +104,14 @@ describe('BackupService', () => {
         }
         state.splice(0, state.length);
       }),
-      createMany: jest.fn(async ({ data }: { data: any[] }) => {
+      createMany: vi.fn(async ({ data }: { data: any[] }) => {
         state.push(...data);
       }),
     });
 
     const db = {
       user: {
-        findUnique: jest.fn(async ({ where }: { where: { id: string } }) => {
+        findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
           if (where.id !== 'super-admin-1') return null;
           return {
             id: 'super-admin-1',
@@ -124,11 +125,11 @@ describe('BackupService', () => {
       printTemplate: delegate(printTemplatesState),
       moduleConfig: delegate(moduleConfigsState),
       storedAsset: delegate(storedAssetsState),
-      $transaction: jest.fn(async (callback: (tx: any) => Promise<void>) => callback(db)),
+      $transaction: vi.fn(async (callback: (tx: any) => Promise<void>) => callback(db)),
     } as any;
 
     const storageService = {
-      uploadAsset: jest.fn(),
+      uploadAsset: vi.fn(),
     } as any;
 
     return {
@@ -146,7 +147,7 @@ describe('BackupService', () => {
 
   it('rejects full data purge when the super admin password is invalid', async () => {
     const { service } = createService();
-    jest.spyOn(service, 'purgeModules').mockResolvedValue({ purgedModules: [] });
+    vi.spyOn(service, 'purgeModules').mockResolvedValue({ purgedModules: [] });
 
     await expect(
       service.purgeAllDataWithSuperAdminPassword('super-admin-1', 'wrong-password'),
@@ -157,7 +158,7 @@ describe('BackupService', () => {
 
   it('purges every registered module after verifying the super admin password', async () => {
     const { service } = createService();
-    const purgeModulesSpy = jest
+    const purgeModulesSpy = vi
       .spyOn(service, 'purgeModules')
       .mockResolvedValue({ purgedModules: ['operations.commerce'] });
 

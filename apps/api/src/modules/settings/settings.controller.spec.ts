@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { PERMISSIONS_KEY } from '../../common/decorators/permissions.decorator.js';
 import { PublicSettingsController, SettingsController } from './settings.controller';
 
@@ -24,7 +25,7 @@ describe('SettingsController permissions', () => {
 describe('PublicSettingsController', () => {
   it('exposes branding without permissions metadata', async () => {
     const settingsService = {
-      getPublicBranding: jest.fn().mockResolvedValue({
+      getPublicBranding: vi.fn().mockResolvedValue({
         success: true,
         data: { shopName: 'Cutepets Hanoi', shopLogo: null },
       }),
