@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { normalizeMoneyAmount, moneyAmountToInputString } from './payment-modal.utils';
 
 test('normalizes floating cart totals before converting them into payment input strings', () => {

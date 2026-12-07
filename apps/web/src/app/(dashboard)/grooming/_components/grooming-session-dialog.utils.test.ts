@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 // @ts-expect-error Node's strip-types runner needs the explicit .ts extension for this local test.
 import { canCancelGroomingSessionInDialog } from './grooming-session-dialog.utils.ts';

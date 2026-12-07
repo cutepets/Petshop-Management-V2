@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import { test } from 'vitest';
 import assert from 'node:assert/strict';
 // TypeScript disallows `.ts` specifiers here without a project-wide flag, but Node needs it for direct test execution.
 // @ts-ignore TS5097

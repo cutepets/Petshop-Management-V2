@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint . --ext .ts,.tsx",
     "type-check": "tsc --noEmit",
+    "test": "vitest run",
     "ui:editor": "node ../../scripts/react-rewrite-workspace.mjs 3000"
   },
   "dependencies": {

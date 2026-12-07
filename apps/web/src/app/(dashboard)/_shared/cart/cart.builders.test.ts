@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { buildProductCartItem } from './cart.builders';
 import { getCartItemDetailHref } from './cart.utils';

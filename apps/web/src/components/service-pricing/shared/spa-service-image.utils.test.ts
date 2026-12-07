@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 // @ts-ignore Node ESM test runner needs the explicit .ts extension here.
 import {
