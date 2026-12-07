@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import dynamic from 'next/dynamic'
 import { hotelApi, HotelStay } from '@/lib/api/hotel.api'
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthorization } from '@/hooks/useAuthorization'
@@ -8,8 +9,8 @@ import { useAuthStore } from '@/stores/auth.store'
 import { isToday } from 'date-fns'
 import { toast } from 'sonner'
 
-import CheckInDialog from './CheckInDialog'
-import StayDetailsDialog from './StayDetailsDialog'
+const CheckInDialog = dynamic(() => import('./CheckInDialog'), { ssr: false })
+const StayDetailsDialog = dynamic(() => import('./StayDetailsDialog'), { ssr: false })
 
 // ---- Utility helpers ----
 
@@ -99,11 +100,15 @@ function SmallPetCard({
   return (
     <div
       draggable={draggable}
-      onDragStart={draggable && onDragStart ? (e) => onDragStart(e, { type: 'booked', stayId: stay.id }) : undefined}
+      onDragStart={
+        draggable && onDragStart
+          ? (e) => onDragStart(e, { type: 'booked', stayId: stay.id })
+          : undefined
+      }
       onClick={onClick}
       className={`group relative flex flex-col items-center rounded-xl border p-2 transition-all ${
         isBooked
-          ? 'cursor-grab border-border bg-background-base hover:border-primary-500/40 hover:shadow-md active:cursor-grabbing'
+          ? 'border-border bg-background-base hover:border-primary-500/40 cursor-grab hover:shadow-md active:cursor-grabbing'
           : 'cursor-default border-emerald-500/20 bg-emerald-500/5'
       }`}
     >
@@ -111,7 +116,7 @@ function SmallPetCard({
         <button
           type="button"
           onClick={(e) => e.stopPropagation()}
-          className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-gray-600 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-500"
+          className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-gray-600 text-[10px] text-white opacity-0 transition-opacity hover:bg-gray-500 group-hover:opacity-100"
         >
           ×
         </button>
@@ -122,7 +127,7 @@ function SmallPetCard({
       </span>
 
       {stayLabel ? (
-        <p className="mb-1 mt-5 max-w-full truncate text-center text-[10px] font-black uppercase tracking-[0.08em] text-foreground">
+        <p className="text-foreground mb-1 mt-5 max-w-full truncate text-center text-[10px] font-black uppercase tracking-[0.08em]">
           {stayLabel}
         </p>
       ) : (
@@ -134,7 +139,7 @@ function SmallPetCard({
           {stay.petName?.charAt(0) || 'P'}
         </div>
         <div className="min-w-0 text-left">
-          <p className="truncate text-[11px] font-bold text-foreground">{stay.petName || '---'}</p>
+          <p className="text-foreground truncate text-[11px] font-bold">{stay.petName || '---'}</p>
           {petWeight ? (
             <span className="mt-0.5 inline-flex rounded-full bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold text-orange-600">
               {petWeight}
@@ -143,9 +148,13 @@ function SmallPetCard({
         </div>
       </div>
 
-      <p className="max-w-full truncate text-[9px] font-medium text-foreground-muted">{ownerPhone}</p>
+      <p className="text-foreground-muted max-w-full truncate text-[9px] font-medium">
+        {ownerPhone}
+      </p>
 
-      {isBooked && <p className="mt-0.5 text-[9px] font-semibold text-blue-500">{daysInfo.label}</p>}
+      {isBooked && (
+        <p className="mt-0.5 text-[9px] font-semibold text-blue-500">{daysInfo.label}</p>
+      )}
 
       {!isBooked && (
         <div className="mt-1 flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5">
@@ -194,12 +203,12 @@ function CageCell({
       onClick={!isOccupied ? onClick : undefined}
       className={`relative aspect-square rounded-2xl border-2 transition-all duration-150 ${
         isDragTarget
-          ? 'scale-[1.03] border-primary-500 bg-primary-500/10 shadow-lg shadow-primary-500/20'
+          ? 'border-primary-500 bg-primary-500/10 shadow-primary-500/20 scale-[1.03] shadow-lg'
           : isDragging
             ? 'scale-90 opacity-30'
             : isOccupied
               ? 'border-border hover:border-primary-500/30 hover:shadow-md'
-              : 'border-dashed border-border/40 hover:border-primary-500/30 hover:bg-primary-500/5'
+              : 'border-border/40 hover:border-primary-500/30 hover:bg-primary-500/5 border-dashed'
       }`}
     >
       {isOccupied && stay ? (
@@ -208,7 +217,7 @@ function CageCell({
           draggable
           onDragStart={(e) => onDragStart?.(e, { type: 'slot', slotIndex })}
           onClick={onClick}
-          className="flex h-full w-full cursor-grab flex-col rounded-xl bg-background-base p-2 text-center active:cursor-grabbing hover:shadow-lg"
+          className="bg-background-base flex h-full w-full cursor-grab flex-col rounded-xl p-2 text-center hover:shadow-lg active:cursor-grabbing"
         >
           {daysInfo && (
             <span className="absolute left-2 top-2 text-xs font-black text-blue-500">
@@ -221,7 +230,7 @@ function CageCell({
           </span>
 
           {stayLabel ? (
-            <p className="mt-6 max-w-full truncate px-1 text-center text-[11px] font-black uppercase tracking-[0.08em] text-foreground">
+            <p className="text-foreground mt-6 max-w-full truncate px-1 text-center text-[11px] font-black uppercase tracking-[0.08em]">
               {stayLabel}
             </p>
           ) : (
@@ -234,7 +243,9 @@ function CageCell({
                 {stay.petName?.charAt(0) || 'P'}
               </div>
               <div className="min-w-0 text-left">
-                <p className="truncate text-sm font-bold text-foreground">{stay.petName || '---'}</p>
+                <p className="text-foreground truncate text-sm font-bold">
+                  {stay.petName || '---'}
+                </p>
                 {petWeight ? (
                   <span className="mt-1 inline-flex rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-bold text-orange-600">
                     {petWeight}
@@ -243,14 +254,14 @@ function CageCell({
               </div>
             </div>
 
-            <p className="mt-3 truncate text-left text-[11px] font-medium text-foreground-muted">
+            <p className="text-foreground-muted mt-3 truncate text-left text-[11px] font-medium">
               {ownerPhone}
             </p>
           </div>
         </button>
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center rounded-xl p-2 text-center">
-          <span className="text-lg text-foreground-muted/30">+</span>
+          <span className="text-foreground-muted/30 text-lg">+</span>
         </div>
       )}
     </div>
@@ -436,41 +447,52 @@ export default function CageGrid({
   )
 
   if (isLoading) {
-    return <div className="flex h-full items-center justify-center text-foreground-muted">Đang tải dữ liệu...</div>
+    return (
+      <div className="text-foreground-muted flex h-full items-center justify-center">
+        Đang tải dữ liệu...
+      </div>
+    )
   }
 
   return (
-    <div className="flex h-full gap-3">
-      <aside className={`${showBookedPanel ? 'flex' : 'hidden'} w-36 shrink-0 flex-col rounded-2xl border border-border bg-background-secondary/50`}>
-        <div className="flex items-center justify-between border-b border-border/50 px-3 py-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground-muted">Đặt lịch</h3>
-          <span className="rounded-full bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-bold text-blue-500">
+    <div className="flex h-full min-w-0 flex-col gap-3 md:flex-row">
+      <aside
+        className={`${showBookedPanel ? 'flex' : 'hidden'} border-border bg-background-base w-full shrink-0 flex-col rounded-xl border md:w-36`}
+      >
+        <div className="border-border/50 flex items-center justify-between border-b px-3 py-2">
+          <h3 className="text-foreground-muted text-xs font-bold uppercase tracking-wider">
+            Đặt lịch
+          </h3>
+          <span className="rounded-full bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-blue-500">
             {bookedStays.length}
           </span>
         </div>
-        <div className="custom-scrollbar flex-1 space-y-2 overflow-y-auto p-2">
+        <div className="custom-scrollbar flex flex-row gap-2 overflow-x-auto p-2 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-hidden">
           {bookedStays.map((stay) => (
-            <SmallPetCard
-              key={stay.id}
-              stay={stay}
-              draggable={canCheckIn}
-              onDragStart={handleDragStart}
-              onClick={() => {
-                setSelectedSlot(null)
-                setSelectedStay(stay)
-                setIsStayDetailsOpen(true)
-              }}
-              variant="booked"
-            />
+            <div key={stay.id} className="w-32 shrink-0 md:w-full">
+              <SmallPetCard
+                stay={stay}
+                draggable={canCheckIn}
+                onDragStart={handleDragStart}
+                onClick={() => {
+                  setSelectedSlot(null)
+                  setSelectedStay(stay)
+                  setIsStayDetailsOpen(true)
+                }}
+                variant="booked"
+              />
+            </div>
           ))}
           {bookedStays.length === 0 && (
-            <p className="py-8 text-center text-[10px] text-foreground-muted/50">Không có đặt lịch nào</p>
+            <p className="text-foreground-muted/50 w-full py-4 text-center text-[10px] md:py-8">
+              Không có đặt lịch nào
+            </p>
           )}
         </div>
       </aside>
 
       <main
-        className="flex min-w-0 flex-1 flex-col"
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
         onDragOver={handleCenterDragOver}
         onDragLeave={handleCenterDragLeave}
         onDrop={(e) => {
@@ -491,16 +513,16 @@ export default function CageGrid({
         }}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-black uppercase tracking-wider text-foreground">Trông giữ</h2>
+          <h2 className="text-foreground text-sm font-black uppercase tracking-wider">Trông giữ</h2>
           <div className="flex items-center gap-3">
-            <span className="text-xs text-foreground-muted">
+            <span className="text-foreground-muted text-xs tabular-nums">
               {boardingStays.length}/{SLOTS.length}
             </span>
           </div>
         </div>
 
         <div className="custom-scrollbar w-full max-w-full flex-1 overflow-y-auto">
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 2xl:grid-cols-10">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 2xl:grid-cols-10">
             {SLOTS.map((slotIndex) => {
               const stay = slotStayMap.get(slotIndex)
               const isDragTarget =
@@ -529,7 +551,7 @@ export default function CageGrid({
       </main>
 
       <aside
-        className={`${showCheckedOutPanel ? 'flex' : 'hidden'} w-36 shrink-0 flex-col rounded-2xl border border-emerald-500/20 bg-emerald-500/10`}
+        className={`${showCheckedOutPanel ? 'flex' : 'hidden'} w-full shrink-0 flex-col rounded-xl border border-emerald-500/20 bg-emerald-500/10 md:w-36`}
         onDragOver={(e) => {
           e.preventDefault()
           e.dataTransfer.dropEffect = 'move'
@@ -545,45 +567,53 @@ export default function CageGrid({
           }
         }}
       >
-        <div className="flex items-center justify-between border-b border-emerald-500/20 px-3 py-2.5">
+        <div className="flex items-center justify-between border-b border-emerald-500/20 px-3 py-2">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-600">Đã trả</h3>
-            <p className="text-[9px] text-emerald-500/60">Hôm nay</p>
+            <p className="text-[9px] text-emerald-500/70">Hôm nay</p>
           </div>
-          <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600">
+          <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-emerald-600">
             {checkedOutToday.length}
           </span>
         </div>
-        <div className="custom-scrollbar flex-1 space-y-2 overflow-y-auto p-2">
+        <div className="custom-scrollbar flex flex-row gap-2 overflow-x-auto p-2 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-hidden">
           {checkedOutToday.map((stay) => (
-            <SmallPetCard key={stay.id} stay={stay} variant="checkedout" />
+            <div key={stay.id} className="w-32 shrink-0 md:w-full">
+              <SmallPetCard stay={stay} variant="checkedout" />
+            </div>
           ))}
           {checkedOutToday.length === 0 && (
-            <p className="py-8 text-center text-[10px] text-emerald-500/30">Chưa có thú nào trả</p>
+            <p className="w-full py-4 text-center text-[10px] text-emerald-600/50 md:py-8">
+              Chưa có thú nào trả
+            </p>
           )}
         </div>
       </aside>
 
-      <StayDetailsDialog
-        stay={selectedStay}
-        actionSlotIndex={selectedSlot}
-        isOpen={isStayDetailsOpen}
-        onClose={() => {
-          setIsStayDetailsOpen(false)
-          setSelectedSlot(null)
-          setSelectedStay(null)
-        }}
-      />
-      <CheckInDialog
-        slotIndex={selectedSlot}
-        bookedStay={selectedStay?.status === 'BOOKED' ? selectedStay : null}
-        isOpen={isCheckInDialogOpen}
-        onClose={() => {
-          setIsCheckInDialogOpen(false)
-          setSelectedSlot(null)
-          setSelectedStay(null)
-        }}
-      />
+      {isStayDetailsOpen ? (
+        <StayDetailsDialog
+          stay={selectedStay}
+          actionSlotIndex={selectedSlot}
+          isOpen={isStayDetailsOpen}
+          onClose={() => {
+            setIsStayDetailsOpen(false)
+            setSelectedSlot(null)
+            setSelectedStay(null)
+          }}
+        />
+      ) : null}
+      {isCheckInDialogOpen ? (
+        <CheckInDialog
+          slotIndex={selectedSlot}
+          bookedStay={selectedStay?.status === 'BOOKED' ? selectedStay : null}
+          isOpen={isCheckInDialogOpen}
+          onClose={() => {
+            setIsCheckInDialogOpen(false)
+            setSelectedSlot(null)
+            setSelectedStay(null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

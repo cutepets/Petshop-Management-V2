@@ -10,8 +10,14 @@ export const metadata: Metadata = {
 
 export default function FinanceVoucherPage() {
   return (
-    <PageContainer maxWidth="full" className="!h-full !min-h-0 !gap-0 !overflow-hidden !py-4">
-      <Suspense fallback={<div>Loading finance workspace...</div>}>
+    <PageContainer maxWidth="full" variant="data-list">
+      <Suspense
+        fallback={
+          <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
+            Đang tải chi tiết phiếu...
+          </div>
+        }
+      >
         <FinanceWorkspace />
       </Suspense>
     </PageContainer>

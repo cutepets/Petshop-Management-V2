@@ -6,9 +6,16 @@ import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, Camera, Keyboard, ScanLine } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { PageContent, PageHeader } from '@/components/layout/PageLayout'
 import { equipmentApi } from '@/lib/equipment'
 import { useEquipmentAccess } from './use-equipment-access'
+import {
+  FormField,
+  FormSection,
+  FormWorkspace,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+} from '@/components/ui/form-layout'
 
 export function EquipmentScanView() {
   const router = useRouter()
@@ -48,7 +55,11 @@ export function EquipmentScanView() {
   })
 
   useEffect(() => {
-    setCameraSupported(typeof navigator !== 'undefined' && 'mediaDevices' in navigator && 'BarcodeDetector' in window)
+    setCameraSupported(
+      typeof navigator !== 'undefined' &&
+        'mediaDevices' in navigator &&
+        'BarcodeDetector' in window,
+    )
   }, [])
 
   useEffect(() => {
@@ -56,6 +67,18 @@ export function EquipmentScanView() {
     if (canAccessScan) return
     router.replace('/dashboard')
   }, [canAccessScan, isAuthLoading, router])
+
+  const stopCamera = () => {
+    if (frameRef.current) {
+      window.cancelAnimationFrame(frameRef.current)
+      frameRef.current = null
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop())
+    streamRef.current = null
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+  }
 
   useEffect(() => {
     if (!cameraEnabled || !cameraSupported) return
@@ -118,51 +141,47 @@ export function EquipmentScanView() {
     }
   }, [cameraEnabled, cameraSupported, scanMutation])
 
-  const stopCamera = () => {
-    if (frameRef.current) {
-      window.cancelAnimationFrame(frameRef.current)
-      frameRef.current = null
-    }
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-    streamRef.current = null
-    if (videoRef.current) {
-      videoRef.current.srcObject = null
-    }
-  }
-
   if (isAuthLoading) {
-    return <PageContent>Đang kiểm tra quyền truy cập...</PageContent>
+    return (
+      <FormWorkspace>
+        <FormSection>
+          <p className="text-foreground-muted text-sm">Đang kiểm tra quyền truy cập...</p>
+        </FormSection>
+      </FormWorkspace>
+    )
   }
 
   if (!canAccessScan) {
-    return <PageContent>Đang chuyển hướng...</PageContent>
+    return (
+      <FormWorkspace>
+        <FormSection>
+          <p className="text-foreground-muted text-sm">Đang chuyển hướng...</p>
+        </FormSection>
+      </FormWorkspace>
+    )
   }
 
   return (
-    <>
-      <PageHeader
-        title="Quét thiết bị"
-        description="Ưu tiên camera trên mobile. Nếu trình duyệt không hỗ trợ, nhập tay mã thiết bị."
-        actions={
-          <Link
-            href="/equipment"
-            className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-background-secondary px-4 py-2 text-sm"
-          >
-            <ArrowLeft size={16} />
-            Về danh sách
-          </Link>
-        }
-      />
+    <FormWorkspace>
+      <div className="border-border bg-background-secondary shadow-xs flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+        <div className="min-w-0">
+          <h1 className="text-foreground-base text-lg font-bold">Quét thiết bị</h1>
+          <p className="text-foreground-muted mt-0.5 text-xs">
+            Ưu tiên camera trên mobile. Nếu trình duyệt không hỗ trợ, nhập tay mã thiết bị.
+          </p>
+        </div>
+        <Link href="/equipment" className={uiButtonSecondaryClass}>
+          <ArrowLeft size={15} />
+          Về danh sách
+        </Link>
+      </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_420px]">
-        <PageContent>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-lg font-semibold text-foreground-base">Camera QR</p>
-              <p className="mt-1 text-sm text-foreground-secondary">
-                Mở camera sau của thiết bị để quét mã dạng <span className="font-semibold">TB0001</span>.
-              </p>
-            </div>
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.25fr)_400px]">
+        <FormSection
+          title="Camera QR"
+          description="Mở camera sau của thiết bị để quét mã dạng TB0001."
+          icon={<Camera size={15} />}
+          actions={
             <button
               type="button"
               onClick={() => {
@@ -174,35 +193,30 @@ export function EquipmentScanView() {
                 }
               }}
               disabled={!cameraSupported}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className={uiButtonPrimaryClass}
             >
-              <Camera size={16} />
+              <Camera size={15} />
               {cameraEnabled ? 'Tắt camera' : 'Bật camera'}
             </button>
-          </div>
-
-          <div className="overflow-hidden rounded-3xl border border-border/60 bg-black/60">
+          }
+        >
+          <div className="border-border overflow-hidden rounded-xl border bg-slate-950">
             <video ref={videoRef} playsInline muted className="aspect-[4/3] w-full object-cover" />
           </div>
 
           {!cameraSupported ? (
-            <p className="mt-4 text-sm text-amber-300">
-              Trình duyệt hiện tại chưa hỗ trợ BarcodeDetector. Vui lòng dùng nhập tay hoặc mở trên Chrome mobile mới.
+            <p className="mt-3 text-xs font-medium text-amber-700 dark:text-amber-300">
+              Trình duyệt hiện tại chưa hỗ trợ BarcodeDetector. Vui lòng dùng nhập tay hoặc mở trên
+              Chrome mobile mới.
             </p>
           ) : null}
-        </PageContent>
+        </FormSection>
 
-        <PageContent>
-          <div className="mb-5 flex items-center gap-3">
-            <div className="rounded-2xl bg-primary-500/10 p-3 text-primary-400">
-              <Keyboard size={20} />
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-foreground-base">Nhập tay / máy quét USB</p>
-              <p className="text-sm text-foreground-secondary">Hỗ trợ scanner kiểu keyboard wedge.</p>
-            </div>
-          </div>
-
+        <FormSection
+          title="Nhập tay / máy quét USB"
+          description="Hỗ trợ scanner kiểu keyboard wedge."
+          icon={<Keyboard size={15} />}
+        >
           <form
             onSubmit={(event) => {
               event.preventDefault()
@@ -214,32 +228,32 @@ export function EquipmentScanView() {
             }}
             className="space-y-4"
           >
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-foreground-base">Mã thiết bị</span>
+            <FormField label="Mã thiết bị">
               <input
                 value={code}
                 onChange={(event) => setCode(event.target.value.toUpperCase())}
                 placeholder="TB0001"
                 autoFocus
-                className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-4 text-lg font-semibold tracking-[0.2em] outline-none"
+                className={`${uiInputClass} h-11 font-mono text-base font-semibold tracking-[0.18em]`}
               />
-            </label>
+            </FormField>
 
             <button
               type="submit"
               disabled={scanMutation.isPending}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary-500 px-4 py-4 text-sm font-semibold text-white disabled:opacity-60"
+              className={`${uiButtonPrimaryClass} w-full`}
             >
-              <ScanLine size={18} />
+              <ScanLine size={16} />
               {scanMutation.isPending ? 'Đang xử lý...' : 'Resolve mã thiết bị'}
             </button>
           </form>
 
-          <div className="mt-5 rounded-2xl border border-border/60 bg-background-base p-4 text-sm text-foreground-secondary">
-            Nếu mã đã tồn tại, hệ thống mở chi tiết thiết bị. Nếu mã chưa có, hệ thống chuyển về form tạo mới với mã đã điền sẵn.
+          <div className="border-border bg-background-tertiary/60 text-foreground-secondary mt-4 rounded-lg border p-3 text-xs">
+            Nếu mã đã tồn tại, hệ thống mở chi tiết thiết bị. Nếu mã chưa có, hệ thống chuyển về
+            form tạo mới với mã đã điền sẵn.
           </div>
-        </PageContent>
+        </FormSection>
       </div>
-    </>
+    </FormWorkspace>
   )
 }

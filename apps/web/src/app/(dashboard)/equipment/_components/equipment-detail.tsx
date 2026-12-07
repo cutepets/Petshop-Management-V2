@@ -3,14 +3,25 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Archive } from 'lucide-react'
+import { Archive, ArrowLeft, History } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { PageContent, PageHeader } from '@/components/layout/PageLayout'
 import { settingsApi } from '@/lib/api'
 import { equipmentApi, type EquipmentStatus } from '@/lib/equipment'
 import { useEquipmentAccess } from './use-equipment-access'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import {
+  FormField,
+  FormGrid,
+  FormSection,
+  FormWorkspace,
+  uiButtonDangerClass,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
 
 type DetailForm = {
   name: string
@@ -63,7 +74,6 @@ export function EquipmentDetail({ code }: { code: string }) {
   const {
     allowedBranches,
     isLoading: isAuthLoading,
-    canRead,
     canUpdate,
     canArchive,
     canReadBranches,
@@ -195,65 +205,96 @@ export function EquipmentDetail({ code }: { code: string }) {
   }
 
   if (isAuthLoading) {
-    return <PageContent>Đang kiểm tra quyền truy cập...</PageContent>
+    return (
+      <FormWorkspace>
+        <FormSection>
+          <p className="text-foreground-muted text-sm">Đang kiểm tra quyền truy cập...</p>
+        </FormSection>
+      </FormWorkspace>
+    )
   }
 
   if (!canAccessDetail) {
-    return <PageContent>Đang chuyển hướng...</PageContent>
+    return (
+      <FormWorkspace>
+        <FormSection>
+          <p className="text-foreground-muted text-sm">Đang chuyển hướng...</p>
+        </FormSection>
+      </FormWorkspace>
+    )
   }
 
   if (detailQuery.isLoading) {
-    return <PageContent>Đang tải thông tin thiết bị...</PageContent>
+    return (
+      <FormWorkspace>
+        <FormSection>
+          <p className="text-foreground-muted text-sm">Đang tải thông tin thiết bị...</p>
+        </FormSection>
+      </FormWorkspace>
+    )
   }
 
   if (detailQuery.isError) {
     const status = (detailQuery.error as any)?.response?.status
     if (status === 403) {
-      return <PageContent>Bạn không có quyền xem chi tiết thiết bị này.</PageContent>
+      return (
+        <FormWorkspace>
+          <FormSection>
+            <p className="text-sm text-red-600 dark:text-red-400">
+              Bạn không có quyền xem chi tiết thiết bị này.
+            </p>
+          </FormSection>
+        </FormWorkspace>
+      )
     }
   }
 
   if (!detailQuery.data) {
-    return <PageContent>Không tìm thấy thiết bị.</PageContent>
+    return (
+      <FormWorkspace>
+        <FormSection>
+          <p className="text-foreground-muted text-sm">Không tìm thấy thiết bị.</p>
+        </FormSection>
+      </FormWorkspace>
+    )
   }
 
   return (
-    <>
-      <PageHeader
-        title={`${detailQuery.data.code} · ${detailQuery.data.name}`}
-        description={
-          canUpdate
-            ? 'Cập nhật thông tin, vị trí, bảo hành và theo dõi lịch sử thay đổi.'
-            : 'Xem thông tin, vị trí, bảo hành và lịch sử thay đổi của thiết bị.'
-        }
-        actions={
-          <div className="flex gap-3">
-            <Link
-              href="/equipment"
-              className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-background-secondary px-4 py-2 text-sm"
+    <FormWorkspace>
+      <div className="border-border bg-background-secondary shadow-xs flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+        <div className="min-w-0">
+          <h1 className="text-foreground-base truncate text-lg font-bold">
+            {detailQuery.data.code} · {detailQuery.data.name}
+          </h1>
+          <p className="text-foreground-muted mt-0.5 text-xs">
+            {canUpdate
+              ? 'Cập nhật thông tin, vị trí, bảo hành và theo dõi lịch sử thay đổi.'
+              : 'Xem thông tin, vị trí, bảo hành và lịch sử thay đổi của thiết bị.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/equipment" className={uiButtonSecondaryClass}>
+            <ArrowLeft size={15} />
+            Quay lại
+          </Link>
+          {canArchive ? (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!(await confirmDialog(`Lưu trữ thiết bị ${detailQuery.data?.code}?`))) return
+                archiveMutation.mutate()
+              }}
+              className={uiButtonDangerClass}
             >
-              <ArrowLeft size={16} />
-              Quay lại
-            </Link>
-            {canArchive ? (
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!(await confirmDialog(`Lưu trữ thiết bị ${detailQuery.data?.code}?`))) return
-                  archiveMutation.mutate()
-                }}
-                className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 px-4 py-2 text-sm text-rose-300"
-              >
-                <Archive size={16} />
-                Lưu trữ
-              </button>
-            ) : null}
-          </div>
-        }
-      />
+              <Archive size={15} />
+              Lưu trữ
+            </button>
+          ) : null}
+        </div>
+      </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_440px]">
-        <PageContent>
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <FormSection title="Thông tin thiết bị">
           <form
             onSubmit={(event) => {
               event.preventDefault()
@@ -261,214 +302,246 @@ export function EquipmentDetail({ code }: { code: string }) {
             }}
             className="space-y-4"
           >
-            <fieldset disabled={!canUpdate} className="space-y-4 disabled:cursor-not-allowed disabled:opacity-70">
-            <div className="grid gap-3 md:grid-cols-2">
-              <Field label="Tên thiết bị">
-                <input
-                  value={form.name}
-                  onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-              <Field label="Trạng thái">
-                <select
-                  value={form.status}
-                  onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as EquipmentStatus }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                >
-                  {STATUS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <Field label="Model">
-                <input
-                  value={form.model}
-                  onChange={(event) => setForm((current) => ({ ...current, model: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-              <Field label="Serial number">
-                <input
-                  value={form.serialNumber}
-                  onChange={(event) => setForm((current) => ({ ...current, serialNumber: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <Field label="Chi nhánh">
-                <select
-                  value={form.branchId}
-                  onChange={(event) => setForm((current) => ({ ...current, branchId: event.target.value, locationPresetId: '' }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                >
-                  <option value="">Chọn chi nhánh</option>
-                  {(branchesQuery.data as any[] | undefined)?.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Loại thiết bị">
-                <select
-                  value={form.categoryId}
-                  onChange={(event) => setForm((current) => ({ ...current, categoryId: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                >
-                  <option value="">Chọn loại</option>
-                  {(categoriesQuery.data ?? []).map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <Field label="Vị trí">
-                <select
-                  value={form.locationPresetId}
-                  onChange={(event) => setForm((current) => ({ ...current, locationPresetId: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                >
-                  <option value="">Chọn preset vị trí</option>
-                  {(locationsQuery.data ?? [])
-                    .filter((location) => !form.branchId || location.branchId === form.branchId)
-                    .map((location) => (
-                      <option key={location.id} value={location.id}>
-                        {location.name}
+            <fieldset
+              disabled={!canUpdate}
+              className="space-y-4 disabled:cursor-not-allowed disabled:opacity-75"
+            >
+              <FormGrid cols={2}>
+                <FormField label="Tên thiết bị">
+                  <input
+                    value={form.name}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, name: event.target.value }))
+                    }
+                    className={uiInputClass}
+                  />
+                </FormField>
+                <FormField label="Trạng thái">
+                  <select
+                    value={form.status}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        status: event.target.value as EquipmentStatus,
+                      }))
+                    }
+                    className={uiSelectClass}
+                  >
+                    {STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
                       </option>
                     ))}
-                </select>
-              </Field>
-              <Field label="Người đang dùng">
-                <input
-                  value={form.holderName}
-                  onChange={(event) => setForm((current) => ({ ...current, holderName: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-3">
-              <Field label="Ngày mua">
-                <input
-                  type="date"
-                  value={form.purchaseDate}
-                  onChange={(event) => setForm((current) => ({ ...current, purchaseDate: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-              <Field label="Đưa vào dùng">
-                <input
-                  type="date"
-                  value={form.inServiceDate}
-                  onChange={(event) => setForm((current) => ({ ...current, inServiceDate: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-              <Field label="Bảo hành đến">
-                <input
-                  type="date"
-                  value={form.warrantyUntil}
-                  onChange={(event) => setForm((current) => ({ ...current, warrantyUntil: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <Field label="Giá trị">
-                <input
-                  type="number"
-                  min="0"
-                  value={form.purchaseValue}
-                  onChange={(event) => setForm((current) => ({ ...current, purchaseValue: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-              <Field label="Ảnh thiết bị">
-                <div className="space-y-2">
-                  <input type="file" accept="image/*" onChange={handleUpload} className="block w-full text-sm" />
+                  </select>
+                </FormField>
+                <FormField label="Model">
                   <input
-                    value={form.imageUrl}
-                    onChange={(event) => setForm((current) => ({ ...current, imageUrl: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                    placeholder="URL ảnh"
+                    value={form.model}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, model: event.target.value }))
+                    }
+                    className={uiInputClass}
                   />
+                </FormField>
+                <FormField label="Serial number">
+                  <input
+                    value={form.serialNumber}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, serialNumber: event.target.value }))
+                    }
+                    className={uiInputClass}
+                  />
+                </FormField>
+                <FormField label="Chi nhánh">
+                  <select
+                    value={form.branchId}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        branchId: event.target.value,
+                        locationPresetId: '',
+                      }))
+                    }
+                    className={uiSelectClass}
+                  >
+                    <option value="">Chọn chi nhánh</option>
+                    {(branchesQuery.data as any[] | undefined)?.map((branch) => (
+                      <option key={branch.id} value={branch.id}>
+                        {branch.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label="Loại thiết bị">
+                  <select
+                    value={form.categoryId}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, categoryId: event.target.value }))
+                    }
+                    className={uiSelectClass}
+                  >
+                    <option value="">Chọn loại</option>
+                    {(categoriesQuery.data ?? []).map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label="Vị trí">
+                  <select
+                    value={form.locationPresetId}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, locationPresetId: event.target.value }))
+                    }
+                    className={uiSelectClass}
+                  >
+                    <option value="">Chọn preset vị trí</option>
+                    {(locationsQuery.data ?? [])
+                      .filter((location) => !form.branchId || location.branchId === form.branchId)
+                      .map((location) => (
+                        <option key={location.id} value={location.id}>
+                          {location.name}
+                        </option>
+                      ))}
+                  </select>
+                </FormField>
+                <FormField label="Người đang dùng">
+                  <input
+                    value={form.holderName}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, holderName: event.target.value }))
+                    }
+                    className={uiInputClass}
+                  />
+                </FormField>
+              </FormGrid>
+
+              <FormGrid cols={3}>
+                <FormField label="Ngày mua">
+                  <input
+                    type="date"
+                    value={form.purchaseDate}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, purchaseDate: event.target.value }))
+                    }
+                    className={uiInputClass}
+                  />
+                </FormField>
+                <FormField label="Đưa vào dùng">
+                  <input
+                    type="date"
+                    value={form.inServiceDate}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, inServiceDate: event.target.value }))
+                    }
+                    className={uiInputClass}
+                  />
+                </FormField>
+                <FormField label="Bảo hành đến">
+                  <input
+                    type="date"
+                    value={form.warrantyUntil}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, warrantyUntil: event.target.value }))
+                    }
+                    className={uiInputClass}
+                  />
+                </FormField>
+              </FormGrid>
+
+              <FormGrid cols={2}>
+                <FormField label="Giá trị">
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.purchaseValue}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, purchaseValue: event.target.value }))
+                    }
+                    className={uiInputClass}
+                  />
+                </FormField>
+                <FormField label="Ảnh thiết bị">
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUpload}
+                      className="text-foreground-secondary block w-full text-xs"
+                    />
+                    <input
+                      value={form.imageUrl}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, imageUrl: event.target.value }))
+                      }
+                      className={uiInputClass}
+                      placeholder="URL ảnh"
+                    />
+                  </div>
+                </FormField>
+              </FormGrid>
+
+              <FormField label="Ghi chú">
+                <textarea
+                  rows={4}
+                  value={form.note}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, note: event.target.value }))
+                  }
+                  className={uiTextareaClass}
+                />
+              </FormField>
+
+              {canUpdate ? (
+                <div className="border-border flex justify-end border-t pt-3">
+                  <button
+                    type="submit"
+                    disabled={updateMutation.isPending}
+                    className={uiButtonPrimaryClass}
+                  >
+                    {updateMutation.isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
+                  </button>
                 </div>
-              </Field>
-            </div>
-
-            <Field label="Ghi chú">
-              <textarea
-                rows={5}
-                value={form.note}
-                onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
-                className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              />
-            </Field>
-
-            {canUpdate ? (
-              <button
-                type="submit"
-                disabled={updateMutation.isPending}
-                className="rounded-xl bg-primary-500 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {updateMutation.isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
-              </button>
-            ) : null}
+              ) : null}
             </fieldset>
           </form>
-        </PageContent>
+        </FormSection>
 
-        <PageContent>
-          <div className="mb-5">
-            <p className="text-lg font-semibold text-foreground-base">Lịch sử cập nhật</p>
-            <p className="mt-1 text-sm text-foreground-secondary">Theo dõi ai đã chỉnh sửa thiết bị và vào lúc nào.</p>
-          </div>
-
-          <div className="space-y-3">
+        <FormSection
+          title="Lịch sử cập nhật"
+          description="Theo dõi ai đã chỉnh sửa thiết bị và vào lúc nào."
+          icon={<History size={15} />}
+        >
+          <div className="space-y-2.5">
             {historyQuery.isLoading ? (
-              <div className="text-sm text-foreground-secondary">Đang tải lịch sử...</div>
+              <div className="text-foreground-muted text-sm">Đang tải lịch sử...</div>
             ) : (historyQuery.data ?? []).length === 0 ? (
-              <div className="text-sm text-foreground-secondary">Chưa có lịch sử cập nhật.</div>
+              <div className="text-foreground-muted text-sm">Chưa có lịch sử cập nhật.</div>
             ) : (
               historyQuery.data?.map((entry) => (
-                <div key={entry.id} className="rounded-2xl border border-border/60 bg-background-base px-4 py-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="font-medium text-foreground-base">{entry.summary}</p>
-                    <span className="text-xs text-foreground-muted">
+                <div
+                  key={entry.id}
+                  className="border-border bg-background-tertiary/50 rounded-lg border px-3.5 py-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-foreground-base min-w-0 truncate text-[13px] font-semibold">
+                      {entry.summary}
+                    </p>
+                    <span className="text-foreground-muted shrink-0 text-[11.5px] tabular-nums">
                       {new Date(entry.createdAt).toLocaleString('vi-VN')}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-foreground-secondary">
-                    {entry.actor?.fullName || 'Hệ thống'} {entry.actor?.username ? `· ${entry.actor.username}` : ''}
+                  <p className="text-foreground-secondary mt-0.5 text-xs">
+                    {entry.actor?.fullName || 'Hệ thống'}{' '}
+                    {entry.actor?.username ? `· ${entry.actor.username}` : ''}
                   </p>
                 </div>
               ))
             )}
           </div>
-        </PageContent>
+        </FormSection>
       </div>
-    </>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-foreground-base">{label}</span>
-      {children}
-    </label>
+    </FormWorkspace>
   )
 }

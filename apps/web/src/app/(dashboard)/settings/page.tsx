@@ -1,13 +1,13 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
-import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowRightLeft,
   Bell,
+  Bot,
   Check,
-  CheckCircle2,
   Database,
   FileText,
   History,
@@ -18,48 +18,112 @@ import {
   Palette,
   PlugZap,
   Printer,
-  Save,
-  Settings,
   Store,
   Zap,
-  Bot,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { cn } from '@/lib/utils'
 import { ThemeTogglePremium } from '@/components/ui/dark-mode-button'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import { FormGrid, FormSection, FormWorkspace, uiInputClass } from '@/components/ui/form-layout'
+import { StickyActionBar } from '@/components/ui/sticky-action-bar'
+import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { useThemeStore } from '@/stores/theme.store'
 import { useAnimationStore, type AnimConfig } from '@/stores/animation.store'
-import { TabBackup } from './components/TabBackup'
-import { TabPayments } from './components/TabPayments'
-import { TabBranches } from './components/TabBranches'
-import { TabGeneral } from './components/TabGeneral'
-import { TabHistory } from './components/TabHistory'
-import { TabNotifications } from './components/TabNotifications'
-import { TabPrintTemplates } from './components/TabPrintTemplates'
-import { TabModules } from './components/TabModules'
-import { TabAbout } from './components/TabAbout'
-import { TabStorageAssets } from './components/TabStorageAssets'
-import { TabSapoIntegration } from './components/TabSapoIntegration'
-import AiSettingsPage from './ai/page'
 
-type SettingsTabConfig = {
-  id: string
-  label: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
+function SettingsTabSkeleton() {
+  return (
+    <div className="space-y-3.5">
+      <div className="bg-background-tertiary h-10 w-64 animate-pulse rounded-lg" />
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+        <div className="border-border bg-background-secondary h-64 animate-pulse rounded-xl border lg:col-span-8" />
+        <div className="border-border bg-background-secondary h-64 animate-pulse rounded-xl border lg:col-span-4" />
+      </div>
+      <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-3">
+        <div className="border-border bg-background-secondary h-36 animate-pulse rounded-xl border" />
+        <div className="border-border bg-background-secondary h-36 animate-pulse rounded-xl border" />
+        <div className="border-border bg-background-secondary h-36 animate-pulse rounded-xl border" />
+      </div>
+    </div>
+  )
+}
+
+const TabGeneral = dynamic(
+  () => import('./components/TabGeneral').then((mod) => ({ default: mod.TabGeneral })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabBranches = dynamic(
+  () => import('./components/TabBranches').then((mod) => ({ default: mod.TabBranches })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabPayments = dynamic(
+  () => import('./components/TabPayments').then((mod) => ({ default: mod.TabPayments })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabPrintTemplates = dynamic(
+  () =>
+    import('./components/TabPrintTemplates').then((mod) => ({
+      default: mod.TabPrintTemplates,
+    })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabBackup = dynamic(
+  () => import('./components/TabBackup').then((mod) => ({ default: mod.TabBackup })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabStorageAssets = dynamic(
+  () =>
+    import('./components/TabStorageAssets').then((mod) => ({
+      default: mod.TabStorageAssets,
+    })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabNotifications = dynamic(
+  () =>
+    import('./components/TabNotifications').then((mod) => ({
+      default: mod.TabNotifications,
+    })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabHistory = dynamic(
+  () => import('./components/TabHistory').then((mod) => ({ default: mod.TabHistory })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabModules = dynamic(
+  () => import('./components/TabModules').then((mod) => ({ default: mod.TabModules })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const TabSapoIntegration = dynamic(
+  () =>
+    import('./components/TabSapoIntegration').then((mod) => ({
+      default: mod.TabSapoIntegration,
+    })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+const AiSettingsPage = dynamic(() => import('./ai/page'), {
+  loading: () => <SettingsTabSkeleton />,
+})
+const TabAbout = dynamic(
+  () => import('./components/TabAbout').then((mod) => ({ default: mod.TabAbout })),
+  { loading: () => <SettingsTabSkeleton /> },
+)
+
+type SettingsTabConfig = PageTabItem & {
+  group: 'primary' | 'system'
   anyPermissions?: string[]
   superAdminOnly?: boolean
 }
 
 const THEME_COLORS = [
-  { label: 'Xanh lá (Mặc định)', value: '#10b981' },
-  { label: 'Xanh dương', value: '#3b82f6' },
-  { label: 'Tím', value: '#8b5cf6' },
-  { label: 'Hồng', value: '#ec4899' },
-  { label: 'Cam', value: '#f97316' },
-  { label: 'Đỏ', value: '#ef4444' },
-  { label: 'Vàng', value: '#eab308' },
-  { label: 'Xanh cyan', value: '#06b6d4' },
+  { label: 'Xanh rừng (Mặc định)', value: '#196d43' },
+  { label: 'Xanh ngọc sâu', value: '#0f766e' },
+  { label: 'Xanh dương', value: '#2563eb' },
+  { label: 'Tím trầm', value: '#8b5cf6' },
+  { label: 'Hồng trầm', value: '#ec4899' },
+  { label: 'Cam đất', value: '#f97316' },
+  { label: 'Đỏ trầm', value: '#ef4444' },
+  { label: 'Vàng hổ phách', value: '#eab308' },
 ]
 
 const SETTINGS_PAGE_PERMISSIONS = [
@@ -79,66 +143,100 @@ const SETTINGS_TABS: SettingsTabConfig[] = [
     id: 'general',
     label: 'Cửa hàng',
     icon: Store,
+    group: 'primary',
     anyPermissions: ['settings.app.read', 'settings.app.update'],
   },
   {
     id: 'branches',
     label: 'Chi nhánh',
     icon: MapPin,
+    group: 'primary',
     anyPermissions: ['branch.read', 'branch.create', 'branch.update', 'branch.delete'],
   },
   {
     id: 'payments',
     label: 'Thanh toán',
     icon: ArrowRightLeft,
+    group: 'primary',
     anyPermissions: ['settings.payment.manage'],
   },
   {
     id: 'print-templates',
     label: 'Mẫu in',
     icon: Printer,
+    group: 'primary',
     anyPermissions: ['settings.template.manage'],
   },
   {
-    id: 'backup',
-    label: 'Backup',
-    icon: Database,
-    superAdminOnly: true,
-  },
-  { id: 'theme', label: 'Giao diện', icon: Palette },
-  {
-    id: 'storage-assets',
-    label: 'Quản lý file',
-    icon: FileText,
-    anyPermissions: ['settings.app.read', 'settings.app.update'],
+    id: 'theme',
+    label: 'Giao diện',
+    icon: Palette,
+    group: 'primary',
   },
   {
     id: 'notifications',
     label: 'Thông báo',
     icon: Bell,
+    group: 'primary',
+    anyPermissions: ['settings.app.read', 'settings.app.update'],
+  },
+  {
+    id: 'storage-assets',
+    label: 'Quản lý file',
+    icon: FileText,
+    group: 'primary',
     anyPermissions: ['settings.app.read', 'settings.app.update'],
   },
   {
     id: 'history',
-    label: 'Lịch sử thao tác',
+    label: 'Lịch sử',
     icon: History,
+    group: 'primary',
     anyPermissions: ['settings.audit_log.read'],
   },
-  { id: 'modules', label: 'Module', icon: Package, superAdminOnly: true },
-  { id: 'sapo', label: 'Sapo', icon: PlugZap, superAdminOnly: true },
-  { id: 'ai', label: 'AI', icon: Bot, anyPermissions: ['ai.manage_credentials', 'ai.manage_definitions'] },
-  { id: 'about', label: 'Giới thiệu', icon: Info },
+  {
+    id: 'backup',
+    label: 'Backup dữ liệu',
+    icon: Database,
+    group: 'system',
+    superAdminOnly: true,
+  },
+  {
+    id: 'modules',
+    label: 'Quản lý Module',
+    icon: Package,
+    group: 'system',
+    superAdminOnly: true,
+  },
+  {
+    id: 'sapo',
+    label: 'Tích hợp Sapo',
+    icon: PlugZap,
+    group: 'system',
+    superAdminOnly: true,
+  },
+  {
+    id: 'ai',
+    label: 'Trợ lý AI',
+    icon: Bot,
+    group: 'system',
+    anyPermissions: ['ai.manage_credentials', 'ai.manage_definitions'],
+  },
+  {
+    id: 'about',
+    label: 'Giới thiệu',
+    icon: Info,
+    group: 'system',
+  },
 ]
 
 export default function SettingsPage() {
   const router = useRouter()
   const { hasAnyPermission, hasRole, isLoading } = useAuthorization()
   const [activeTab, setActiveTab] = useState<string>('general')
-  const pageTransition = useAnimationStore((state) => state.pageTransition)
 
   const canAccessSettings =
-    hasAnyPermission(SETTINGS_PAGE_PERMISSIONS) ||
-    hasRole(['SUPER_ADMIN', 'ADMIN'])
+    hasAnyPermission(SETTINGS_PAGE_PERMISSIONS) || hasRole(['SUPER_ADMIN', 'ADMIN'])
 
   const visibleTabs = useMemo(
     () =>
@@ -150,6 +248,15 @@ export default function SettingsPage() {
     [hasAnyPermission, hasRole],
   )
 
+  const { primaryTabs, overflowTabs } = useMemo(() => {
+    const primary = visibleTabs.filter((tab) => tab.group === 'primary')
+    const system = visibleTabs.filter((tab) => tab.group === 'system')
+    if (primary.length === 0) {
+      return { primaryTabs: system, overflowTabs: [] as SettingsTabConfig[] }
+    }
+    return { primaryTabs: primary, overflowTabs: system }
+  }, [visibleTabs])
+
   useEffect(() => {
     if (isLoading) return
 
@@ -159,21 +266,21 @@ export default function SettingsPage() {
     }
 
     if (visibleTabs.length > 0 && !visibleTabs.some((tab) => tab.id === activeTab)) {
-      setActiveTab(visibleTabs[0].id)
+      setActiveTab(visibleTabs[0]!.id)
     }
   }, [activeTab, canAccessSettings, isLoading, router, visibleTabs])
 
   if (isLoading) {
     return (
-      <div className="flex h-64 items-center justify-center text-gray-400">
-        Đang kiểm tra quyền truy cập...
-      </div>
+      <FormWorkspace>
+        <SettingsTabSkeleton />
+      </FormWorkspace>
     )
   }
 
   if (!canAccessSettings) {
     return (
-      <div className="flex h-64 items-center justify-center text-gray-400">
+      <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
         Đang chuyển hướng...
       </div>
     )
@@ -212,69 +319,26 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 py-8">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="rounded-xl border border-primary-500/20 bg-primary-500/10 p-2.5 text-primary-500">
-          <Settings size={26} />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground-base">
-            Cài đặt hệ thống
-          </h1>
-        </div>
-      </div>
+    <div className="flex min-h-full w-full min-w-0 flex-col">
+      <PageTabs
+        tabs={primaryTabs}
+        overflowTabs={overflowTabs}
+        overflowLabel="Hệ thống"
+        overflowHeading="Cấu hình nâng cao"
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        rightSlot={
+          <span className="text-foreground-muted text-[11.5px] font-medium">
+            {visibleTabs.length} danh mục cài đặt
+          </span>
+        }
+      />
 
-      <div className="flex flex-col items-start gap-8 lg:flex-row">
-        <div className="w-full shrink-0 space-y-6 lg:sticky lg:top-[100px] lg:w-[280px]">
-          <div className="flex flex-col gap-1.5 rounded-2xl border border-border/50 bg-background-secondary p-2 shadow-sm">
-            {visibleTabs.map((tab) => {
-              const Icon = tab.icon
-              const isActive = activeTab === tab.id
-
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    'flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all',
-                    isActive
-                      ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
-                      : 'bg-transparent text-foreground-secondary hover:bg-black/5 hover:text-foreground-base',
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon size={18} className={isActive ? 'text-white' : 'opacity-70'} />
-                    <span>{tab.label}</span>
-                  </div>
-                  {isActive ? (
-                    <motion.div
-                      layoutId="active-indicator"
-                      className="ml-auto h-1.5 w-1.5 rounded-full bg-white"
-                    />
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
+      <FormWorkspace className="flex-1">
+        <div key={activeTab} className="animate-fade-in min-w-0">
+          {renderActiveTab()}
         </div>
-
-        <div className="relative min-h-[500px] w-full">
-          <AnimatePresence mode="popLayout">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{
-                duration:
-                  (pageTransition?.enabled ? (pageTransition.durationMs ?? 200) : 0) / 1000,
-              }}
-            >
-              {renderActiveTab()}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
+      </FormWorkspace>
     </div>
   )
 }
@@ -290,139 +354,112 @@ function ThemeTabComponent() {
 
   const handleSave = () => {
     setSavedConfig(true)
+    toast.success('Đã lưu cài đặt giao diện')
     setTimeout(() => setSavedConfig(false), 2000)
   }
 
   return (
-    <div className="relative z-0 h-full w-full">
-      <div className="relative h-full w-full overflow-hidden rounded-3xl border border-border/60 bg-background-secondary p-8 shadow-sm transition-all duration-700">
-        <div className="mb-8 flex items-center justify-between border-b border-border/50 pb-6">
-          <div className="flex items-center gap-3">
-            <div className="text-primary-500">
-              <Palette size={24} />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground-base">
-                Giao diện và trải nghiệm
-              </h2>
-              <p className="mt-1 text-sm text-foreground-muted">
-                Cá nhân hoá màu sắc và chế độ hiển thị hệ thống.
+    <div className="flex flex-col gap-3.5">
+      <FormGrid cols={12}>
+        <FormSection
+          className="lg:col-span-5"
+          title="Chế độ hiển thị"
+          description="Chuyển nhanh giữa nền sáng phẳng và nền tối giảm chói mắt."
+          icon={<Moon size={15} />}
+        >
+          <div className="border-border bg-background-base flex items-center gap-4 rounded-xl border p-4">
+            <ThemeTogglePremium />
+            <div className="min-w-0">
+              <p className="text-foreground-base text-[13.5px] font-semibold">
+                {theme === 'dark' ? 'Giao diện tối (Dark)' : 'Giao diện sáng (Light)'}
+              </p>
+              <p className="text-foreground-muted mt-0.5 text-[12px]">
+                {theme === 'dark'
+                  ? 'Giảm chói mắt khi làm việc buổi tối'
+                  : 'Nền phẳng sáng rõ, độ tương phản cao'}
               </p>
             </div>
           </div>
-        </div>
+        </FormSection>
 
-        <div className="space-y-10 px-2">
-          <div>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-foreground-base">
-              <Moon size={16} className="text-primary-500" />
-              Chế độ nền
-            </h3>
-            <div className="flex items-center gap-6 rounded-2xl border border-border/40 bg-black/5 p-5">
-              <ThemeTogglePremium />
-              <div>
-                <p className="flex items-center gap-2 text-sm font-bold tracking-wide text-foreground-base">
-                  {theme === 'dark' ? 'Trạng thái tối' : 'Trạng thái sáng'}
-                </p>
-                <p className="mt-1 text-sm text-foreground-muted">
-                  {theme === 'dark'
-                    ? 'Giảm chói mắt khi làm việc buổi tối'
-                    : 'Bố cục sáng rõ để quan sát nhanh'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-foreground-base">
-              <Palette size={16} className="text-primary-500" />
-              Màu chủ đạo
-            </h3>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {THEME_COLORS.map((color) => (
+        <FormSection
+          className="lg:col-span-7"
+          title="Màu chủ đạo thương hiệu"
+          description="Áp dụng tức thì cho nút hành động chính, tab đang chọn và thanh điều hướng."
+          icon={<Palette size={15} />}
+        >
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {THEME_COLORS.map((color) => {
+              const isSelected = primaryColor === color.value
+              return (
                 <button
                   key={color.value}
+                  type="button"
                   onClick={() => setPrimaryColor(color.value)}
                   className={cn(
-                    'flex items-center gap-3 rounded-xl border p-3.5 text-sm font-medium transition-all',
-                    primaryColor === color.value
-                      ? 'border-primary-500 bg-primary-500/10 shadow-sm'
-                      : 'border-border/50 bg-background-elevated hover:bg-black/5',
+                    'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-[12.5px] font-medium transition-colors',
+                    isSelected
+                      ? 'border-primary-500 bg-primary-500/10 text-foreground-base'
+                      : 'border-border bg-background-base text-foreground-secondary hover:border-input-border hover:bg-background-tertiary',
                   )}
                 >
-                  <div
-                    className="h-5 w-5 rounded-full border border-black/10 shadow-inner"
+                  <span
+                    className="h-4 w-4 shrink-0 rounded-full border border-black/10"
                     style={{ background: color.value }}
                   />
-                  <span className="truncate text-[13px] text-foreground-base">
-                    {color.label}
-                  </span>
-                  {primaryColor === color.value ? (
-                    <Check size={16} className="ml-auto text-primary-500" />
+                  <span className="truncate">{color.label}</span>
+                  {isSelected ? (
+                    <Check
+                      size={14}
+                      className="text-primary-600 dark:text-primary-400 ml-auto shrink-0"
+                    />
                   ) : null}
                 </button>
-              ))}
-            </div>
+              )
+            })}
           </div>
+        </FormSection>
+      </FormGrid>
 
-          <div>
-            <h3 className="mb-1 flex items-center gap-2 text-sm font-bold text-foreground-base">
-              <Zap size={16} className="text-primary-500" />
-              Hiệu ứng và hoạt ảnh
-            </h3>
-            <p className="mb-4 text-xs text-foreground-muted">
-              Bật tắt từng hiệu ứng. Khi bật, nhập số mili giây để điều chỉnh tốc độ.
-            </p>
-
-            <div className="space-y-3">
-              <AnimRow
-                label="Chuyển trang / tab"
-                description="Fade và slide khi đổi nội dung trang và tab"
-                config={pageTransition}
-                onChange={(patch: Partial<AnimConfig>) => setAnim('pageTransition', patch)}
-              />
-              <AnimRow
-                label="Mở modal / drawer"
-                description="Zoom và slide khi mở hộp thoại hoặc ngăn kéo"
-                config={modalAnimation}
-                onChange={(patch: Partial<AnimConfig>) => setAnim('modalAnimation', patch)}
-              />
-              <AnimRow
-                label="Hover và micro-animation"
-                description="Transition trên nút và hàng dữ liệu"
-                config={hoverEffect}
-                onChange={(patch: Partial<AnimConfig>) => setAnim('hoverEffect', patch)}
-              />
-              <AnimRow
-                label="Chuyển sáng / tối"
-                description="Transition body background khi đổi chế độ"
-                config={themeTransition}
-                onChange={(patch: Partial<AnimConfig>) => setAnim('themeTransition', patch)}
-              />
-            </div>
-          </div>
-
-          <div className="mt-8 flex justify-end border-t border-border/30 pt-6">
-            <button
-              onClick={handleSave}
-              className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:opacity-90"
-              style={{ background: primaryColor }}
-            >
-              {savedConfig ? (
-                <>
-                  <CheckCircle2 size={18} />
-                  Đã lưu thành công
-                </>
-              ) : (
-                <>
-                  <Save size={18} />
-                  Lưu cài đặt
-                </>
-              )}
-            </button>
-          </div>
+      <FormSection
+        title="Hiệu ứng và hoạt ảnh"
+        description="Bật/tắt từng hiệu ứng và tùy chỉnh thời lượng (ms) để tối ưu độ mượt."
+        icon={<Zap size={15} />}
+      >
+        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+          <AnimRow
+            label="Chuyển trang / tab"
+            description="Fade khi đổi nội dung trang và tab"
+            config={pageTransition}
+            onChange={(patch: Partial<AnimConfig>) => setAnim('pageTransition', patch)}
+          />
+          <AnimRow
+            label="Mở modal / drawer"
+            description="Hiệu ứng khi mở hộp thoại hoặc ngăn kéo"
+            config={modalAnimation}
+            onChange={(patch: Partial<AnimConfig>) => setAnim('modalAnimation', patch)}
+          />
+          <AnimRow
+            label="Hover và micro-animation"
+            description="Transition trên nút và hàng dữ liệu"
+            config={hoverEffect}
+            onChange={(patch: Partial<AnimConfig>) => setAnim('hoverEffect', patch)}
+          />
+          <AnimRow
+            label="Chuyển sáng / tối"
+            description="Transition nền khi đổi chế độ màu"
+            config={themeTransition}
+            onChange={(patch: Partial<AnimConfig>) => setAnim('themeTransition', patch)}
+          />
         </div>
-      </div>
+      </FormSection>
+
+      <StickyActionBar
+        statusText="Các thay đổi giao diện được áp dụng trực tiếp trên thiết bị này"
+        isSaved={savedConfig}
+        onSave={handleSave}
+        saveLabel="Lưu cài đặt"
+      />
     </div>
   )
 }
@@ -439,37 +476,35 @@ function AnimRow({
   onChange: (patch: Partial<AnimConfig>) => void
 }) {
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border/40 bg-black/5 p-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="min-w-0">
-        <div className="text-sm font-semibold text-foreground-base">{label}</div>
-        <div className="mt-1 text-xs text-foreground-muted">{description}</div>
+    <div className="border-border bg-background-base flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-3">
+      <div className="min-w-0 flex-1">
+        <div className="text-foreground-base text-[13px] font-semibold">{label}</div>
+        <div className="text-foreground-muted mt-0.5 text-[11.5px]">{description}</div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={() => onChange({ enabled: !config.enabled })}
           className={cn(
-            'inline-flex h-9 items-center rounded-xl px-4 text-xs font-semibold transition-colors',
+            'inline-flex h-8 items-center rounded-lg border px-3 text-xs font-semibold transition-colors',
             config.enabled
-              ? 'bg-primary-500/15 text-primary-500'
-              : 'bg-background-elevated text-foreground-muted',
+              ? 'border-primary-500/30 bg-primary-500/12 text-primary-700 dark:text-primary-400'
+              : 'border-border bg-background-secondary text-foreground-muted',
           )}
         >
-          {config.enabled ? 'Bật' : 'Tắt'}
+          {config.enabled ? 'Đang bật' : 'Đã tắt'}
         </button>
-        <label className="flex items-center gap-2 text-xs text-foreground-muted">
-          <span>ms</span>
+        <label className="text-foreground-muted flex items-center gap-1.5 text-xs">
           <input
             type="number"
             min={0}
             step={50}
             value={config.durationMs}
-            onChange={(event) =>
-              onChange({ durationMs: Number(event.target.value) || 0 })
-            }
+            onChange={(event) => onChange({ durationMs: Number(event.target.value) || 0 })}
             disabled={!config.enabled}
-            className="h-9 w-24 rounded-xl border border-border/50 bg-background-secondary px-3 text-sm text-foreground-base outline-none disabled:opacity-50"
+            className={cn(uiInputClass, 'h-8 w-20 px-2.5 text-right tabular-nums')}
           />
+          <span>ms</span>
         </label>
       </div>
     </div>

@@ -1,11 +1,9 @@
 'use client'
 import Image from 'next/image'
-
 import Link from 'next/link'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
-import dayjs from 'dayjs'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Printer, ReceiptText, Trash2, X, Paperclip } from 'lucide-react'
+import { Printer, ReceiptText, Trash2, X, Paperclip } from 'lucide-react'
 import type { Customer } from '@petshop/shared'
 import { customerApi } from '@/lib/api/customer.api'
 import {
@@ -19,6 +17,17 @@ import { filterVisiblePaymentMethods } from '@/lib/payment-methods'
 import { useAuthStore } from '@/stores/auth.store'
 import { escapeHtml } from '@/lib/sanitize-print-html'
 import { toast } from 'sonner'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormField,
+  FormGrid,
+  uiButtonDangerClass,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
+import { cn } from '@/lib/utils'
 
 type TransactionWindowMode = 'create' | 'view' | 'edit'
 type ManualReferenceKind = 'NONE' | 'ORDER' | 'STOCK_RECEIPT'
@@ -50,33 +59,25 @@ const MANUAL_LINK_TAGS = {
 } as const
 
 const INCOME_THEME = {
-  shell: 'border-sky-500/20',
-  headerGlow: 'from-sky-100 via-sky-50 to-transparent',
-  icon: 'bg-sky-100 text-sky-700',
-  badge: 'border-sky-300 bg-sky-50 text-sky-700',
-  accentText: 'text-sky-600',
-  accentStrong: 'text-sky-700',
-  accentBorder: 'border-sky-300',
-  accentCard: 'border-sky-300 bg-sky-50',
-  focus: 'focus:border-sky-400',
-  primaryButton: 'bg-sky-500 hover:bg-sky-600',
-  ghostButton: 'hover:border-sky-500/50 hover:text-sky-200',
-  amountBg: 'bg-sky-50 text-sky-700',
+  icon: 'bg-sky-500/12 text-sky-700 dark:text-sky-400',
+  badge: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
+  accentText: 'text-sky-600 dark:text-sky-400',
+  accentStrong: 'text-sky-700 dark:text-sky-400',
+  accentBorder: 'border-sky-500/30',
+  accentCard: 'border-sky-500/25 bg-sky-500/8',
+  focus: 'focus:border-sky-500',
+  primaryButton: 'bg-sky-600 hover:bg-sky-700',
 } as const
 
 const EXPENSE_THEME = {
-  shell: 'border-rose-500/20',
-  headerGlow: 'from-rose-100 via-rose-50 to-transparent',
-  icon: 'bg-rose-100 text-rose-700',
-  badge: 'border-rose-300 bg-rose-50 text-rose-700',
-  accentText: 'text-rose-600',
-  accentStrong: 'text-rose-700',
-  accentBorder: 'border-rose-300',
-  accentCard: 'border-rose-300 bg-rose-50',
-  focus: 'focus:border-rose-400',
-  primaryButton: 'bg-rose-500 hover:bg-rose-600',
-  ghostButton: 'hover:border-rose-500/50 hover:text-rose-200',
-  amountBg: 'bg-rose-50 text-rose-700',
+  icon: 'bg-rose-500/12 text-rose-700 dark:text-rose-400',
+  badge: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400',
+  accentText: 'text-rose-600 dark:text-rose-400',
+  accentStrong: 'text-rose-700 dark:text-rose-400',
+  accentBorder: 'border-rose-500/30',
+  accentCard: 'border-rose-500/25 bg-rose-500/8',
+  focus: 'focus:border-rose-500',
+  primaryButton: 'bg-rose-600 hover:bg-rose-700',
 } as const
 
 function parseManualReferenceKind(
@@ -207,6 +208,19 @@ function parseCurrencyInput(value: string) {
 function formatDateTime(value?: string | null) {
   if (!value) return '-'
   return new Date(value).toLocaleString('vi-VN')
+}
+
+function formatDateDdMmYyyy(value?: string | null) {
+  const date = value ? new Date(value) : new Date()
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`
+}
+
+function formatNowDdMmYyyyHm() {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`
 }
 
 function getTypeLabel(type: 'INCOME' | 'EXPENSE') {
@@ -375,7 +389,8 @@ export function CreateTransactionModal({
   const theme = form.type === 'INCOME' ? INCOME_THEME : EXPENSE_THEME
   const amountDisplay = form.amount > 0 ? formatCurrency(form.amount) : ''
   const headerCode = transaction?.voucherNumber ?? null
-  const inputClass = `h-11 w-full rounded-xl border border-border bg-background-secondary px-3 text-sm text-foreground outline-none transition-colors ${theme.focus} disabled:cursor-not-allowed disabled:opacity-100`
+  const inputClass = cn(uiInputClass, theme.focus)
+  const selectClass = cn(uiSelectClass, theme.focus)
 
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
@@ -502,9 +517,7 @@ export function CreateTransactionModal({
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
       const receiptCode = transaction?.voucherNumber || '—'
-      const printedDate = form.date
-        ? dayjs(form.date).format('DD/MM/YYYY')
-        : dayjs().format('DD/MM/YYYY')
+      const printedDate = formatDateDdMmYyyy(form.date)
       const targetName = form.payerName || '—'
       const invoiceTypeLabel = getTypeLabel(form.type)
       const isIncome = form.type === 'INCOME'
@@ -575,7 +588,7 @@ export function CreateTransactionModal({
     </div>
   </div>
   
-  <div class="footer">In lúc ${dayjs().format('DD/MM/YYYY HH:mm')}</div>
+  <div class="footer">In lúc ${escapeHtml(formatNowDdMmYyyyHm())}</div>
 </body>
 </html>`
 
@@ -594,331 +607,312 @@ export function CreateTransactionModal({
     }
   }
 
+  const branchLabel = currentBranch?.name ?? transaction?.branchName ?? 'Toàn hệ thống'
+
   return (
-    <div
-      className="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center px-4 py-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && isView) {
-          onClose()
-        }
+    <AppDialog
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose()
       }}
-    >
-      <div
-        className={`bg-background-base relative flex max-h-[90vh] w-full max-w-[760px] flex-col overflow-hidden rounded-3xl border shadow-2xl ${theme.shell}`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div
-          className={`border-border bg-linear-to-r relative flex items-start justify-between gap-4 border-b px-5 py-4 ${theme.headerGlow}`}
-        >
-          <div className="flex items-start gap-4">
-            <div className={`rounded-xl p-2.5 ${theme.icon}`}>
-              <ReceiptText size={18} />
-            </div>
-            <div className="flex h-full flex-col justify-center gap-1.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-foreground text-lg font-semibold">{title}</h2>
-                {headerCode ? (
-                  <a
-                    href={buildFinanceVoucherHref(headerCode)}
-                    onClick={(e) => e.preventDefault()}
-                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${theme.accentBorder} ${theme.accentStrong}`}
-                  >
-                    {headerCode}
-                  </a>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!isView ? (
-              <button
-                type="button"
-                disabled={!canSubmit || saveTransaction.isPending}
-                onClick={() => saveTransaction.mutate()}
-                className={`inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${theme.primaryButton}`}
-              >
-                {saveTransaction.isPending ? 'Đang lưu...' : isCreate ? 'Lưu phiếu' : 'Cập nhật'}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={handlePrint}
-              title="In phiếu"
-              className={`hidden h-10 w-10 items-center justify-center rounded-xl border transition-colors sm:inline-flex ${theme.accentBorder} text-foreground-muted hover:text-foreground`}
-            >
-              <Printer size={16} />
-            </button>
-            <div
-              className={`hidden h-10 items-center justify-center rounded-xl border px-4 text-sm font-semibold sm:inline-flex ${theme.accentCard} text-foreground whitespace-nowrap`}
-            >
-              {currentBranch?.name ?? transaction?.branchName ?? 'Toàn hệ thống'}
-            </div>
-            {isView && transaction && transaction.editScope === 'FULL' && onEditRequest ? (
-              <button
-                type="button"
-                onClick={onEditRequest}
-                className={`border-border text-foreground inline-flex h-10 items-center rounded-xl border px-4 text-sm font-medium transition-colors ${theme.ghostButton}`}
-              >
-                Chỉnh sửa
-              </button>
-            ) : null}
-            {transaction?.canDelete && onDeleteRequest ? (
-              <button
-                type="button"
-                onClick={onDeleteRequest}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-rose-500/30 px-4 text-sm font-medium text-rose-300 transition-colors hover:border-rose-500/60 hover:text-rose-200"
-              >
-                <Trash2 size={14} />
-                Xóa
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={onClose}
-              className="border-border text-foreground-muted hover:text-foreground inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors"
-            >
-              <X size={16} />
-            </button>
-          </div>
+      maxWidth="3xl"
+      contentClassName="max-w-4xl"
+      icon={
+        <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${theme.icon}`}>
+          <ReceiptText size={17} />
         </div>
+      }
+      title={
+        <div className="flex flex-wrap items-center gap-2">
+          <span>{title}</span>
+          {headerCode ? (
+            <a
+              href={buildFinanceVoucherHref(headerCode)}
+              onClick={(e) => e.preventDefault()}
+              className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${theme.badge}`}
+            >
+              {headerCode}
+            </a>
+          ) : null}
+          <span className="border-border bg-background-base text-foreground-secondary rounded-md border px-2 py-0.5 text-[11px] font-medium">
+            {branchLabel}
+          </span>
+        </div>
+      }
+      footer={
+        <>
+          {transaction?.canDelete && onDeleteRequest ? (
+            <button
+              type="button"
+              onClick={onDeleteRequest}
+              className={cn(uiButtonDangerClass, 'mr-auto')}
+            >
+              <Trash2 size={14} />
+              Xóa
+            </button>
+          ) : null}
 
-        <div className="grid min-h-0 gap-0 sm:grid-cols-[minmax(0,1fr)_310px]">
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-            <div className="grid grid-cols-1 gap-4">
-              <div ref={customerPanelRef} className="space-y-2">
-                <label className="space-y-2">
-                  <span className="text-foreground-muted text-sm">Người nộp/nhận</span>
-                  <input
-                    value={form.payerName ?? ''}
-                    disabled={!canEditCore}
-                    onChange={(event) => {
-                      const value = event.target.value
-                      setForm((current) => ({ ...current, payerName: value, payerId: undefined }))
-                      setCustomerSearch(value)
-                    }}
-                    className={inputClass}
-                    placeholder="Tên khách hàng hoặc đối tác"
-                  />
-                </label>
-                {canEditCore &&
-                deferredCustomerSearch.trim().length >= 2 &&
-                customers.length > 0 ? (
-                  <div className="border-border bg-background-secondary rounded-2xl border p-2">
-                    {customers.map((customer: Customer) => (
-                      <button
-                        key={customer.id}
-                        type="button"
-                        onClick={() => {
-                          setForm((current) => ({
-                            ...current,
-                            payerName: customer.fullName,
-                            payerId: customer.id,
-                          }))
-                          setCustomerSearch('')
-                        }}
-                        className="text-foreground hover:bg-background-tertiary flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors"
-                      >
-                        <span>{customer.fullName}</span>
-                        <span className="text-foreground-muted text-xs">{customer.phone}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+          <button type="button" onClick={handlePrint} className={uiButtonSecondaryClass}>
+            <Printer size={14} />
+            In phiếu
+          </button>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="space-y-2">
-                  <span className="text-foreground-muted text-sm font-semibold">Số tiền</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={amountDisplay}
-                    disabled={!canEditCore}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        amount: parseCurrencyInput(event.target.value),
-                      }))
-                    }
-                    className={`${inputClass} text-right text-2xl font-bold ${theme.accentText} ${theme.focus}`}
-                    placeholder=""
-                  />
-                </label>
+          {isView && transaction && transaction.editScope === 'FULL' && onEditRequest ? (
+            <button type="button" onClick={onEditRequest} className={uiButtonSecondaryClass}>
+              Chỉnh sửa
+            </button>
+          ) : null}
 
-                <label className="space-y-2">
-                  <span className="text-foreground-muted text-sm">Hình thức thanh toán</span>
-                  <select
-                    value={form.paymentAccountId ?? ''}
-                    disabled={!canEditCore}
-                    onChange={(event) => {
-                      const selectedMethod = paymentMethods.find(
-                        (method) => method.id === event.target.value,
-                      )
-                      setForm((current) => ({
-                        ...current,
-                        paymentMethod: selectedMethod?.type ?? current.paymentMethod,
-                        paymentAccountId: event.target.value || undefined,
-                        paymentAccountLabel: selectedMethod?.name ?? undefined,
-                      }))
-                    }}
-                    className={inputClass}
-                  >
-                    <option value="">Chọn phương thức thanh toán</option>
-                    {paymentMethods.map((method: PaymentMethod) => (
-                      <option key={method.id} value={method.id}>
-                        {method.name}
-                      </option>
-                    ))}
-                  </select>
-                  {paymentMethods.length === 0 ? (
-                    <p className="text-xs text-amber-300">
-                      Không có phương thức thanh toán nào đang hiện cho chi nhánh hoặc số tiền hiện
-                      tại.
-                    </p>
-                  ) : null}
-                </label>
-              </div>
+          <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
+            Đóng
+          </button>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="space-y-2">
-                  <span className="text-foreground-muted text-sm">Ngày giao dịch</span>
-                  <input
-                    type="date"
-                    value={form.date ?? ''}
-                    disabled={!canEditCore}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, date: event.target.value || undefined }))
-                    }
-                    className={inputClass}
-                  />
-                </label>
-
-                <div className="relative space-y-2" ref={categoryPanelRef}>
-                  <span className="text-foreground-muted text-sm">Danh mục</span>
-                  <input
-                    value={form.category ?? ''}
-                    disabled={!canEditCore}
-                    onChange={(event) => {
-                      setForm((current) => ({
-                        ...current,
-                        category: event.target.value || undefined,
-                      }))
-                      setIsCategoryFocused(true)
-                    }}
-                    onFocus={() => setIsCategoryFocused(true)}
-                    className={inputClass}
-                    placeholder="Bán hàng, nhập hàng, vận hành..."
-                  />
-                  {isCategoryFocused && canEditCore && (
-                    <div className="border-border bg-background-secondary absolute top-full z-10 mt-1 max-h-60 w-full overflow-hidden overflow-y-auto rounded-2xl border p-2 shadow-lg">
-                      {filteredCategories.length > 0
-                        ? filteredCategories.map((cat: CashbookCategory) => (
-                            <button
-                              key={cat.id}
-                              type="button"
-                              onClick={() => {
-                                setForm((current) => ({ ...current, category: cat.name }))
-                                setIsCategoryFocused(false)
-                              }}
-                              className="text-foreground hover:bg-background-tertiary flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors"
-                            >
-                              <span>{cat.name}</span>
-                            </button>
-                          ))
-                        : !showQuickAdd && (
-                            <p className="text-foreground-muted px-3 py-2 text-sm">
-                              Không tìm thấy danh mục
-                            </p>
-                          )}
-
-                      {showQuickAdd && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (form.category) {
-                              createCategoryMutation.mutate(form.category)
-                            }
-                          }}
-                          disabled={createCategoryMutation.isPending}
-                          className="hover:bg-background-tertiary border-border/50 mt-1 flex w-full items-center gap-2 rounded-xl border-t px-3 py-2 pt-3 text-left text-sm font-medium text-sky-400 transition-colors disabled:opacity-50"
-                        >
-                          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400">
-                            +
-                          </div>
-                          {createCategoryMutation.isPending
-                            ? 'Đang thêm...'
-                            : `Thêm mới "${form.category}"`}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <label className="mt-4 block space-y-2">
-              <span className="text-foreground-muted text-sm">Mô tả</span>
+          {!isView ? (
+            <button
+              type="button"
+              disabled={!canSubmit || saveTransaction.isPending}
+              onClick={() => saveTransaction.mutate()}
+              className={cn(uiButtonPrimaryClass, theme.primaryButton)}
+            >
+              {saveTransaction.isPending ? 'Đang lưu...' : isCreate ? 'Lưu phiếu' : 'Cập nhật'}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
+        <div className="min-w-0 space-y-3.5">
+          <div ref={customerPanelRef} className="space-y-1.5">
+            <FormField label="Người nộp/nhận">
               <input
-                value={form.description}
+                value={form.payerName ?? ''}
+                disabled={!canEditCore}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setForm((current) => ({ ...current, payerName: value, payerId: undefined }))
+                  setCustomerSearch(value)
+                }}
+                className={inputClass}
+                placeholder="Tên khách hàng hoặc đối tác"
+              />
+            </FormField>
+            {canEditCore && deferredCustomerSearch.trim().length >= 2 && customers.length > 0 ? (
+              <div className="border-border bg-background-base rounded-xl border p-1.5 shadow-sm">
+                {customers.map((customer: Customer) => (
+                  <button
+                    key={customer.id}
+                    type="button"
+                    onClick={() => {
+                      setForm((current) => ({
+                        ...current,
+                        payerName: customer.fullName,
+                        payerId: customer.id,
+                      }))
+                      setCustomerSearch('')
+                    }}
+                    className="text-foreground-base hover:bg-background-tertiary flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[13px] transition-colors"
+                  >
+                    <span className="font-medium">{customer.fullName}</span>
+                    <span className="text-foreground-muted text-xs">{customer.phone}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <FormGrid cols={2}>
+            <FormField label="Số tiền" required>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={amountDisplay}
                 disabled={!canEditCore}
                 onChange={(event) =>
-                  setForm((current) => ({ ...current, description: event.target.value }))
+                  setForm((current) => ({
+                    ...current,
+                    amount: parseCurrencyInput(event.target.value),
+                  }))
+                }
+                className={cn(
+                  inputClass,
+                  'h-10 text-right text-lg font-bold tabular-nums',
+                  theme.accentText,
+                )}
+                placeholder="0"
+              />
+            </FormField>
+
+            <FormField label="Hình thức thanh toán" required>
+              <select
+                value={form.paymentAccountId ?? ''}
+                disabled={!canEditCore}
+                onChange={(event) => {
+                  const selectedMethod = paymentMethods.find(
+                    (method) => method.id === event.target.value,
+                  )
+                  setForm((current) => ({
+                    ...current,
+                    paymentMethod: selectedMethod?.type ?? current.paymentMethod,
+                    paymentAccountId: event.target.value || undefined,
+                    paymentAccountLabel: selectedMethod?.name ?? undefined,
+                  }))
+                }}
+                className={cn(selectClass, 'h-10')}
+              >
+                <option value="">Chọn phương thức thanh toán</option>
+                {paymentMethods.map((method: PaymentMethod) => (
+                  <option key={method.id} value={method.id}>
+                    {method.name}
+                  </option>
+                ))}
+              </select>
+              {paymentMethods.length === 0 ? (
+                <p className="text-[11.5px] text-amber-600 dark:text-amber-400">
+                  Không có phương thức thanh toán nào đang hiện cho chi nhánh hoặc số tiền hiện tại.
+                </p>
+              ) : null}
+            </FormField>
+          </FormGrid>
+
+          <FormGrid cols={2}>
+            <FormField label="Ngày giao dịch">
+              <input
+                type="date"
+                value={form.date ?? ''}
+                disabled={!canEditCore}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, date: event.target.value || undefined }))
                 }
                 className={inputClass}
-                placeholder="Nội dung thu chi"
               />
-            </label>
+            </FormField>
 
-            <div className="mt-4 block space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-foreground-muted text-sm font-medium">Ảnh hóa đơn</span>
-                <button
-                  type="button"
-                  disabled={isUploading || !canEditCore}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="bg-background-secondary text-foreground hover:bg-background-tertiary inline-flex h-8 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors disabled:opacity-50"
-                >
-                  <Paperclip size={12} />
-                  {isUploading ? 'Đang tải...' : 'Chọn file'}
-                </button>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const files = Array.from(e.target.files ?? [])
-                  if (files.length > 0) {
-                    uploadMutation.mutate(files)
-                  }
-                }}
-              />
-              {form.attachmentUrl ? (
-                <div className="mt-2 flex flex-wrap gap-3">
-                  {form.attachmentUrl
-                    .split(',')
-                    .filter(Boolean)
-                    .map((url, index) => (
-                      <div
-                        key={index}
-                        className="border-border bg-card relative rounded-xl border p-1"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <Image
-                          src={
-                            url.startsWith('http')
-                              ? url
-                              : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${url}`
-                          }
-                          alt="Hóa đơn"
-                          className="h-20 w-20 rounded-lg object-cover"
-                          width={400}
-                          height={400}
-                          unoptimized
-                        />
+            <div className="relative" ref={categoryPanelRef}>
+              <FormField label="Danh mục">
+                <input
+                  value={form.category ?? ''}
+                  disabled={!canEditCore}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      category: event.target.value || undefined,
+                    }))
+                    setIsCategoryFocused(true)
+                  }}
+                  onFocus={() => setIsCategoryFocused(true)}
+                  className={inputClass}
+                  placeholder="Bán hàng, nhập hàng, vận hành..."
+                />
+              </FormField>
+              {isCategoryFocused && canEditCore && (
+                <div className="border-border bg-background-secondary absolute top-full z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border p-1.5 shadow-lg">
+                  {filteredCategories.length > 0
+                    ? filteredCategories.map((cat: CashbookCategory) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            setForm((current) => ({ ...current, category: cat.name }))
+                            setIsCategoryFocused(false)
+                          }}
+                          className="text-foreground-base hover:bg-background-tertiary flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[13px] transition-colors"
+                        >
+                          <span>{cat.name}</span>
+                        </button>
+                      ))
+                    : !showQuickAdd && (
+                        <p className="text-foreground-muted px-3 py-2 text-[13px]">
+                          Không tìm thấy danh mục
+                        </p>
+                      )}
+
+                  {showQuickAdd && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (form.category) {
+                          createCategoryMutation.mutate(form.category)
+                        }
+                      }}
+                      disabled={createCategoryMutation.isPending}
+                      className="border-border hover:bg-background-tertiary mt-1 flex w-full items-center gap-2 rounded-lg border-t px-3 py-2 text-left text-[13px] font-medium text-sky-600 transition-colors disabled:opacity-50 dark:text-sky-400"
+                    >
+                      <span className="bg-sky-500/12 flex h-5 w-5 items-center justify-center rounded-md font-bold">
+                        +
+                      </span>
+                      {createCategoryMutation.isPending
+                        ? 'Đang thêm...'
+                        : `Thêm mới "${form.category}"`}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </FormGrid>
+
+          <FormField label="Mô tả" required>
+            <input
+              value={form.description}
+              disabled={!canEditCore}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, description: event.target.value }))
+              }
+              className={inputClass}
+              placeholder="Nội dung thu chi"
+            />
+          </FormField>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-secondary text-[12.5px] font-semibold">
+                Ảnh hóa đơn
+              </span>
+              <button
+                type="button"
+                disabled={isUploading || !canEditCore}
+                onClick={() => fileInputRef.current?.click()}
+                className={cn(uiButtonSecondaryClass, 'h-7 px-2.5 text-xs')}
+              >
+                <Paperclip size={12} />
+                {isUploading ? 'Đang tải...' : 'Chọn file'}
+              </button>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? [])
+                if (files.length > 0) {
+                  uploadMutation.mutate(files)
+                }
+              }}
+            />
+            {form.attachmentUrl ? (
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                {form.attachmentUrl
+                  .split(',')
+                  .filter(Boolean)
+                  .map((url, index) => (
+                    <div
+                      key={index}
+                      className="border-border bg-background-base relative rounded-lg border p-1"
+                    >
+                      <Image
+                        src={
+                          url.startsWith('http')
+                            ? url
+                            : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${url}`
+                        }
+                        alt="Hóa đơn"
+                        className="h-16 w-16 rounded-md object-cover"
+                        width={400}
+                        height={400}
+                        unoptimized
+                      />
+                      {canEditCore ? (
                         <button
                           type="button"
                           onClick={() => {
@@ -931,179 +925,163 @@ export function CreateTransactionModal({
                               }
                             })
                           }}
-                          className="bg-background border-border text-foreground-muted absolute -right-2 -top-2 rounded-full border p-1 shadow-sm hover:text-rose-400"
+                          className="border-border bg-background-secondary text-foreground-muted shadow-xs absolute -right-1.5 -top-1.5 rounded-full border p-0.5 hover:text-rose-600"
                         >
-                          <X size={12} />
+                          <X size={11} />
                         </button>
-                      </div>
-                    ))}
-                </div>
+                      ) : null}
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <div className="border-border bg-background-base text-foreground-muted rounded-lg border border-dashed px-3 py-2.5 text-center text-[12.5px]">
+                Kéo thả ảnh hoặc dán (Ctrl+V) vào đây
+              </div>
+            )}
+          </div>
+        </div>
+
+        <aside className="border-border min-w-0 space-y-3 border-t pt-3.5 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+          <div className={`rounded-xl border p-3.5 ${theme.accentCard}`}>
+            <p className="text-foreground-base text-[13px] font-semibold">Liên kết</p>
+            <div className="mt-2.5 space-y-2.5 text-[13px]">
+              {canEditReference ? (
+                <>
+                  <FormField label="Loại liên kết">
+                    <select
+                      value={form.manualReferenceKind}
+                      disabled={!canEditReference}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          manualReferenceKind: event.target.value as ManualReferenceKind,
+                          refId: undefined,
+                          refNumber: event.target.value === 'NONE' ? undefined : current.refNumber,
+                        }))
+                      }
+                      className={selectClass}
+                    >
+                      <option value="NONE">Không gán</option>
+                      <option value="ORDER">Gắn mã đơn hàng</option>
+                      <option value="STOCK_RECEIPT">Gắn mã phiếu nhập</option>
+                    </select>
+                  </FormField>
+                  <FormField label="Mã đơn / phiếu">
+                    <input
+                      value={form.refNumber ?? ''}
+                      disabled={!canEditReference || form.manualReferenceKind === 'NONE'}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          refId: undefined,
+                          refNumber: event.target.value || undefined,
+                        }))
+                      }
+                      className={inputClass}
+                      placeholder={
+                        form.manualReferenceKind === 'ORDER'
+                          ? 'VD: DH260408001'
+                          : form.manualReferenceKind === 'STOCK_RECEIPT'
+                            ? 'VD: PN2604003'
+                            : 'Chọn loại liên kết'
+                      }
+                    />
+                  </FormField>
+                  {form.paymentMethod === 'BANK' && (
+                    <FormField label="Mã tham chiếu CK">
+                      <input
+                        value={form.notes ?? ''}
+                        disabled={!canEditCore}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            notes: event.target.value || undefined,
+                          }))
+                        }
+                        className={inputClass}
+                        placeholder="VD: FT26040xxxxxx..."
+                      />
+                    </FormField>
+                  )}
+                </>
               ) : (
-                <div className="border-border bg-background-secondary text-foreground-muted mt-2 rounded-xl border border-dashed px-4 py-3 text-center text-sm">
-                  Kéo thả ảnh hoặc dán (Ctrl+V) vào đây
-                </div>
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground-muted shrink-0">Loại</span>
+                    <span className={`truncate text-right font-medium ${theme.accentText}`}>
+                      {linkedEntity?.description ??
+                        getManualReferenceLabel(
+                          parseManualReferenceKind(transaction?.tags, transaction?.refType),
+                        )}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground-muted shrink-0">Mã đơn</span>
+                    {linkedEntity?.href && (transaction?.refNumber || transaction?.refId) ? (
+                      <Link
+                        href={linkedEntity.href}
+                        className={`truncate text-right font-medium hover:underline ${theme.accentStrong}`}
+                      >
+                        {transaction?.refNumber || transaction?.refId}
+                      </Link>
+                    ) : (
+                      <span className="text-foreground-base truncate text-right font-medium">
+                        {transaction?.refNumber || transaction?.refId || '-'}
+                      </span>
+                    )}
+                  </div>
+                  {transaction?.notes && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-foreground-muted shrink-0">Tham chiếu CK</span>
+                      <span className="text-foreground-base truncate text-right font-medium">
+                        {transaction.notes}
+                      </span>
+                    </div>
+                  )}
+                  {transaction?.paymentAccountLabel && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-foreground-muted shrink-0">Tài khoản nhận</span>
+                      <span className="text-foreground-base truncate text-right font-medium">
+                        {transaction.paymentAccountLabel}
+                      </span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
 
-          <aside className="border-border bg-card min-h-0 overflow-y-auto px-5 py-5 sm:border-l">
-            <div className="space-y-4">
-              <div className={`rounded-2xl border p-4 ${theme.accentCard}`}>
-                <p className="text-foreground text-sm font-semibold">Liên kết</p>
-                <div className="mt-3 space-y-3 text-sm">
-                  {canEditReference ? (
-                    <>
-                      <label className="space-y-2">
-                        <span className="text-foreground-muted inline-flex items-center gap-2">
-                          <Pencil size={14} className={theme.accentText} />
-                          Loại liên kết
-                        </span>
-                        <select
-                          value={form.manualReferenceKind}
-                          disabled={!canEditReference}
-                          onChange={(event) =>
-                            setForm((current) => ({
-                              ...current,
-                              manualReferenceKind: event.target.value as ManualReferenceKind,
-                              refId: undefined,
-                              refNumber:
-                                event.target.value === 'NONE' ? undefined : current.refNumber,
-                            }))
-                          }
-                          className={inputClass}
-                        >
-                          <option value="NONE">Không gán</option>
-                          <option value="ORDER">Gắn mã đơn hàng</option>
-                          <option value="STOCK_RECEIPT">Gắn mã phiếu nhập</option>
-                        </select>
-                      </label>
-                      <label className="space-y-2">
-                        <span className="text-foreground-muted inline-flex items-center gap-2">
-                          <Pencil size={14} className={theme.accentText} />
-                          Mã đơn
-                        </span>
-                        <input
-                          value={form.refNumber ?? ''}
-                          disabled={!canEditReference || form.manualReferenceKind === 'NONE'}
-                          onChange={(event) =>
-                            setForm((current) => ({
-                              ...current,
-                              refId: undefined,
-                              refNumber: event.target.value || undefined,
-                            }))
-                          }
-                          className={inputClass}
-                          placeholder={
-                            form.manualReferenceKind === 'ORDER'
-                              ? 'VD: DH260408001'
-                              : form.manualReferenceKind === 'STOCK_RECEIPT'
-                                ? 'VD: PN2604003'
-                                : 'Chọn loại liên kết'
-                          }
-                        />
-                      </label>
-                      {/* Main remove bank ref field here — moved to sidebar */}
-                      {form.paymentMethod === 'BANK' && (
-                        <label className="space-y-2">
-                          <span className="text-foreground-muted inline-flex items-center gap-2">
-                            <Pencil size={14} className={theme.accentText} />
-                            Mã tham chiếu CK
-                          </span>
-                          <input
-                            value={form.notes ?? ''}
-                            disabled={!canEditCore}
-                            onChange={(event) =>
-                              setForm((current) => ({
-                                ...current,
-                                notes: event.target.value || undefined,
-                              }))
-                            }
-                            className={inputClass}
-                            placeholder="VD: FT26040xxxxxx, chuyển khoản 9h30..."
-                          />
-                        </label>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-foreground-muted shrink-0">Loại</span>
-                        <span className={`font-medium ${theme.accentText} truncate text-right`}>
-                          {linkedEntity?.description ??
-                            getManualReferenceLabel(
-                              parseManualReferenceKind(transaction?.tags, transaction?.refType),
-                            )}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-foreground-muted shrink-0">Mã đơn</span>
-                        {linkedEntity?.href && (transaction?.refNumber || transaction?.refId) ? (
-                          <Link
-                            href={linkedEntity.href}
-                            className={`font-medium transition-colors hover:${theme.accentStrong} ${theme.accentStrong} truncate text-right`}
-                          >
-                            {transaction?.refNumber || transaction?.refId}
-                          </Link>
-                        ) : (
-                          <span className="text-foreground truncate text-right font-medium">
-                            {transaction?.refNumber || transaction?.refId || '-'}
-                          </span>
-                        )}
-                      </div>
-                      {transaction?.notes && (
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-foreground-muted shrink-0">Tham chiếu CK</span>
-                          <span className="text-foreground truncate text-right font-medium">
-                            {transaction.notes}
-                          </span>
-                        </div>
-                      )}
-                      {transaction?.paymentAccountLabel && (
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-foreground-muted shrink-0">Tài khoản nhận</span>
-                          <span className="text-foreground truncate text-right font-medium">
-                            {transaction.paymentAccountLabel}
-                          </span>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
+          <div className="border-border bg-background-base rounded-xl border p-3.5">
+            <p className="text-foreground-base text-[13px] font-semibold">Thông tin hệ thống</p>
+            <div className="mt-2.5 space-y-2 text-[12.5px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-foreground-muted shrink-0">Nguồn</span>
+                <span className="text-foreground-base truncate text-right font-medium">
+                  {transaction?.source || 'MANUAL'}
+                </span>
               </div>
-
-              <div className="border-border bg-card rounded-2xl border p-4">
-                <p className="text-foreground text-sm font-semibold">Thông tin hệ thống</p>
-                <div className="mt-3 space-y-2 text-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-foreground-muted shrink-0">Nguồn</span>
-                    <span className="text-foreground truncate text-right font-medium">
-                      {transaction?.source || 'MANUAL'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-foreground-muted shrink-0">Người tạo</span>
-                    <span className="text-foreground truncate text-right">
-                      {transaction?.createdBy?.name || 'Hệ thống'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-foreground-muted shrink-0">Ngày tạo</span>
-                    <span className="text-foreground truncate text-right">
-                      {formatDateTime(transaction?.createdAt)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-foreground-muted shrink-0">Cập nhật</span>
-                    <span className="text-foreground truncate text-right">
-                      {formatDateTime(transaction?.updatedAt)}
-                    </span>
-                  </div>
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-foreground-muted shrink-0">Người tạo</span>
+                <span className="text-foreground-base truncate text-right">
+                  {transaction?.createdBy?.name || 'Hệ thống'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-foreground-muted shrink-0">Ngày tạo</span>
+                <span className="text-foreground-base truncate text-right tabular-nums">
+                  {formatDateTime(transaction?.createdAt)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-foreground-muted shrink-0">Cập nhật</span>
+                <span className="text-foreground-base truncate text-right tabular-nums">
+                  {formatDateTime(transaction?.updatedAt)}
+                </span>
               </div>
             </div>
-          </aside>
-        </div>
+          </div>
+        </aside>
       </div>
-    </div>
+    </AppDialog>
   )
 }

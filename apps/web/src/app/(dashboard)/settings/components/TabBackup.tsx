@@ -17,6 +17,12 @@ import {
 } from 'lucide-react'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { useAuthorization } from '@/hooks/useAuthorization'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  uiButtonDangerClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+} from '@/components/ui/form-layout'
 import {
   settingsApi,
   type BackupCatalogEntry,
@@ -25,7 +31,10 @@ import {
   type BackupInspectResult,
 } from '@/lib/api/settings.api'
 
-function expandModules(selected: string[], modules: Array<Pick<BackupCatalogEntry, 'moduleId' | 'dependencies'>>) {
+function expandModules(
+  selected: string[],
+  modules: Array<Pick<BackupCatalogEntry, 'moduleId' | 'dependencies'>>,
+) {
   const map = new Map(modules.map((entry) => [entry.moduleId, entry]))
   const visited = new Set<string>()
   const ordered: string[] = []
@@ -45,17 +54,12 @@ function expandModules(selected: string[], modules: Array<Pick<BackupCatalogEntr
   return ordered
 }
 
-function collectRestoreBlockers(
-  selected: string[],
-  modules: BackupInspectModuleResult[],
-) {
+function collectRestoreBlockers(selected: string[], modules: BackupInspectModuleResult[]) {
   const selectedSet = new Set(selected)
   return selected
     .map((moduleId) => {
       const current = modules.find((entry) => entry.moduleId === moduleId)
-      const blockers = (current?.requiredBy ?? []).filter(
-        (entry) => !selectedSet.has(entry),
-      )
+      const blockers = (current?.requiredBy ?? []).filter((entry) => !selectedSet.has(entry))
       return {
         moduleId,
         blockers,
@@ -97,8 +101,7 @@ function isBlockAvailableForRestore(
   return block.moduleIds.some((moduleId) => availableModuleIds.has(moduleId))
 }
 
-const inputClassName =
-  'w-full rounded-xl border border-border/50 bg-black/20 px-4 py-3 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60'
+const inputClassName = uiInputClass
 
 const EMPTY_CATALOG_MODULES: BackupCatalogEntry[] = []
 const EMPTY_DATA_BLOCKS: BackupDataBlockCatalogEntry[] = []
@@ -158,19 +161,14 @@ export function TabBackup() {
 
   const restoreBlockers = useMemo(
     () =>
-      inspectedBackup
-        ? collectRestoreBlockers(restoreModulePreview, inspectedBackup.modules)
-        : [],
+      inspectedBackup ? collectRestoreBlockers(restoreModulePreview, inspectedBackup.modules) : [],
     [inspectedBackup, restoreModulePreview],
   )
 
   const incompatibleRestoreModules = useMemo(
     () =>
       (inspectedBackup?.modules ?? [])
-        .filter(
-          (entry) =>
-            restoreModulePreview.includes(entry.moduleId) && !entry.compatible,
-        )
+        .filter((entry) => restoreModulePreview.includes(entry.moduleId) && !entry.compatible)
         .map((entry) => entry.moduleId),
     [inspectedBackup?.modules, restoreModulePreview],
   )
@@ -212,9 +210,7 @@ export function TabBackup() {
       startInspectTransition(() => {
         setInspectedBackup(result)
         const compatibleModuleIds = new Set(
-          result.modules
-            .filter((entry) => entry.compatible)
-            .map((entry) => entry.moduleId),
+          result.modules.filter((entry) => entry.compatible).map((entry) => entry.moduleId),
         )
         setRestoreBlocks(
           catalogDataBlocks
@@ -332,7 +328,7 @@ export function TabBackup() {
 
   if (!canManageBackup) {
     return (
-      <div className="flex h-40 items-center justify-center gap-3 text-foreground-muted">
+      <div className="text-foreground-muted flex h-40 items-center justify-center gap-3">
         <AlertCircle size={18} />
         Tính năng backup chỉ dành cho SUP.
       </div>
@@ -340,29 +336,36 @@ export function TabBackup() {
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-3xl border border-border/60 bg-background-secondary shadow-sm">
-      <div className="border-b border-border/50 p-6">
+    <div className="border-border bg-background-secondary w-full overflow-hidden rounded-xl border shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="border-border border-b px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-3 text-lg font-bold text-foreground-base">
-              <Database className="text-primary-500" size={24} />
-              Backup và khôi phục
-            </h2>
+          <div className="flex items-center gap-2.5">
+            <div className="bg-primary-500/10 text-primary-600 dark:text-primary-400 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
+              <Database size={15} />
+            </div>
+            <div>
+              <h2 className="text-foreground-base text-[14px] font-semibold">
+                Backup và khôi phục
+              </h2>
+              <p className="text-foreground-muted text-[12px]">
+                Xuất file backup mã hóa (.appbak), kiểm tra và khôi phục theo khối dữ liệu.
+              </p>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="space-y-8 p-8">
-        <section className="space-y-6 rounded-2xl border border-border/50 bg-background-elevated/60 p-6">
+      <div className="bg-background-base/50 space-y-4 p-4">
+        <section className="border-border bg-background-secondary space-y-4 rounded-xl border p-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-bold text-foreground-base">Tạo backup</h3>
+              <h3 className="text-foreground-base text-sm font-bold">Tạo backup</h3>
             </div>
 
             <button
               type="button"
               onClick={() => catalogQuery.refetch()}
-              className="inline-flex items-center gap-2 rounded-xl border border-border/60 px-4 py-2 text-sm font-semibold text-foreground-base transition-colors hover:bg-background-secondary"
+              className="border-border/60 text-foreground-base hover:bg-background-secondary inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors"
             >
               <RefreshCw size={16} className={catalogQuery.isFetching ? 'animate-spin' : ''} />
               Làm mới
@@ -370,7 +373,7 @@ export function TabBackup() {
           </div>
 
           {catalogQuery.isLoading ? (
-            <div className="flex items-center gap-3 text-sm text-foreground-muted">
+            <div className="text-foreground-muted flex items-center gap-3 text-sm">
               <RefreshCw size={16} className="animate-spin" />
               Đang tải danh mục module backup...
             </div>
@@ -381,25 +384,24 @@ export function TabBackup() {
                 return (
                   <label
                     key={entry.blockId}
-                    className={`flex items-start gap-3 rounded-2xl border px-4 py-4 ${checked
-                      ? 'border-primary-500 bg-primary-500/10'
-                      : 'border-border/40 bg-background-base'
-                      }`}
+                    className={`flex items-start gap-3 rounded-2xl border px-4 py-4 ${
+                      checked
+                        ? 'border-primary-500 bg-primary-500/10'
+                        : 'border-border/40 bg-background-base'
+                    }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleExportBlock(entry.blockId)}
-                      className="mt-1 h-4 w-4 rounded border-border/50"
+                      className="border-border/50 mt-1 h-4 w-4 rounded"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-foreground-base">
+                      <div className="text-foreground-base text-sm font-semibold">
                         {entry.label}
                       </div>
-                      <div className="mt-2 text-xs text-foreground-muted">
-                        {entry.description}
-                      </div>
-                      <div className="mt-2 text-xs text-foreground-muted">
+                      <div className="text-foreground-muted mt-2 text-xs">{entry.description}</div>
+                      <div className="text-foreground-muted mt-2 text-xs">
                         Module: {entry.moduleIds.join(', ')}
                       </div>
                     </div>
@@ -415,16 +417,17 @@ export function TabBackup() {
                 <button
                   type="button"
                   onClick={() => setDestination('download')}
-                  className={`rounded-2xl border px-4 py-4 text-left ${destination === 'download'
-                    ? 'border-primary-500 bg-primary-500/10'
-                    : 'border-border/40 bg-background-base'
-                    }`}
+                  className={`rounded-2xl border px-4 py-4 text-left ${
+                    destination === 'download'
+                      ? 'border-primary-500 bg-primary-500/10'
+                      : 'border-border/40 bg-background-base'
+                  }`}
                 >
-                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground-base">
+                  <div className="text-foreground-base flex items-center gap-2 text-sm font-semibold">
                     <Download size={16} />
                     Tải xuống máy
                   </div>
-                  <div className="mt-2 text-xs text-foreground-muted">
+                  <div className="text-foreground-muted mt-2 text-xs">
                     Nhận 1 file `.appbak` để lưu trữ ngoài hệ thống.
                   </div>
                 </button>
@@ -433,16 +436,17 @@ export function TabBackup() {
                   type="button"
                   onClick={() => setDestination('google_drive')}
                   disabled={!configQuery.data?.googleDriveEnabled}
-                  className={`rounded-2xl border px-4 py-4 text-left disabled:cursor-not-allowed disabled:opacity-60 ${destination === 'google_drive'
-                    ? 'border-primary-500 bg-primary-500/10'
-                    : 'border-border/40 bg-background-base'
-                    }`}
+                  className={`rounded-2xl border px-4 py-4 text-left disabled:cursor-not-allowed disabled:opacity-60 ${
+                    destination === 'google_drive'
+                      ? 'border-primary-500 bg-primary-500/10'
+                      : 'border-border/40 bg-background-base'
+                  }`}
                 >
-                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground-base">
+                  <div className="text-foreground-base flex items-center gap-2 text-sm font-semibold">
                     <Cloud size={16} />
                     Lưu Google Drive
                   </div>
-                  <div className="mt-2 text-xs text-foreground-muted">
+                  <div className="text-foreground-muted mt-2 text-xs">
                     Dùng folder backup đã cấu hình trong hệ thống.
                   </div>
                 </button>
@@ -450,12 +454,13 @@ export function TabBackup() {
             </Field>
 
             <Field label="Module sẽ được đóng gói">
-              <div className="rounded-2xl border border-border/40 bg-background-base px-4 py-4 text-sm text-foreground-base">
+              <div className="border-border/40 bg-background-base text-foreground-base rounded-2xl border px-4 py-4 text-sm">
                 {exportModulePreview.length > 0 ? (
                   <div className="space-y-2">
                     <div>{exportModulePreview.join(', ')}</div>
-                    <div className="text-xs text-foreground-muted">
-                      Hệ thống tự động mở rộng dependency để file backup có thể dùng lại an toàn hơn.
+                    <div className="text-foreground-muted text-xs">
+                      Hệ thống tự động mở rộng dependency để file backup có thể dùng lại an toàn
+                      hơn.
                     </div>
                   </div>
                 ) : (
@@ -490,7 +495,7 @@ export function TabBackup() {
               type="button"
               onClick={handleExport}
               disabled={exportMutation.isPending || catalogQuery.isLoading}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="bg-primary-500 hover:bg-primary-600 inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             >
               {exportMutation.isPending ? (
                 <RefreshCw size={16} className="animate-spin" />
@@ -502,17 +507,17 @@ export function TabBackup() {
           </div>
         </section>
 
-        <section className="space-y-6 rounded-2xl border border-border/50 bg-background-elevated/60 p-6">
+        <section className="border-border/50 bg-background-elevated/60 space-y-6 rounded-2xl border p-6">
           <div>
-            <h3 className="text-sm font-bold text-foreground-base">Khôi phục từ file `.appbak`</h3>
+            <h3 className="text-foreground-base text-sm font-bold">Khôi phục từ file `.appbak`</h3>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Field label="Chọn file backup">
-              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border/40 bg-background-base px-4 py-4">
+              <label className="border-border/40 bg-background-base flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-4">
                 <Upload size={18} className="text-foreground-muted" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-foreground-base">
+                  <div className="text-foreground-base truncate text-sm font-semibold">
                     {backupFile?.name || 'Bấm để chọn file .appbak'}
                   </div>
                 </div>
@@ -546,7 +551,7 @@ export function TabBackup() {
               type="button"
               onClick={handleInspect}
               disabled={inspectMutation.isPending}
-              className="inline-flex items-center gap-2 rounded-xl border border-border/60 px-4 py-2 text-sm font-semibold text-foreground-base transition-colors hover:bg-background-secondary disabled:cursor-not-allowed disabled:opacity-60"
+              className="border-border/60 text-foreground-base hover:bg-background-secondary inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             >
               {inspectMutation.isPending || isApplyingInspectResult ? (
                 <RefreshCw size={16} className="animate-spin" />
@@ -560,13 +565,24 @@ export function TabBackup() {
           {inspectedBackup ? (
             <div className="space-y-6">
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <InfoTile label="Ung dung" value={`${inspectedBackup.manifest.appId} • v${inspectedBackup.manifest.appVersion}`} />
-                <InfoTile label="Format" value={`${inspectedBackup.manifest.formatName} • v${inspectedBackup.manifest.formatVersion}`} />
-                <InfoTile label="Tạo lúc" value={new Date(inspectedBackup.manifest.createdAt).toLocaleString()} />
+                <InfoTile
+                  label="Ung dung"
+                  value={`${inspectedBackup.manifest.appId} • v${inspectedBackup.manifest.appVersion}`}
+                />
+                <InfoTile
+                  label="Format"
+                  value={`${inspectedBackup.manifest.formatName} • v${inspectedBackup.manifest.formatVersion}`}
+                />
+                <InfoTile
+                  label="Tạo lúc"
+                  value={new Date(inspectedBackup.manifest.createdAt).toLocaleString()}
+                />
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-border/40 bg-background-base p-4">
-                <div className="text-sm font-semibold text-foreground-base">Cảnh báo từ file backup</div>
+              <div className="border-border/40 bg-background-base space-y-3 rounded-2xl border p-4">
+                <div className="text-foreground-base text-sm font-semibold">
+                  Cảnh báo từ file backup
+                </div>
                 {inspectedBackup.warnings.length > 0 ? (
                   inspectedBackup.warnings.map((warning) => (
                     <div key={warning} className="flex items-start gap-2 text-sm text-amber-100">
@@ -575,12 +591,14 @@ export function TabBackup() {
                     </div>
                   ))
                 ) : (
-                  <div className="text-sm text-foreground-muted">Không có cảnh báo bổ sung.</div>
+                  <div className="text-foreground-muted text-sm">Không có cảnh báo bổ sung.</div>
                 )}
               </div>
 
               <div className="space-y-3">
-                <div className="text-sm font-semibold text-foreground-base">Chọn khối dữ liệu cần khôi phục</div>
+                <div className="text-foreground-base text-sm font-semibold">
+                  Chọn khối dữ liệu cần khôi phục
+                </div>
                 <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {catalogDataBlocks.map((entry) => {
                     const available = isBlockAvailableForRestore(entry, inspectedModuleIds)
@@ -597,20 +615,21 @@ export function TabBackup() {
                     return (
                       <label
                         key={entry.blockId}
-                        className={`flex items-start gap-3 rounded-2xl border px-4 py-4 ${checked
-                          ? 'border-primary-500 bg-primary-500/10'
-                          : 'border-border/40 bg-background-base'
-                          } ${!available ? 'opacity-60' : ''}`}
+                        className={`flex items-start gap-3 rounded-2xl border px-4 py-4 ${
+                          checked
+                            ? 'border-primary-500 bg-primary-500/10'
+                            : 'border-border/40 bg-background-base'
+                        } ${!available ? 'opacity-60' : ''}`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           disabled={!available || !compatible}
                           onChange={() => toggleRestoreBlock(entry.blockId)}
-                          className="mt-1 h-4 w-4 rounded border-border/50"
+                          className="border-border/50 mt-1 h-4 w-4 rounded"
                         />
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground-base">
+                          <div className="text-foreground-base flex flex-wrap items-center gap-2 text-sm font-semibold">
                             <span>{entry.label}</span>
                             {available && compatible ? (
                               <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">
@@ -621,16 +640,18 @@ export function TabBackup() {
                                 Không tương thích
                               </span>
                             ) : (
-                              <span className="rounded-full bg-slate-500/15 px-2 py-0.5 text-xs text-foreground-muted">
+                              <span className="text-foreground-muted rounded-full bg-slate-500/15 px-2 py-0.5 text-xs">
                                 Không có trong file
                               </span>
                             )}
                           </div>
-                          <div className="mt-2 text-xs text-foreground-muted">
+                          <div className="text-foreground-muted mt-2 text-xs">
                             {entry.description}
                           </div>
-                          <div className="mt-2 text-xs text-foreground-muted">
-                            {totalRecords} bản ghi • Module trong file: {blockModules.map((moduleEntry) => moduleEntry.moduleId).join(', ') || 'Không có'}
+                          <div className="text-foreground-muted mt-2 text-xs">
+                            {totalRecords} bản ghi • Module trong file:{' '}
+                            {blockModules.map((moduleEntry) => moduleEntry.moduleId).join(', ') ||
+                              'Không có'}
                           </div>
                         </div>
                       </label>
@@ -640,22 +661,22 @@ export function TabBackup() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className="rounded-2xl border border-border/40 bg-background-base p-4">
-                  <div className="text-sm font-semibold text-foreground-base">
+                <div className="border-border/40 bg-background-base rounded-2xl border p-4">
+                  <div className="text-foreground-base text-sm font-semibold">
                     Tập module sẽ được restore
                   </div>
-                  <div className="mt-2 text-sm text-foreground-base">
+                  <div className="text-foreground-base mt-2 text-sm">
                     {restoreModulePreview.length > 0
                       ? restoreModulePreview.join(', ')
                       : 'Chưa chọn module nào.'}
                   </div>
-                  <div className="mt-2 text-xs text-foreground-muted">
+                  <div className="text-foreground-muted mt-2 text-xs">
                     Backend sẽ tự động mở rộng dependency trước khi xóa/nạp lại dữ liệu.
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-border/40 bg-background-base p-4">
-                  <div className="text-sm font-semibold text-foreground-base">
+                <div className="border-border/40 bg-background-base rounded-2xl border p-4">
+                  <div className="text-foreground-base text-sm font-semibold">
                     Điều kiện trước khi restore
                   </div>
                   {restoreBlockers.length > 0 ? (
@@ -669,7 +690,9 @@ export function TabBackup() {
                   ) : incompatibleRestoreModules.length > 0 ? (
                     <div className="mt-2 space-y-2 text-sm text-rose-300">
                       {incompatibleRestoreModules.map((moduleId) => (
-                        <div key={moduleId}>{moduleId} chưa có adapter import từ version trong file.</div>
+                        <div key={moduleId}>
+                          {moduleId} chưa có adapter import từ version trong file.
+                        </div>
                       ))}
                     </div>
                   ) : (
@@ -686,7 +709,7 @@ export function TabBackup() {
                   type="button"
                   onClick={handleRestore}
                   disabled={restoreMutation.isPending}
-                  className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="bg-primary-500 hover:bg-primary-600 inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {restoreMutation.isPending ? (
                     <RefreshCw size={16} className="animate-spin" />
@@ -707,34 +730,22 @@ export function TabBackup() {
   )
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string
-  children: React.ReactNode
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      <label className="text-sm font-bold text-foreground-base">{label}</label>
+      <label className="text-foreground-base text-sm font-bold">{label}</label>
       {children}
     </div>
   )
 }
 
-function InfoTile({
-  label,
-  value,
-}: {
-  label: string
-  value: string
-}) {
+function InfoTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-border/40 bg-background-base p-4">
-      <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+    <div className="border-border/40 bg-background-base rounded-2xl border p-4">
+      <div className="text-foreground-muted text-xs font-semibold uppercase tracking-wide">
         {label}
       </div>
-      <div className="mt-2 text-sm font-semibold text-foreground-base">{value}</div>
+      <div className="text-foreground-base mt-2 text-sm font-semibold">{value}</div>
     </div>
   )
 }
@@ -777,67 +788,66 @@ function PurgeSection() {
         </button>
       </div>
 
-      {showConfirmDialog ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center app-modal-overlay">
-          <div className="w-full max-w-md space-y-5 rounded-3xl border border-rose-500/30 bg-background-secondary p-6 shadow-xl">
-            <div className="flex items-center gap-3">
-              <div className="rounded-full bg-rose-500/15 p-3">
-                <AlertTriangle size={24} className="text-rose-400" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-foreground-base">
-                  Xác nhận xóa toàn bộ dữ liệu
-                </h3>
-                <p className="mt-1 text-xs text-foreground-muted">
-                  Hành động này không thể hoàn tác.
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
-              Dữ liệu vận hành trong hệ thống sẽ bị xóa sau khi mật khẩu được xác thực.
-            </div>
-
-            <Field label="Mật khẩu xác nhận">
-              <input
-                type="password"
-                value={superAdminPassword}
-                onChange={(event) => setSuperAdminPassword(event.target.value)}
-                className={inputClassName}
-                placeholder="Nhập mật khẩu"
-                autoComplete="current-password"
-                autoFocus
-              />
-            </Field>
-
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowConfirmDialog(false)
-                  setSuperAdminPassword('')
-                }}
-                className="rounded-xl border border-border/60 px-4 py-2 text-sm font-semibold text-foreground-base transition-colors hover:bg-background-secondary"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={handlePurge}
-                disabled={!superAdminPassword.trim() || purgeMutation.isPending}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-500 px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {purgeMutation.isPending ? (
-                  <RefreshCw size={16} className="animate-spin" />
-                ) : (
-                  <Trash2 size={16} />
-                )}
-                Xóa toàn bộ dữ liệu
-              </button>
-            </div>
+      <AppDialog
+        open={showConfirmDialog}
+        onOpenChange={(open) => {
+          setShowConfirmDialog(open)
+          if (!open) setSuperAdminPassword('')
+        }}
+        title="Xác nhận xóa toàn bộ dữ liệu"
+        description="Hành động này không thể hoàn tác."
+        icon={
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-500/15 text-rose-500">
+            <AlertTriangle size={20} />
           </div>
+        }
+        maxWidth="md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setShowConfirmDialog(false)
+                setSuperAdminPassword('')
+              }}
+              className={uiButtonSecondaryClass}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              onClick={handlePurge}
+              disabled={!superAdminPassword.trim() || purgeMutation.isPending}
+              className={uiButtonDangerClass}
+            >
+              {purgeMutation.isPending ? (
+                <RefreshCw size={15} className="animate-spin" />
+              ) : (
+                <Trash2 size={15} />
+              )}
+              Xóa toàn bộ dữ liệu
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+            Dữ liệu vận hành trong hệ thống sẽ bị xóa sau khi mật khẩu được xác thực.
+          </div>
+
+          <Field label="Mật khẩu xác nhận">
+            <input
+              type="password"
+              value={superAdminPassword}
+              onChange={(event) => setSuperAdminPassword(event.target.value)}
+              className={inputClassName}
+              placeholder="Nhập mật khẩu"
+              autoComplete="current-password"
+              autoFocus
+            />
+          </Field>
         </div>
-      ) : null}
+      </AppDialog>
     </section>
   )
 }

@@ -15,7 +15,7 @@ export default async function EquipmentPage({
   const { draft } = await searchParams
 
   return (
-    <PageContainer maxWidth="full" className="!min-h-0 !gap-4">
+    <PageContainer maxWidth="full" variant="data-list">
       <EquipmentWorkspace initialDraftCode={draft} />
     </PageContainer>
   )

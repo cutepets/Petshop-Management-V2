@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState, Suspense } from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { LayoutGrid, List } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { LayoutGrid, List, Tag } from 'lucide-react'
 import {
   DataListFilterPanel,
   DataListShell,
@@ -12,12 +12,37 @@ import {
   toolbarSelectClass,
 } from '@petshop/ui/data-list'
 import { HotelQuickPreviewTool } from '@/components/hotel-quick-preview/HotelQuickPreviewTool'
-import { ServicePricingWorkspace } from '@/components/service-pricing/ServicePricingWorkspace'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
 import { useAuthorization } from '@/hooks/useAuthorization'
-import StayList from './StayList'
 import CageGrid from './CageGrid'
 
+const ServicePricingWorkspace = dynamic(
+  () =>
+    import('@/components/service-pricing/ServicePricingWorkspace').then((mod) => ({
+      default: mod.ServicePricingWorkspace,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="text-foreground-muted p-4 text-sm">Đang tải bảng giá Hotel...</div>
+    ),
+  },
+)
+
+const StayList = dynamic(() => import('./StayList'), {
+  ssr: false,
+  loading: () => (
+    <div className="text-foreground-muted p-4 text-sm">Đang tải danh sách lưu trú...</div>
+  ),
+})
+
 type ViewMode = 'kanban' | 'list' | 'pricing'
+
+const HOTEL_WORKSPACE_TABS: PageTabItem[] = [
+  { id: 'kanban', label: 'Sơ đồ', icon: LayoutGrid },
+  { id: 'list', label: 'Danh sách', icon: List },
+  { id: 'pricing', label: 'Bảng giá Hotel', icon: Tag },
+]
 
 function HotelWorkspaceContent() {
   const router = useRouter()
@@ -64,19 +89,34 @@ function HotelWorkspaceContent() {
   }, [focusStayId, initialSearch])
 
   if (isAuthLoading) {
-    return <div className="flex h-64 items-center justify-center text-gray-400">Đang kiểm tra quyền truy cập...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center">
+        Đang kiểm tra quyền truy cập...
+      </div>
+    )
   }
 
   if (!canReadHotel) {
-    return <div className="flex h-64 items-center justify-center text-gray-400">Đang chuyển hướng...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center">
+        Đang chuyển hướng...
+      </div>
+    )
   }
 
   return (
-    <DataListShell className="min-h-0">
-      <div className="flex flex-col flex-1 min-h-0 gap-2.5">
+    <DataListShell className="min-h-0 min-w-0">
+      <PageTabs
+        tabs={HOTEL_WORKSPACE_TABS}
+        activeTab={viewMode}
+        onChange={(tabId) => setViewMode(tabId as ViewMode)}
+        sticky={false}
+        fluid
+      />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 overflow-hidden px-2.5 py-2 sm:px-3.5 sm:py-2.5">
         {/* Content Area */}
         {viewMode === 'pricing' ? (
-          <div className="flex flex-col">
+          <div className="custom-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
             <ServicePricingWorkspace mode="HOTEL" />
           </div>
         ) : viewMode === 'kanban' ? (
@@ -101,23 +141,25 @@ function HotelWorkspaceContent() {
                 </select>
               }
               columnPanelContent={
-                <div className="w-64 rounded-2xl border border-border bg-background-secondary p-3 shadow-xl">
-                  <div className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Cột sơ đồ</div>
-                  <label className="flex items-center gap-3 rounded-xl px-2 py-2 text-sm text-foreground hover:bg-background-tertiary">
+                <div className="border-border bg-background-secondary w-64 rounded-xl border p-3 shadow-xl">
+                  <div className="text-foreground-muted mb-2.5 text-xs font-bold uppercase tracking-wider">
+                    Cột sơ đồ
+                  </div>
+                  <label className="text-foreground-base hover:bg-background-tertiary flex items-center gap-3 rounded-lg px-2 py-2 text-sm">
                     <input
                       type="checkbox"
                       checked={showBookedPanel}
                       onChange={(event) => setShowBookedPanel(event.target.checked)}
-                      className="h-4 w-4 accent-primary-500"
+                      className="accent-primary-500 h-4 w-4"
                     />
                     Đặt lịch
                   </label>
-                  <label className="flex items-center gap-3 rounded-xl px-2 py-2 text-sm text-foreground hover:bg-background-tertiary">
+                  <label className="text-foreground-base hover:bg-background-tertiary flex items-center gap-3 rounded-lg px-2 py-2 text-sm">
                     <input
                       type="checkbox"
                       checked={showCheckedOutPanel}
                       onChange={(event) => setShowCheckedOutPanel(event.target.checked)}
-                      className="h-4 w-4 accent-primary-500"
+                      className="accent-primary-500 h-4 w-4"
                     />
                     Đã trả hôm nay
                   </label>
@@ -125,34 +167,18 @@ function HotelWorkspaceContent() {
               }
               extraActions={
                 <div className="flex flex-wrap items-center gap-2">
-                  <HotelQuickPreviewTool triggerClassName="bg-background-secondary text-foreground hover:bg-background-secondary/80" />
-                  <div className="inline-flex items-center rounded-2xl border border-border bg-background-secondary p-1">
-                    <button
-                      type="button"
-                      onClick={() => setViewMode('kanban')}
-                      className={cn('inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors', viewMode === 'kanban' ? 'bg-primary-500 text-white' : 'text-foreground-muted hover:text-foreground')}
-                    >
-                      <LayoutGrid size={15} />
-                      Sơ đồ
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode('list')}
-                      className="inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-foreground-muted transition-colors hover:text-foreground"
-                    >
-                      <List size={15} />
-                      Danh sách
-                    </button>
-                  </div>
+                  <HotelQuickPreviewTool triggerClassName="bg-background-secondary text-foreground hover:bg-background-tertiary" />
                 </div>
               }
             />
-            <DataListFilterPanel onClearAll={() => {
-              setBoardSearch('')
-              setBoardStatus('')
-            }}>
+            <DataListFilterPanel
+              onClearAll={() => {
+                setBoardSearch('')
+                setBoardStatus('')
+              }}
+            >
               <label className="space-y-2">
-                <span className="text-sm text-foreground-muted">Trạng thái lưu trú</span>
+                <span className="text-foreground-muted text-sm">Trạng thái lưu trú</span>
                 <select
                   value={boardStatus}
                   onChange={(event) => setBoardStatus(event.target.value)}
@@ -166,8 +192,8 @@ function HotelWorkspaceContent() {
                 </select>
               </label>
             </DataListFilterPanel>
-            <div className="flex-1 min-h-0 bg-background-base rounded-3xl border border-border overflow-y-auto flex flex-col">
-              <div className="p-4 flex-1 min-h-0 flex flex-col">
+            <div className="border-border bg-background-secondary flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto rounded-xl border">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col p-3 sm:p-4">
                 <CageGrid
                   search={boardSearch}
                   statusFilter={boardStatus}

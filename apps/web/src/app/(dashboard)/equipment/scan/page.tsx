@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function EquipmentScanPage() {
   return (
-    <PageContainer maxWidth="full" className="!min-h-0 !gap-4">
+    <PageContainer maxWidth="full" className="min-h-0 gap-3">
       <EquipmentScanView />
     </PageContainer>
   )

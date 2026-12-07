@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -43,7 +43,11 @@ import { findVietQrBank, VIETQR_BANKS, type VietQrBank } from '@/lib/constants/v
 import { useAuthStore } from '@/stores/auth.store'
 import { toast as systemToast } from 'sonner'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
-
+import {
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+} from '@/components/ui/form-layout'
 
 type PaymentMethodFormData = {
   name: string
@@ -114,8 +118,10 @@ function toFormData(method?: PaymentMethod | null): PaymentMethodFormData {
     isDefault: method.isDefault,
     isActive: method.isActive,
     sortOrder: String(method.sortOrder ?? 0),
-    minAmount: method.minAmount !== null && method.minAmount !== undefined ? String(method.minAmount) : '',
-    maxAmount: method.maxAmount !== null && method.maxAmount !== undefined ? String(method.maxAmount) : '',
+    minAmount:
+      method.minAmount !== null && method.minAmount !== undefined ? String(method.minAmount) : '',
+    maxAmount:
+      method.maxAmount !== null && method.maxAmount !== undefined ? String(method.maxAmount) : '',
     timeFrom: method.timeFrom ?? '',
     timeTo: method.timeTo ?? '',
     weekdays: method.weekdays ?? [],
@@ -159,9 +165,14 @@ function buildSubmitPayload(formData: PaymentMethodFormData) {
     qrEnabled: formData.type === 'BANK' ? formData.qrEnabled : false,
     qrProvider: formData.type === 'BANK' && formData.qrEnabled ? ('VIETQR' as const) : null,
     qrBankBin: formData.type === 'BANK' && formData.qrEnabled ? formData.qrBankBin.trim() : null,
-    qrTemplate: formData.type === 'BANK' && formData.qrEnabled ? formData.qrTemplate.trim() || 'compact2' : null,
+    qrTemplate:
+      formData.type === 'BANK' && formData.qrEnabled
+        ? formData.qrTemplate.trim() || 'compact2'
+        : null,
     transferNotePrefix:
-      formData.type === 'BANK' && formData.qrEnabled ? formData.transferNotePrefix.trim().toUpperCase() || null : null,
+      formData.type === 'BANK' && formData.qrEnabled
+        ? formData.transferNotePrefix.trim().toUpperCase() || null
+        : null,
   }
 }
 
@@ -229,11 +240,12 @@ function BankCombobox({
     if (!query) return availableBanks.slice(0, 40)
 
     return availableBanks
-      .filter((bank) =>
-        bank.shortName.toLowerCase().includes(query) ||
-        bank.name.toLowerCase().includes(query) ||
-        bank.code.toLowerCase().includes(query) ||
-        bank.bin.includes(query),
+      .filter(
+        (bank) =>
+          bank.shortName.toLowerCase().includes(query) ||
+          bank.name.toLowerCase().includes(query) ||
+          bank.code.toLowerCase().includes(query) ||
+          bank.bin.includes(query),
       )
       .slice(0, 40)
   }, [search])
@@ -255,51 +267,68 @@ function BankCombobox({
         type="button"
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center gap-3 rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-left text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+        className="border-input-border bg-input hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-primary-500/20 disabled:bg-input-disabled disabled:text-foreground-muted flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-[13.5px] outline-none transition-colors focus:ring-2 disabled:cursor-not-allowed"
       >
         {value?.logo ? (
-          <Image src={value.logo} alt={value.shortName} className="h-6 w-6 rounded-full bg-white object-contain p-0.5" width={400} height={400} unoptimized />
+          <Image
+            src={value.logo}
+            alt={value.shortName}
+            className="h-6 w-6 rounded-full bg-white object-contain p-0.5"
+            width={400}
+            height={400}
+            unoptimized
+          />
         ) : (
-          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-500/15 text-[10px] font-bold text-primary-500">
+          <div className="bg-primary-500/15 text-primary-500 flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold">
             {(value?.shortName ?? 'NH').slice(0, 2).toUpperCase()}
           </div>
         )}
         <div className="min-w-0 flex-1">
           {value ? (
             <>
-              <div className="truncate font-semibold text-foreground-base">{value.shortName}</div>
-              <div className="truncate text-xs text-foreground-muted">
+              <div className="text-foreground-base truncate font-semibold">{value.shortName}</div>
+              <div className="text-foreground-muted truncate text-xs">
                 {value.code} • BIN {value.bin}
               </div>
             </>
           ) : (
             <>
-              <div className="font-semibold text-foreground-base">Chọn ngân hàng</div>
-              <div className="text-xs text-foreground-muted">Tìm theo tên ngân hàng, mã code hoặc BIN</div>
+              <div className="text-foreground-base font-semibold">Chọn ngân hàng</div>
+              <div className="text-foreground-muted text-xs">
+                Tìm theo tên ngân hàng, mã code hoặc BIN
+              </div>
             </>
           )}
         </div>
-        <ChevronDown size={16} className={`shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown
+          size={16}
+          className={`text-foreground-muted shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
       </button>
 
       {open ? (
-        <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border border-border/60 bg-background-secondary shadow-2xl">
-          <div className="border-b border-border/50 p-3">
+        <div className="border-border/60 bg-background-secondary absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border shadow-2xl">
+          <div className="border-border/50 border-b p-3">
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+              <Search
+                size={14}
+                className="text-foreground-muted absolute left-3 top-1/2 -translate-y-1/2"
+              />
               <input
                 autoFocus
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Techcombank, VCB, 970407..."
-                className="w-full rounded-lg border border-border/50 bg-black/20 py-2.5 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary-500"
+                className={`${uiInputClass} pl-9`}
               />
             </div>
           </div>
 
           <div className="max-h-80 overflow-y-auto">
             {filteredBanks.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-foreground-muted">Không tìm thấy ngân hàng phù hợp</div>
+              <div className="text-foreground-muted px-4 py-8 text-center text-sm">
+                Không tìm thấy ngân hàng phù hợp
+              </div>
             ) : (
               filteredBanks.map((bank) => {
                 const isSelected = value?.bin === bank.bin
@@ -312,23 +341,33 @@ function BankCombobox({
                       setOpen(false)
                       setSearch('')
                     }}
-                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${isSelected ? 'bg-primary-500/12' : 'hover:bg-black/10'
-                      }`}
+                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
+                      isSelected ? 'bg-primary-500/12' : 'hover:bg-black/10'
+                    }`}
                   >
                     {bank.logo ? (
-                      <Image src={bank.logo} alt={bank.shortName} className="h-8 w-8 rounded-full bg-white object-contain p-1" width={400} height={400} unoptimized />
+                      <Image
+                        src={bank.logo}
+                        alt={bank.shortName}
+                        className="h-8 w-8 rounded-full bg-white object-contain p-1"
+                        width={400}
+                        height={400}
+                        unoptimized
+                      />
                     ) : (
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-500/15 text-[11px] font-bold text-primary-500">
+                      <div className="bg-primary-500/15 text-primary-500 flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold">
                         {bank.shortName.slice(0, 2).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-foreground-base">{bank.shortName}</div>
-                      <div className="truncate text-xs text-foreground-muted">
+                      <div className="text-foreground-base truncate text-sm font-semibold">
+                        {bank.shortName}
+                      </div>
+                      <div className="text-foreground-muted truncate text-xs">
                         {bank.name} • {bank.code} • BIN {bank.bin}
                       </div>
                     </div>
-                    {isSelected ? <Check size={16} className="shrink-0 text-primary-500" /> : null}
+                    {isSelected ? <Check size={16} className="text-primary-500 shrink-0" /> : null}
                   </button>
                 )
               })
@@ -367,19 +406,25 @@ function TypeSelectDropdown({
         type="button"
         disabled={disabled}
         onClick={() => setOpen((c) => !c)}
-        className="flex w-full items-center justify-between rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-left text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+        className="border-input-border bg-input hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-primary-500/20 disabled:bg-input-disabled disabled:text-foreground-muted flex h-9 w-full items-center justify-between rounded-lg border px-3 text-left text-[13.5px] outline-none transition-colors focus:ring-2 disabled:cursor-not-allowed"
       >
-        <span className="truncate text-foreground-base">{selectedLabel}</span>
-        <ChevronDown size={14} className={`shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        <span className="text-foreground-base truncate">{selectedLabel}</span>
+        <ChevronDown
+          size={14}
+          className={`text-foreground-muted shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
       </button>
       {open && (
-        <div className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-border/60 bg-background-secondary shadow-xl">
+        <div className="border-border/60 bg-background-secondary absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border shadow-xl">
           {PAYMENT_METHOD_TYPE_OPTIONS.map((option) => {
             const isSelected = value === option.value
             const autoColor: PaymentMethodColorKey =
-              option.value === 'CASH' ? 'emerald'
-                : option.value === 'BANK' ? 'sky'
-                  : option.value === 'EWALLET' ? 'orange'
+              option.value === 'CASH'
+                ? 'emerald'
+                : option.value === 'BANK'
+                  ? 'sky'
+                  : option.value === 'EWALLET'
+                    ? 'orange'
                     : 'violet'
             return (
               <button
@@ -389,11 +434,14 @@ function TypeSelectDropdown({
                   onChange(option.value as PaymentMethodType, autoColor)
                   setOpen(false)
                 }}
-                className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors ${isSelected ? 'bg-primary-500/12 text-primary-400 font-semibold' : 'text-foreground-base hover:bg-black/15'
-                  }`}
+                className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors ${
+                  isSelected
+                    ? 'bg-primary-500/12 text-primary-400 font-semibold'
+                    : 'text-foreground-base hover:bg-black/15'
+                }`}
               >
                 {option.label}
-                {isSelected && <Check size={14} className="shrink-0 text-primary-500" />}
+                {isSelected && <Check size={14} className="text-primary-500 shrink-0" />}
               </button>
             )
           })}
@@ -414,12 +462,21 @@ export function TabPayments() {
   const [formData, setFormData] = useState<PaymentMethodFormData>(EMPTY_FORM)
   const [conditionsEnabled, setConditionsEnabled] = useState(false)
   const [isWebhookPanelOpen, setIsWebhookPanelOpen] = useState(false)
-  const [webhookSecretForm, setWebhookSecretForm] = useState({ name: '', provider: WEBHOOK_PROVIDER_EXAMPLE })
-  const [createdWebhookSecret, setCreatedWebhookSecret] = useState<CreatedPaymentWebhookSecret | null>(null)
+  const [webhookSecretForm, setWebhookSecretForm] = useState({
+    name: '',
+    provider: WEBHOOK_PROVIDER_EXAMPLE,
+  })
+  const [createdWebhookSecret, setCreatedWebhookSecret] =
+    useState<CreatedPaymentWebhookSecret | null>(null)
   const [webhookTestPayload, setWebhookTestPayload] = useState('')
   const [webhookTestResult, setWebhookTestResult] = useState<PaymentWebhookTestResult | null>(null)
 
-  const { data: methods = [], isLoading, isError, error } = useQuery({
+  const {
+    data: methods = [],
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
     queryKey: ['settings', 'payment-methods'],
     queryFn: () => settingsApi.getPaymentMethods(),
   })
@@ -477,7 +534,9 @@ export function TabPayments() {
       closeForm()
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? error?.message ?? 'Không thể tạo phương thức thanh toán')
+      toast.error(
+        error?.response?.data?.message ?? error?.message ?? 'Không thể tạo phương thức thanh toán',
+      )
     },
   })
 
@@ -490,7 +549,11 @@ export function TabPayments() {
       closeForm()
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? error?.message ?? 'Không thể cập nhật phương thức thanh toán')
+      toast.error(
+        error?.response?.data?.message ??
+          error?.message ??
+          'Không thể cập nhật phương thức thanh toán',
+      )
     },
   })
 
@@ -502,14 +565,17 @@ export function TabPayments() {
       queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transfer-accounts'] })
     },
     onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? error?.message ?? 'Không thể xóa phương thức thanh toán')
+      toast.error(
+        error?.response?.data?.message ?? error?.message ?? 'Không thể xóa phương thức thanh toán',
+      )
     },
   })
   const createWebhookSecretMutation = useMutation({
-    mutationFn: () => settingsApi.createPaymentWebhookSecret({
-      name: webhookSecretForm.provider.trim(),
-      provider: webhookSecretForm.provider.trim(),
-    }),
+    mutationFn: () =>
+      settingsApi.createPaymentWebhookSecret({
+        name: webhookSecretForm.provider.trim(),
+        provider: webhookSecretForm.provider.trim(),
+      }),
     onSuccess: (secret) => {
       setCreatedWebhookSecret(secret)
       setWebhookSecretForm((current) => ({ ...current, name: '' }))
@@ -517,7 +583,9 @@ export function TabPayments() {
       systemToast.success('Đã tạo key webhook mới.')
     },
     onError: (error: any) => {
-      systemToast.error(error?.response?.data?.message ?? error?.message ?? 'Không thể tạo key webhook')
+      systemToast.error(
+        error?.response?.data?.message ?? error?.message ?? 'Không thể tạo key webhook',
+      )
     },
   })
   const deleteWebhookSecretMutation = useMutation({
@@ -527,11 +595,14 @@ export function TabPayments() {
       systemToast.success('Đã thu hồi key webhook')
     },
     onError: (error: any) => {
-      systemToast.error(error?.response?.data?.message ?? error?.message ?? 'Không thể thu hồi key webhook')
+      systemToast.error(
+        error?.response?.data?.message ?? error?.message ?? 'Không thể thu hồi key webhook',
+      )
     },
   })
   const testWebhookMutation = useMutation({
-    mutationFn: (payload: { provider: string; payload: Record<string, unknown> }) => settingsApi.testPaymentWebhook(payload),
+    mutationFn: (payload: { provider: string; payload: Record<string, unknown> }) =>
+      settingsApi.testPaymentWebhook(payload),
     onSuccess: (result) => {
       setWebhookTestResult(result)
       queryClient.invalidateQueries({ queryKey: ['settings', 'bank-transactions'] })
@@ -539,7 +610,9 @@ export function TabPayments() {
     },
     onError: (error: any) => {
       setWebhookTestResult(null)
-      systemToast.error(error?.response?.data?.message ?? error?.message ?? 'Không thể test webhook')
+      systemToast.error(
+        error?.response?.data?.message ?? error?.message ?? 'Không thể test webhook',
+      )
     },
   })
   const isSubmitting = createMutation.isPending || updateMutation.isPending
@@ -565,11 +638,19 @@ export function TabPayments() {
         prefix: formData.transferNotePrefix,
         branchCode: previewBranchCode,
         orderCode: 'DH202604100001',
-        paymentAccountName: formData.name || formData.accountHolder || selectedBank?.shortName || '',
+        paymentAccountName:
+          formData.name || formData.accountHolder || selectedBank?.shortName || '',
       }),
-    [formData.accountHolder, formData.name, formData.transferNotePrefix, previewBranchCode, selectedBank],
+    [
+      formData.accountHolder,
+      formData.name,
+      formData.transferNotePrefix,
+      previewBranchCode,
+      selectedBank,
+    ],
   )
-  const buildWebhookUrl = (provider: string) => `${API_URL}/api/payment-webhooks/bank-transfer/${encodeURIComponent(provider)}`
+  const buildWebhookUrl = (provider: string) =>
+    `${API_URL}/api/payment-webhooks/bank-transfer/${encodeURIComponent(provider)}`
   const activeWebhookProvider = webhookSecretForm.provider.trim() || WEBHOOK_PROVIDER_EXAMPLE
   const webhookSamplePayload = useMemo(
     () =>
@@ -620,7 +701,9 @@ export function TabPayments() {
 
   const handleDeleteWebhookSecret = async (secret: PaymentWebhookSecret) => {
     if (!canManage || deleteWebhookSecretMutation.isPending) return
-    const confirmed = await confirmDialog(`Thu hồi key "${secret.name}" cho provider "${secret.provider}"?`)
+    const confirmed = await confirmDialog(
+      `Thu hồi key "${secret.name}" cho provider "${secret.provider}"?`,
+    )
     if (!confirmed) return
     deleteWebhookSecretMutation.mutate(secret.id)
   }
@@ -696,7 +779,9 @@ export function TabPayments() {
           return
         }
         if (!/^[A-Z0-9_-]{2,24}$/.test(formData.transferNotePrefix.trim().toUpperCase())) {
-          toast.error('Tiền tố nội dung chuyển khoản phải từ 2-24 ký tự A-Z, 0-9, gạch ngang hoặc gạch dưới')
+          toast.error(
+            'Tiền tố nội dung chuyển khoản phải từ 2-24 ký tự A-Z, 0-9, gạch ngang hoặc gạch dưới',
+          )
           return
         }
       }
@@ -744,18 +829,21 @@ export function TabPayments() {
   }
 
   return (
-    <div className="flex min-h-[500px] w-full flex-col overflow-hidden rounded-3xl border border-border/60 bg-background-secondary shadow-sm">
-      <div className="flex items-center justify-between border-b border-border/50 p-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="flex items-center gap-3 text-lg font-bold text-foreground-base">
-            <ArrowRightLeft className="text-primary-500" size={24} />
-            Thanh toán
-          </h2>
-          {!canManage ? (
-            <span className="rounded-full border border-border/60 bg-background-elevated px-3 py-1 text-xs font-semibold text-foreground-muted">
-              Chế độ chỉ xem
-            </span>
-          ) : null}
+    <div className="border-border bg-background-secondary flex w-full flex-col overflow-hidden rounded-xl border shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="bg-primary-500/10 text-primary-600 dark:text-primary-400 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
+            <ArrowRightLeft size={15} />
+          </div>
+          <div>
+            <h2 className="text-foreground-base text-[14px] font-semibold">
+              Phương thức thanh toán
+            </h2>
+            <p className="text-foreground-muted text-[12px]">
+              Cấu hình tài khoản ngân hàng, VietQR động, điều kiện hiển thị và Webhook chuyển khoản.
+            </p>
+          </div>
+          {!canManage ? <span className="badge-gray">Chế độ chỉ xem</span> : null}
         </div>
 
         {!isFormOpen && canManage ? (
@@ -763,49 +851,54 @@ export function TabPayments() {
             <button
               type="button"
               onClick={toggleWebhookPanel}
-              className={`rounded-xl border px-4 py-2 text-sm font-bold transition-colors ${isWebhookPanelOpen
-                ? 'border-sky-500/40 bg-sky-500/12 text-sky-200 hover:bg-sky-500/18'
-                : 'border-border/60 bg-background-elevated text-foreground-base hover:border-border'
-                }`}
+              className={`${uiButtonSecondaryClass} h-8 px-3 text-xs ${
+                isWebhookPanelOpen
+                  ? 'border-primary-500/40 bg-primary-500/10 text-primary-700 dark:text-primary-300'
+                  : ''
+              }`}
             >
               Webhook
             </button>
             <button
+              type="button"
               onClick={openCreate}
-              className="flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-primary-600"
+              className={`${uiButtonPrimaryClass} h-8 px-3 text-xs`}
             >
-              <Plus size={16} />
+              <Plus size={14} />
               Thêm phương thức
             </button>
           </div>
         ) : null}
       </div>
 
-      <div className="flex-1 space-y-6 bg-black/5 p-8">
+      <div className="bg-background-base/50 flex-1 space-y-4 p-4">
         {isError ? (
           <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-            {(error as any)?.response?.data?.message ?? (error as any)?.message ?? 'Không tải được cấu hình thanh toán. Kiểm tra API 3001 và database 5432.'}
+            {(error as any)?.response?.data?.message ??
+              (error as any)?.message ??
+              'Không tải được cấu hình thanh toán. Kiểm tra API 3001 và database 5432.'}
           </div>
         ) : null}
 
         {isWebhookPanelOpen ? (
-          <div className="rounded-2xl border border-sky-500/20 bg-sky-500/6 p-5">
+          <div className="bg-sky-500/6 rounded-2xl border border-sky-500/20 p-5">
             <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold text-foreground-base">Webhook chuyển khoản chung</div>
+                <div className="text-foreground-base text-sm font-bold">
+                  Webhook chuyển khoản chung
+                </div>
 
                 {webhookSecretsQuery.isError ? (
                   <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-                    {(webhookSecretsQuery.error as any)?.response?.data?.message
-                      ?? (webhookSecretsQuery.error as any)?.message
-                      ?? 'Không tải được danh sách key webhook. Kiểm tra migration và API.'}
+                    {(webhookSecretsQuery.error as any)?.response?.data?.message ??
+                      (webhookSecretsQuery.error as any)?.message ??
+                      'Không tải được danh sách key webhook. Kiểm tra migration và API.'}
                   </div>
                 ) : null}
 
                 <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px]">
-
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-foreground-base">Provider</label>
+                    <label className="text-foreground-base text-xs font-bold">Provider</label>
                     <input
                       value={webhookSecretForm.provider}
                       disabled={!canManage || createWebhookSecretMutation.isPending}
@@ -815,34 +908,45 @@ export function TabPayments() {
                           provider: event.target.value.toLowerCase().replace(/\s+/g, '-'),
                         }))
                       }
-                      className="w-full rounded-lg border border-border/50 bg-background-elevated px-4 py-2.5 font-mono text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="border-border/50 bg-background-elevated focus:border-primary-500 w-full rounded-lg border px-4 py-2.5 font-mono text-sm outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                       placeholder="primary"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-foreground-base">Tác vụ</label>
+                    <label className="text-foreground-base text-xs font-bold">Tác vụ</label>
                     <button
                       type="button"
                       disabled={!canManage || createWebhookSecretMutation.isPending}
                       onClick={handleCreateWebhookSecret}
                       className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-sm font-semibold text-sky-200 transition-colors hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {createWebhookSecretMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : null}
+                      {createWebhookSecretMutation.isPending ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : null}
                       Tạo key mới
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background-elevated px-4 py-3">
+                <div className="border-border/50 bg-background-elevated mt-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground-muted">Link webhook</div>
-                    <div className="mt-1 font-mono text-sm text-foreground-base truncate">{buildWebhookUrl(activeWebhookProvider)}</div>
+                    <div className="text-foreground-muted text-[11px] font-semibold uppercase tracking-[0.2em]">
+                      Link webhook
+                    </div>
+                    <div className="text-foreground-base mt-1 truncate font-mono text-sm">
+                      {buildWebhookUrl(activeWebhookProvider)}
+                    </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => copyToClipboard(buildWebhookUrl(activeWebhookProvider), 'Đã copy link webhook')}
-                    className="shrink-0 rounded-lg p-2 text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground-base"
+                    onClick={() =>
+                      copyToClipboard(
+                        buildWebhookUrl(activeWebhookProvider),
+                        'Đã copy link webhook',
+                      )
+                    }
+                    className="text-foreground-muted hover:bg-background-secondary hover:text-foreground-base shrink-0 rounded-lg p-2 transition-colors"
                     title="Copy link"
                   >
                     <Copy size={18} />
@@ -853,17 +957,25 @@ export function TabPayments() {
                   <div className="mt-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-bold text-foreground-base">Key mới vừa tạo, copy ngay</div>
+                        <div className="text-foreground-base text-sm font-bold">
+                          Key mới vừa tạo, copy ngay
+                        </div>
                         <div className="mt-3 grid gap-3 md:grid-cols-2">
-                          <div className="rounded-xl border border-border/50 bg-background-elevated px-4 py-3">
-                            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground-muted">Link webhook</div>
-                            <div className="mt-2 break-all font-mono text-sm text-foreground-base">
+                          <div className="border-border/50 bg-background-elevated rounded-xl border px-4 py-3">
+                            <div className="text-foreground-muted text-[11px] font-semibold uppercase tracking-[0.2em]">
+                              Link webhook
+                            </div>
+                            <div className="text-foreground-base mt-2 break-all font-mono text-sm">
                               {buildWebhookUrl(createdWebhookSecret.provider)}
                             </div>
                           </div>
-                          <div className="rounded-xl border border-border/50 bg-background-elevated px-4 py-3">
-                            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground-muted">Secret</div>
-                            <div className="mt-2 break-all font-mono text-sm text-foreground-base">{createdWebhookSecret.secret}</div>
+                          <div className="border-border/50 bg-background-elevated rounded-xl border px-4 py-3">
+                            <div className="text-foreground-muted text-[11px] font-semibold uppercase tracking-[0.2em]">
+                              Secret
+                            </div>
+                            <div className="text-foreground-base mt-2 break-all font-mono text-sm">
+                              {createdWebhookSecret.secret}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -871,14 +983,21 @@ export function TabPayments() {
                       <div className="flex gap-2">
                         <button
                           type="button"
-                          onClick={() => copyToClipboard(buildWebhookUrl(createdWebhookSecret.provider), 'Đã copy link webhook')}
+                          onClick={() =>
+                            copyToClipboard(
+                              buildWebhookUrl(createdWebhookSecret.provider),
+                              'Đã copy link webhook',
+                            )
+                          }
                           className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/20"
                         >
                           Copy link
                         </button>
                         <button
                           type="button"
-                          onClick={() => copyToClipboard(createdWebhookSecret.secret, 'Đã copy secret webhook')}
+                          onClick={() =>
+                            copyToClipboard(createdWebhookSecret.secret, 'Đã copy secret webhook')
+                          }
                           className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/20"
                         >
                           Copy secret
@@ -886,7 +1005,7 @@ export function TabPayments() {
                         <button
                           type="button"
                           onClick={() => setCreatedWebhookSecret(null)}
-                          className="rounded-xl border border-border/60 bg-background-elevated px-4 py-2 text-sm font-semibold text-foreground-base transition-colors hover:border-border"
+                          className="border-border/60 bg-background-elevated text-foreground-base hover:border-border rounded-xl border px-4 py-2 text-sm font-semibold transition-colors"
                         >
                           Đóng
                         </button>
@@ -896,39 +1015,57 @@ export function TabPayments() {
                 ) : null}
 
                 <div className="mt-4 space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-[0.2em] text-foreground-muted">Key đang hoạt động</div>
+                  <div className="text-foreground-muted text-xs font-semibold uppercase tracking-[0.2em]">
+                    Key đang hoạt động
+                  </div>
                   {canManage && webhookSecrets.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-border/60 bg-background-elevated px-4 py-4 text-sm text-foreground-muted">
+                    <div className="border-border/60 bg-background-elevated text-foreground-muted rounded-xl border border-dashed px-4 py-4 text-sm">
                       Chưa có key webhook nào. Tạo key mới để cấp cho bên gửi thông báo.
                     </div>
                   ) : null}
 
                   {webhookSecrets.map((secret) => (
-                    <div key={secret.id} className="rounded-2xl border border-border/50 bg-background-elevated p-3">
+                    <div
+                      key={secret.id}
+                      className="border-border/50 bg-background-elevated rounded-2xl border p-3"
+                    >
                       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <div className="text-sm font-bold text-foreground-base">{secret.name}</div>
-                            <span className="rounded-full border border-border/60 px-2 py-0.5 font-mono text-[10px] text-foreground-muted">
+                            <div className="text-foreground-base text-sm font-bold">
+                              {secret.name}
+                            </div>
+                            <span className="border-border/60 text-foreground-muted rounded-full border px-2 py-0.5 font-mono text-[10px]">
                               {secret.provider}
                             </span>
                           </div>
-                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-foreground-muted">
+                          <div className="text-foreground-muted mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
                             <span>Tạo: {formatDate(secret.createdAt)}</span>
-                            <span>Dùng: {secret.lastUsedAt ? formatDate(secret.lastUsedAt) : 'Chưa có'}</span>
+                            <span>
+                              Dùng: {secret.lastUsedAt ? formatDate(secret.lastUsedAt) : 'Chưa có'}
+                            </span>
                           </div>
                         </div>
 
-                        <div className="min-w-0 flex-1 flex items-center gap-3 lg:border-l lg:border-border/50 lg:pl-4">
+                        <div className="lg:border-border/50 flex min-w-0 flex-1 items-center gap-3 lg:border-l lg:pl-4">
                           <div className="min-w-0 flex-1">
-                            <div className="text-[10px] font-semibold uppercase tracking-widest text-foreground-muted">Secret preview</div>
-                            <div className="mt-0.5 font-mono text-sm text-foreground-base truncate">{secret.secretPreview}</div>
+                            <div className="text-foreground-muted text-[10px] font-semibold uppercase tracking-widest">
+                              Secret preview
+                            </div>
+                            <div className="text-foreground-base mt-0.5 truncate font-mono text-sm">
+                              {secret.secretPreview}
+                            </div>
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => copyToClipboard(buildWebhookUrl(secret.provider), 'Đã copy link webhook')}
-                              className="rounded-lg p-2 text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground-base"
+                              onClick={() =>
+                                copyToClipboard(
+                                  buildWebhookUrl(secret.provider),
+                                  'Đã copy link webhook',
+                                )
+                              }
+                              className="text-foreground-muted hover:bg-background-secondary hover:text-foreground-base rounded-lg p-2 transition-colors"
                               title="Copy link"
                             >
                               <Copy size={16} />
@@ -951,23 +1088,30 @@ export function TabPayments() {
               </div>
 
               <div className="xl:w-[460px]">
-                <div className="rounded-2xl border border-border/50 bg-background-elevated p-4">
+                <div className="border-border/50 bg-background-elevated rounded-2xl border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold uppercase tracking-[0.2em] text-foreground-muted">Test webhook</div>
+                      <div className="text-foreground-muted text-xs font-semibold uppercase tracking-[0.2em]">
+                        Test webhook
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => copyToClipboard(webhookTestPayload || webhookSamplePayload, 'Đã copy JSON webhook')}
-                        className="rounded-xl border border-border/60 bg-background-secondary px-3 py-2 text-xs font-semibold text-foreground-base transition-colors hover:border-border"
+                        onClick={() =>
+                          copyToClipboard(
+                            webhookTestPayload || webhookSamplePayload,
+                            'Đã copy JSON webhook',
+                          )
+                        }
+                        className="border-border/60 bg-background-secondary text-foreground-base hover:border-border rounded-xl border px-3 py-2 text-xs font-semibold transition-colors"
                       >
                         Copy JSON
                       </button>
                       <button
                         type="button"
                         onClick={resetWebhookTestPayload}
-                        className="rounded-xl border border-border/60 bg-background-secondary px-3 py-2 text-xs font-semibold text-foreground-base transition-colors hover:border-border"
+                        className="border-border/60 bg-background-secondary text-foreground-base hover:border-border rounded-xl border px-3 py-2 text-xs font-semibold transition-colors"
                       >
                         Nạp JSON mẫu
                       </button>
@@ -977,7 +1121,9 @@ export function TabPayments() {
                         onClick={handleTestWebhook}
                         className="flex items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {testWebhookMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : null}
+                        {testWebhookMutation.isPending ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : null}
                         Test
                       </button>
                     </div>
@@ -987,14 +1133,16 @@ export function TabPayments() {
                     value={webhookTestPayload}
                     disabled={!canManage || testWebhookMutation.isPending}
                     onChange={(event) => setWebhookTestPayload(event.target.value)}
-                    className="mt-3 min-h-[280px] w-full rounded-xl border border-border/50 bg-black/10 p-4 font-mono text-xs leading-6 text-foreground-muted outline-none transition-colors focus:border-sky-500/40 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="border-border/50 text-foreground-muted mt-3 min-h-[280px] w-full rounded-xl border bg-black/10 p-4 font-mono text-xs leading-6 outline-none transition-colors focus:border-sky-500/40 disabled:cursor-not-allowed disabled:opacity-60"
                     spellCheck={false}
                   />
 
                   {webhookTestResult ? (
-                    <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/8 p-4">
+                    <div className="bg-emerald-500/8 mt-4 rounded-xl border border-emerald-500/20 p-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-foreground-muted">Kết quả test</div>
+                        <div className="text-foreground-muted text-xs font-semibold uppercase tracking-[0.2em]">
+                          Kết quả test
+                        </div>
                         <span className="rounded-full border border-emerald-500/25 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-200">
                           {webhookTestResult.status}
                         </span>
@@ -1003,25 +1151,65 @@ export function TabPayments() {
                         </span>
                       </div>
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-xl border border-border/50 bg-background-secondary px-3 py-3 text-xs">
-                          <div className="font-semibold text-foreground-base">Payload đã chuẩn hóa</div>
-                          <div className="mt-2 space-y-1 text-foreground-muted">
-                            <div>Provider: <span className="font-mono text-foreground-base">{webhookTestResult.normalizedEvent.provider}</span></div>
-                            <div>Số TK: <span className="font-mono text-foreground-base">{webhookTestResult.normalizedEvent.accountNumber}</span></div>
-                            <div>Số tiền: <span className="font-mono text-foreground-base">{webhookTestResult.normalizedEvent.amount.toLocaleString('vi-VN')} VND</span></div>
-                            <div>Hướng giao dịch: <span className="font-mono text-foreground-base">{webhookTestResult.normalizedEvent.direction === 'OUT' ? 'CHI' : 'THU'}</span></div>
-                            <div>Nội dung: <span className="font-mono text-foreground-base">{webhookTestResult.normalizedEvent.normalizedDescription}</span></div>
+                        <div className="border-border/50 bg-background-secondary rounded-xl border px-3 py-3 text-xs">
+                          <div className="text-foreground-base font-semibold">
+                            Payload đã chuẩn hóa
+                          </div>
+                          <div className="text-foreground-muted mt-2 space-y-1">
+                            <div>
+                              Provider:{' '}
+                              <span className="text-foreground-base font-mono">
+                                {webhookTestResult.normalizedEvent.provider}
+                              </span>
+                            </div>
+                            <div>
+                              Số TK:{' '}
+                              <span className="text-foreground-base font-mono">
+                                {webhookTestResult.normalizedEvent.accountNumber}
+                              </span>
+                            </div>
+                            <div>
+                              Số tiền:{' '}
+                              <span className="text-foreground-base font-mono">
+                                {webhookTestResult.normalizedEvent.amount.toLocaleString('vi-VN')}{' '}
+                                VND
+                              </span>
+                            </div>
+                            <div>
+                              Hướng giao dịch:{' '}
+                              <span className="text-foreground-base font-mono">
+                                {webhookTestResult.normalizedEvent.direction === 'OUT'
+                                  ? 'CHI'
+                                  : 'THU'}
+                              </span>
+                            </div>
+                            <div>
+                              Nội dung:{' '}
+                              <span className="text-foreground-base font-mono">
+                                {webhookTestResult.normalizedEvent.normalizedDescription}
+                              </span>
+                            </div>
                           </div>
                         </div>
-                        <div className="rounded-xl border border-border/50 bg-background-secondary px-3 py-3 text-xs">
-                          <div className="font-semibold text-foreground-base">Kết quả đối soát / lưu inbox</div>
-                          <div className="mt-2 text-foreground-muted">
+                        <div className="border-border/50 bg-background-secondary rounded-xl border px-3 py-3 text-xs">
+                          <div className="text-foreground-base font-semibold">
+                            Kết quả đối soát / lưu inbox
+                          </div>
+                          <div className="text-foreground-muted mt-2">
                             Đã lưu vào hàng đợi giao dịch ngân hàng.
                           </div>
                           {webhookTestResult.matchedPaymentIntent ? (
-                            <div className="mt-2 text-emerald-500">Tìm thấy đơn hàng khớp với mã: <span className="font-mono font-bold text-emerald-400">{webhookTestResult.matchedPaymentIntent.orderNumber ?? webhookTestResult.matchedPaymentIntent.code}</span></div>
+                            <div className="mt-2 text-emerald-500">
+                              Tìm thấy đơn hàng khớp với mã:{' '}
+                              <span className="font-mono font-bold text-emerald-400">
+                                {webhookTestResult.matchedPaymentIntent.orderNumber ??
+                                  webhookTestResult.matchedPaymentIntent.code}
+                              </span>
+                            </div>
                           ) : (
-                            <div className="mt-2 text-foreground-muted">Chưa tìm thấy đơn hàng tương ứng.</div>
+                            <div className="text-foreground-muted mt-2">
+                              Chưa tìm thấy đơn hàng tương ứng.
+                            </div>
                           )}
                         </div>
                       </div>
@@ -1034,30 +1222,39 @@ export function TabPayments() {
         ) : null}
 
         {isFormOpen ? (
-          <div className="space-y-5 rounded-2xl border border-primary-500/30 bg-background-elevated p-6 shadow-sm">
+          <div className="border-primary-500/30 bg-background-elevated space-y-5 rounded-2xl border p-6 shadow-sm">
             <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-primary-500">
+              <h3 className="text-primary-500 flex items-center gap-2 text-sm font-bold">
                 {editingId ? <Edit2 size={16} /> : <Plus size={16} />}
                 {editingId ? 'Cập nhật phương thức thanh toán' : 'Thêm phương thức thanh toán'}
               </h3>
               <div className="flex items-center gap-4">
-                <label className="flex items-center gap-2 text-xs font-bold text-foreground-base">
+                <label className="text-foreground-base flex items-center gap-2 text-xs font-bold">
                   <input
                     type="checkbox"
                     checked={formData.isDefault}
                     disabled={!canManage}
-                    onChange={(event) => setFormData((current) => ({ ...current, isDefault: event.target.checked }))}
-                    className="rounded border-border/50 bg-black/20 text-primary-500 focus:ring-primary-500"
+                    onChange={(event) =>
+                      setFormData((current) => ({ ...current, isDefault: event.target.checked }))
+                    }
+                    className="border-input-border bg-input text-primary-600 focus:ring-primary-500 rounded"
                   />
                   Mặc định
                 </label>
-                <label className="flex items-center gap-2 text-xs font-bold text-foreground-base">
+                <label className="text-foreground-base flex items-center gap-2 text-xs font-bold">
                   <input
                     type="checkbox"
                     checked={formData.isActive}
-                    disabled={!canManage || (editingId ? methods.find((method) => method.id === editingId)?.isSystem : false)}
-                    onChange={(event) => setFormData((current) => ({ ...current, isActive: event.target.checked }))}
-                    className="rounded border-border/50 bg-black/20 text-primary-500 focus:ring-primary-500"
+                    disabled={
+                      !canManage ||
+                      (editingId
+                        ? methods.find((method) => method.id === editingId)?.isSystem
+                        : false)
+                    }
+                    onChange={(event) =>
+                      setFormData((current) => ({ ...current, isActive: event.target.checked }))
+                    }
+                    className="border-input-border bg-input text-primary-600 focus:ring-primary-500 rounded"
                   />
                   Đang hoạt động
                 </label>
@@ -1066,30 +1263,37 @@ export function TabPayments() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold text-foreground-base">Tên hiển thị</label>
+                <label className="text-foreground-base text-xs font-bold">Tên hiển thị</label>
                 <input
                   value={formData.name}
                   disabled={!canManage}
-                  onChange={(event) => setFormData((current) => ({ ...current, name: event.target.value }))}
-                  className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  onChange={(event) =>
+                    setFormData((current) => ({ ...current, name: event.target.value }))
+                  }
+                  className={uiInputClass}
                   placeholder="VD: Techcombank CN Q1, MoMo, Quét thẻ VPBank"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground-base">Loại</label>
+                <label className="text-foreground-base text-xs font-bold">Loại</label>
                 <TypeSelectDropdown
                   value={formData.type}
-                  disabled={!canManage || !!(editingId ? methods.find((method) => method.id === editingId)?.isSystem : false)}
+                  disabled={
+                    !canManage ||
+                    !!(editingId
+                      ? methods.find((method) => method.id === editingId)?.isSystem
+                      : false)
+                  }
                   onChange={(type, autoColor) =>
                     setFormData((current) => ({
                       ...current,
                       type,
                       colorKey:
                         current.colorKey === 'emerald' ||
-                          current.colorKey === 'sky' ||
-                          current.colorKey === 'orange' ||
-                          current.colorKey === 'violet'
+                        current.colorKey === 'sky' ||
+                        current.colorKey === 'orange' ||
+                        current.colorKey === 'violet'
                           ? autoColor
                           : current.colorKey,
                     }))
@@ -1099,7 +1303,7 @@ export function TabPayments() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-foreground-base">Màu hiển thị</label>
+              <label className="text-foreground-base text-xs font-bold">Màu hiển thị</label>
               <div className="flex flex-wrap gap-3">
                 {PAYMENT_METHOD_COLOR_OPTIONS.map((option) => {
                   const selected = formData.colorKey === option.value
@@ -1109,10 +1313,15 @@ export function TabPayments() {
                       key={option.value}
                       type="button"
                       disabled={!canManage}
-                      onClick={() => setFormData((current) => ({ ...current, colorKey: option.value }))}
+                      onClick={() =>
+                        setFormData((current) => ({ ...current, colorKey: option.value }))
+                      }
                       title={option.label}
-                      className={`h-12 w-16 rounded-2xl border transition-all ${selected ? `${classes.chip} ring-2 ${classes.ring} scale-105` : 'border-border/60 bg-background-secondary hover:border-border'
-                        } disabled:cursor-not-allowed disabled:opacity-60`}
+                      className={`h-12 w-16 rounded-2xl border transition-all ${
+                        selected
+                          ? `${classes.chip} ring-2 ${classes.ring} scale-105`
+                          : 'border-border/60 bg-background-secondary hover:border-border'
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <span className={`mx-auto block h-6 w-6 rounded-full ${classes.accent}`} />
                     </button>
@@ -1125,7 +1334,7 @@ export function TabPayments() {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-foreground-base">Ngân hàng</label>
+                    <label className="text-foreground-base text-xs font-bold">Ngân hàng</label>
                     <BankCombobox
                       value={selectedBank}
                       disabled={!canManage}
@@ -1140,7 +1349,7 @@ export function TabPayments() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-foreground-base">Số tài khoản</label>
+                    <label className="text-foreground-base text-xs font-bold">Số tài khoản</label>
                     <input
                       value={formData.accountNumber}
                       disabled={!canManage}
@@ -1151,34 +1360,46 @@ export function TabPayments() {
                         }))
                       }
                       inputMode="numeric"
-                      className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                      className={uiInputClass}
                       placeholder="Chỉ nhập số"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-foreground-base">Tên thụ hưởng</label>
+                    <label className="text-foreground-base text-xs font-bold">Tên thụ hưởng</label>
                     <input
                       value={formData.accountHolder}
                       disabled={!canManage}
-                      onChange={(event) => setFormData((current) => ({ ...current, accountHolder: event.target.value }))}
-                      className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                      onChange={(event) =>
+                        setFormData((current) => ({
+                          ...current,
+                          accountHolder: event.target.value,
+                        }))
+                      }
+                      className={uiInputClass}
                       placeholder="TÊN THỤ HƯỞNG"
                     />
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-sky-500/20 bg-sky-500/6 p-4">
+                <div className="bg-sky-500/6 rounded-2xl border border-sky-500/20 p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-sm font-bold text-foreground-base">QR động cho chuyển khoản</div>
+                      <div className="text-foreground-base text-sm font-bold">
+                        QR động cho chuyển khoản
+                      </div>
                     </div>
-                    <label className="flex items-center gap-2 text-xs font-bold text-foreground-base">
+                    <label className="text-foreground-base flex items-center gap-2 text-xs font-bold">
                       <input
                         type="checkbox"
                         checked={formData.qrEnabled}
                         disabled={!canManage}
-                        onChange={(event) => setFormData((current) => ({ ...current, qrEnabled: event.target.checked }))}
-                        className="rounded border-border/50 bg-black/20 text-primary-500 focus:ring-primary-500"
+                        onChange={(event) =>
+                          setFormData((current) => ({
+                            ...current,
+                            qrEnabled: event.target.checked,
+                          }))
+                        }
+                        className="border-input-border bg-input text-primary-600 focus:ring-primary-500 rounded"
                       />
                       Bật QR
                     </label>
@@ -1187,7 +1408,9 @@ export function TabPayments() {
                   {formData.qrEnabled ? (
                     <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_260px]">
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-foreground-base">Tiền tố nội dung chuyển khoản</label>
+                        <label className="text-foreground-base text-xs font-bold">
+                          Tiền tố nội dung chuyển khoản
+                        </label>
                         <input
                           value={formData.transferNotePrefix}
                           disabled={!canManage}
@@ -1197,13 +1420,13 @@ export function TabPayments() {
                               transferNotePrefix: event.target.value.toUpperCase(),
                             }))
                           }
-                          className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm uppercase outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                          className={`${uiInputClass} uppercase`}
                           placeholder="TT"
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-foreground-base">Preview</label>
-                        <div className="rounded-lg border border-border/50 bg-black/10 px-4 py-2.5 text-sm text-foreground-muted">
+                        <label className="text-foreground-base text-xs font-bold">Preview</label>
+                        <div className="border-border bg-background-base text-foreground-muted rounded-lg border px-3 py-2 text-sm">
                           {previewTransferContent}
                         </div>
                       </div>
@@ -1215,40 +1438,47 @@ export function TabPayments() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground-base">Thứ tự</label>
+                <label className="text-foreground-base text-xs font-bold">Thứ tự</label>
                 <input
                   value={formData.sortOrder}
                   disabled={!canManage}
-                  onChange={(event) => setFormData((current) => ({ ...current, sortOrder: event.target.value.replace(/[^\d]/g, '') }))}
+                  onChange={(event) =>
+                    setFormData((current) => ({
+                      ...current,
+                      sortOrder: event.target.value.replace(/[^\d]/g, ''),
+                    }))
+                  }
                   inputMode="numeric"
-                  className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  className={uiInputClass}
                   placeholder="0"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground-base">Ghi chú</label>
+                <label className="text-foreground-base text-xs font-bold">Ghi chú</label>
                 <input
                   value={formData.notes}
                   disabled={!canManage}
-                  onChange={(event) => setFormData((current) => ({ ...current, notes: event.target.value }))}
-                  className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  onChange={(event) =>
+                    setFormData((current) => ({ ...current, notes: event.target.value }))
+                  }
+                  className={uiInputClass}
                   placeholder="Mô tả nhanh"
                 />
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border/60 bg-background-secondary/40 p-4">
+            <div className="border-border/60 bg-background-secondary/40 rounded-2xl border p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-bold text-foreground-base">Điều kiện hiển thị</div>
+                  <div className="text-foreground-base text-sm font-bold">Điều kiện hiển thị</div>
                 </div>
-                <label className="flex items-center gap-2 text-xs font-bold text-foreground-base">
+                <label className="text-foreground-base flex items-center gap-2 text-xs font-bold">
                   <input
                     type="checkbox"
                     checked={conditionsEnabled}
                     disabled={!canManage}
                     onChange={(event) => toggleConditions(event.target.checked)}
-                    className="rounded border-border/50 bg-black/20 text-primary-500 focus:ring-primary-500"
+                    className="border-input-border bg-input text-primary-600 focus:ring-primary-500 rounded"
                   />
                   Bật điều kiện
                 </label>
@@ -1258,50 +1488,66 @@ export function TabPayments() {
                 <div className="mt-4 space-y-4">
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-foreground-base">Tiền từ</label>
+                      <label className="text-foreground-base text-xs font-bold">Tiền từ</label>
                       <input
                         value={formData.minAmount}
                         disabled={!canManage}
-                        onChange={(event) => setFormData((current) => ({ ...current, minAmount: event.target.value.replace(/[^\d.]/g, '') }))}
+                        onChange={(event) =>
+                          setFormData((current) => ({
+                            ...current,
+                            minAmount: event.target.value.replace(/[^\d.]/g, ''),
+                          }))
+                        }
                         inputMode="decimal"
-                        className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                        className={uiInputClass}
                         placeholder="Để trống = không giới hạn"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-foreground-base">Tiền đến</label>
+                      <label className="text-foreground-base text-xs font-bold">Tiền đến</label>
                       <input
                         value={formData.maxAmount}
                         disabled={!canManage}
-                        onChange={(event) => setFormData((current) => ({ ...current, maxAmount: event.target.value.replace(/[^\d.]/g, '') }))}
+                        onChange={(event) =>
+                          setFormData((current) => ({
+                            ...current,
+                            maxAmount: event.target.value.replace(/[^\d.]/g, ''),
+                          }))
+                        }
                         inputMode="decimal"
-                        className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                        className={uiInputClass}
                         placeholder="Để trống = không giới hạn"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-foreground-base">Khung giờ hiển thị</label>
+                      <label className="text-foreground-base text-xs font-bold">
+                        Khung giờ hiển thị
+                      </label>
                       <div className="grid grid-cols-2 gap-3">
                         <input
                           type="time"
                           value={formData.timeFrom}
                           disabled={!canManage}
-                          onChange={(event) => setFormData((current) => ({ ...current, timeFrom: event.target.value }))}
-                          className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                          onChange={(event) =>
+                            setFormData((current) => ({ ...current, timeFrom: event.target.value }))
+                          }
+                          className={uiInputClass}
                         />
                         <input
                           type="time"
                           value={formData.timeTo}
                           disabled={!canManage}
-                          onChange={(event) => setFormData((current) => ({ ...current, timeTo: event.target.value }))}
-                          className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                          onChange={(event) =>
+                            setFormData((current) => ({ ...current, timeTo: event.target.value }))
+                          }
+                          className={uiInputClass}
                         />
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-foreground-base">Ngày áp dụng</label>
+                    <label className="text-foreground-base text-xs font-bold">Ngày áp dụng</label>
                     <div className="flex flex-wrap gap-2">
                       {WEEKDAY_OPTIONS.map((item) => {
                         const active = formData.weekdays.includes(item.value)
@@ -1311,10 +1557,11 @@ export function TabPayments() {
                             type="button"
                             disabled={!canManage}
                             onClick={() => toggleWeekday(item.value)}
-                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${active
-                              ? 'border-primary-500 bg-primary-500/12 text-primary-500'
-                              : 'border-border/60 bg-background-secondary text-foreground-muted'
-                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'border-primary-500 bg-primary-500/12 text-primary-500'
+                                : 'border-border/60 bg-background-secondary text-foreground-muted'
+                            } disabled:cursor-not-allowed disabled:opacity-60`}
                           >
                             {item.label}
                           </button>
@@ -1325,12 +1572,14 @@ export function TabPayments() {
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-foreground-base">Chi nhánh hiển thị</label>
+                      <label className="text-foreground-base text-xs font-bold">
+                        Chi nhánh hiển thị
+                      </label>
                       <button
                         type="button"
                         disabled={!canManage}
                         onClick={() => setFormData((current) => ({ ...current, branchIds: [] }))}
-                        className="text-xs font-medium text-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="text-primary-500 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Tất cả chi nhánh
                       </button>
@@ -1344,10 +1593,11 @@ export function TabPayments() {
                             type="button"
                             disabled={!canManage}
                             onClick={() => toggleBranch(branch.id)}
-                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${active
-                              ? 'border-primary-500 bg-primary-500/12 text-primary-500'
-                              : 'border-border/60 bg-background-secondary text-foreground-muted'
-                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'border-primary-500 bg-primary-500/12 text-primary-500'
+                                : 'border-border/60 bg-background-secondary text-foreground-muted'
+                            } disabled:cursor-not-allowed disabled:opacity-60`}
                           >
                             {branch.name}
                           </button>
@@ -1362,16 +1612,20 @@ export function TabPayments() {
             <div className="flex justify-end gap-3 pt-2">
               <button
                 onClick={closeForm}
-                className="px-4 py-2 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground-base"
+                className="text-foreground-muted hover:text-foreground-base px-4 py-2 text-sm font-medium transition-colors"
               >
                 Hủy
               </button>
               <button
                 onClick={handleSave}
                 disabled={!canManage || isSubmitting}
-                className="flex items-center gap-2 rounded-lg bg-primary-500 px-5 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="bg-primary-500 flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                {isSubmitting ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Check size={16} />
+                )}
                 Xác nhận
               </button>
             </div>
@@ -1379,13 +1633,15 @@ export function TabPayments() {
         ) : null}
 
         {isLoading ? (
-          <div className="flex h-40 items-center justify-center text-foreground-muted">
+          <div className="text-foreground-muted flex h-40 items-center justify-center">
             <Loader2 size={18} className="mr-2 animate-spin" />
             Đang tải cấu hình thanh toán...
           </div>
         ) : methods.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/60 bg-background-elevated px-6 py-12 text-center">
-            <div className="mt-2 text-base font-semibold text-foreground-base">Chưa có phương thức thanh toán nào</div>
+          <div className="border-border/60 bg-background-elevated rounded-2xl border border-dashed px-6 py-12 text-center">
+            <div className="text-foreground-base mt-2 text-base font-semibold">
+              Chưa có phương thức thanh toán nào
+            </div>
           </div>
         ) : (
           <div className="grid gap-4 xl:grid-cols-2">
@@ -1397,7 +1653,7 @@ export function TabPayments() {
               return (
                 <div
                   key={method.id}
-                  className={`rounded-2xl border bg-background-elevated p-5 shadow-sm transition-colors ${colorClasses.softSurface}`}
+                  className={`bg-background-elevated rounded-2xl border p-5 shadow-sm transition-colors ${colorClasses.softSurface}`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -1405,45 +1661,50 @@ export function TabPayments() {
                         <div className={`rounded-xl p-2 ${colorClasses.iconSurface}`}>
                           <TypeIcon size={16} />
                         </div>
-                        <div className="text-base font-bold text-foreground-base">{method.name}</div>
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${colorClasses.chipSubtle}`}>
+                        <div className="text-foreground-base text-base font-bold">
+                          {method.name}
+                        </div>
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${colorClasses.chipSubtle}`}
+                        >
                           {PAYMENT_METHOD_TYPE_LABELS[method.type]}
                         </span>
                         {method.isDefault ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+                          <span className="bg-amber-500/12 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-amber-300">
                             <Star size={12} />
                             Mặc định
                           </span>
                         ) : null}
                         {method.isSystem ? (
-                          <span className="inline-flex rounded-full bg-primary-500/12 px-2.5 py-1 text-[11px] font-semibold text-primary-400">
+                          <span className="bg-primary-500/12 text-primary-400 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold">
                             Hệ thống
                           </span>
                         ) : null}
                         {method.type === 'BANK' && method.qrEnabled ? (
-                          <span className="inline-flex rounded-full bg-sky-500/12 px-2.5 py-1 text-[11px] font-semibold text-sky-300">
+                          <span className="bg-sky-500/12 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold text-sky-300">
                             QR động
                           </span>
                         ) : null}
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${method.isActive
-                            ? 'bg-emerald-500/12 text-emerald-300'
-                            : 'bg-foreground/10 text-foreground-muted'
-                            }`}
+                          className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                            method.isActive
+                              ? 'bg-emerald-500/12 text-emerald-300'
+                              : 'bg-foreground/10 text-foreground-muted'
+                          }`}
                         >
                           {method.isActive ? 'Đang hoạt động' : 'Tạm tắt'}
                         </span>
                       </div>
 
                       {method.type === 'BANK' ? (
-                        <div className="mt-3 space-y-2 text-sm text-foreground-muted">
+                        <div className="text-foreground-muted mt-3 space-y-2 text-sm">
                           <div>
                             {method.bankName} • {method.accountNumber} • {method.accountHolder}
                           </div>
                         </div>
-                      ) : (
-                        method.notes ? <div className="mt-3 text-sm text-foreground-muted">{method.notes}</div> : null
-                      )}
+                      ) : method.notes ? (
+                        <div className="text-foreground-muted mt-3 text-sm">{method.notes}</div>
+                      ) : null}
                     </div>
 
                     {canManage ? (
@@ -1451,7 +1712,7 @@ export function TabPayments() {
                         <button
                           type="button"
                           onClick={() => openEdit(method)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/60 text-foreground-muted transition-colors hover:border-primary-500 hover:text-foreground-base"
+                          className="border-border/60 text-foreground-muted hover:border-primary-500 hover:text-foreground-base inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors"
                           title="Sửa"
                         >
                           <Edit2 size={15} />
@@ -1480,25 +1741,27 @@ export function TabPayments() {
                       {conditions.map((item) => (
                         <span
                           key={item}
-                          className="inline-flex rounded-full border border-border/60 bg-black/10 px-3 py-1 text-[11px] font-medium text-foreground-muted"
+                          className="border-border/60 text-foreground-muted inline-flex rounded-full border bg-black/10 px-3 py-1 text-[11px] font-medium"
                         >
                           {item}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <div className="mt-4 rounded-xl border border-border/50 bg-black/10 px-3 py-3 text-sm text-foreground-muted">
+                    <div className="border-border/50 text-foreground-muted mt-4 rounded-xl border bg-black/10 px-3 py-3 text-sm">
                       Luôn hiển thị nếu đang hoạt động.
                     </div>
                   )}
 
                   {method.notes ? (
-                    <div className="mt-4 rounded-xl border border-border/50 bg-black/10 px-3 py-3 text-sm text-foreground-muted">
+                    <div className="border-border/50 text-foreground-muted mt-4 rounded-xl border bg-black/10 px-3 py-3 text-sm">
                       {method.notes}
                     </div>
                   ) : null}
 
-                  <div className="mt-4 text-xs text-foreground-muted">Cập nhật lần cuối: {formatDate(method.updatedAt)}</div>
+                  <div className="text-foreground-muted mt-4 text-xs">
+                    Cập nhật lần cuối: {formatDate(method.updatedAt)}
+                  </div>
                 </div>
               )
             })}

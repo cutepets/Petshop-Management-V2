@@ -1,11 +1,29 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useRef, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileSpreadsheet, RefreshCw, Upload, X } from 'lucide-react'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  RefreshCw,
+  Upload,
+} from 'lucide-react'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { crmApi, type CrmExcelPreviewResult } from '@/lib/api/crm.api'
 import { cn } from '@/lib/utils'
-import { ExportDataModal, type ExportColumnOption, type ExportScope } from '@/components/export/ExportDataModal'
+import type { ExportColumnOption, ExportScope } from '@/components/export/ExportDataModal'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { toolbarIconButtonClass } from '@/components/ui/dense-data-table'
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
+
+const ExportDataModal = dynamic(
+  () => import('@/components/export/ExportDataModal').then((mod) => mod.ExportDataModal),
+  { ssr: false },
+)
 
 const CUSTOMER_EXPORT_COLUMNS: ExportColumnOption[] = [
   { id: 'customerCode', label: 'Mã KH', group: 'Khách hàng', required: true },
@@ -52,7 +70,6 @@ export function CrmImportExportDropdown({
   totalCustomerCount?: number
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const [isOpen, setIsOpen] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [isTemplateLoading, setIsTemplateLoading] = useState(false)
   const [isPreviewing, setIsPreviewing] = useState(false)
@@ -62,7 +79,6 @@ export function CrmImportExportDropdown({
   const [preview, setPreview] = useState<CrmExcelPreviewResult | null>(null)
 
   const handleExport = async () => {
-    setIsOpen(false)
     setIsExporting(true)
     try {
       await crmApi.exportExcel('all')
@@ -97,7 +113,6 @@ export function CrmImportExportDropdown({
   }
 
   const handleTemplate = async () => {
-    setIsOpen(false)
     setIsTemplateLoading(true)
     try {
       await crmApi.downloadTemplate()
@@ -152,160 +167,144 @@ export function CrmImportExportDropdown({
 
   const isBusy = isExporting || isTemplateLoading || isPreviewing
   const issueLines = [...(preview?.errors ?? []), ...(preview?.warnings ?? [])]
+  const isPreviewOpen = Boolean(selectedFile || preview || isPreviewing)
 
   return (
     <>
-      <div className="relative">
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={() => setIsOpen((value) => !value)}
-          className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-background-secondary px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary-500/60 disabled:opacity-50"
-        >
-          {isBusy ? <RefreshCw size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />}
-          Xuất/Nhập
-          <ChevronDown size={15} />
-        </button>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <button
+            type="button"
+            disabled={isBusy}
+            className={toolbarIconButtonClass}
+            title="Xuất / Nhập Excel"
+          >
+            {isBusy ? (
+              <RefreshCw size={14} className="animate-spin" />
+            ) : (
+              <FileSpreadsheet size={14} />
+            )}
+            <span className="hidden md:inline">Xuất/Nhập</span>
+            <ChevronDown size={13} className="opacity-75" />
+          </button>
+        </DropdownMenu.Trigger>
 
-        {isOpen ? (
-          <div className="absolute right-0 top-12 z-30 w-52 overflow-hidden rounded-xl border border-border bg-background-base shadow-xl">
-            <button type="button" onClick={handleExport} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-background-secondary">
-              <Download size={15} />
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={6}
+            className="border-border bg-background-secondary z-50 min-w-[200px] overflow-hidden rounded-xl border p-1.5 shadow-xl"
+          >
+            <DropdownMenu.Item
+              onSelect={() => void handleExport()}
+              className="text-foreground-base hover:bg-background-tertiary focus:bg-background-tertiary flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium outline-none transition-colors"
+            >
+              <Download size={14} className="text-foreground-muted" />
               Xuất CRM cũ
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false)
-                setIsCustomerExportOpen(true)
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-background-secondary"
+            </DropdownMenu.Item>
+
+            <DropdownMenu.Item
+              onSelect={() => setIsCustomerExportOpen(true)}
+              className="text-foreground-base hover:bg-background-tertiary focus:bg-background-tertiary flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium outline-none transition-colors"
             >
-              <Download size={15} />
+              <Download size={14} className="text-foreground-muted" />
               Xuất khách hàng
-            </button>
-            <button type="button" onClick={handleTemplate} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-background-secondary">
-              <FileSpreadsheet size={15} />
-              Tải mẫu nhập
-            </button>
-            <button
-              type="button"
-              disabled={!canImport}
-              onClick={() => {
-                setIsOpen(false)
-                fileInputRef.current?.click()
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold text-foreground transition-colors hover:bg-background-secondary disabled:opacity-50"
+            </DropdownMenu.Item>
+
+            <DropdownMenu.Item
+              onSelect={() => void handleTemplate()}
+              className="text-foreground-base hover:bg-background-tertiary focus:bg-background-tertiary flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium outline-none transition-colors"
             >
-              <Upload size={15} />
+              <FileSpreadsheet size={14} className="text-foreground-muted" />
+              Tải mẫu nhập
+            </DropdownMenu.Item>
+
+            <DropdownMenu.Separator className="bg-border my-1 h-px" />
+
+            <DropdownMenu.Item
+              disabled={!canImport}
+              onSelect={() => {
+                if (canImport) fileInputRef.current?.click()
+              }}
+              className="text-foreground-base hover:bg-background-tertiary focus:bg-background-tertiary flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium outline-none transition-colors data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45"
+            >
+              <Upload size={14} className="text-foreground-muted" />
               Nhập Excel
-            </button>
-          </div>
-        ) : null}
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".xlsx,.xls"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file) void handlePreviewFile(file)
-          }}
-        />
-      </div>
-
-      <ExportDataModal
-        isOpen={isCustomerExportOpen}
-        title="Xuất file danh sách khách hàng"
-        storageKey="customer-export-columns-v1"
-        scopeOptions={[
-          { id: 'all', label: 'Tất cả khách hàng', description: 'Xuất toàn bộ khách hàng có quyền truy cập', count: totalCustomerCount },
-          { id: 'page', label: 'Khách hàng trên trang này', description: 'Chỉ xuất các khách hàng đang hiển thị ở trang hiện tại', count: currentPageCount },
-          { id: 'filtered', label: `${totalCustomerCount.toLocaleString('vi-VN')} khách hàng phù hợp với bộ lọc hiện tại`, description: 'Xuất toàn bộ kết quả tìm kiếm và bộ lọc hiện tại', count: totalCustomerCount },
-          { id: 'selected', label: 'Khách hàng đã chọn', description: 'Chỉ xuất các khách hàng được tick trong bảng', count: selectedCustomerIds.length, disabled: selectedCustomerIds.length === 0 },
-        ]}
-        columns={CUSTOMER_EXPORT_COLUMNS}
-        isExporting={isExporting}
-        onClose={() => setIsCustomerExportOpen(false)}
-        onExport={handleCustomerExport}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".xlsx,.xls"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void handlePreviewFile(file)
+        }}
       />
 
-      {selectedFile || preview || isPreviewing ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center app-modal-overlay p-4">
-          <div className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-background-base shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <div>
-                <h3 className="text-base font-black text-foreground">Preview nhập Excel</h3>
-                <p className="mt-1 text-xs font-semibold text-foreground-muted">{selectedFile?.name ?? 'Đang đọc file...'}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (isApplying) return
-                  setPreview(null)
-                  setSelectedFile(null)
-                }}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
-              >
-                <X size={16} />
-              </button>
+      {isCustomerExportOpen ? (
+        <ExportDataModal
+          isOpen={isCustomerExportOpen}
+          title="Xuất file danh sách khách hàng"
+          storageKey="customer-export-columns-v1"
+          scopeOptions={[
+            {
+              id: 'all',
+              label: 'Tất cả khách hàng',
+              description: 'Xuất toàn bộ khách hàng có quyền truy cập',
+              count: totalCustomerCount,
+            },
+            {
+              id: 'page',
+              label: 'Khách hàng trên trang này',
+              description: 'Chỉ xuất các khách hàng đang hiển thị ở trang hiện tại',
+              count: currentPageCount,
+            },
+            {
+              id: 'filtered',
+              label: `${totalCustomerCount.toLocaleString('vi-VN')} khách hàng phù hợp với bộ lọc hiện tại`,
+              description: 'Xuất toàn bộ kết quả tìm kiếm và bộ lọc hiện tại',
+              count: totalCustomerCount,
+            },
+            {
+              id: 'selected',
+              label: 'Khách hàng đã chọn',
+              description: 'Chỉ xuất các khách hàng được tick trong bảng',
+              count: selectedCustomerIds.length,
+              disabled: selectedCustomerIds.length === 0,
+            },
+          ]}
+          columns={CUSTOMER_EXPORT_COLUMNS}
+          isExporting={isExporting}
+          onClose={() => setIsCustomerExportOpen(false)}
+          onExport={handleCustomerExport}
+        />
+      ) : null}
+
+      {isPreviewOpen ? (
+        <AppDialog
+          open={isPreviewOpen}
+          onOpenChange={(open) => {
+            if (!open && !isApplying) {
+              setPreview(null)
+              setSelectedFile(null)
+            }
+          }}
+          title="Preview nhập Excel"
+          description={selectedFile?.name ?? 'Đang đọc file...'}
+          icon={
+            <div className="bg-primary-500/10 text-primary-600 dark:text-primary-400 flex h-9 w-9 items-center justify-center rounded-xl">
+              <FileSpreadsheet size={18} />
             </div>
-
-            <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
-              {isPreviewing ? (
-                <div className="flex items-center gap-2 rounded-xl border border-border bg-background-secondary px-3 py-3 text-sm font-semibold text-foreground-muted">
-                  <RefreshCw size={16} className="animate-spin" />
-                  Đang phân tích file Excel
-                </div>
-              ) : preview ? (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {[
-                      ['KH mới', preview.summary.customerCreateCount],
-                      ['KH cập nhật', preview.summary.customerUpdateCount],
-                      ['Pet mới', preview.summary.petCreateCount],
-                      ['Pet cập nhật', preview.summary.petUpdateCount],
-                      ['Bỏ qua', preview.summary.skippedCount],
-                      ['Lỗi', preview.summary.errorCount],
-                    ].map(([label, value]) => (
-                      <div key={label} className="rounded-xl border border-border bg-background-secondary px-3 py-2">
-                        <p className="text-[11px] font-black uppercase tracking-[0.14em] text-foreground-muted">{label}</p>
-                        <p className="mt-1 text-lg font-black text-foreground">{value}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className={cn(
-                    'flex items-start gap-2 rounded-xl border px-3 py-3 text-sm font-semibold',
-                    preview.summary.errorCount > 0
-                      ? 'border-rose-500/30 bg-rose-500/10 text-rose-200'
-                      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200',
-                  )}>
-                    {preview.summary.errorCount > 0 ? <AlertTriangle size={17} /> : <CheckCircle2 size={17} />}
-                    {preview.summary.errorCount > 0
-                      ? 'File còn lỗi. Sửa Excel rồi nhập lại trước khi áp dụng.'
-                      : 'File hợp lệ. Áp dụng sẽ thêm mới/cập nhật hồ sơ Khách hàng, Pet và số dư điểm nếu có.'}
-                  </div>
-
-                  {issueLines.length > 0 ? (
-                    <div className="overflow-hidden rounded-xl border border-border">
-                      {issueLines.map((issue, index) => (
-                        <div key={`${issue.sheet}:${issue.row ?? index}:${issue.column ?? ''}`} className="border-b border-border px-3 py-2 text-sm last:border-b-0">
-                          <span className="font-bold text-foreground">{issue.sheet}</span>
-                          {issue.row ? <span className="text-foreground-muted"> dòng {issue.row}</span> : null}
-                          {issue.column ? <span className="text-foreground-muted"> cột {issue.column}</span> : null}
-                          <span className="text-foreground-muted"> - {issue.message}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
+          }
+          maxWidth="2xl"
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => {
@@ -313,7 +312,7 @@ export function CrmImportExportDropdown({
                   setSelectedFile(null)
                 }}
                 disabled={isApplying}
-                className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-bold text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground disabled:opacity-50"
+                className={uiButtonSecondaryClass}
               >
                 Đóng
               </button>
@@ -321,14 +320,90 @@ export function CrmImportExportDropdown({
                 type="button"
                 onClick={handleApply}
                 disabled={!preview || preview.summary.errorCount > 0 || isApplying}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-bold text-white disabled:opacity-50"
+                className={uiButtonPrimaryClass}
               >
-                {isApplying ? <RefreshCw size={15} className="animate-spin" /> : <Upload size={15} />}
+                {isApplying ? (
+                  <RefreshCw size={14} className="animate-spin" />
+                ) : (
+                  <Upload size={14} />
+                )}
                 Áp dụng import
               </button>
+            </>
+          }
+        >
+          {isPreviewing ? (
+            <div className="border-border bg-background-base text-foreground-muted flex items-center gap-2 rounded-xl border px-4 py-3 text-[13px] font-medium">
+              <RefreshCw size={15} className="animate-spin" />
+              Đang phân tích file Excel...
             </div>
-          </div>
-        </div>
+          ) : preview ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {[
+                  ['KH mới', preview.summary.customerCreateCount],
+                  ['KH cập nhật', preview.summary.customerUpdateCount],
+                  ['Pet mới', preview.summary.petCreateCount],
+                  ['Pet cập nhật', preview.summary.petUpdateCount],
+                  ['Bỏ qua', preview.summary.skippedCount],
+                  ['Lỗi', preview.summary.errorCount],
+                ].map(([label, value]) => (
+                  <div
+                    key={String(label)}
+                    className="border-border bg-background-base rounded-lg border px-3 py-2"
+                  >
+                    <p className="text-foreground-muted text-[11px] font-semibold uppercase tracking-wider">
+                      {label}
+                    </p>
+                    <p className="text-foreground-base mt-0.5 text-[18px] font-bold tabular-nums">
+                      {value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div
+                className={cn(
+                  'flex items-start gap-2 rounded-lg border px-3 py-2.5 text-[13px] font-medium',
+                  preview.summary.errorCount > 0
+                    ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                )}
+              >
+                {preview.summary.errorCount > 0 ? (
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                ) : (
+                  <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+                )}
+                <span>
+                  {preview.summary.errorCount > 0
+                    ? 'File còn lỗi. Sửa Excel rồi nhập lại trước khi áp dụng.'
+                    : 'File hợp lệ. Áp dụng sẽ thêm mới/cập nhật hồ sơ Khách hàng, Pet và số dư điểm nếu có.'}
+                </span>
+              </div>
+
+              {issueLines.length > 0 ? (
+                <div className="border-border bg-background-base overflow-hidden rounded-lg border">
+                  {issueLines.map((issue, index) => (
+                    <div
+                      key={`${issue.sheet}:${issue.row ?? index}:${issue.column ?? ''}`}
+                      className="border-border border-b px-3 py-2 text-[12.5px] last:border-b-0"
+                    >
+                      <span className="text-foreground-base font-semibold">{issue.sheet}</span>
+                      {issue.row ? (
+                        <span className="text-foreground-muted"> dòng {issue.row}</span>
+                      ) : null}
+                      {issue.column ? (
+                        <span className="text-foreground-muted"> cột {issue.column}</span>
+                      ) : null}
+                      <span className="text-foreground-secondary"> — {issue.message}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </AppDialog>
       ) : null}
     </>
   )

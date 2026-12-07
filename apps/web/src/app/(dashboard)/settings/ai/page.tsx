@@ -25,6 +25,9 @@ import {
   type AiProviderCapability,
 } from '@/lib/api/ai.api'
 import { AiManagementPanel } from './ai-management-panel'
+import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { uiInputClass, uiSelectClass } from '@/components/ui/form-layout'
 
 type CredentialForm = {
   provider: string
@@ -300,7 +303,12 @@ export default function AiSettingsPage() {
   const remove = async (credential: AiCredential) => {
     if (
       !canWrite ||
-      !window.confirm(`Xoa cau hinh ${providerNames[credential.provider] ?? credential.provider}?`)
+      !(await confirmDialog({
+        title: `Xóa cấu hình ${providerNames[credential.provider] ?? credential.provider}?`,
+        description: 'Cấu hình kết nối AI này sẽ bị xóa khỏi hệ thống.',
+        confirmText: 'Xóa',
+        variant: 'danger',
+      }))
     )
       return
     try {
@@ -475,16 +483,16 @@ export default function AiSettingsPage() {
         </div>
       )}
 
-      <section className="border-border/60 bg-background-secondary rounded-2xl border p-5">
+      <section className="border-border bg-background-secondary rounded-xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-primary-500 flex items-center gap-2">
-              <Server size={17} />
-              <span className="text-xs font-bold uppercase tracking-[0.16em]">AI providers</span>
+            <div className="text-primary-600 dark:text-primary-400 flex items-center gap-2">
+              <Server size={15} />
+              <span className="text-[11px] font-bold uppercase tracking-wider">AI providers</span>
             </div>
-            <h2 className="text-foreground-base mt-1 text-xl font-bold">Danh sach AI</h2>
-            <p className="text-foreground-muted mt-1 text-sm">
-              Keo AI de thay doi uu tien. AI tren cung duoc uu tien nhat.
+            <h2 className="text-foreground-base mt-0.5 text-[15px] font-bold">Danh sách AI</h2>
+            <p className="text-foreground-muted mt-0.5 text-xs">
+              Kéo AI để thay đổi ưu tiên. AI trên cùng được ưu tiên nhất.
             </p>
           </div>
           {canWrite && (
@@ -494,11 +502,11 @@ export default function AiSettingsPage() {
                 aria-haspopup="menu"
                 aria-expanded={addMenuOpen}
                 onClick={() => setAddMenuOpen((open) => !open)}
-                className="bg-primary-500 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white"
+                className="bg-primary-600 hover:bg-primary-700 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-white transition-colors"
               >
-                <Plus size={15} />
-                Them AI
-                <ChevronDown size={14} />
+                <Plus size={14} />
+                Thêm AI
+                <ChevronDown size={13} />
               </button>
               {addMenuOpen ? (
                 <div
@@ -654,197 +662,136 @@ export default function AiSettingsPage() {
         onDefinitionsChange={setDefinitions}
       />
 
-      {isModalOpen && form.authMethod === 'API_KEY' ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-          role="presentation"
-          onMouseDown={closeModal}
-        >
-          <div
-            className="border-border/60 bg-background-secondary max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ai-api-key-dialog-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="mb-5 flex items-start justify-between gap-3">
-              <div>
-                <p className="text-primary-500 text-xs font-bold uppercase tracking-[0.16em]">
-                  API key connection
-                </p>
-                <h2
-                  id="ai-api-key-dialog-title"
-                  className="text-foreground-base mt-1 text-xl font-bold"
-                >
-                  {editingId ? 'Chi tiet va sua AI' : 'Them AI bang API key'}
-                </h2>
-                <p className="text-foreground-muted mt-1 text-sm">
-                  API key duoc ma hoa va chi duoc su dung o backend.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                aria-label="Dong"
-                title="Dong"
-                className="text-foreground-muted hover:bg-background-base rounded-lg p-2"
+      <AppDialog
+        open={isModalOpen && form.authMethod === 'API_KEY'}
+        onOpenChange={(open) => {
+          if (!open) closeModal()
+        }}
+        eyebrow="API key connection"
+        title={editingId ? 'Chi tiết và sửa AI' : 'Thêm AI bằng API key'}
+        description="API key được mã hóa và chỉ được sử dụng ở backend."
+        maxWidth="2xl"
+      >
+        {canWrite ? (
+          <form onSubmit={save} className="space-y-4">
+            <label className="text-foreground-secondary block space-y-1.5 text-xs font-semibold">
+              <span>Provider</span>
+              <select
+                value={form.provider}
+                onChange={(event) => setForm({ ...form, provider: event.target.value })}
+                className={uiSelectClass}
               >
-                <X size={18} />
-              </button>
-            </div>
-            {canWrite ? (
-              <form onSubmit={save} className="space-y-4">
-                <label className="text-foreground-muted block text-xs font-semibold">
-                  Provider
-                  <select
-                    value={form.provider}
-                    onChange={(event) => setForm({ ...form, provider: event.target.value })}
-                    className="border-border/60 bg-background-base mt-1.5 h-10 w-full rounded-lg border px-3 text-sm"
-                  >
-                    <option value="openai">OpenAI</option>
-                    <option value="gemini">Gemini</option>
-                    <option value="claude">Claude</option>
-                    <option value="mock">Mock</option>
-                  </select>
-                </label>
-                <label className="text-foreground-muted block text-xs font-semibold">
-                  API key
-                  <input
-                    required={needsNewApiKey}
-                    type="password"
-                    autoComplete="new-password"
-                    value={form.apiKey}
-                    onChange={(event) => setForm({ ...form, apiKey: event.target.value })}
-                    placeholder={editingId ? 'Bo trong de giu key hien tai' : 'Nhap key'}
-                    className="border-border/60 bg-background-base mt-1.5 h-10 w-full rounded-lg border px-3 text-sm"
-                  />
-                </label>
-                {renderCredentialDetails()}
-                {renderCredentialFooter()}
-              </form>
-            ) : (
-              <p className="text-foreground-muted text-sm">Ban chi co quyen xem cau hinh AI.</p>
-            )}
-          </div>
-        </div>
-      ) : null}
+                <option value="openai">OpenAI</option>
+                <option value="gemini">Gemini</option>
+                <option value="claude">Claude</option>
+                <option value="mock">Mock</option>
+              </select>
+            </label>
+            <label className="text-foreground-secondary block space-y-1.5 text-xs font-semibold">
+              <span>API key</span>
+              <input
+                required={needsNewApiKey}
+                type="password"
+                autoComplete="new-password"
+                value={form.apiKey}
+                onChange={(event) => setForm({ ...form, apiKey: event.target.value })}
+                placeholder={editingId ? 'Bỏ trống để giữ key hiện tại' : 'Nhập key'}
+                className={uiInputClass}
+              />
+            </label>
+            {renderCredentialDetails()}
+            {renderCredentialFooter()}
+          </form>
+        ) : (
+          <p className="text-foreground-muted text-sm">Bạn chỉ có quyền xem cấu hình AI.</p>
+        )}
+      </AppDialog>
 
-      {isModalOpen && form.authMethod === 'ACCOUNT_LOGIN' ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-          role="presentation"
-          onMouseDown={closeModal}
-        >
-          <div
-            className="border-border/60 bg-background-secondary max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ai-account-dialog-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="mb-5 flex items-start justify-between gap-3">
-              <div>
-                <p className="text-primary-500 text-xs font-bold uppercase tracking-[0.16em]">
-                  Account connection
-                </p>
-                <h2
-                  id="ai-account-dialog-title"
-                  className="text-foreground-base mt-1 text-xl font-bold"
-                >
-                  {editingId ? 'Chi tiet va sua AI' : 'Dang nhap AI bang tai khoan'}
-                </h2>
-                <p className="text-foreground-muted mt-1 text-sm">
-                  Chon provider de mo trang web hoac app va xac nhan dang nhap. Khong nhap email,
-                  cookie hay token vao form nay.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                aria-label="Dong"
-                title="Dong"
-                className="text-foreground-muted hover:bg-background-base rounded-lg p-2"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            {canWrite ? (
-              <form onSubmit={save} className="space-y-4">
-                <div className="border-primary-500/20 bg-primary-500/5 rounded-xl border p-4">
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-foreground-base text-sm font-semibold">Chon provider</p>
-                      <p className="text-foreground-muted mt-1 text-xs">
-                        Provider chua cau hinh OAuth se hien trang thai va khong the bam ket noi.
-                      </p>
-                    </div>
-                    <KeyRound size={18} className="text-primary-500 shrink-0" />
-                  </div>
-                  <div className="grid gap-2">
-                    {accountLoginProviders.map((option) => {
-                      const capability = capabilityMap.get(option.provider)
-                      const selected = form.provider === option.provider
-                      return (
-                        <button
-                          key={option.provider}
-                          type="button"
-                          disabled={saving || !capability?.configured}
-                          onClick={() => void startAccountLogin(option.provider)}
-                          className={
-                            selected
-                              ? 'border-primary-500 ring-primary-500/30 bg-background-base flex items-center justify-between gap-3 rounded-lg border p-3 text-left ring-1 transition disabled:cursor-not-allowed disabled:opacity-50'
-                              : 'border-border/60 bg-background-base hover:border-primary-500/50 flex items-center justify-between gap-3 rounded-lg border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50'
-                          }
-                        >
-                          <span className="min-w-0">
-                            <span className="text-foreground-base block text-sm font-semibold">
-                              {option.label}
-                            </span>
-                            <span className="text-foreground-muted mt-1 block text-xs">
-                              {option.description}
-                            </span>
-                          </span>
-                          <span className="shrink-0 text-right text-[10px] font-semibold uppercase">
-                            {capability?.configured
-                              ? 'Ket noi'
-                              : (capability?.message ?? 'Chua san sang')}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <div className="text-foreground-muted mt-3 text-xs">
-                    Dang chon:{' '}
-                    <span className="text-foreground-base font-semibold">
-                      {providerNames[form.provider] ?? form.provider}
-                    </span>
-                    {editingCredential?.authStatus ? (
-                      <span> · Trang thai: {editingCredential.authStatus}</span>
-                    ) : null}
-                  </div>
-                  {editingId ? (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void disconnectAccount()}
-                        disabled={saving}
-                        className="border-border/60 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs"
-                      >
-                        <Power size={14} />
-                        Ngat ket noi
-                      </button>
-                    </div>
-                  ) : null}
+      <AppDialog
+        open={isModalOpen && form.authMethod === 'ACCOUNT_LOGIN'}
+        onOpenChange={(open) => {
+          if (!open) closeModal()
+        }}
+        eyebrow="Account connection"
+        title={editingId ? 'Chi tiết và sửa AI' : 'Đăng nhập AI bằng tài khoản'}
+        description="Chọn provider để mở trang web hoặc app và xác nhận đăng nhập. Không nhập email, cookie hay token vào form này."
+        maxWidth="2xl"
+      >
+        {canWrite ? (
+          <form onSubmit={save} className="space-y-4">
+            <div className="border-primary-500/20 bg-primary-500/5 rounded-xl border p-4">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-foreground-base text-sm font-semibold">Chọn provider</p>
+                  <p className="text-foreground-muted mt-0.5 text-xs">
+                    Provider chưa cấu hình OAuth sẽ hiển thị trạng thái và không thể bấm kết nối.
+                  </p>
                 </div>
-                {renderCredentialDetails()}
-                {renderCredentialFooter()}
-              </form>
-            ) : (
-              <p className="text-foreground-muted text-sm">Ban chi co quyen xem cau hinh AI.</p>
-            )}
-          </div>
-        </div>
-      ) : null}
+                <KeyRound size={18} className="text-primary-500 shrink-0" />
+              </div>
+              <div className="grid gap-2">
+                {accountLoginProviders.map((option) => {
+                  const capability = capabilityMap.get(option.provider)
+                  const selected = form.provider === option.provider
+                  return (
+                    <button
+                      key={option.provider}
+                      type="button"
+                      disabled={saving || !capability?.configured}
+                      onClick={() => void startAccountLogin(option.provider)}
+                      className={
+                        selected
+                          ? 'border-primary-500 bg-background-secondary ring-primary-500/30 flex items-center justify-between gap-3 rounded-lg border p-3 text-left ring-1 transition disabled:cursor-not-allowed disabled:opacity-50'
+                          : 'border-border bg-background-secondary hover:border-primary-500/50 flex items-center justify-between gap-3 rounded-lg border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50'
+                      }
+                    >
+                      <span className="min-w-0">
+                        <span className="text-foreground-base block text-sm font-semibold">
+                          {option.label}
+                        </span>
+                        <span className="text-foreground-muted mt-0.5 block text-xs">
+                          {option.description}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right text-[10px] font-semibold uppercase">
+                        {capability?.configured
+                          ? 'Kết nối'
+                          : (capability?.message ?? 'Chưa sẵn sàng')}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="text-foreground-muted mt-3 text-xs">
+                Đang chọn:{' '}
+                <span className="text-foreground-base font-semibold">
+                  {providerNames[form.provider] ?? form.provider}
+                </span>
+                {editingCredential?.authStatus ? (
+                  <span> · Trạng thái: {editingCredential.authStatus}</span>
+                ) : null}
+              </div>
+              {editingId ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void disconnectAccount()}
+                    disabled={saving}
+                    className="border-input-border bg-background-secondary hover:bg-background-tertiary inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium"
+                  >
+                    <Power size={14} />
+                    Ngắt kết nối
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            {renderCredentialDetails()}
+            {renderCredentialFooter()}
+          </form>
+        ) : (
+          <p className="text-foreground-muted text-sm">Bạn chỉ có quyền xem cấu hình AI.</p>
+        )}
+      </AppDialog>
     </div>
   )
 }

@@ -2,11 +2,27 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowDownToLine, Banknote, RefreshCw, WalletCards, X } from 'lucide-react'
+import { AlertTriangle, ArrowDownToLine, Banknote, RefreshCw, WalletCards } from 'lucide-react'
 import { toast } from 'sonner'
-import { shiftApi, type CashVaultBranchSummary, type CashVaultEntry, type CashVaultEntryType } from '@/lib/api/shift.api'
+import { DataListShell, DataListTable } from '@petshop/ui/data-list'
+import {
+  shiftApi,
+  type CashVaultBranchSummary,
+  type CashVaultEntry,
+  type CashVaultEntryType,
+} from '@/lib/api/shift.api'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { useAuthStore } from '@/stores/auth.store'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormField,
+  FormGrid,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
+import { cn } from '@/lib/utils'
 
 const DEFAULT_RESERVE_AMOUNT = 2_000_000
 
@@ -43,18 +59,22 @@ function entryTypeLabel(type: CashVaultEntryType) {
 }
 
 function entryTypeClass(type: CashVaultEntryType) {
-  if (type === 'SHIFT_CLOSE') return 'border-sky-500/25 bg-sky-500/10 text-sky-300'
-  if (type === 'VAULT_COLLECTION') return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
-  return 'border-amber-500/25 bg-amber-500/10 text-amber-300'
+  if (type === 'SHIFT_CLOSE')
+    return 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400'
+  if (type === 'VAULT_COLLECTION')
+    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+  return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
 }
 
 function getBranchInitials(name?: string | null) {
-  return (name ?? 'CN')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('') || 'CN'
+  return (
+    (name ?? 'CN')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join('') || 'CN'
+  )
 }
 
 type VaultCollectionModalProps = {
@@ -62,7 +82,6 @@ type VaultCollectionModalProps = {
   isOpen: boolean
   onClose: () => void
 }
-
 
 function VaultCollectionModal({ branch, isOpen, onClose }: VaultCollectionModalProps) {
   const queryClient = useQueryClient()
@@ -102,102 +121,126 @@ function VaultCollectionModal({ branch, isOpen, onClose }: VaultCollectionModalP
     },
   })
 
-  if (!isOpen || !branch) return null
-
   const beforeAmount = parseAmount(actualCashBefore)
   const reserveAmount = parseAmount(targetReserveAmount)
   const collectAmount = parseAmount(amount)
   const cashAfterAmount = Math.max(0, beforeAmount - collectAmount)
-  const pendingAfterAmount = Math.max(0, (branch.pendingAmount || 0) - collectAmount)
+  const pendingAfterAmount = Math.max(0, (branch?.pendingAmount || 0) - collectAmount)
   const shortageAfterAmount = Math.max(0, reserveAmount - cashAfterAmount)
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center app-modal-overlay p-4">
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border bg-background-secondary px-5 py-4">
-          <div>
-            <h3 className="text-base font-bold text-foreground">Thu tiền két</h3>
-            <p className="text-sm text-foreground-muted">{branch.branchName}</p>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-full p-2 text-foreground-muted hover:bg-white/10 hover:text-foreground">
-            <X size={18} />
-          </button>
+    <AppDialog
+      open={isOpen && Boolean(branch)}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title="Thu tiền két"
+      description={branch?.branchName}
+      icon={
+        <div className="bg-primary-500/12 text-primary-600 dark:text-primary-400 flex h-9 w-9 items-center justify-center rounded-xl">
+          <ArrowDownToLine size={17} />
         </div>
-
-        <div className="space-y-4 p-5">
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="space-y-1 text-sm">
-              <span className="font-semibold text-foreground-muted">Tiền thực tế trong két</span>
-              <input
-                value={actualCashBefore ? formatCurrency(parseAmount(actualCashBefore)) : ''}
-                onChange={(event) => setActualCashBefore(event.target.value)}
-                className="w-full rounded-xl border border-border bg-background-secondary px-3 py-2 text-foreground outline-none focus:border-primary-500"
-              />
-            </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-semibold text-foreground-muted">Tiền để lại két</span>
-              <input
-                value={targetReserveAmount ? formatCurrency(parseAmount(targetReserveAmount)) : ''}
-                onChange={(event) => setTargetReserveAmount(event.target.value)}
-                className="w-full rounded-xl border border-border bg-background-secondary px-3 py-2 text-foreground outline-none focus:border-primary-500"
-              />
-            </label>
-          </div>
-
-          <label className="space-y-1 text-sm">
-            <span className="font-semibold text-foreground-muted">Số tiền thu</span>
-            <input
-              value={amount ? formatCurrency(parseAmount(amount)) : ''}
-              onChange={(event) => setAmount(event.target.value)}
-              className="w-full rounded-xl border border-border bg-background-secondary px-3 py-2 text-foreground outline-none focus:border-primary-500"
-            />
-          </label>
-
-          <div className="grid gap-2 rounded-2xl border border-border/60 bg-background-secondary/50 p-3 text-sm">
-            <div className="flex justify-between">
-              <span className="text-foreground-muted">Tiền còn lại sau thu</span>
-              <strong className="text-foreground">{formatCurrency(cashAfterAmount)}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-foreground-muted">Còn chờ thu sau thu</span>
-              <strong className="text-emerald-300">{formatCurrency(pendingAfterAmount)}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-foreground-muted">Thiếu mức để lại</span>
-              <strong className={shortageAfterAmount > 0 ? 'text-amber-300' : 'text-foreground'}>{formatCurrency(shortageAfterAmount)}</strong>
-            </div>
-          </div>
-
-          <label className="space-y-1 text-sm">
-            <span className="font-semibold text-foreground-muted">Ghi chú</span>
-            <textarea
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              rows={3}
-              className="w-full resize-none rounded-xl border border-border bg-background-secondary px-3 py-2 text-foreground outline-none focus:border-primary-500"
-              placeholder="Ví dụ: thu gộp 3 ngày, để lại 1.500.000 vì ca trước chi nhiều..."
-            />
-          </label>
-        </div>
-
-        <div className="flex justify-end gap-2 border-t border-border/60 bg-background-secondary/40 px-5 py-4">
-          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-semibold text-foreground-muted hover:bg-white/10">
+      }
+      maxWidth="lg"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
             Hủy
           </button>
           <button
             type="button"
             disabled={collectVault.isPending || collectAmount <= 0}
             onClick={() => collectVault.mutate()}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2 text-sm font-bold text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className={uiButtonPrimaryClass}
           >
-            <ArrowDownToLine size={16} />
+            <ArrowDownToLine size={15} />
             {collectVault.isPending ? 'Đang lưu...' : 'Thu tiền két'}
           </button>
+        </>
+      }
+    >
+      <div className="space-y-3.5">
+        <FormGrid cols={2}>
+          <FormField label="Tiền thực tế trong két">
+            <input
+              value={actualCashBefore ? formatCurrency(parseAmount(actualCashBefore)) : ''}
+              onChange={(event) => setActualCashBefore(event.target.value)}
+              className={cn(uiInputClass, 'text-right tabular-nums')}
+            />
+          </FormField>
+          <FormField label="Tiền để lại két">
+            <input
+              value={targetReserveAmount ? formatCurrency(parseAmount(targetReserveAmount)) : ''}
+              onChange={(event) => setTargetReserveAmount(event.target.value)}
+              className={cn(uiInputClass, 'text-right tabular-nums')}
+            />
+          </FormField>
+        </FormGrid>
+
+        <FormField label="Số tiền thu">
+          <input
+            value={amount ? formatCurrency(parseAmount(amount)) : ''}
+            onChange={(event) => setAmount(event.target.value)}
+            className={cn(uiInputClass, 'text-right text-base font-bold tabular-nums')}
+          />
+        </FormField>
+
+        <div className="border-border bg-background-base grid gap-1.5 rounded-xl border p-3 text-[13px]">
+          <div className="flex justify-between">
+            <span className="text-foreground-muted">Tiền còn lại sau thu</span>
+            <strong className="text-foreground-base tabular-nums">
+              {formatCurrency(cashAfterAmount)}
+            </strong>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-foreground-muted">Còn chờ thu sau thu</span>
+            <strong className="tabular-nums text-emerald-600 dark:text-emerald-400">
+              {formatCurrency(pendingAfterAmount)}
+            </strong>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-foreground-muted">Thiếu mức để lại</span>
+            <strong
+              className={`tabular-nums ${
+                shortageAfterAmount > 0
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-foreground-base'
+              }`}
+            >
+              {formatCurrency(shortageAfterAmount)}
+            </strong>
+          </div>
         </div>
+
+        <FormField label="Ghi chú">
+          <textarea
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            rows={3}
+            className={cn(uiTextareaClass, 'resize-none')}
+            placeholder="Ví dụ: thu gộp 3 ngày, để lại 1.500.000 vì ca trước chi nhiều..."
+          />
+        </FormField>
       </div>
-    </div>
+    </AppDialog>
   )
 }
+
+const VAULT_COLUMNS = [
+  { id: 'time', label: 'Thời gian', minWidth: 'min-w-[160px]' },
+  { id: 'type', label: 'Loại dòng', width: 'w-28' },
+  { id: 'actor', label: 'Người thực hiện', minWidth: 'min-w-[130px]' },
+  { id: 'before', label: 'Két trước', align: 'right' as const },
+  { id: 'delta', label: 'Phát sinh', align: 'right' as const },
+  { id: 'netCash', label: 'Bán được', align: 'right' as const },
+  { id: 'reserveTopUp', label: 'Bù két', align: 'right' as const },
+  { id: 'withdrawable', label: 'Thực rút', align: 'right' as const },
+  { id: 'collected', label: 'Thu tiền', align: 'right' as const },
+  { id: 'after', label: 'Két sau', align: 'right' as const },
+  { id: 'pending', label: 'Chờ thu', align: 'right' as const },
+  { id: 'shortage', label: 'Thiếu để lại', align: 'right' as const },
+  { id: 'note', label: 'Ghi chú', minWidth: 'min-w-[200px]' },
+]
 
 export function CashVaultTab() {
   const activeBranchId = useAuthStore((state) => state.activeBranchId)
@@ -205,7 +248,9 @@ export function CashVaultTab() {
   const canCollect = isAdminOrManager() || hasRole(['SUPER_ADMIN', 'ADMIN'])
   const [dateFrom, setDateFrom] = useState(firstDayOfMonth())
   const [dateTo, setDateTo] = useState(todayString())
-  const [selectedBranchId, setSelectedBranchId] = useState(activeBranchId ?? allowedBranches[0]?.id ?? '')
+  const [selectedBranchId, setSelectedBranchId] = useState(
+    activeBranchId ?? allowedBranches[0]?.id ?? '',
+  )
   const [isCollectModalOpen, setIsCollectModalOpen] = useState(false)
 
   const summaryQuery = useQuery({
@@ -213,10 +258,14 @@ export function CashVaultTab() {
     queryFn: () => shiftApi.vaultSummary({ dateFrom, dateTo }),
   })
 
-  const branchSummaries = useMemo(() => summaryQuery.data?.branches ?? [], [summaryQuery.data?.branches])
+  const branchSummaries = useMemo(
+    () => summaryQuery.data?.branches ?? [],
+    [summaryQuery.data?.branches],
+  )
 
   useEffect(() => {
-    if (selectedBranchId && branchSummaries.some((branch) => branch.branchId === selectedBranchId)) return
+    if (selectedBranchId && branchSummaries.some((branch) => branch.branchId === selectedBranchId))
+      return
     const fallbackBranchId =
       branchSummaries.find((branch) => branch.branchId === activeBranchId)?.branchId ??
       branchSummaries[0]?.branchId ??
@@ -226,7 +275,8 @@ export function CashVaultTab() {
     setSelectedBranchId(fallbackBranchId)
   }, [activeBranchId, allowedBranches, branchSummaries, selectedBranchId])
 
-  const selectedBranch = branchSummaries.find((branch) => branch.branchId === selectedBranchId) ?? null
+  const selectedBranch =
+    branchSummaries.find((branch) => branch.branchId === selectedBranchId) ?? null
 
   const ledgerQuery = useQuery({
     queryKey: ['finance', 'cash-vault', 'ledger', selectedBranchId, dateFrom, dateTo],
@@ -244,45 +294,78 @@ export function CashVaultTab() {
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
-        <div className="grid shrink-0 gap-3 lg:grid-cols-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <div className="grid shrink-0 grid-cols-2 gap-2.5 lg:grid-cols-4">
           {[
-            { label: 'Tiền trong két', value: summaryQuery.data?.totalCurrentCashAmount ?? 0, icon: WalletCards, tone: 'text-primary-300' },
-            { label: 'Chờ thu', value: summaryQuery.data?.totalPendingAmount ?? 0, icon: Banknote, tone: 'text-emerald-300' },
-            { label: 'Đã thu trong kỳ', value: summaryQuery.data?.totalCollectedAmount ?? 0, icon: ArrowDownToLine, tone: 'text-sky-300' },
-            { label: 'Thiếu mức để lại', value: summaryQuery.data?.totalReserveShortageAmount ?? 0, icon: AlertTriangle, tone: 'text-amber-300' },
+            {
+              label: 'Tiền trong két',
+              value: summaryQuery.data?.totalCurrentCashAmount ?? 0,
+              icon: WalletCards,
+              tone: 'text-primary-600 dark:text-primary-400',
+            },
+            {
+              label: 'Chờ thu',
+              value: summaryQuery.data?.totalPendingAmount ?? 0,
+              icon: Banknote,
+              tone: 'text-emerald-600 dark:text-emerald-400',
+            },
+            {
+              label: 'Đã thu trong kỳ',
+              value: summaryQuery.data?.totalCollectedAmount ?? 0,
+              icon: ArrowDownToLine,
+              tone: 'text-sky-600 dark:text-sky-400',
+            },
+            {
+              label: 'Thiếu mức để lại',
+              value: summaryQuery.data?.totalReserveShortageAmount ?? 0,
+              icon: AlertTriangle,
+              tone: 'text-amber-600 dark:text-amber-400',
+            },
           ].map((card) => {
             const Icon = card.icon
             return (
-              <div key={card.label} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm text-foreground-muted">{card.label}</p>
-                  <Icon size={18} className={card.tone} />
+              <div
+                key={card.label}
+                className="border-border bg-background-secondary min-w-0 rounded-xl border p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-foreground-muted truncate text-[11px] font-semibold uppercase tracking-wider">
+                    {card.label}
+                  </p>
+                  <Icon size={16} className={`shrink-0 ${card.tone}`} />
                 </div>
-                <p className={`mt-3 text-2xl font-semibold ${card.tone}`}>{formatCurrency(card.value)}</p>
+                <p
+                  className={`mt-1.5 truncate text-lg font-bold tabular-nums sm:text-xl ${card.tone}`}
+                >
+                  {formatCurrency(card.value)}
+                </p>
               </div>
             )
           })}
         </div>
 
-        <div className="shrink-0 rounded-2xl border border-border bg-card p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-bold text-foreground">Chọn nhanh chi nhánh</h3>
-              <p className="text-sm text-foreground-muted">Theo dõi riêng từng két và thu tiền khi cần.</p>
+        <div className="border-border bg-background-secondary shrink-0 rounded-xl border p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <h3 className="text-foreground-base text-[13.5px] font-semibold">
+                Chọn nhanh chi nhánh
+              </h3>
+              <p className="text-foreground-muted text-[12px]">
+                Theo dõi riêng từng két và thu tiền khi cần.
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(event) => setDateFrom(event.target.value)}
-                className="rounded-xl border border-border bg-background-secondary px-3 py-2 text-sm text-foreground outline-none"
+                className={cn(uiInputClass, 'h-8 w-[136px] text-[12.5px]')}
               />
               <input
                 type="date"
                 value={dateTo}
                 onChange={(event) => setDateTo(event.target.value)}
-                className="rounded-xl border border-border bg-background-secondary px-3 py-2 text-sm text-foreground outline-none"
+                className={cn(uiInputClass, 'h-8 w-[136px] text-[12.5px]')}
               />
               <button
                 type="button"
@@ -290,9 +373,14 @@ export function CashVaultTab() {
                   summaryQuery.refetch()
                   ledgerQuery.refetch()
                 }}
-                className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground-muted hover:text-foreground"
+                className={cn(uiButtonSecondaryClass, 'h-8 px-3 text-[12.5px]')}
               >
-                <RefreshCw size={16} className={summaryQuery.isFetching || ledgerQuery.isFetching ? 'animate-spin' : ''} />
+                <RefreshCw
+                  size={14}
+                  className={
+                    summaryQuery.isFetching || ledgerQuery.isFetching ? 'animate-spin' : ''
+                  }
+                />
                 Tải lại
               </button>
               {canCollect ? (
@@ -300,16 +388,16 @@ export function CashVaultTab() {
                   type="button"
                   disabled={!selectedBranch}
                   onClick={() => setIsCollectModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-bold text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
+                  className={cn(uiButtonPrimaryClass, 'h-8 px-3 text-[12.5px]')}
                 >
-                  <ArrowDownToLine size={16} />
+                  <ArrowDownToLine size={14} />
                   Thu tiền két
                 </button>
               ) : null}
             </div>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
             {branchSummaries.map((branch) => {
               const isActive = branch.branchId === selectedBranchId
               return (
@@ -317,17 +405,22 @@ export function CashVaultTab() {
                   key={branch.branchId}
                   type="button"
                   onClick={() => setSelectedBranchId(branch.branchId)}
-                  className={`min-w-[190px] rounded-2xl border p-3 text-left transition-colors ${
+                  className={cn(
+                    'min-w-[180px] shrink-0 rounded-lg border px-3 py-2 text-left transition-colors',
                     isActive
-                      ? 'border-primary-500/70 bg-primary-500/18 text-primary-700 shadow-sm'
-                      : 'border-border/70 bg-background-secondary text-foreground-muted hover:border-border hover:text-foreground'
-                  }`}
+                      ? 'border-primary-500/50 bg-primary-500/12 text-primary-700 dark:text-primary-400'
+                      : 'border-border bg-background-base text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base',
+                  )}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-xs font-black">{getBranchInitials(branch.branchName)}</span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="bg-primary-500/12 text-primary-700 dark:text-primary-400 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold">
+                      {getBranchInitials(branch.branchName)}
+                    </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">{branch.branchName}</p>
-                      <p className="text-xs opacity-80">Chờ thu {formatCurrency(branch.pendingAmount)}</p>
+                      <p className="truncate text-[13px] font-semibold">{branch.branchName}</p>
+                      <p className="text-[11.5px] tabular-nums opacity-80">
+                        Chờ thu {formatCurrency(branch.pendingAmount)}
+                      </p>
                     </div>
                   </div>
                 </button>
@@ -337,88 +430,143 @@ export function CashVaultTab() {
         </div>
 
         {selectedBranch ? (
-          <div className="grid shrink-0 gap-3 md:grid-cols-4">
+          <div className="grid shrink-0 grid-cols-2 gap-2.5 md:grid-cols-4">
             {[
-              { label: 'Két hiện tại', value: selectedBranch.currentCashAmount, tone: 'text-foreground' },
-              { label: 'Mức để lại', value: selectedBranch.targetReserveAmount, tone: 'text-primary-300' },
-              { label: 'Chờ thu', value: selectedBranch.pendingAmount, tone: 'text-emerald-300' },
-              { label: 'Thiếu để lại', value: selectedBranch.reserveShortageAmount, tone: selectedBranch.reserveShortageAmount > 0 ? 'text-amber-300' : 'text-foreground' },
+              {
+                label: 'Két hiện tại',
+                value: selectedBranch.currentCashAmount,
+                tone: 'text-foreground-base',
+              },
+              {
+                label: 'Mức để lại',
+                value: selectedBranch.targetReserveAmount,
+                tone: 'text-primary-600 dark:text-primary-400',
+              },
+              {
+                label: 'Chờ thu',
+                value: selectedBranch.pendingAmount,
+                tone: 'text-emerald-600 dark:text-emerald-400',
+              },
+              {
+                label: 'Thiếu để lại',
+                value: selectedBranch.reserveShortageAmount,
+                tone:
+                  selectedBranch.reserveShortageAmount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-foreground-base',
+              },
             ].map((item) => (
-              <div key={item.label} className="rounded-2xl border border-border bg-card p-4">
-                <p className="text-sm text-foreground-muted">{item.label}</p>
-                <p className={`mt-2 text-xl font-bold ${item.tone}`}>{formatCurrency(item.value)}</p>
+              <div
+                key={item.label}
+                className="border-border bg-background-secondary min-w-0 rounded-xl border px-3.5 py-2.5"
+              >
+                <p className="text-foreground-muted truncate text-[11px] font-semibold uppercase tracking-wider">
+                  {item.label}
+                </p>
+                <p className={`mt-1 truncate text-base font-bold tabular-nums ${item.tone}`}>
+                  {formatCurrency(item.value)}
+                </p>
               </div>
             ))}
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-auto rounded-2xl border border-border bg-card">
-          <table className="w-full min-w-[1320px] text-left text-sm">
-            <thead className="sticky top-0 bg-background-secondary text-xs uppercase text-foreground-muted">
-              <tr>
-                <th className="px-4 py-3">Thời gian</th>
-                <th className="px-4 py-3">Loại dòng</th>
-                <th className="px-4 py-3">Người thực hiện</th>
-                <th className="px-4 py-3 text-right">Két trước</th>
-                <th className="px-4 py-3 text-right">Phát sinh</th>
-                <th className="px-4 py-3 text-right">Bán được</th>
-                <th className="px-4 py-3 text-right">Bù két</th>
-                <th className="px-4 py-3 text-right">Thực rút</th>
-                <th className="px-4 py-3 text-right">Thu tiền</th>
-                <th className="px-4 py-3 text-right">Két sau</th>
-                <th className="px-4 py-3 text-right">Chờ thu</th>
-                <th className="px-4 py-3 text-right">Thiếu để lại</th>
-                <th className="px-4 py-3">Ghi chú</th>
+        <DataListShell className="min-h-0 flex-1">
+          <DataListTable
+            columns={VAULT_COLUMNS}
+            isLoading={ledgerQuery.isLoading}
+            isEmpty={!ledgerQuery.isLoading && entries.length === 0}
+            loadingText="Đang tải timeline thu két..."
+            emptyText="Chưa có dòng tiền két trong khoảng thời gian này."
+          >
+            {entries.map((entry: CashVaultEntry, index) => (
+              <tr key={entry.id} className="hover:bg-background-tertiary/50 transition-colors">
+                <td className="text-foreground-muted px-4 py-2 text-xs tabular-nums">
+                  {index + 1}
+                </td>
+                <td className="px-3 py-2">
+                  <div className="text-foreground-base text-[13px] font-semibold tabular-nums">
+                    {formatDateTime(entry.occurredAt)}
+                  </div>
+                  {entry.shiftStaffName ? (
+                    <div className="text-foreground-muted text-[11.5px]">
+                      Ca: {entry.shiftStaffName}
+                    </div>
+                  ) : null}
+                </td>
+                <td className="px-3 py-2">
+                  <span
+                    className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${entryTypeClass(entry.entryType)}`}
+                  >
+                    {entryTypeLabel(entry.entryType)}
+                  </span>
+                </td>
+                <td className="text-foreground-secondary px-3 py-2 text-[13px]">
+                  {entry.performedByName ?? entry.shiftStaffName ?? '-'}
+                </td>
+                <td className="px-3 py-2 text-right text-[13px] tabular-nums">
+                  {entry.cashBeforeAmount === null || entry.cashBeforeAmount === undefined
+                    ? '-'
+                    : formatCurrency(entry.cashBeforeAmount)}
+                </td>
+                <td
+                  className={`px-3 py-2 text-right text-[13px] font-semibold tabular-nums ${
+                    entry.deltaAmount >= 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {entry.deltaAmount >= 0 ? '+' : ''}
+                  {formatCurrency(entry.deltaAmount)}
+                </td>
+                <td className="px-3 py-2 text-right text-[13px] font-semibold tabular-nums text-sky-600 dark:text-sky-400">
+                  {entry.entryType === 'SHIFT_CLOSE' ? formatCurrency(entry.netCashAmount) : '-'}
+                </td>
+                <td className="px-3 py-2 text-right text-[13px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                  {entry.entryType === 'SHIFT_CLOSE'
+                    ? formatCurrency(entry.reserveTopUpAmount)
+                    : '-'}
+                </td>
+                <td className="px-3 py-2 text-right text-[13px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {entry.entryType === 'SHIFT_CLOSE'
+                    ? formatCurrency(entry.withdrawableAmount)
+                    : '-'}
+                </td>
+                <td className="px-3 py-2 text-right text-[13px] font-semibold tabular-nums text-sky-600 dark:text-sky-400">
+                  {entry.collectedAmount > 0 ? formatCurrency(entry.collectedAmount) : '-'}
+                </td>
+                <td className="text-foreground-base px-3 py-2 text-right text-[13px] font-semibold tabular-nums">
+                  {formatCurrency(entry.cashAfterAmount)}
+                </td>
+                <td className="px-3 py-2 text-right text-[13px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {formatCurrency(entry.pendingAmount)}
+                </td>
+                <td
+                  className={`px-3 py-2 text-right text-[13px] font-bold tabular-nums ${
+                    entry.reserveShortageAmount > 0
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-foreground-muted'
+                  }`}
+                >
+                  {formatCurrency(entry.reserveShortageAmount)}
+                </td>
+                <td className="text-foreground-muted max-w-[240px] px-3 py-2 text-[12.5px]">
+                  <div className="line-clamp-2">
+                    {entry.note ??
+                      (entry.entryType === 'SHIFT_CLOSE' ? 'Tự động ghi nhận khi chốt ca' : '-')}
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {ledgerQuery.isLoading ? (
-                <tr>
-                  <td colSpan={13} className="px-4 py-12 text-center text-foreground-muted">Đang tải timeline thu két...</td>
-                </tr>
-              ) : entries.length === 0 ? (
-                <tr>
-                  <td colSpan={13} className="px-4 py-12 text-center text-foreground-muted">Chưa có dòng tiền két trong khoảng thời gian này.</td>
-                </tr>
-              ) : (
-                entries.map((entry: CashVaultEntry) => (
-                  <tr key={entry.id} className="border-t border-border/70 hover:bg-white/[0.03]">
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-foreground">{formatDateTime(entry.occurredAt)}</div>
-                      {entry.shiftStaffName ? <div className="text-xs text-foreground-muted">Ca: {entry.shiftStaffName}</div> : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-bold ${entryTypeClass(entry.entryType)}`}>
-                        {entryTypeLabel(entry.entryType)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-foreground-muted">{entry.performedByName ?? entry.shiftStaffName ?? '-'}</td>
-                    <td className="px-4 py-3 text-right">{entry.cashBeforeAmount === null || entry.cashBeforeAmount === undefined ? '-' : formatCurrency(entry.cashBeforeAmount)}</td>
-                    <td className={`px-4 py-3 text-right font-semibold ${entry.deltaAmount >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                      {entry.deltaAmount >= 0 ? '+' : ''}
-                      {formatCurrency(entry.deltaAmount)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-sky-300">{entry.entryType === 'SHIFT_CLOSE' ? formatCurrency(entry.netCashAmount) : '-'}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-amber-300">{entry.entryType === 'SHIFT_CLOSE' ? formatCurrency(entry.reserveTopUpAmount) : '-'}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-emerald-300">{entry.entryType === 'SHIFT_CLOSE' ? formatCurrency(entry.withdrawableAmount) : '-'}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-sky-300">{entry.collectedAmount > 0 ? formatCurrency(entry.collectedAmount) : '-'}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-foreground">{formatCurrency(entry.cashAfterAmount)}</td>
-                    <td className="px-4 py-3 text-right font-bold text-emerald-300">{formatCurrency(entry.pendingAmount)}</td>
-                    <td className={`px-4 py-3 text-right font-bold ${entry.reserveShortageAmount > 0 ? 'text-amber-300' : 'text-foreground-muted'}`}>
-                      {formatCurrency(entry.reserveShortageAmount)}
-                    </td>
-                    <td className="max-w-[260px] px-4 py-3 text-foreground-muted">
-                      <div className="line-clamp-2">{entry.note ?? (entry.entryType === 'SHIFT_CLOSE' ? 'Tự động ghi nhận khi chốt ca' : '-')}</div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </DataListTable>
+        </DataListShell>
       </div>
 
-      <VaultCollectionModal branch={selectedBranch} isOpen={isCollectModalOpen} onClose={() => setIsCollectModalOpen(false)} />
+      <VaultCollectionModal
+        branch={selectedBranch}
+        isOpen={isCollectModalOpen}
+        onClose={() => setIsCollectModalOpen(false)}
+      />
     </>
   )
 }

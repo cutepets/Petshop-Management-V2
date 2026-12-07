@@ -5,14 +5,39 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import {
-  Plus, X, User, Phone, Mail, MapPin, AlignLeft,
-  Building2, Receipt, CreditCard, ToggleLeft, ToggleRight, FileText, Users, Calendar
+  AlignLeft,
+  Building2,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  CreditCard,
+  FileText,
+  Mail,
+  MapPin,
+  Phone,
+  Plus,
+  Receipt,
+  ToggleLeft,
+  ToggleRight,
+  User,
+  Users,
 } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { customerApi } from '@/lib/api/customer.api'
 import { api } from '@/lib/api'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import type { Customer } from '@petshop/shared'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormField,
+  FormGrid,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
+import { cn } from '@/lib/utils'
 
 const customerSchema = z.object({
   fullName: z.string().min(1, 'Vui lòng nhập tên khách hàng'),
@@ -22,7 +47,6 @@ const customerSchema = z.object({
   address: z.string().optional(),
   notes: z.string().optional(),
   tier: z.string().optional(),
-  // Extended fields
   groupId: z.string().optional(),
   taxCode: z.string().optional(),
   description: z.string().optional(),
@@ -49,13 +73,6 @@ interface CustomerGroupOption {
   isDefault?: boolean
 }
 
-const TIER_OPTIONS = [
-  { value: 'BRONZE', label: '🥉 Đồng (Bronze)' },
-  { value: 'SILVER', label: '🥈 Bạc (Silver)' },
-  { value: 'GOLD', label: '🥇 Vàng (Gold)' },
-  { value: 'DIAMOND', label: '💎 Kim cương' },
-]
-
 export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
   const queryClient = useQueryClient()
   const isEditing = !!initialData
@@ -72,10 +89,23 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
   } = useForm<CustomerFormValues>({
     resolver: zodResolver(customerSchema),
     defaultValues: {
-      fullName: '', phone: '', email: '', dateOfBirth: '', address: '', notes: '',
-      tier: 'BRONZE', taxCode: '', description: '', isActive: true,
-      companyName: '', bankAccount: '', bankName: '', groupId: '',
-      companyAddress: '', representativeName: '', representativePhone: '',
+      fullName: '',
+      phone: '',
+      email: '',
+      dateOfBirth: '',
+      address: '',
+      notes: '',
+      tier: 'BRONZE',
+      taxCode: '',
+      description: '',
+      isActive: true,
+      companyName: '',
+      bankAccount: '',
+      bankName: '',
+      groupId: '',
+      companyAddress: '',
+      representativeName: '',
+      representativePhone: '',
     },
   })
 
@@ -86,9 +116,8 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
       return (res.data.data ?? []) as CustomerGroupOption[]
     },
     enabled: isOpen,
+    staleTime: 5 * 60 * 1000,
   })
-
-  const isActive = watch('isActive')
 
   useEffect(() => {
     if (isOpen) {
@@ -96,7 +125,9 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
         fullName: initialData?.fullName || '',
         phone: initialData?.phone || '',
         email: initialData?.email || '',
-        dateOfBirth: initialData?.dateOfBirth ? new Date(initialData.dateOfBirth as any).toISOString().slice(0, 10) : '',
+        dateOfBirth: initialData?.dateOfBirth
+          ? new Date(initialData.dateOfBirth as any).toISOString().slice(0, 10)
+          : '',
         address: initialData?.address || '',
         notes: initialData?.notes || '',
         tier: initialData?.tier || 'BRONZE',
@@ -115,7 +146,8 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
       const representativePhone = (initialData as any)?.representativePhone || ''
       setCustomerIsRepresentative(
         !representativeName ||
-        (representativeName === (initialData?.fullName || '') && representativePhone === (initialData?.phone || '')),
+          (representativeName === (initialData?.fullName || '') &&
+            representativePhone === (initialData?.phone || '')),
       )
       setShowAdvanced(false)
     }
@@ -125,7 +157,8 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
   useEffect(() => {
     if (isOpen && !isEditing && customerGroups.length > 0) {
       if (!currentGroupId) {
-        const defaultGroup = customerGroups.find((g) => g.isDefault || g.name === 'Khách lẻ') || customerGroups[0]
+        const defaultGroup =
+          customerGroups.find((g) => g.isDefault || g.name === 'Khách lẻ') || customerGroups[0]
         if (defaultGroup) {
           setValue('groupId', defaultGroup.id)
         }
@@ -150,6 +183,9 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
     onSuccess: () => {
       toast.success('Cập nhật khách hàng thành công')
       queryClient.invalidateQueries({ queryKey: ['customers'] })
+      if (initialData?.id) {
+        queryClient.invalidateQueries({ queryKey: ['customer', initialData.id] })
+      }
       onClose()
     },
     onError: (err: any) => {
@@ -160,10 +196,10 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
   const onSubmit = (data: CustomerFormValues) => {
     const payload = customerIsRepresentative
       ? {
-        ...data,
-        representativeName: data.fullName,
-        representativePhone: data.phone,
-      }
+          ...data,
+          representativeName: data.fullName,
+          representativePhone: data.phone,
+        }
       : data
 
     if (isEditing) {
@@ -173,268 +209,319 @@ export function CustomerFormModal({ isOpen, onClose, initialData }: Props) {
     }
   }
 
-  if (!isOpen) return null
+  const isBusy = isSubmitting || createMutation.isPending || updateMutation.isPending
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-      <div className="fixed inset-0 bg-black/20 backdrop-blur-[2px]" />
-
-      <div className="card p-0 relative w-full flex flex-col max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-border bg-background-tertiary flex items-center justify-between shrink-0">
-          <div>
-            <h2 className="text-xl font-bold text-foreground">
-              {isEditing ? 'Cập nhật Khách hàng' : 'Thêm Khách hàng mới'}
-            </h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-background-secondary transition-colors"
-          >
-            <X size={18} />
-          </button>
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={isEditing ? 'Cập nhật khách hàng' : 'Thêm khách hàng mới'}
+      description="Điền thông tin liên hệ và phân nhóm khách hàng."
+      icon={
+        <div className="bg-primary-500/10 text-primary-600 dark:text-primary-400 flex h-9 w-9 items-center justify-center rounded-xl">
+          <User size={18} />
         </div>
-
-        {/* Body (scrollable) */}
-        <form id="customer-form" onSubmit={handleSubmit(onSubmit)} className="p-6 overflow-y-auto flex-1 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-            {/* Tên khách hàng */}
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-foreground mb-1.5">Họ và tên <span className="text-error">*</span></label>
-              <div className="relative">
-                <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><User size={18} /></div>
-                <input
-                  {...register('fullName')}
-                  placeholder="Vd: Nguyễn Văn A"
-                  className={`form-input pl-10 ${errors.fullName ? 'border-error focus:ring-error/20' : ''}`}
-                />
-              </div>
-              {errors.fullName && <p className="text-error text-xs mt-1.5">{errors.fullName.message}</p>}
-            </div>
-
-            {/* SĐT */}
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Số điện thoại <span className="text-error">*</span></label>
-              <div className="relative">
-                <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Phone size={18} /></div>
-                <input
-                  {...register('phone')}
-                  placeholder="0987654321"
-                  className={`form-input pl-10 ${errors.phone ? 'border-error focus:ring-error/20' : ''}`}
-                />
-              </div>
-              {errors.phone && <p className="text-error text-xs mt-1.5">{errors.phone.message}</p>}
-            </div>
-
-            {/* Email */}
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Email</label>
-              <div className="relative">
-                <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Mail size={18} /></div>
-                <input
-                  {...register('email')}
-                  placeholder="example@mail.com"
-                  className="form-input pl-10"
-                />
-              </div>
-            </div>
-
-            {/* Ngay sinh */}
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Ngay sinh</label>
-              <div className="relative">
-                <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Calendar size={18} /></div>
-                <input
-                  type="date"
-                  {...register('dateOfBirth')}
-                  className="form-input pl-10"
-                />
-              </div>
-            </div>
-
-            {/* Nhóm khách hàng */}
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Nhóm khách hàng</label>
-              <div className="relative">
-                <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Users size={18} /></div>
-                <select {...register('groupId')} className="form-input pl-10 h-11">
-                  <option value="">-- Chọn nhóm --</option>
-                  {customerGroups.map(g => (
-                    <option key={g.id} value={g.id}>{g.name}{g.isDefault ? ' (mặc định)' : ''}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Địa chỉ */}
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-foreground mb-1.5">Địa chỉ</label>
-              <div className="relative">
-                <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><MapPin size={18} /></div>
-                <input
-                  {...register('address')}
-                  placeholder="Số nhà, đường, phường..."
-                  className="form-input pl-10"
-                />
-              </div>
-            </div>
-
-            {/* Ghi chú */}
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-foreground mb-1.5">Ghi chú</label>
-              <div className="relative">
-                <div className="absolute top-3 left-3 text-foreground-muted"><AlignLeft size={18} /></div>
-                <textarea
-                  {...register('notes')}
-                  placeholder="Ghi chú sở thích, đặc điểm..."
-                  rows={2}
-                  className="form-input pl-10 py-3 block w-full resize-none"
-                />
-              </div>
-            </div>
-
-          </div>
-
-          {/* Advanced section toggle */}
-          <button
-            type="button"
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            className="flex items-center gap-2 text-sm font-semibold text-primary-500 hover:text-primary-600 transition-colors"
-          >
-            <FileText size={16} />
-            {showAdvanced ? 'Ẩn thông tin nâng cao ▲' : 'Thông tin nâng cao (MST, ngân hàng) ▼'}
-          </button>
-
-          {showAdvanced && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-background-secondary rounded-xl border border-border animate-in fade-in slide-in-from-top-2">
-
-              {/* Mô tả nội bộ */}
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-foreground mb-1.5">Mô tả nội bộ</label>
-                <div className="relative">
-                  <div className="absolute top-3 left-3 text-foreground-muted"><AlignLeft size={18} /></div>
-                  <textarea
-                    {...register('description')}
-                    placeholder="Ghi chú nội bộ về khách hàng..."
-                    rows={2}
-                    className="form-input pl-10 py-3 block w-full resize-none"
-                  />
-                </div>
-              </div>
-
-              {/* Mã số thuế */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Mã số thuế</label>
-                <div className="relative">
-                  <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Receipt size={18} /></div>
-                  <input {...register('taxCode')} placeholder="0123456789" className="form-input pl-10" />
-                </div>
-              </div>
-
-              {/* Tên công ty */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Tên công ty</label>
-                <div className="relative">
-                  <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Building2 size={18} /></div>
-                  <input {...register('companyName')} placeholder="Công ty ..." className="form-input pl-10" />
-                </div>
-              </div>
-
-              {/* Địa chỉ công ty */}
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-foreground mb-1.5">Địa chỉ công ty</label>
-                <div className="relative">
-                  <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><MapPin size={18} /></div>
-                  <input {...register('companyAddress')} placeholder="Số nhà, đường, phường..." className="form-input pl-10" />
-                </div>
-              </div>
-
-              <div className="md:col-span-2 flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
-                <div>
-                  <div className="text-sm font-medium text-foreground">Khách là người đại diện</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCustomerIsRepresentative((value) => !value)}
-                  className="inline-flex items-center text-primary-500 transition-colors hover:text-primary-600"
-                  aria-pressed={customerIsRepresentative}
-                  aria-label="Khách là người đại diện"
-                >
-                  {customerIsRepresentative ? <ToggleRight size={32} /> : <ToggleLeft size={32} />}
-                </button>
-              </div>
-
-              {!customerIsRepresentative && (
-                <>
-                  {/* Người đại diện */}
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">Người đại diện</label>
-                    <div className="relative">
-                      <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><User size={18} /></div>
-                      <input {...register('representativeName')} placeholder="Họ và tên..." className="form-input pl-10" />
-                    </div>
-                  </div>
-
-                  {/* SĐT Người đại diện */}
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">SĐT người đại diện</label>
-                    <div className="relative">
-                      <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Phone size={18} /></div>
-                      <input {...register('representativePhone')} placeholder="Số điện thoại..." className="form-input pl-10" />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* Số tài khoản */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Số tài khoản</label>
-                <div className="relative">
-                  <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><CreditCard size={18} /></div>
-                  <input {...register('bankAccount')} placeholder="1234 5678 9012" className="form-input pl-10" />
-                </div>
-              </div>
-
-              {/* Ngân hàng */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Ngân hàng</label>
-                <div className="relative">
-                  <div className="absolute top-1/2 left-3 -translate-y-1/2 text-foreground-muted"><Building2 size={18} /></div>
-                  <input {...register('bankName')} placeholder="Ngân hàng" className="form-input pl-10" />
-                </div>
-              </div>
-            </div>
-          )}
-        </form>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-border bg-background-tertiary flex justify-end gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-outline px-6 rounded-xl"
-          >
+      }
+      maxWidth="2xl"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
             Huỷ bỏ
           </button>
           <button
             type="submit"
             form="customer-form"
-            disabled={isSubmitting}
-            className="btn-primary liquid-button px-6 rounded-xl flex items-center gap-2"
+            disabled={isBusy}
+            className={uiButtonPrimaryClass}
           >
-            {isSubmitting ? (
+            {isBusy ? (
               'Đang lưu...'
             ) : (
               <>
-                {!isEditing && <Plus size={16} />}
+                {!isEditing ? <Plus size={15} /> : null}
                 {isEditing ? 'Lưu thay đổi' : 'Thêm mới'}
               </>
             )}
           </button>
+        </>
+      }
+    >
+      <form id="customer-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <FormGrid cols={2}>
+          <FormField
+            label="Họ và tên"
+            required
+            error={errors.fullName?.message}
+            className="md:col-span-2"
+          >
+            <div className="relative">
+              <User
+                size={15}
+                className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+              />
+              <input
+                {...register('fullName')}
+                placeholder="Vd: Nguyễn Văn A"
+                className={cn(
+                  uiInputClass,
+                  'pl-9',
+                  errors.fullName && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20',
+                )}
+              />
+            </div>
+          </FormField>
+
+          <FormField label="Số điện thoại" required error={errors.phone?.message}>
+            <div className="relative">
+              <Phone
+                size={15}
+                className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+              />
+              <input
+                {...register('phone')}
+                placeholder="0987654321"
+                className={cn(
+                  uiInputClass,
+                  'pl-9 tabular-nums',
+                  errors.phone && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20',
+                )}
+              />
+            </div>
+          </FormField>
+
+          <FormField label="Email" error={errors.email?.message}>
+            <div className="relative">
+              <Mail
+                size={15}
+                className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+              />
+              <input
+                {...register('email')}
+                placeholder="example@mail.com"
+                className={cn(uiInputClass, 'pl-9')}
+              />
+            </div>
+          </FormField>
+
+          <FormField label="Ngày sinh">
+            <div className="relative">
+              <Calendar
+                size={15}
+                className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+              />
+              <input
+                type="date"
+                {...register('dateOfBirth')}
+                className={cn(uiInputClass, 'pl-9')}
+              />
+            </div>
+          </FormField>
+
+          <FormField label="Nhóm khách hàng">
+            <div className="relative">
+              <Users
+                size={15}
+                className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+              />
+              <select {...register('groupId')} className={cn(uiSelectClass, 'pl-9')}>
+                <option value="">-- Chọn nhóm --</option>
+                {customerGroups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                    {g.isDefault ? ' (mặc định)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </FormField>
+
+          <FormField label="Địa chỉ" className="md:col-span-2">
+            <div className="relative">
+              <MapPin
+                size={15}
+                className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+              />
+              <input
+                {...register('address')}
+                placeholder="Số nhà, đường, phường..."
+                className={cn(uiInputClass, 'pl-9')}
+              />
+            </div>
+          </FormField>
+
+          <FormField label="Ghi chú" className="md:col-span-2">
+            <div className="relative">
+              <AlignLeft
+                size={15}
+                className="text-foreground-muted pointer-events-none absolute left-3 top-2.5"
+              />
+              <textarea
+                {...register('notes')}
+                placeholder="Ghi chú sở thích, đặc điểm..."
+                rows={2}
+                className={cn(uiTextareaClass, 'resize-none pl-9')}
+              />
+            </div>
+          </FormField>
+        </FormGrid>
+
+        {/* Advanced section */}
+        <div className="border-border bg-background-base rounded-xl border">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="text-foreground-base hover:bg-background-tertiary/50 flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-[13px] font-semibold transition-colors"
+          >
+            <span className="text-primary-600 dark:text-primary-400 flex items-center gap-2">
+              <FileText size={15} />
+              Thông tin nâng cao (MST, công ty, ngân hàng)
+            </span>
+            {showAdvanced ? (
+              <ChevronUp size={15} className="text-foreground-muted" />
+            ) : (
+              <ChevronDown size={15} className="text-foreground-muted" />
+            )}
+          </button>
+
+          {showAdvanced ? (
+            <div className="border-border border-t p-3.5">
+              <FormGrid cols={2}>
+                <FormField label="Mô tả nội bộ" className="md:col-span-2">
+                  <textarea
+                    {...register('description')}
+                    placeholder="Ghi chú nội bộ về khách hàng..."
+                    rows={2}
+                    className={cn(uiTextareaClass, 'resize-none')}
+                  />
+                </FormField>
+
+                <FormField label="Mã số thuế">
+                  <div className="relative">
+                    <Receipt
+                      size={15}
+                      className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                    />
+                    <input
+                      {...register('taxCode')}
+                      placeholder="0123456789"
+                      className={cn(uiInputClass, 'pl-9 tabular-nums')}
+                    />
+                  </div>
+                </FormField>
+
+                <FormField label="Tên công ty">
+                  <div className="relative">
+                    <Building2
+                      size={15}
+                      className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                    />
+                    <input
+                      {...register('companyName')}
+                      placeholder="Công ty ..."
+                      className={cn(uiInputClass, 'pl-9')}
+                    />
+                  </div>
+                </FormField>
+
+                <FormField label="Địa chỉ công ty" className="md:col-span-2">
+                  <div className="relative">
+                    <MapPin
+                      size={15}
+                      className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                    />
+                    <input
+                      {...register('companyAddress')}
+                      placeholder="Số nhà, đường, phường..."
+                      className={cn(uiInputClass, 'pl-9')}
+                    />
+                  </div>
+                </FormField>
+
+                <div className="border-border bg-background-secondary flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 md:col-span-2">
+                  <span className="text-foreground-base text-[13px] font-medium">
+                    Khách là người đại diện
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCustomerIsRepresentative((value) => !value)}
+                    className="text-primary-600 hover:text-primary-700 dark:text-primary-400 inline-flex items-center transition-colors"
+                    aria-pressed={customerIsRepresentative}
+                    aria-label="Khách là người đại diện"
+                  >
+                    {customerIsRepresentative ? (
+                      <ToggleRight size={28} />
+                    ) : (
+                      <ToggleLeft size={28} className="text-foreground-muted" />
+                    )}
+                  </button>
+                </div>
+
+                {!customerIsRepresentative ? (
+                  <>
+                    <FormField label="Người đại diện">
+                      <div className="relative">
+                        <User
+                          size={15}
+                          className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                        />
+                        <input
+                          {...register('representativeName')}
+                          placeholder="Họ và tên..."
+                          className={cn(uiInputClass, 'pl-9')}
+                        />
+                      </div>
+                    </FormField>
+
+                    <FormField label="SĐT người đại diện">
+                      <div className="relative">
+                        <Phone
+                          size={15}
+                          className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                        />
+                        <input
+                          {...register('representativePhone')}
+                          placeholder="Số điện thoại..."
+                          className={cn(uiInputClass, 'pl-9 tabular-nums')}
+                        />
+                      </div>
+                    </FormField>
+                  </>
+                ) : null}
+
+                <FormField label="Số tài khoản">
+                  <div className="relative">
+                    <CreditCard
+                      size={15}
+                      className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                    />
+                    <input
+                      {...register('bankAccount')}
+                      placeholder="1234 5678 9012"
+                      className={cn(uiInputClass, 'pl-9 tabular-nums')}
+                    />
+                  </div>
+                </FormField>
+
+                <FormField label="Ngân hàng">
+                  <div className="relative">
+                    <Building2
+                      size={15}
+                      className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                    />
+                    <input
+                      {...register('bankName')}
+                      placeholder="Ngân hàng"
+                      className={cn(uiInputClass, 'pl-9')}
+                    />
+                  </div>
+                </FormField>
+              </FormGrid>
+            </div>
+          ) : null}
         </div>
-      </div>
-    </div>
+      </form>
+    </AppDialog>
   )
 }

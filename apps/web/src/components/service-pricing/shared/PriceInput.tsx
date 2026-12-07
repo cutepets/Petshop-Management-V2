@@ -20,8 +20,8 @@ export function PriceInput({
       inputMode="numeric"
       disabled={disabled}
       className={cn(
-        'h-11 w-full min-w-[70px] rounded-xl border bg-background-secondary px-3 text-right text-sm font-bold tabular-nums text-foreground outline-none transition-colors focus:border-primary-500 disabled:bg-background-tertiary disabled:cursor-not-allowed disabled:opacity-70',
-        value ? 'border-border' : 'border-amber-500/35',
+        'bg-input text-foreground-base hover:border-foreground-muted/50 focus:border-primary-500 focus:ring-primary-500/20 disabled:bg-input-disabled disabled:text-foreground-muted h-8 w-full min-w-[76px] rounded-lg border px-2.5 text-right text-[13px] font-semibold tabular-nums outline-none transition-colors focus:ring-2 disabled:cursor-not-allowed',
+        value ? 'border-input-border' : 'border-amber-500/45',
       )}
     />
   )

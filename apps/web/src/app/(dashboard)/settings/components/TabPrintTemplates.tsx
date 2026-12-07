@@ -1,10 +1,14 @@
+'use client'
+
 import React, { useEffect, useMemo, useState } from 'react'
-import { Printer, Save, CheckCircle2 } from 'lucide-react'
+import { Printer } from 'lucide-react'
 import { settingsApi, PrintTemplate } from '@/lib/api/settings.api'
 import { sanitizePrintHtml } from '@/lib/sanitize-print-html'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { FormSection, uiSelectClass, uiTextareaClass } from '@/components/ui/form-layout'
+import { StickyActionBar } from '@/components/ui/sticky-action-bar'
 
 export function TabPrintTemplates() {
   const queryClient = useQueryClient()
@@ -17,7 +21,7 @@ export function TabPrintTemplates() {
 
   useEffect(() => {
     if (!activeTemplate && templates.length > 0) {
-      setActiveTemplate(templates[0])
+      setActiveTemplate(templates[0]!)
     }
   }, [templates, activeTemplate])
 
@@ -26,7 +30,7 @@ export function TabPrintTemplates() {
       settingsApi.updatePrintTemplate(data.type, data.payload),
     onSuccess: (updated) => {
       toast.success('Lưu mẫu in thành công')
-      queryClient.setQueryData(['settings.print-templates'], (old: PrintTemplate[]) =>
+      queryClient.setQueryData(['settings.print-templates'], (old: PrintTemplate[] = []) =>
         old.map((t) => (t.type === updated.type ? updated : t)),
       )
       setActiveTemplate(updated)
@@ -39,6 +43,7 @@ export function TabPrintTemplates() {
   const [content, setContent] = useState('')
   const [paperSize, setPaperSize] = useState('')
 
+  // Stored XSS protection: always sanitize HTML before preview rendering
   const sanitizedPreviewHtml = useMemo(() => sanitizePrintHtml(content), [content])
 
   useEffect(() => {
@@ -47,6 +52,17 @@ export function TabPrintTemplates() {
       setPaperSize(activeTemplate.paperSize)
     }
   }, [activeTemplate])
+
+  const isDirty = Boolean(
+    activeTemplate &&
+    (content !== activeTemplate.content || paperSize !== activeTemplate.paperSize),
+  )
+
+  const handleReset = () => {
+    if (!activeTemplate) return
+    setContent(activeTemplate.content)
+    setPaperSize(activeTemplate.paperSize)
+  }
 
   const handleSave = () => {
     if (!activeTemplate) return
@@ -57,115 +73,136 @@ export function TabPrintTemplates() {
   }
 
   if (isLoading) {
-    return <div className="text-foreground-muted p-8 text-center">Đang tải...</div>
+    return (
+      <div className="border-border bg-background-secondary text-foreground-muted flex h-48 items-center justify-center rounded-xl border text-sm">
+        Đang tải mẫu in...
+      </div>
+    )
   }
 
   return (
-    <div className="border-border/60 bg-background-secondary flex h-full min-h-[600px] flex-col overflow-hidden rounded-3xl border shadow-sm lg:flex-row">
-      {/* Sidebar List */}
-      <div className="border-border/50 bg-background-elevated w-full shrink-0 border-b lg:w-[280px] lg:border-b-0 lg:border-r">
-        <div className="border-border/50 flex items-center gap-2 border-b p-4">
-          <Printer size={18} className="text-primary-500" />
-          <h3 className="text-foreground-base font-bold">Mẫu in</h3>
-        </div>
-        <div className="space-y-1 p-2">
-          {templates.map((template) => (
-            <button
-              key={template.type}
-              onClick={() => setActiveTemplate(template)}
-              className={cn(
-                'w-full rounded-xl px-3 py-2 text-left text-sm transition-all',
-                activeTemplate?.type === template.type
-                  ? 'bg-primary-500/10 text-primary-500 font-semibold'
-                  : 'text-foreground-secondary hover:text-foreground-base hover:bg-black/5',
-              )}
+    <div className="flex flex-col gap-3.5">
+      <FormSection
+        title={activeTemplate ? activeTemplate.name : 'Quản lý mẫu in'}
+        description="Tùy chỉnh nội dung HTML/CSS hóa đơn K80, A4, A5 kèm xem trước an toàn (đã lọc XSS)."
+        icon={<Printer size={15} />}
+        actions={
+          activeTemplate ? (
+            <select
+              aria-label="Khổ giấy in"
+              value={paperSize}
+              onChange={(e) => setPaperSize(e.target.value)}
+              className={cn(uiSelectClass, 'h-8 w-auto min-w-[155px] text-xs font-medium')}
             >
-              {template.name}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Editor */}
-      <div className="bg-background-base flex min-h-0 flex-1 flex-col">
-        {activeTemplate ? (
-          <>
-            <div className="border-border/50 flex shrink-0 items-center justify-between border-b p-4">
-              <div>
-                <h2 className="text-foreground-base text-lg font-bold">{activeTemplate.name}</h2>
-                <p className="text-foreground-muted text-xs opacity-0">
-                  Chỉnh sửa nội dung hóa đơn/phiếu in
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <select
-                  value={paperSize}
-                  onChange={(e) => setPaperSize(e.target.value)}
-                  className="border-border/50 bg-background-elevated h-10 rounded-xl border px-3 text-sm font-medium outline-none"
-                >
-                  <option value="k80">Khổ K80 (80mm)</option>
-                  <option value="a4">Khổ A4 (210mm)</option>
-                  <option value="a5">Khổ A5 (148mm)</option>
-                </select>
-
-                <button
-                  onClick={handleSave}
-                  disabled={mutation.isPending}
-                  className="bg-primary-500 flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:opacity-90 disabled:opacity-50"
-                >
-                  {mutation.isPending ? (
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white" />
-                  ) : mutation.isSuccess ? (
-                    <CheckCircle2 size={16} />
-                  ) : (
-                    <Save size={16} />
-                  )}
-                  Lưu
-                </button>
-              </div>
+              <option value="k80">Khổ K80 (80mm)</option>
+              <option value="a4">Khổ A4 (210mm)</option>
+              <option value="a5">Khổ A5 (148mm)</option>
+            </select>
+          ) : null
+        }
+        noPadding
+      >
+        <div className="flex min-h-[540px] flex-col lg:flex-row">
+          {/* Template Selector: horizontal scrollable strip on mobile/tablet, compact 220px column on desktop */}
+          <div className="border-border bg-background-base/60 w-full shrink-0 border-b p-2 lg:w-[220px] lg:border-b-0 lg:border-r">
+            <div className="no-scrollbar flex gap-1 overflow-x-auto lg:flex-col">
+              {templates.map((template) => {
+                const isSelected = activeTemplate?.type === template.type
+                return (
+                  <button
+                    key={template.type}
+                    type="button"
+                    onClick={() => setActiveTemplate(template)}
+                    className={cn(
+                      'shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-[13px] transition-colors lg:w-full lg:whitespace-normal',
+                      isSelected
+                        ? 'bg-primary-500/12 text-primary-700 dark:text-primary-400 font-semibold'
+                        : 'text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base font-medium',
+                    )}
+                  >
+                    {template.name}
+                  </button>
+                )
+              })}
             </div>
-
-            <div className="relative flex flex-1 gap-4 overflow-hidden p-4">
-              <div className="relative flex flex-1 flex-col gap-2">
-                <div className="text-foreground-base flex items-center justify-between text-sm font-semibold">
-                  <span>Nội dung mẫu in (HTML)</span>
-                  <span className="text-foreground-muted text-xs font-normal">
-                    Sử dụng HTML và tailwind css
-                  </span>
-                </div>
-                <textarea
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  className="border-border/50 bg-background-elevated text-foreground-base focus:border-primary-500/50 h-full w-full resize-none rounded-xl border p-4 font-mono text-[13px] leading-relaxed outline-none"
-                  spellCheck={false}
-                />
-                <div className="text-foreground-muted bg-primary-500/5 border-primary-500/10 shrink-0 rounded-lg border p-3 text-xs">
-                  <strong>Biến có sẵn: </strong>
-                  <code className="text-primary-500 mx-1">{'{{shopName}}'}</code>
-                  <code className="text-primary-500 mx-1">{'{{shopAddress}}'}</code>
-                  <code className="text-primary-500 mx-1">{'{{shopPhone}}'}</code>
-                  <code className="text-primary-500 mx-1">{'{{totalAmount}}'}</code>
-                  <code className="text-primary-500 mx-1">{'{{items_html}}'}</code>
-                  v.v. Tùy thuộc vào phần in.
-                </div>
-              </div>
-
-              <div className="relative flex flex-1 flex-col gap-2">
-                <div className="text-foreground-base flex items-center justify-between text-sm font-semibold">
-                  <span>Xem trước (Preview)</span>
-                </div>
-                <div className="border-border/50 flex-1 overflow-y-auto rounded-xl border bg-white p-4">
-                  <div dangerouslySetInnerHTML={{ __html: sanitizedPreviewHtml }} />
-                </div>
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="text-foreground-muted flex h-full items-center justify-center text-sm">
-            Chọn một mẫu in để chỉnh sửa
           </div>
-        )}
-      </div>
+
+          {/* Editor + Live Preview Split */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4">
+            {activeTemplate ? (
+              <div className="grid min-h-[480px] flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="flex min-h-0 min-w-0 flex-col gap-2">
+                  <div className="text-foreground-secondary flex items-center justify-between text-xs font-semibold">
+                    <span>Nội dung mẫu in (HTML)</span>
+                    <span className="text-foreground-muted font-normal">
+                      Hỗ trợ HTML & Tailwind CSS
+                    </span>
+                  </div>
+                  <textarea
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    className={cn(
+                      uiTextareaClass,
+                      'min-h-[340px] flex-1 resize-none font-mono text-[12.5px] leading-relaxed',
+                    )}
+                    spellCheck={false}
+                  />
+                  <div className="border-primary-500/20 bg-primary-500/5 text-foreground-muted rounded-lg border px-3 py-2 text-xs">
+                    <strong className="text-foreground-base">Biến có sẵn: </strong>
+                    <code className="text-primary-600 dark:text-primary-400 mx-1">
+                      {'{{shopName}}'}
+                    </code>
+                    <code className="text-primary-600 dark:text-primary-400 mx-1">
+                      {'{{shopAddress}}'}
+                    </code>
+                    <code className="text-primary-600 dark:text-primary-400 mx-1">
+                      {'{{shopPhone}}'}
+                    </code>
+                    <code className="text-primary-600 dark:text-primary-400 mx-1">
+                      {'{{totalAmount}}'}
+                    </code>
+                    <code className="text-primary-600 dark:text-primary-400 mx-1">
+                      {'{{items_html}}'}
+                    </code>
+                  </div>
+                </div>
+
+                <div className="flex min-h-0 min-w-0 flex-col gap-2">
+                  <div className="text-foreground-secondary flex items-center justify-between text-xs font-semibold">
+                    <span>Xem trước (Preview)</span>
+                    <span className="text-foreground-muted font-normal">
+                      Khổ: {paperSize.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="border-input-border min-h-[340px] flex-1 overflow-y-auto rounded-lg border bg-white p-4 text-slate-900">
+                    <div dangerouslySetInnerHTML={{ __html: sanitizedPreviewHtml }} />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-foreground-muted flex h-full items-center justify-center text-sm">
+                Chọn một mẫu in để chỉnh sửa
+              </div>
+            )}
+          </div>
+        </div>
+      </FormSection>
+
+      {activeTemplate ? (
+        <StickyActionBar
+          isDirty={isDirty}
+          isSaved={mutation.isSuccess && !isDirty}
+          isSaving={mutation.isPending}
+          statusText={
+            isDirty
+              ? `Có thay đổi chưa lưu ở mẫu "${activeTemplate.name}"`
+              : `Đang chỉnh sửa mẫu "${activeTemplate.name}"`
+          }
+          onCancel={handleReset}
+          onSave={handleSave}
+          saveLabel="Lưu mẫu in"
+        />
+      ) : null}
     </div>
   )
 }

@@ -1,15 +1,38 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import React, { useDeferredValue, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { BriefcaseBusiness, Building2, CheckCircle2, Clock, DollarSign, MapPin, Phone, Filter, ShieldAlert, Pin, PinOff, Plus, XCircle, Trash2 } from 'lucide-react'
+import {
+  BriefcaseBusiness,
+  Building2,
+  CheckCircle2,
+  Clock,
+  DollarSign,
+  MapPin,
+  Phone,
+  Filter,
+  ShieldAlert,
+  Pin,
+  PinOff,
+  Plus,
+  XCircle,
+  Trash2,
+} from 'lucide-react'
 import dayjs from 'dayjs'
 import { StaffImportExportDropdown } from '@/components/staff/StaffImportExportDropdown'
 import { BulkUpdateStaffDto, Staff } from '@/lib/api/staff.api'
 import { formatShiftTimeRange } from './shift-time'
+import { AppDialog } from '@/components/ui/app-dialog'
 import {
-
+  FormField,
+  FormGrid,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
+import {
   DataListShell,
   DataListToolbar,
   DataListFilterPanel,
@@ -61,7 +84,13 @@ type DisplayColumnId =
 type PinFilterId = 'role' | 'status'
 type BulkAction = 'branch' | 'shift' | 'salary' | 'employmentType'
 
-const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boolean; width?: string; minWidth?: string }> = [
+const COLUMN_OPTIONS: Array<{
+  id: DisplayColumnId
+  label: string
+  sortable?: boolean
+  width?: string
+  minWidth?: string
+}> = [
   { id: 'avatar', label: 'Ảnh', width: 'w-14' },
   { id: 'code', label: 'Username', sortable: true, width: 'w-28' },
   { id: 'staff', label: 'Nhân viên', sortable: true, minWidth: 'min-w-[180px]' },
@@ -81,7 +110,7 @@ const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boo
 ]
 
 const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
-  COLUMN_OPTIONS.filter((c) => c.sortable).map((c) => c.id)
+  COLUMN_OPTIONS.filter((c) => c.sortable).map((c) => c.id),
 )
 
 const STATUS_CONFIG: Record<string, { label: string; badgeClass: string; icon: any }> = {
@@ -180,7 +209,14 @@ export function StaffList({
     storageKey: 'staff-list-columns-v3',
   })
 
-  const { topFilterVisibility, columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } = dataListState
+  const {
+    topFilterVisibility,
+    columnSort,
+    orderedVisibleColumns,
+    visibleColumns,
+    columnOrder,
+    draggingColumnId,
+  } = dataListState
 
   // Filter & Sort
   const processedStaff = useMemo(() => {
@@ -229,10 +265,15 @@ export function StaffList({
             cmp = dayjs(a.joinDate || 0).valueOf() - dayjs(b.joinDate || 0).valueOf()
             break
           case 'seniority':
-            cmp = Number(getSeniorityMonths(a.joinDate) || 0) - Number(getSeniorityMonths(b.joinDate) || 0)
+            cmp =
+              Number(getSeniorityMonths(a.joinDate) || 0) -
+              Number(getSeniorityMonths(b.joinDate) || 0)
             break
           case 'shift':
-            cmp = formatShift(a.shiftStart, a.shiftEnd).localeCompare(formatShift(b.shiftStart, b.shiftEnd), 'vi')
+            cmp = formatShift(a.shiftStart, a.shiftEnd).localeCompare(
+              formatShift(b.shiftStart, b.shiftEnd),
+              'vi',
+            )
             break
           case 'baseSalary':
             cmp = Number(a.baseSalary || 0) - Number(b.baseSalary || 0)
@@ -257,7 +298,7 @@ export function StaffList({
   const totalPages = Math.ceil(total / pageSize) || 1
   const visibleStaff = processedStaff.slice((page - 1) * pageSize, page * pageSize)
 
-  const visibleRowIds = useMemo(() => visibleStaff.map(s => `staff:${s.id}`), [visibleStaff])
+  const visibleRowIds = useMemo(() => visibleStaff.map((s) => `staff:${s.id}`), [visibleStaff])
 
   const {
     selectedRowIds,
@@ -304,7 +345,8 @@ export function StaffList({
       updates.shiftStart = bulkDraft.shiftStart || null
       updates.shiftEnd = bulkDraft.shiftEnd || null
     }
-    if (bulkAction === 'salary') updates.baseSalary = bulkDraft.baseSalary ? Number(bulkDraft.baseSalary) : null
+    if (bulkAction === 'salary')
+      updates.baseSalary = bulkDraft.baseSalary ? Number(bulkDraft.baseSalary) : null
     if (bulkAction === 'employmentType') updates.employmentType = bulkDraft.employmentType
 
     setIsBulkSaving(true)
@@ -318,17 +360,24 @@ export function StaffList({
   }
 
   const bulkTitle =
-    bulkAction === 'branch' ? 'Đổi chi nhánh'
-      : bulkAction === 'shift' ? 'Đổi giờ làm'
-        : bulkAction === 'salary' ? 'Đổi lương'
-          : bulkAction === 'employmentType' ? 'Đổi loại hình'
+    bulkAction === 'branch'
+      ? 'Đổi chi nhánh'
+      : bulkAction === 'shift'
+        ? 'Đổi giờ làm'
+        : bulkAction === 'salary'
+          ? 'Đổi lương'
+          : bulkAction === 'employmentType'
+            ? 'Đổi loại hình'
             : ''
 
   return (
     <DataListShell>
       <DataListToolbar
         searchValue={search}
-        onSearchChange={(v) => { setSearch(v); setPage(1) }}
+        onSearchChange={(v) => {
+          setSearch(v)
+          setPage(1)
+        }}
         searchPlaceholder="Tìm kiếm nhân viên..."
         showColumnToggle={true}
         showFilterToggle={true}
@@ -337,12 +386,17 @@ export function StaffList({
             {topFilterVisibility.role && roles.length > 0 && (
               <select
                 value={roleFilter}
-                onChange={(e) => { setRoleFilter(e.target.value); setPage(1) }}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value)
+                  setPage(1)
+                }}
                 className={toolbarSelectClass}
               >
                 <option value="ALL">Tất cả chức vụ</option>
-                {roles.map(r => (
-                  <option key={r.id} value={r.id}>{r.name}</option>
+                {roles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
                 ))}
               </select>
             )}
@@ -350,7 +404,10 @@ export function StaffList({
             {topFilterVisibility.status && (
               <select
                 value={statusFilter}
-                onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value)
+                  setPage(1)
+                }}
                 className={toolbarSelectClass}
               >
                 <option value="ALL">Tất cả trạng thái</option>
@@ -373,7 +430,9 @@ export function StaffList({
             sortableColumns={SORTABLE_COLUMNS}
             draggingColumnId={draggingColumnId}
             onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
-            onReorder={(src, tgt) => dataListState.reorderColumn(src as DisplayColumnId, tgt as DisplayColumnId)}
+            onReorder={(src, tgt) =>
+              dataListState.reorderColumn(src as DisplayColumnId, tgt as DisplayColumnId)
+            }
             onToggleSort={(id) => dataListState.toggleColumnSort(id as DisplayColumnId)}
             onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
             onDragEnd={() => dataListState.setDraggingColumnId(null)}
@@ -382,21 +441,18 @@ export function StaffList({
         extraActions={
           <div className="flex items-center gap-2">
             {onImported && canImportExcel ? (
-              <StaffImportExportDropdown
-                canImport={canImportExcel}
-                onImported={onImported}
-              />
+              <StaffImportExportDropdown canImport={canImportExcel} onImported={onImported} />
             ) : null}
             {canCreate && onCreate ? (
-            <button
-              type="button"
-              onClick={onCreate}
-              className="flex h-8 items-center gap-1.5 rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-600"
-            >
-              <Plus size={13} />
-              Thêm nhân viên
-            </button>
-          ) : null}
+              <button
+                type="button"
+                onClick={onCreate}
+                className="bg-primary-600 shadow-xs hover:bg-primary-700 inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-white transition-colors"
+              >
+                <Plus size={14} />
+                Thêm nhân viên
+              </button>
+            ) : null}
           </div>
         }
       />
@@ -404,7 +460,7 @@ export function StaffList({
       <DataListFilterPanel onClearAll={clearFilters}>
         {roles.length > 0 && (
           <label className="space-y-2">
-            <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
+            <span className="text-foreground-muted flex items-center justify-between gap-2 text-sm">
               <span className="inline-flex items-center gap-2">
                 <ShieldAlert size={14} className="text-primary-500" />
                 Vai trò
@@ -412,27 +468,35 @@ export function StaffList({
               <button
                 type="button"
                 onClick={() => dataListState.toggleTopFilterVisibility('role')}
-                className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.role ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                  }`}
+                className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+                  topFilterVisibility.role
+                    ? 'bg-primary-500/12 text-primary-500'
+                    : 'text-foreground-muted hover:text-foreground'
+                }`}
               >
                 {topFilterVisibility.role ? <Pin size={12} /> : <PinOff size={12} />}
               </button>
             </span>
             <select
               value={roleFilter}
-              onChange={(e) => { setRoleFilter(e.target.value); setPage(1) }}
+              onChange={(e) => {
+                setRoleFilter(e.target.value)
+                setPage(1)
+              }}
               className={filterSelectClass}
             >
               <option value="ALL">Tất cả chức vụ</option>
-              {roles.map(r => (
-                <option key={r.id} value={r.id}>{r.name}</option>
+              {roles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
               ))}
             </select>
           </label>
         )}
 
         <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
+          <span className="text-foreground-muted flex items-center justify-between gap-2 text-sm">
             <span className="inline-flex items-center gap-2">
               <Filter size={14} className="text-primary-500" />
               Trạng thái
@@ -440,15 +504,21 @@ export function StaffList({
             <button
               type="button"
               onClick={() => dataListState.toggleTopFilterVisibility('status')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.status ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
+              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+                topFilterVisibility.status
+                  ? 'bg-primary-500/12 text-primary-500'
+                  : 'text-foreground-muted hover:text-foreground'
+              }`}
             >
               {topFilterVisibility.status ? <Pin size={12} /> : <PinOff size={12} />}
             </button>
           </span>
           <select
             value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+            onChange={(e) => {
+              setStatusFilter(e.target.value)
+              setPage(1)
+            }}
             className={filterSelectClass}
           >
             <option value="ALL">Tất cả trạng thái</option>
@@ -478,11 +548,14 @@ export function StaffList({
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
             onPageChange={setPage}
-            onPageSizeChange={(size) => { setPageSize(size); setPage(1) }}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
             pageSizeOptions={[20, 50, 100]}
             attachedToTable
             totalItemText={
-              <p className="shrink-0 text-xs text-foreground-muted">
+              <p className="text-foreground-muted shrink-0 text-xs">
                 Tổng <strong className="text-foreground">{total}</strong> nhân viên
                 {search && <span> · tìm kiếm &quot;{search}&quot;</span>}
               </p>
@@ -491,37 +564,34 @@ export function StaffList({
         }
         bulkBar={
           selectedRowIds.size > 0 ? (
-            <DataListBulkBar
-              selectedCount={selectedRowIds.size}
-              onClear={clearSelection}
-            >
+            <DataListBulkBar selectedCount={selectedRowIds.size} onClear={clearSelection}>
               {canBulkDeactivate ? (
                 <>
                   <button
                     type="button"
                     onClick={() => openBulkAction('branch')}
-                    className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-background-secondary px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background-tertiary"
+                    className="border-border bg-background-secondary text-foreground hover:bg-background-tertiary inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors"
                   >
                     <Building2 size={13} /> Chi nhánh
                   </button>
                   <button
                     type="button"
                     onClick={() => openBulkAction('shift')}
-                    className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-background-secondary px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background-tertiary"
+                    className="border-border bg-background-secondary text-foreground hover:bg-background-tertiary inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors"
                   >
                     <Clock size={13} /> Giờ làm
                   </button>
                   <button
                     type="button"
                     onClick={() => openBulkAction('salary')}
-                    className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-background-secondary px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background-tertiary"
+                    className="border-border bg-background-secondary text-foreground hover:bg-background-tertiary inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors"
                   >
                     <DollarSign size={13} /> Lương
                   </button>
                   <button
                     type="button"
                     onClick={() => openBulkAction('employmentType')}
-                    className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-background-secondary px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background-tertiary"
+                    className="border-border bg-background-secondary text-foreground hover:bg-background-tertiary inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors"
                   >
                     <BriefcaseBusiness size={13} /> Loại hình
                   </button>
@@ -533,13 +603,13 @@ export function StaffList({
                     }}
                     aria-label="Xóa khỏi DB"
                     title="Xóa khỏi DB"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-error/20 bg-error/10 text-error transition-colors hover:bg-error/20"
+                    className="border-error/20 bg-error/10 text-error hover:bg-error/20 inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors"
                   >
                     <Trash2 size={13} />
                   </button>
                 </>
               ) : (
-                <span className="text-sm text-foreground-muted">Chon thao tác hàng loạt</span>
+                <span className="text-foreground-muted text-sm">Chon thao tác hàng loạt</span>
               )}
             </DataListBulkBar>
           ) : undefined
@@ -554,248 +624,307 @@ export function StaffList({
           return (
             <tr
               key={staff.id}
-              className={`group cursor-pointer border-b border-border/50 hover:bg-background-secondary/40 transition-colors ${isSelected ? 'bg-primary-500/5' : ''}`}
+              className={`border-border/50 hover:bg-background-tertiary/50 group cursor-pointer border-b transition-colors ${isSelected ? 'bg-primary-500/5' : ''}`}
               onClick={() => router.push(`/staff/${staff.username}`)}
             >
-              <td className="w-10 px-3 py-3" onClick={e => e.stopPropagation()}>
+              <td className="w-10 px-4 py-2" onClick={(e) => e.stopPropagation()}>
                 <TableCheckbox
                   checked={isSelected}
                   onCheckedChange={(c, s) => toggleRowSelection(rowId, s)}
                 />
               </td>
 
-              {orderedVisibleColumns.map(colId => {
+              {orderedVisibleColumns.map((colId) => {
                 switch (colId) {
-                  case 'avatar': return (
-                    <td key={colId} className="px-3 py-2.5 w-14" onClick={e => e.stopPropagation()}>
-                      <div className="w-10 h-10 rounded-xl overflow-hidden bg-background-tertiary flex items-center justify-center shrink-0 border border-border">
-                        {staff.avatar ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <Image src={staff.avatar} alt={staff.fullName} className="w-full h-full object-cover" width={400} height={400} unoptimized />
-                        ) : (
-                          <span className="text-sm font-bold text-foreground-muted uppercase">
-                            {staff.fullName.split(' ').map(p => p[0]).slice(-2).join('')}
-                          </span>
+                  case 'avatar':
+                    return (
+                      <td
+                        key={colId}
+                        className="w-14 px-3 py-1.5"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="border-border bg-background-tertiary flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
+                          {staff.avatar ? (
+                            <Image
+                              src={staff.avatar}
+                              alt={staff.fullName}
+                              className="h-full w-full object-cover"
+                              width={400}
+                              height={400}
+                              unoptimized
+                            />
+                          ) : (
+                            <span className="text-foreground-muted text-xs font-bold uppercase">
+                              {staff.fullName
+                                .split(' ')
+                                .map((p) => p[0])
+                                .slice(-2)
+                                .join('')}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    )
+                  case 'code':
+                    return (
+                      <td key={colId} className="w-24 px-3 py-2">
+                        <span className="bg-primary-500/10 text-primary-700 dark:text-primary-400 rounded-md px-2 py-0.5 font-mono text-xs font-semibold">
+                          {staff.username || '--'}
+                        </span>
+                      </td>
+                    )
+                  case 'staff':
+                    return (
+                      <td key={colId} className="min-w-[180px] px-3 py-2">
+                        <div className="text-foreground-base text-[13px] font-semibold">
+                          {staff.fullName}
+                        </div>
+                        <div className="text-foreground-muted text-[11.5px]">@{staff.username}</div>
+                      </td>
+                    )
+                  case 'role':
+                    return (
+                      <td key={colId} className="w-32 px-3 py-2">
+                        <span className="border-border bg-background-tertiary text-foreground-secondary inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium">
+                          {staff.role?.name || 'Nhân viên'}
+                        </span>
+                      </td>
+                    )
+                  case 'contact':
+                    return (
+                      <td key={colId} className="min-w-[140px] px-3 py-2">
+                        <div className="text-foreground-base flex items-center gap-1.5 text-[13px] tabular-nums">
+                          <Phone size={12} className="text-foreground-muted" />
+                          <span>{staff.phone || '--'}</span>
+                        </div>
+                        {staff.email && (
+                          <div className="text-foreground-muted truncate text-[11.5px]">
+                            {staff.email}
+                          </div>
                         )}
-                      </div>
-                    </td>
-                  )
-                  case 'code': return (
-                    <td key={colId} className="px-3 py-2.5 w-24">
-                      <span className="font-mono text-xs font-semibold text-primary-500 bg-primary-500/10 px-2 py-0.5 rounded-md">
-                        {staff.username || '--'}
-                      </span>
-                    </td>
-                  )
-                  case 'staff': return (
-                    <td key={colId} className="px-3 py-2.5 min-w-[180px]">
-                      <div className="font-semibold text-foreground">{staff.fullName}</div>
-                      <div className="text-xs text-foreground-muted mt-0.5">@{staff.username}</div>
-                    </td>
-                  )
-                  case 'role': return (
-                    <td key={colId} className="px-3 py-2.5 w-32">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-foreground/5 text-foreground-secondary border border-foreground/10">
-                        {staff.role?.name || 'Nhân viên'}
-                      </span>
-                    </td>
-                  )
-                  case 'contact': return (
-                    <td key={colId} className="px-3 py-2.5 min-w-[140px]">
-                      <div className="flex items-center gap-1.5 text-sm text-foreground">
-                        <Phone size={13} className="text-foreground-muted" />
-                        <span>{staff.phone || '--'}</span>
-                      </div>
-                      {staff.email && <div className="text-xs text-foreground-muted mt-0.5 truncate">{staff.email}</div>}
-                    </td>
-                  )
-                  case 'dob': return (
-                    <td key={colId} className="px-3 py-2.5 w-28 text-sm text-foreground-secondary">
-                      {formatDate(staff.dob)}
-                    </td>
-                  )
-                  case 'identity': return (
-                    <td key={colId} className="px-3 py-2.5 min-w-[130px]">
-                      <span className="font-mono text-xs text-foreground-secondary">
-                        {staff.identityCode || '--'}
-                      </span>
-                    </td>
-                  )
-                  case 'emergency': return (
-                    <td key={colId} className="px-3 py-2.5 min-w-[150px]">
-                      <div className="text-sm text-foreground-secondary">{staff.emergencyContactPhone || '--'}</div>
-                      {staff.emergencyContactTitle && (
-                        <div className="mt-0.5 text-xs text-foreground-muted truncate">{staff.emergencyContactTitle}</div>
-                      )}
-                    </td>
-                  )
-                  case 'branch': return (
-                    <td key={colId} className="px-3 py-2.5 min-w-[120px]">
-                      <div className="flex items-center gap-1">
-                        <MapPin size={12} className="text-foreground-muted shrink-0" />
-                        <span className="text-xs text-foreground-muted line-clamp-1">{staff.branch?.name || 'Chưa gán'}</span>
-                      </div>
-                    </td>
-                  )
-                  case 'employmentType': return (
-                    <td key={colId} className="px-3 py-2.5 w-28">
-                      <span className="rounded-md border border-indigo-500/20 bg-indigo-500/10 px-2 py-0.5 text-xs font-bold uppercase text-indigo-400">
-                        {formatEmploymentType(staff.employmentType)}
-                      </span>
-                    </td>
-                  )
-                  case 'joinDate': return (
-                    <td key={colId} className="px-3 py-2.5 w-32 text-sm font-medium text-foreground-secondary">
-                      {formatDate(staff.joinDate)}
-                    </td>
-                  )
-                  case 'seniority': return (
-                    <td key={colId} className="px-3 py-2.5 w-32 text-sm font-medium text-foreground-secondary">
-                      {formatSeniority(staff.joinDate)}
-                    </td>
-                  )
-                  case 'shift': return (
-                    <td key={colId} className="min-w-[150px] px-3 py-2.5 text-sm font-semibold text-foreground">
-                      <span className="whitespace-nowrap">{formatShift(staff.shiftStart, staff.shiftEnd)}</span>
-                    </td>
-                  )
-                  case 'baseSalary': return (
-                    <td key={colId} className="px-3 py-2.5 min-w-[140px] text-sm font-semibold text-primary-500">
-                      {formatCurrency(staff.baseSalary)}
-                    </td>
-                  )
-                  case 'spaCommission': return (
-                    <td key={colId} className="px-3 py-2.5 w-32 text-sm font-semibold text-foreground">
-                      {staff.spaCommissionRate ? `${staff.spaCommissionRate}%` : '--%'}
-                    </td>
-                  )
-                  case 'status': return (
-                    <td key={colId} className="px-3 py-2.5 w-32">
-                      <span className={statusConf.badgeClass}>
-                        <StatusIcon size={11} />
-                        {statusConf.label}
-                      </span>
-                    </td>
-                  )
-                  default: return <td key={colId} />
+                      </td>
+                    )
+                  case 'dob':
+                    return (
+                      <td
+                        key={colId}
+                        className="text-foreground-secondary w-28 px-3 py-2 text-[13px] tabular-nums"
+                      >
+                        {formatDate(staff.dob)}
+                      </td>
+                    )
+                  case 'identity':
+                    return (
+                      <td key={colId} className="min-w-[130px] px-3 py-2">
+                        <span className="text-foreground-secondary font-mono text-xs">
+                          {staff.identityCode || '--'}
+                        </span>
+                      </td>
+                    )
+                  case 'emergency':
+                    return (
+                      <td key={colId} className="min-w-[150px] px-3 py-2">
+                        <div className="text-foreground-secondary text-[13px] tabular-nums">
+                          {staff.emergencyContactPhone || '--'}
+                        </div>
+                        {staff.emergencyContactTitle && (
+                          <div className="text-foreground-muted truncate text-[11.5px]">
+                            {staff.emergencyContactTitle}
+                          </div>
+                        )}
+                      </td>
+                    )
+                  case 'branch':
+                    return (
+                      <td key={colId} className="min-w-[120px] px-3 py-2">
+                        <div className="flex items-center gap-1">
+                          <MapPin size={12} className="text-foreground-muted shrink-0" />
+                          <span className="text-foreground-muted line-clamp-1 text-xs">
+                            {staff.branch?.name || 'Chưa gán'}
+                          </span>
+                        </div>
+                      </td>
+                    )
+                  case 'employmentType':
+                    return (
+                      <td key={colId} className="w-28 px-3 py-2">
+                        <span className="rounded-md border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-bold uppercase text-indigo-700 dark:text-indigo-400">
+                          {formatEmploymentType(staff.employmentType)}
+                        </span>
+                      </td>
+                    )
+                  case 'joinDate':
+                    return (
+                      <td
+                        key={colId}
+                        className="text-foreground-secondary w-32 px-3 py-2 text-[13px] font-medium tabular-nums"
+                      >
+                        {formatDate(staff.joinDate)}
+                      </td>
+                    )
+                  case 'seniority':
+                    return (
+                      <td
+                        key={colId}
+                        className="text-foreground-secondary w-32 px-3 py-2 text-[13px] font-medium"
+                      >
+                        {formatSeniority(staff.joinDate)}
+                      </td>
+                    )
+                  case 'shift':
+                    return (
+                      <td
+                        key={colId}
+                        className="text-foreground-base min-w-[150px] px-3 py-2 text-[13px] font-semibold tabular-nums"
+                      >
+                        <span className="whitespace-nowrap">
+                          {formatShift(staff.shiftStart, staff.shiftEnd)}
+                        </span>
+                      </td>
+                    )
+                  case 'baseSalary':
+                    return (
+                      <td
+                        key={colId}
+                        className="text-primary-600 dark:text-primary-400 min-w-[140px] px-3 py-2 text-right text-[13px] font-semibold tabular-nums"
+                      >
+                        {formatCurrency(staff.baseSalary)}
+                      </td>
+                    )
+                  case 'spaCommission':
+                    return (
+                      <td
+                        key={colId}
+                        className="text-foreground-base w-32 px-3 py-2 text-[13px] font-semibold tabular-nums"
+                      >
+                        {staff.spaCommissionRate ? `${staff.spaCommissionRate}%` : '--%'}
+                      </td>
+                    )
+                  case 'status':
+                    return (
+                      <td key={colId} className="w-32 px-3 py-2">
+                        <span className={statusConf.badgeClass}>
+                          <StatusIcon size={11} />
+                          {statusConf.label}
+                        </span>
+                      </td>
+                    )
+                  default:
+                    return <td key={colId} />
                 }
               })}
             </tr>
           )
         })}
       </DataListTable>
-      {bulkAction ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center app-modal-overlay p-4" onClick={closeBulkAction}>
-          <div
-            className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-foreground">{bulkTitle}</h3>
-                <p className="mt-1 text-xs text-foreground-muted">Áp dụng cho {selectedStaffIds.length} nhân viên đã chọn.</p>
-              </div>
-              <button
-                type="button"
-                onClick={closeBulkAction}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
+
+      <AppDialog
+        open={Boolean(bulkAction)}
+        onOpenChange={(open) => {
+          if (!open) closeBulkAction()
+        }}
+        title={bulkTitle}
+        description={`Áp dụng cho ${selectedStaffIds.length} nhân viên đã chọn.`}
+        maxWidth="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={closeBulkAction}
+              disabled={isBulkSaving}
+              className={uiButtonSecondaryClass}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              onClick={() => void submitBulkAction()}
+              disabled={isBulkSaving || selectedStaffIds.length === 0}
+              className={uiButtonPrimaryClass}
+            >
+              {isBulkSaving ? 'Đang lưu...' : 'Áp dụng'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {bulkAction === 'branch' ? (
+            <FormField label="Chi nhánh">
+              <select
+                value={bulkDraft.branchId}
+                onChange={(event) =>
+                  setBulkDraft((draft) => ({ ...draft, branchId: event.target.value }))
+                }
+                className={uiSelectClass}
               >
-                <XCircle size={16} />
-              </button>
-            </div>
+                <option value="">Chưa gán</option>
+                {branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          ) : null}
 
-            <div className="space-y-4">
-              {bulkAction === 'branch' ? (
-                <label className="space-y-2">
-                  <span className="text-xs font-semibold uppercase text-foreground-muted">Chi nhánh</span>
-                  <select
-                    value={bulkDraft.branchId}
-                    onChange={(event) => setBulkDraft((draft) => ({ ...draft, branchId: event.target.value }))}
-                    className={filterSelectClass}
-                  >
-                    <option value="">Chua gan</option>
-                    {branches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>{branch.name}</option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
+          {bulkAction === 'shift' ? (
+            <FormGrid cols={2}>
+              <FormField label="Bắt đầu">
+                <input
+                  type="time"
+                  value={bulkDraft.shiftStart}
+                  onChange={(event) =>
+                    setBulkDraft((draft) => ({ ...draft, shiftStart: event.target.value }))
+                  }
+                  className={uiInputClass}
+                />
+              </FormField>
+              <FormField label="Kết thúc">
+                <input
+                  type="time"
+                  value={bulkDraft.shiftEnd}
+                  onChange={(event) =>
+                    setBulkDraft((draft) => ({ ...draft, shiftEnd: event.target.value }))
+                  }
+                  className={uiInputClass}
+                />
+              </FormField>
+            </FormGrid>
+          ) : null}
 
-              {bulkAction === 'shift' ? (
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="space-y-2">
-                    <span className="text-xs font-semibold uppercase text-foreground-muted">Bắt đầu</span>
-                    <input
-                      type="time"
-                      value={bulkDraft.shiftStart}
-                      onChange={(event) => setBulkDraft((draft) => ({ ...draft, shiftStart: event.target.value }))}
-                      className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary-500"
-                    />
-                  </label>
-                  <label className="space-y-2">
-                    <span className="text-xs font-semibold uppercase text-foreground-muted">Kết thúc</span>
-                    <input
-                      type="time"
-                      value={bulkDraft.shiftEnd}
-                      onChange={(event) => setBulkDraft((draft) => ({ ...draft, shiftEnd: event.target.value }))}
-                      className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary-500"
-                    />
-                  </label>
-                </div>
-              ) : null}
+          {bulkAction === 'salary' ? (
+            <FormField label="Lương cơ bản">
+              <input
+                type="number"
+                min="0"
+                value={bulkDraft.baseSalary}
+                onChange={(event) =>
+                  setBulkDraft((draft) => ({ ...draft, baseSalary: event.target.value }))
+                }
+                placeholder="12000000"
+                className={uiInputClass}
+              />
+            </FormField>
+          ) : null}
 
-              {bulkAction === 'salary' ? (
-                <label className="space-y-2">
-                  <span className="text-xs font-semibold uppercase text-foreground-muted">Lương cơ bản</span>
-                  <input
-                    type="number"
-                    min="0"
-                    value={bulkDraft.baseSalary}
-                    onChange={(event) => setBulkDraft((draft) => ({ ...draft, baseSalary: event.target.value }))}
-                    placeholder="12000000"
-                    className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary-500"
-                  />
-                </label>
-              ) : null}
-
-              {bulkAction === 'employmentType' ? (
-                <label className="space-y-2">
-                  <span className="text-xs font-semibold uppercase text-foreground-muted">Loại hình</span>
-                  <select
-                    value={bulkDraft.employmentType}
-                    onChange={(event) => setBulkDraft((draft) => ({ ...draft, employmentType: event.target.value }))}
-                    className={filterSelectClass}
-                  >
-                    <option value="FULL_TIME">FULL-TIME</option>
-                    <option value="PART_TIME">PART-TIME</option>
-                    <option value="CONTRACT">CONTRACT</option>
-                    <option value="INTERN">INTERN</option>
-                  </select>
-                </label>
-              ) : null}
-            </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={closeBulkAction}
-                disabled={isBulkSaving}
-                className="h-9 rounded-lg border border-border px-4 text-sm font-semibold text-foreground-muted transition-colors hover:bg-background-secondary disabled:opacity-60"
+          {bulkAction === 'employmentType' ? (
+            <FormField label="Loại hình">
+              <select
+                value={bulkDraft.employmentType}
+                onChange={(event) =>
+                  setBulkDraft((draft) => ({ ...draft, employmentType: event.target.value }))
+                }
+                className={uiSelectClass}
               >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={() => void submitBulkAction()}
-                disabled={isBulkSaving || selectedStaffIds.length === 0}
-                className="h-9 rounded-lg bg-primary-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-600 disabled:opacity-60"
-              >
-                {isBulkSaving ? 'Đang lưu...' : 'Áp dụng'}
-              </button>
-            </div>
-          </div>
+                <option value="FULL_TIME">FULL-TIME</option>
+                <option value="PART_TIME">PART-TIME</option>
+                <option value="CONTRACT">CONTRACT</option>
+                <option value="INTERN">INTERN</option>
+              </select>
+            </FormField>
+          ) : null}
         </div>
-      ) : null}
+      </AppDialog>
     </DataListShell>
   )
 }

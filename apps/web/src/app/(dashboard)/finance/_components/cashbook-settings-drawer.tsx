@@ -1,14 +1,32 @@
 'use client'
 
-import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownCircle, ArrowUpCircle, Check, Loader2, Pencil, Plus, Search, Settings, WalletCards, X } from 'lucide-react'
+import {
+  ArrowDownCircle,
+  ArrowUpCircle,
+  Check,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Settings,
+  WalletCards,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { settingsApi, type CashbookCategory } from '@/lib/api'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormGrid,
+  FormSection,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+} from '@/components/ui/form-layout'
+import { cn } from '@/lib/utils'
 
 type CashbookCategoryType = 'INCOME' | 'EXPENSE'
 
@@ -51,14 +69,16 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
   })
 
   const normalizedDraft = normalizeText(draft)
-  const activeEditingItem = editingId ? items.find((item) => item.id === editingId) ?? null : null
+  const activeEditingItem = editingId ? (items.find((item) => item.id === editingId) ?? null) : null
 
   const filteredItems = useMemo(() => {
     if (!normalizedDraft) return items
     return items.filter((item) => normalizeText(item.name).includes(normalizedDraft))
   }, [items, normalizedDraft])
 
-  const hasExactMatch = items.some((item) => item.id !== editingId && normalizeText(item.name) === normalizedDraft)
+  const hasExactMatch = items.some(
+    (item) => item.id !== editingId && normalizeText(item.name) === normalizedDraft,
+  )
 
   const refreshCategories = () => {
     queryClient.invalidateQueries({ queryKey: ['settings', 'cashbook-categories'] })
@@ -82,7 +102,8 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
   })
 
   const updateCategory = useMutation({
-    mutationFn: ({ id, name }: { id: string; name: string }) => settingsApi.updateCashbookCategory(id, { name }),
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      settingsApi.updateCashbookCategory(id, { name }),
     onSuccess: () => {
       toast.success('Đã cập nhật danh mục')
       resetDraft()
@@ -120,26 +141,23 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-border/70 bg-background-secondary shadow-sm">
-      <div className="flex items-start justify-between gap-4 border-b border-border/50 px-5 py-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-500/10 text-primary-500">
-            <Icon size={18} />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold text-foreground-base">{title}</h2>
-            <p className="mt-1 text-sm text-foreground-muted">{subtitle}</p>
-          </div>
-        </div>
-        <div className="inline-flex min-w-8 items-center justify-center rounded-full bg-primary-500/10 px-2.5 py-1 text-xs font-bold text-primary-500">
+    <FormSection
+      title={title}
+      description={subtitle}
+      icon={<Icon size={15} />}
+      actions={
+        <span className="bg-primary-500/12 text-primary-700 dark:text-primary-400 inline-flex min-w-7 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold tabular-nums">
           {items.length}
-        </div>
-      </div>
-
-      <div className="space-y-3 p-5">
-        <div className="grid grid-cols-[1fr_auto] gap-3">
+        </span>
+      }
+    >
+      <div className="space-y-3">
+        <div className="grid grid-cols-[1fr_auto] gap-2">
           <div className="relative">
-            <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-foreground-muted" />
+            <Search
+              size={14}
+              className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            />
             <input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -148,7 +166,6 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
                   event.preventDefault()
                   submitCreateOrUpdate()
                 }
-
                 if (event.key === 'Escape') {
                   resetDraft()
                 }
@@ -157,20 +174,20 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
                 activeEditingItem
                   ? `Sửa: ${activeEditingItem.name}`
                   : type === 'INCOME'
-                    ? 'Nhập để tìm hoặc thêm danh mục thu'
-                    : 'Nhập để tìm hoặc thêm danh mục chi'
+                    ? 'Tìm hoặc thêm danh mục thu'
+                    : 'Tìm hoặc thêm danh mục chi'
               }
-              className="h-12 w-full rounded-2xl border border-border bg-background pl-11 pr-10 text-sm outline-none transition-colors focus:border-primary-500"
+              className={cn(uiInputClass, 'pl-9 pr-8')}
             />
 
-            {(draft || editingId) ? (
+            {draft || editingId ? (
               <button
                 type="button"
                 onClick={resetDraft}
-                className="absolute right-3 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-white/10 hover:text-foreground-base"
+                className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md transition-colors"
                 title="Xóa nội dung"
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             ) : null}
           </div>
@@ -179,45 +196,47 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
             type="button"
             onClick={submitCreateOrUpdate}
             disabled={!draft.trim() || hasExactMatch || isSubmitting}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary-500 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className={uiButtonPrimaryClass}
           >
             {isSubmitting ? (
-              <Loader2 size={16} className="animate-spin" />
+              <Loader2 size={14} className="animate-spin" />
             ) : editingId ? (
-              <Check size={16} />
+              <Check size={14} />
             ) : (
-              <Plus size={16} />
+              <Plus size={14} />
             )}
             {editingId ? 'Lưu' : 'Thêm'}
           </button>
         </div>
 
         {isLoading ? (
-          <div className="flex h-24 items-center justify-center text-foreground-muted">
-            <Loader2 size={18} className="animate-spin" />
+          <div className="text-foreground-muted flex h-20 items-center justify-center">
+            <Loader2 size={16} className="animate-spin" />
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/60 px-4 py-5 text-sm text-foreground-muted">
-            {draft.trim() ? 'Không tìm thấy danh mục phù hợp. Bấm Thêm để tạo mới.' : 'Chưa có danh mục nào.'}
+          <div className="border-border bg-background-base text-foreground-muted rounded-lg border border-dashed px-3 py-4 text-[13px]">
+            {draft.trim()
+              ? 'Không tìm thấy danh mục phù hợp. Bấm Thêm để tạo mới.'
+              : 'Chưa có danh mục nào.'}
           </div>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {filteredItems.map((item: CashbookCategory) => (
               <div
                 key={item.id}
-                className="inline-flex max-w-full items-center gap-1 rounded-full border border-border/60 bg-background px-3 py-2 text-sm"
+                className="border-border bg-background-base inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-[12.5px]"
               >
-                <span className="truncate font-medium text-foreground">{item.name}</span>
+                <span className="text-foreground-base truncate font-medium">{item.name}</span>
                 <button
                   type="button"
-                  onClick={async () => {
+                  onClick={() => {
                     setEditingId(item.id)
                     setDraft(item.name)
                   }}
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-primary-500/10 hover:text-primary-400"
+                  className="text-foreground-muted hover:bg-primary-500/10 hover:text-primary-600 dark:hover:text-primary-400 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors"
                   title={`Sửa "${item.name}"`}
                 >
-                  <Pencil size={12} />
+                  <Pencil size={11} />
                 </button>
                 <button
                   type="button"
@@ -226,17 +245,17 @@ function CategoryCard({ type, title, subtitle, icon: Icon }: CategoryCardProps) 
                       deleteCategory.mutate(item.id)
                     }
                   }}
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-rose-500/10 hover:text-rose-400"
+                  className="text-foreground-muted inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
                   title={`Xóa "${item.name}"`}
                 >
-                  <X size={12} />
+                  <X size={11} />
                 </button>
               </div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </FormSection>
   )
 }
 
@@ -303,79 +322,78 @@ function ReserveTargetCard() {
   const branches = branchesQuery.data ?? []
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-border/70 bg-background-secondary shadow-sm xl:col-span-2">
-      <div className="flex items-start justify-between gap-4 border-b border-border/50 px-5 py-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-500/10 text-primary-500">
-            <WalletCards size={18} />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold text-foreground-base">Tồn két chi nhánh</h2>
-            <p className="mt-1 text-sm text-foreground-muted">Thiết lập mức tiền cần để lại trong két cho từng chi nhánh.</p>
-          </div>
-        </div>
+    <FormSection
+      title="Tồn két chi nhánh"
+      description="Thiết lập mức tiền cần để lại trong két cho từng chi nhánh."
+      icon={<WalletCards size={15} />}
+      className="md:col-span-2"
+      actions={
         <button
           type="button"
           onClick={() => updateReserveTargets.mutate()}
           disabled={!canManageReserve || updateReserveTargets.isPending || branchesQuery.isLoading}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary-500 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className={cn(uiButtonPrimaryClass, 'h-8 px-3 text-xs')}
         >
-          {updateReserveTargets.isPending ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+          {updateReserveTargets.isPending ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <Check size={14} />
+          )}
           Lưu
         </button>
-      </div>
-
-      <div className="p-5">
-        {branchesQuery.isLoading ? (
-          <div className="flex h-24 items-center justify-center text-foreground-muted">
-            <Loader2 size={18} className="animate-spin" />
-          </div>
-        ) : branches.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/60 px-4 py-5 text-sm text-foreground-muted">
-            Chưa có chi nhánh để cấu hình tồn két.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {branches.map((branch) => {
-              const inputValue = drafts[branch.id] ?? String(Math.max(0, Math.round(Number(branch.cashReserveTargetAmount) || 0)))
-              return (
-                <div
-                  key={branch.id}
-                  className="grid items-center gap-3 rounded-2xl border border-border/60 bg-background px-4 py-3 md:grid-cols-[minmax(0,1fr)_160px]"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-foreground-base">{branch.name}</p>
-                      <span className="rounded-md bg-primary-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary-500">
-                        {branch.code}
-                      </span>
-                      {branch.isActive ? null : (
-                        <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-400">
-                          Tạm ngưng
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <input
-                    value={inputValue ? formatCurrency(parseAmount(inputValue)) : ''}
-                    disabled={!canManageReserve || updateReserveTargets.isPending}
-                    onChange={(event) =>
-                      setDrafts((current) => ({
-                        ...current,
-                        [branch.id]: event.target.value,
-                      }))
-                    }
-                    className="h-11 w-full rounded-2xl border border-border bg-background-secondary px-3 text-right text-sm font-semibold tabular-nums text-foreground outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
-                    placeholder="0"
-                  />
+      }
+    >
+      {branchesQuery.isLoading ? (
+        <div className="text-foreground-muted flex h-20 items-center justify-center">
+          <Loader2 size={16} className="animate-spin" />
+        </div>
+      ) : branches.length === 0 ? (
+        <div className="border-border bg-background-base text-foreground-muted rounded-lg border border-dashed px-3 py-4 text-[13px]">
+          Chưa có chi nhánh để cấu hình tồn két.
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {branches.map((branch) => {
+            const inputValue =
+              drafts[branch.id] ??
+              String(Math.max(0, Math.round(Number(branch.cashReserveTargetAmount) || 0)))
+            return (
+              <div
+                key={branch.id}
+                className="border-border bg-background-base grid items-center gap-2.5 rounded-lg border px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_160px]"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <p className="text-foreground-base truncate text-[13px] font-semibold">
+                    {branch.name}
+                  </p>
+                  <span className="bg-primary-500/12 text-primary-700 dark:text-primary-400 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                    {branch.code}
+                  </span>
+                  {branch.isActive ? null : (
+                    <span className="shrink-0 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                      Tạm ngưng
+                    </span>
+                  )}
                 </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-    </div>
+
+                <input
+                  value={inputValue ? formatCurrency(parseAmount(inputValue)) : ''}
+                  disabled={!canManageReserve || updateReserveTargets.isPending}
+                  onChange={(event) =>
+                    setDrafts((current) => ({
+                      ...current,
+                      [branch.id]: event.target.value,
+                    }))
+                  }
+                  className={cn(uiInputClass, 'text-right font-semibold tabular-nums')}
+                  placeholder="0"
+                />
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </FormSection>
   )
 }
 
@@ -385,13 +403,8 @@ interface CashbookSettingsDrawerProps {
 }
 
 export function CashbookSettingsDrawer({ isOpen, onClose }: CashbookSettingsDrawerProps) {
-  const [mounted, setMounted] = useState(false)
   const { hasPermission } = useAuthorization()
   const canManageCategories = hasPermission('settings.app.update')
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     if (isOpen && !canManageCategories) {
@@ -399,64 +412,44 @@ export function CashbookSettingsDrawer({ isOpen, onClose }: CashbookSettingsDraw
     }
   }, [canManageCategories, isOpen, onClose])
 
-  if (!mounted || !canManageCategories) return null
+  if (!canManageCategories) return null
 
-  return createPortal(
-    <AnimatePresence>
-      {isOpen ? (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 app-modal-overlay"
-          />
-
-          <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 z-50 flex h-full w-[880px] max-w-screen flex-col overflow-y-auto border-l border-white/10 bg-background shadow-2xl"
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background p-6">
-              <div className="flex items-center gap-3 text-primary-400">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary-500/20 bg-primary-500/10 text-primary-500">
-                  <Settings size={20} />
-                </div>
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground-base">Cấu hình Sổ quỹ</h2>
-                  <p className="text-sm text-foreground-muted">Quản lý danh mục thu và chi dùng cho phiếu sổ quỹ</p>
-                </div>
-              </div>
-              <button
-                onClick={onClose}
-                className="rounded-full p-2 text-foreground-muted transition-colors hover:bg-white/10"
-                title="Đóng"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="grid gap-5 p-6 xl:grid-cols-2">
-              <CategoryCard
-                type="INCOME"
-                title="Danh mục Thu"
-                subtitle="Gắn vào phiếu thu trong sổ quỹ"
-                icon={ArrowUpCircle}
-              />
-              <CategoryCard
-                type="EXPENSE"
-                title="Danh mục Chi"
-                subtitle="Gắn vào phiếu chi trong sổ quỹ"
-                icon={ArrowDownCircle}
-              />
-              <ReserveTargetCard />
-            </div>
-          </motion.div>
-        </>
-      ) : null}
-    </AnimatePresence>,
-    document.body,
+  return (
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title="Cấu hình Sổ quỹ"
+      description="Quản lý danh mục thu chi và tồn két cho từng chi nhánh"
+      icon={
+        <div className="bg-primary-500/12 text-primary-600 dark:text-primary-400 flex h-9 w-9 items-center justify-center rounded-xl">
+          <Settings size={17} />
+        </div>
+      }
+      maxWidth="3xl"
+      contentClassName="max-w-4xl"
+      footer={
+        <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
+          Đóng
+        </button>
+      }
+    >
+      <FormGrid cols={2} className="gap-3.5">
+        <CategoryCard
+          type="INCOME"
+          title="Danh mục Thu"
+          subtitle="Gắn vào phiếu thu trong sổ quỹ"
+          icon={ArrowUpCircle}
+        />
+        <CategoryCard
+          type="EXPENSE"
+          title="Danh mục Chi"
+          subtitle="Gắn vào phiếu chi trong sổ quỹ"
+          icon={ArrowDownCircle}
+        />
+        <ReserveTargetCard />
+      </FormGrid>
+    </AppDialog>
   )
 }

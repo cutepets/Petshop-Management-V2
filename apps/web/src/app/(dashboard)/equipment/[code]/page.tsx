@@ -14,7 +14,7 @@ export default async function EquipmentDetailPage({
   const { code } = await params
 
   return (
-    <PageContainer maxWidth="full" className="!min-h-0 !gap-4">
+    <PageContainer maxWidth="full" className="min-h-0 gap-3">
       <EquipmentDetail code={code} />
     </PageContainer>
   )

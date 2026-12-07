@@ -1,7 +1,8 @@
 'use client'
-import Image from 'next/image';
 
-import React, { useEffect, useState, useCallback } from 'react'
+import dynamic from 'next/dynamic'
+import Image from 'next/image'
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -9,35 +10,79 @@ import {
   ArrowLeft,
   Briefcase,
   Calendar,
-  Clock,
   DollarSign,
   Edit,
   FileText,
   History,
   Key,
-  MapPin,
   Shield,
-  UserCheck,
-  X,
 } from 'lucide-react'
 import dayjs from 'dayjs'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { Staff, staffApi, UpdateStaffDto } from '@/lib/api/staff.api'
-import { ChangePasswordModal } from '../components/ChangePasswordModal'
-import { SelfProfileModal } from '../components/SelfProfileModal'
-import { StaffFormModal } from '../components/StaffFormModal'
 import { formatShiftTimeRange } from '../components/shift-time'
-import { UpdateStatusModal } from '../components/UpdateStatusModal'
-import { StaffDocumentsTab } from './components/StaffDocumentsTab'
-import { StaffTimekeepingTab } from './components/StaffTimekeepingTab'
-import { StaffSalaryTab } from './components/StaffSalaryTab'
-import { StaffHistoryTab } from './components/StaffHistoryTab'
-import { PerformanceChart, MonthlyPerformance } from './components/PerformanceChart'
+import type { MonthlyPerformance } from './components/PerformanceChart'
 import { api, settingsApi } from '@/lib/api'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormGrid,
+  FormSection,
+  FormWorkspace,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+} from '@/components/ui/form-layout'
+import { cn } from '@/lib/utils'
 
+const ChangePasswordModal = dynamic(
+  () =>
+    import('../components/ChangePasswordModal').then((mod) => ({
+      default: mod.ChangePasswordModal,
+    })),
+  { ssr: false },
+)
+const SelfProfileModal = dynamic(
+  () => import('../components/SelfProfileModal').then((mod) => ({ default: mod.SelfProfileModal })),
+  { ssr: false },
+)
+const StaffFormModal = dynamic(
+  () => import('../components/StaffFormModal').then((mod) => ({ default: mod.StaffFormModal })),
+  { ssr: false },
+)
+const UpdateStatusModal = dynamic(
+  () =>
+    import('../components/UpdateStatusModal').then((mod) => ({ default: mod.UpdateStatusModal })),
+  { ssr: false },
+)
+const StaffDocumentsTab = dynamic(
+  () =>
+    import('./components/StaffDocumentsTab').then((mod) => ({ default: mod.StaffDocumentsTab })),
+  {
+    loading: () => (
+      <div className="border-border bg-background-secondary h-48 animate-pulse rounded-xl border" />
+    ),
+  },
+)
+const StaffHistoryTab = dynamic(
+  () => import('./components/StaffHistoryTab').then((mod) => ({ default: mod.StaffHistoryTab })),
+  {
+    loading: () => (
+      <div className="border-border bg-background-secondary h-48 animate-pulse rounded-xl border" />
+    ),
+  },
+)
+const PerformanceChart = dynamic(
+  () => import('./components/PerformanceChart').then((mod) => ({ default: mod.PerformanceChart })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="border-border bg-background-secondary h-64 animate-pulse rounded-xl border" />
+    ),
+  },
+)
 
-type StaffDetailTab = 'OVERVIEW' | 'TIMEKEEPING' | 'SALARY' | 'DOCS' | 'HISTORY'
+type StaffDetailTab = 'OVERVIEW' | 'DOCS' | 'HISTORY'
 
 interface StaffPerformance {
   monthlyRevenue: number
@@ -85,9 +130,7 @@ export default function StaffDetailPage() {
   })
 
   const [performanceChartData, setPerformanceChartData] = useState<MonthlyPerformance[]>([])
-  const [branchRoles, setBranchRoles] = useState<BranchRole[]>([])
-
-
+  const [, setBranchRoles] = useState<BranchRole[]>([])
 
   const loadStaff = useCallback(async () => {
     if (!username) return
@@ -96,9 +139,15 @@ export default function StaffDetailPage() {
       setLoading(true)
       const [data, perfData, rolesData, allRolesRes, branchData] = await Promise.all([
         isOwnProfileRoute ? staffApi.getSelf() : staffApi.getById(username),
-        isOwnProfileRoute ? staffApi.getSelfPerformance().catch(() => null) : staffApi.getPerformance(username).catch(() => null),
-        isOwnProfileRoute ? staffApi.getSelfBranchRoles().catch(() => []) : staffApi.getBranchRoles(username).catch(() => []),
-        canUpdateStaff ? api.get('/roles').catch(() => ({ data: { data: [] } })) : Promise.resolve({ data: { data: [] } }),
+        isOwnProfileRoute
+          ? staffApi.getSelfPerformance().catch(() => null)
+          : staffApi.getPerformance(username).catch(() => null),
+        isOwnProfileRoute
+          ? staffApi.getSelfBranchRoles().catch(() => [])
+          : staffApi.getBranchRoles(username).catch(() => []),
+        canUpdateStaff
+          ? api.get('/roles').catch(() => ({ data: { data: [] } }))
+          : Promise.resolve({ data: { data: [] } }),
         canUpdateStaff ? settingsApi.getBranches().catch(() => []) : Promise.resolve([]),
       ])
       setStaff(data)
@@ -139,12 +188,17 @@ export default function StaffDetailPage() {
     void loadStaff()
   }, [canViewStaff, isAuthLoading, isOwnProfileRoute, router, loadStaff])
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-    }).format(amount)
-  }
+  const detailTabs = useMemo<PageTabItem[]>(
+    () => [
+      { id: 'OVERVIEW', label: 'Tổng quan', icon: Briefcase },
+      { id: 'DOCS', label: 'Tài liệu', icon: FileText },
+      { id: 'HISTORY', label: 'Lịch sử', icon: History },
+    ],
+    [],
+  )
+
+  const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
 
   const formatDate = (dateStr: string | null | undefined) => {
     if (!dateStr) return '--'
@@ -172,14 +226,18 @@ export default function StaffDetailPage() {
 
   if (isAuthLoading || loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary-500" />
+      <div className="flex h-64 w-full items-center justify-center">
+        <div className="border-border border-t-primary-500 h-7 w-7 animate-spin rounded-full border-2" />
       </div>
     )
   }
 
   if (!canViewStaff && !isOwnProfileRoute) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Đang chuyển hướng...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
+        Đang chuyển hướng...
+      </div>
+    )
   }
 
   if (!staff) {
@@ -189,348 +247,399 @@ export default function StaffDetailPage() {
   const isSelfProfile = user?.id === staff.id || user?.username === staff.username
   const canShowActions = isSelfProfile || canUpdateStaff || canDeactivateStaff
 
+  const statusMap: Record<string, { label: string; badgeClass: string; dotClass: string }> = {
+    WORKING: {
+      label: 'Chính thức',
+      badgeClass: 'border-primary-500/25 bg-primary-500/10 text-primary-700 dark:text-primary-400',
+      dotClass: 'bg-primary-500',
+    },
+    OFFICIAL: {
+      label: 'Chính thức',
+      badgeClass: 'border-primary-500/25 bg-primary-500/10 text-primary-700 dark:text-primary-400',
+      dotClass: 'bg-primary-500',
+    },
+    PROBATION: {
+      label: 'Thử việc',
+      badgeClass: 'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+      dotClass: 'bg-blue-500',
+    },
+    LEAVE: {
+      label: 'Tạm nghỉ',
+      badgeClass: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      dotClass: 'bg-amber-500',
+    },
+    LEAVING: {
+      label: 'Sắp nghỉ',
+      badgeClass: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      dotClass: 'bg-amber-500',
+    },
+    RESIGNED: {
+      label: 'Đã nghỉ',
+      badgeClass: 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400',
+      dotClass: 'bg-rose-500',
+    },
+    QUIT: {
+      label: 'Bỏ việc',
+      badgeClass: 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400',
+      dotClass: 'bg-rose-500',
+    },
+  }
+  const staffStatus = statusMap[staff.status] || statusMap.WORKING
+
   return (
-    <div className="min-h-screen w-full">
-      <div className="mx-auto flex w-full max-w-[852px] flex-col gap-[15px] p-[10px]">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm text-foreground-muted">
-            <Link href="/staff" className="hover:text-primary-500 flex items-center gap-1 transition-colors">
-              <ArrowLeft size={16} /> Nhân viên
+    <div className="flex min-h-full w-full min-w-0 flex-col">
+      <PageTabs
+        tabs={detailTabs}
+        activeTab={activeTab}
+        onChange={(tabId) => setActiveTab(tabId as StaffDetailTab)}
+        rightSlot={
+          <Link
+            href="/staff"
+            className="text-foreground-muted hover:text-primary-600 dark:hover:text-primary-400 inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+          >
+            <ArrowLeft size={14} />
+            Danh sách nhân viên
+          </Link>
+        }
+      />
+
+      <FormWorkspace className="max-w-[1040px]">
+        {/* Breadcrumb + actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="text-foreground-muted flex items-center gap-2 text-[13px]">
+            <Link
+              href="/staff"
+              className="hover:text-primary-600 dark:hover:text-primary-400 inline-flex items-center gap-1 transition-colors"
+            >
+              <ArrowLeft size={14} />
+              Nhân viên
             </Link>
             <span className="text-border">/</span>
-            <span className="font-semibold text-foreground">{staff.fullName}</span>
+            <span className="text-foreground-base font-semibold">{staff.fullName}</span>
           </div>
 
-          {canShowActions && (
-            <div className="flex items-center gap-2">
-              {isSelfProfile && (
+          {canShowActions ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {isSelfProfile ? (
                 <>
                   <button
+                    type="button"
                     onClick={() => setShowPasswordModal(true)}
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background-secondary text-foreground-muted transition-colors hover:bg-background-tertiary"
+                    className={cn(uiButtonSecondaryClass, 'h-8 w-8 p-0')}
                     title="Đổi mật khẩu"
                   >
-                    <Key size={16} />
+                    <Key size={15} />
                   </button>
                   <button
+                    type="button"
                     onClick={() => setShowSelfProfileModal(true)}
-                    className="flex h-9 items-center gap-2 rounded-lg bg-primary-500 px-4 text-white transition-colors hover:bg-primary-600"
+                    className={cn(uiButtonPrimaryClass, 'h-8 px-3 text-xs')}
                   >
-                    <Edit size={15} />
-                    <span className="text-sm font-medium">Cập nhật cá nhân</span>
+                    <Edit size={14} />
+                    Cập nhật cá nhân
                   </button>
                 </>
-              )}
-              {canUpdateStaff && (
+              ) : null}
+              {canUpdateStaff ? (
                 <>
-                  {!isSelfProfile && (
+                  {!isSelfProfile ? (
                     <button
+                      type="button"
                       onClick={() => setShowPasswordModal(true)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background-secondary text-foreground-muted transition-colors hover:bg-background-tertiary"
+                      className={cn(uiButtonSecondaryClass, 'h-8 w-8 p-0')}
                       title="Đổi mật khẩu"
                     >
-                      <Key size={16} />
+                      <Key size={15} />
                     </button>
-                  )}
+                  ) : null}
                   <button
+                    type="button"
                     onClick={() => setShowUpdateModal(true)}
-                    className="flex h-9 items-center gap-2 rounded-lg bg-primary-500 px-4 text-white transition-colors hover:bg-primary-600"
+                    className={cn(uiButtonPrimaryClass, 'h-8 px-3 text-xs')}
                   >
-                    <Edit size={15} />
-                    <span className="text-sm font-medium">Sửa thông tin</span>
+                    <Edit size={14} />
+                    Sửa thông tin
                   </button>
                 </>
-              )}
-              {canDeactivateStaff && (
+              ) : null}
+              {canDeactivateStaff ? (
                 <button
+                  type="button"
                   onClick={() => setShowStatusModal(true)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 transition-colors hover:bg-amber-500/20"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
                   title="Cập nhật trạng thái"
                 >
-                  <Shield size={16} />
+                  <Shield size={15} />
                 </button>
-              )}
+              ) : null}
             </div>
-          )}
+          ) : null}
         </div>
 
-        {/* Header Card */}
-        <div className="rounded-xl border border-border bg-background-secondary overflow-hidden">
-          <div className="p-6">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <div className="aspect-square w-20 overflow-hidden rounded-2xl border border-border bg-background-tertiary shadow-lg sm:w-24">
-                  {staff.avatar ? (
-                    <Image src={staff.avatar}
-                      alt={staff.fullName}
-                      className="h-full w-full cursor-zoom-in object-cover"
-                      onClick={() => setPreviewImage(staff.avatar!)}
-                      width={400} height={400} unoptimized
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-background-tertiary to-background text-3xl font-bold text-foreground-muted sm:text-4xl">
-                      {staff.fullName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
+        {/* Profile Summary Card */}
+        <FormSection>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
+              <div className="border-border bg-background-tertiary h-16 w-16 shrink-0 overflow-hidden rounded-xl border sm:h-20 sm:w-20">
+                {staff.avatar ? (
+                  <Image
+                    src={staff.avatar}
+                    alt={staff.fullName}
+                    className="h-full w-full cursor-zoom-in object-cover"
+                    onClick={() => setPreviewImage(staff.avatar!)}
+                    width={400}
+                    height={400}
+                    unoptimized
+                  />
+                ) : (
+                  <div className="text-foreground-muted flex h-full w-full items-center justify-center text-2xl font-bold">
+                    {staff.fullName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <h1 className="text-foreground-base truncate text-lg font-bold sm:text-xl">
+                    {staff.fullName}
+                  </h1>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${staffStatus.badgeClass}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${staffStatus.dotClass}`} />
+                    {staffStatus.label}
+                  </span>
+                  <span className="rounded-md border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-bold uppercase text-indigo-700 dark:text-indigo-400">
+                    {staff.employmentType === 'PART_TIME' ? 'PART-TIME' : 'FULL-TIME'}
+                  </span>
                 </div>
 
-                <div className="flex flex-col">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <h1 className="text-xl font-bold text-foreground sm:text-2xl">{staff.fullName}</h1>
-                    {(() => {
-                      const statusMap: Record<string, { label: string; color: string; bg: string; border: string }> = {
-                        WORKING: { label: 'Chính thức', color: 'text-primary-500', bg: 'bg-primary-500/10', border: 'border-primary-500/20' },
-                        OFFICIAL: { label: 'Chính thức', color: 'text-primary-500', bg: 'bg-primary-500/10', border: 'border-primary-500/20' },
-                        PROBATION: { label: 'Thử việc', color: 'text-blue-500', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
-                        LEAVE: { label: 'Tạm nghỉ', color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
-                        LEAVING: { label: 'Sắp nghỉ', color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
-                        RESIGNED: { label: 'Đã nghỉ', color: 'text-red-500', bg: 'bg-red-500/10', border: 'border-red-500/20' },
-                        QUIT: { label: 'Bỏ việc', color: 'text-red-500', bg: 'bg-red-500/10', border: 'border-red-500/20' },
-                      }
-                      const s = statusMap[staff.status] || statusMap.WORKING
-                      return (
-                        <span className={`flex items-center gap-1.5 rounded-full border ${s.border} ${s.bg} px-2.5 py-0.5 text-xs font-medium ${s.color}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${s.color.replace('text-', 'bg-')}`} />
-                          {s.label}
-                        </span>
-                      )
-                    })()}
-                    <span className="rounded-md border border-indigo-500/20 bg-indigo-500/10 px-2 py-0.5 text-xs font-bold uppercase text-indigo-400">
+                <p className="text-foreground-muted text-[13px]">
+                  @{staff.username} · {staff.phone || 'Chưa có SĐT'} ·{' '}
+                  <span className="text-foreground-base font-medium">
+                    {staff.role?.name || 'Nhân viên'}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:flex">
+              <div className="border-border bg-background-base rounded-xl border px-3.5 py-2.5">
+                <div className="text-foreground-muted mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider">
+                  <DollarSign size={13} className="text-primary-600 dark:text-primary-400" />
+                  Doanh số tháng
+                </div>
+                <div className="text-foreground-base text-base font-bold tabular-nums sm:text-lg">
+                  {formatCurrency(performance.monthlyRevenue)}
+                </div>
+              </div>
+              <div className="border-border bg-background-base rounded-xl border px-3.5 py-2.5">
+                <div className="text-foreground-muted mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider">
+                  <Activity size={13} className="text-primary-600 dark:text-primary-400" />
+                  Spa tháng
+                </div>
+                <div className="text-foreground-base text-base font-bold tabular-nums sm:text-lg">
+                  {performance.monthlySpaSessions} ca
+                </div>
+              </div>
+            </div>
+          </div>
+        </FormSection>
+
+        {/* Tab Content */}
+        <div key={activeTab} className="animate-fade-in min-w-0">
+          {activeTab === 'OVERVIEW' ? (
+            <FormGrid cols={2} className="gap-3.5">
+              <FormSection title="Thông tin cơ bản" icon={<Briefcase size={15} />}>
+                <div className="space-y-2.5 text-[13px]">
+                  {[
+                    { label: 'Vai trò chính', value: staff.role?.name || 'Nhân viên' },
+                    { label: 'Chi nhánh chính', value: staff.branch?.name || 'Chưa gán' },
+                    { label: 'Ngày sinh', value: formatDate(staff.dob) },
+                    { label: 'Email', value: staff.email || '--' },
+                    { label: 'SĐT người thân', value: staff.emergencyContactPhone || '--' },
+                    { label: 'Số CCCD', value: staff.identityCode || '--' },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center justify-between gap-2">
+                      <span className="text-foreground-muted">{item.label}:</span>
+                      <span className="text-foreground-base text-right font-medium">
+                        {item.value}
+                      </span>
+                    </div>
+                  ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground-muted">Loại hình:</span>
+                    <span className="rounded-md border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-bold uppercase text-indigo-700 dark:text-indigo-400">
                       {staff.employmentType === 'PART_TIME' ? 'PART-TIME' : 'FULL-TIME'}
                     </span>
                   </div>
-
-                  <p className="mb-3 text-sm text-foreground-muted">
-                    @{staff.username} · {staff.phone || 'Chưa có SĐT'} ·{' '}
-                    <span className="text-foreground">{staff.role?.name || 'Nhân viên'}</span>
-                  </p>
-
                 </div>
-              </div>
+              </FormSection>
 
-              <div className="flex gap-3">
-                <div className="rounded-xl border border-border bg-background-secondary px-4 py-3">
-                  <div className="mb-1 flex items-center gap-2 text-xs text-foreground-muted">
-                    <DollarSign size={14} className="text-primary-500" />
-                    <span>DOANH SỐ THÁNG</span>
-                  </div>
-                  <div className="text-xl font-bold text-foreground">
-                    {formatCurrency(performance.monthlyRevenue)}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-border bg-background-secondary px-4 py-3">
-                  <div className="mb-1 flex items-center gap-2 text-xs text-foreground-muted">
-                    <Activity size={14} className="text-primary-500" />
-                    <span>SPA THÁNG</span>
-                  </div>
-                  <div className="text-xl font-bold text-foreground">
-                    {performance.monthlySpaSessions} ca
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Tab Navigation */}
-          <div className="px-6 border-t border-border">
-            <div className="custom-scrollbar flex gap-1 overflow-x-auto">
-              {[
-                { id: 'OVERVIEW', label: 'Tổng quan', icon: Briefcase },
-                { id: 'TIMEKEEPING', label: 'Chấm công', icon: Clock },
-                { id: 'SALARY', label: 'Lương & Thưởng', icon: DollarSign },
-                { id: 'DOCS', label: 'Tài liệu', icon: FileText },
-                { id: 'HISTORY', label: 'Lịch sử', icon: History },
-              ].filter((tab) => tab.id !== 'TIMEKEEPING' && tab.id !== 'SALARY').map((tab) => {
-                const Icon = tab.icon
-                const isActive = activeTab === tab.id
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id as StaffDetailTab)}
-                    className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-4 text-sm font-medium transition-all ${isActive
-                      ? 'border-primary-500 text-primary-500'
-                      : 'border-transparent text-foreground-muted hover:border-border hover:text-foreground'
-                      }`}
-                  >
-                    <Icon size={16} />
-                    {tab.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Content Area */}
-        <div>
-          {activeTab === 'OVERVIEW' ? (
-            <div className="grid grid-cols-1 gap-[15px] lg:grid-cols-2">
-                {/* Card: Thông tin cơ bản */}
-                <div className="rounded-xl border border-border bg-background-secondary p-6">
-                  <h3 className="mb-5 flex items-center gap-2 text-base font-bold text-foreground">
-                    <Briefcase size={16} className="text-primary-500" />
-                    Thông tin cơ bản
-                  </h3>
-
-                  <div className="space-y-4 text-sm">
-                    {[
-                      { label: 'Vai trò chính', value: staff.role?.name || 'Nhân viên' },
-                      { label: 'Chi nhánh chính', value: staff.branch?.name || 'Chưa gán' },
-                      { label: 'Ngày sinh', value: formatDate(staff.dob) },
-                      { label: 'Email', value: staff.email || '--' },
-                      { label: 'SĐT người thân', value: staff.emergencyContactPhone || '--' },
-                      { label: 'Số CCCD', value: staff.identityCode || '--' },
-                    ].map((item) => (
-                      <div key={item.label} className="flex items-center justify-between">
-                        <span className="text-foreground-muted">{item.label}:</span>
-                        <span className="font-medium text-foreground">{item.value}</span>
-                      </div>
-                    ))}
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground-muted">Loại hình:</span>
-                      <span className="rounded-md border border-indigo-500/20 bg-indigo-500/10 px-2 py-0.5 text-xs font-bold uppercase text-indigo-400">
-                        {staff.employmentType === 'PART_TIME' ? 'PART-TIME' : 'FULL-TIME'}
+              <FormSection title="Hợp đồng & Ca làm" icon={<Calendar size={15} />}>
+                <div className="space-y-2.5 text-[13px]">
+                  {[
+                    { label: 'Ngày vào làm', value: formatDate(staff.joinDate) },
+                    {
+                      label: 'Giờ làm việc',
+                      value: formatShiftTimeRange(staff.shiftStart, staff.shiftEnd),
+                      bold: true,
+                    },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center justify-between gap-2">
+                      <span className="text-foreground-muted">{item.label}:</span>
+                      <span
+                        className={
+                          item.bold
+                            ? 'text-foreground-base whitespace-nowrap font-bold tabular-nums'
+                            : 'text-foreground-base font-medium tabular-nums'
+                        }
+                      >
+                        {item.value}
                       </span>
                     </div>
+                  ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground-muted">Thâm niên:</span>
+                    <span className="text-primary-600 dark:text-primary-400 font-semibold">
+                      {getTenure(staff.joinDate)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground-muted">Lương cơ bản:</span>
+                    <span className="text-primary-600 dark:text-primary-400 font-bold tabular-nums">
+                      {staff.baseSalary ? formatCurrency(staff.baseSalary) : '--'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground-muted">% Thưởng Spa:</span>
+                    <span className="text-foreground-base font-bold tabular-nums">
+                      {staff.spaCommissionRate ? `${staff.spaCommissionRate}%` : '--%'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground-muted">Ngân hàng:</span>
+                    <span className="text-foreground-base font-medium">
+                      {staff.salaryBankName || '--'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground-muted">STK nhận lương:</span>
+                    <span className="text-foreground-base font-mono font-medium tabular-nums">
+                      {staff.salaryBankAccount || '--'}
+                    </span>
                   </div>
                 </div>
+              </FormSection>
 
-                {/* Card: Hợp đồng & Ca làm */}
-                <div className="rounded-xl border border-border bg-background-secondary p-6">
-                  <h3 className="mb-5 flex items-center gap-2 text-base font-bold text-foreground">
-                    <Calendar size={16} className="text-blue-500" />
-                    Hợp đồng & Ca làm
-                  </h3>
-
-                  <div className="space-y-4 text-sm">
-                    {[
-                      { label: 'Ngày vào làm', value: formatDate(staff.joinDate) },
-                      { label: 'Giờ làm việc', value: formatShiftTimeRange(staff.shiftStart, staff.shiftEnd), bold: true },
-                    ].map((item) => (
-                      <div key={item.label} className="flex items-center justify-between">
-                        <span className="text-foreground-muted">{item.label}:</span>
-                        <span className={item.bold ? 'whitespace-nowrap font-bold text-foreground' : 'font-medium text-foreground'}>{item.value}</span>
-                      </div>
-                    ))}
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground-muted">Thâm niên:</span>
-                      <span className="font-medium text-primary-500">{getTenure(staff.joinDate)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground-muted">Lương cơ bản:</span>
-                      <span className="font-bold text-primary-500">
-                        {staff.baseSalary ? formatCurrency(staff.baseSalary) : '--'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground-muted">% Thưởng Spa:</span>
-                      <span className="font-bold text-foreground">
-                        {staff.spaCommissionRate ? `${staff.spaCommissionRate}%` : '--%'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground-muted">Ngân hàng:</span>
-                      <span className="font-medium text-foreground">{staff.salaryBankName || '--'}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground-muted">STK nhận lương:</span>
-                      <span className="font-mono font-medium text-foreground">{staff.salaryBankAccount || '--'}</span>
-                    </div>
-                  </div>
-                </div>
-
-              {/* Performance Chart */}
-              {performanceChartData.length > 0 && (
-                <div className="lg:col-span-2">
+              {performanceChartData.length > 0 ? (
+                <div className="md:col-span-2">
                   <PerformanceChart data={performanceChartData} />
                 </div>
-              )}
-            </div>
-          ) : activeTab === 'TIMEKEEPING' ? (
-            staff && <StaffTimekeepingTab userId={staff.id} />
-          ) : activeTab === 'SALARY' ? (
-            staff && <StaffSalaryTab userId={staff.id} staffName={staff.fullName} />
+              ) : null}
+            </FormGrid>
           ) : activeTab === 'DOCS' ? (
-            staff && <StaffDocumentsTab userId={staff.id} isSelfProfile={isSelfProfile} canManageDocuments={canUpdateStaff} />
+            <StaffDocumentsTab
+              userId={staff.id}
+              isSelfProfile={isSelfProfile}
+              canManageDocuments={canUpdateStaff}
+            />
           ) : activeTab === 'HISTORY' ? (
-            staff && <StaffHistoryTab userId={staff.id} isSelfProfile={isSelfProfile} />
+            <StaffHistoryTab userId={staff.id} isSelfProfile={isSelfProfile} />
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-background-secondary p-12">
-              <Activity size={48} className="mb-4 text-foreground-muted/30" />
-              <p className="text-lg text-foreground-muted">Tính năng đang được phát triển.</p>
-            </div>
+            <FormSection>
+              <div className="text-foreground-muted flex flex-col items-center justify-center py-10">
+                <Activity size={40} className="mb-3 opacity-35" />
+                <p className="text-sm">Tính năng đang được phát triển.</p>
+              </div>
+            </FormSection>
           )}
         </div>
+      </FormWorkspace>
 
-        {/* Modals */}
-        {showUpdateModal && staff && (
-          <StaffFormModal
-            isOpen={showUpdateModal}
-            onClose={() => setShowUpdateModal(false)}
-            initialData={staff}
-            roles={roles}
-            branches={branches}
-            onSave={async (data) => {
-              await staffApi.update(staff.id, data as UpdateStaffDto)
-              setShowUpdateModal(false)
-              void loadStaff()
-            }}
-          />
-        )}
+      {/* Modals */}
+      {showUpdateModal ? (
+        <StaffFormModal
+          isOpen={showUpdateModal}
+          onClose={() => setShowUpdateModal(false)}
+          initialData={staff}
+          roles={roles}
+          branches={branches}
+          onSave={async (data) => {
+            await staffApi.update(staff.id, data as UpdateStaffDto)
+            setShowUpdateModal(false)
+            void loadStaff()
+          }}
+        />
+      ) : null}
 
-        {showSelfProfileModal && staff && (
-          <SelfProfileModal
-            isOpen={showSelfProfileModal}
-            staff={staff}
-            onClose={() => setShowSelfProfileModal(false)}
-            onSave={async (data) => {
-              await staffApi.updateSelf(data)
-              setShowSelfProfileModal(false)
-              void loadStaff()
-            }}
-          />
-        )}
+      {showSelfProfileModal ? (
+        <SelfProfileModal
+          isOpen={showSelfProfileModal}
+          staff={staff}
+          onClose={() => setShowSelfProfileModal(false)}
+          onSave={async (data) => {
+            await staffApi.updateSelf(data)
+            setShowSelfProfileModal(false)
+            void loadStaff()
+          }}
+        />
+      ) : null}
 
-        {showPasswordModal && staff && (
-          <ChangePasswordModal
-            staffId={staff.id}
-            selfUpdate={isSelfProfile}
-            onClose={() => setShowPasswordModal(false)}
-            onSuccess={() => {
-              setShowPasswordModal(false)
-              void loadStaff()
-            }}
-          />
-        )}
+      {showPasswordModal ? (
+        <ChangePasswordModal
+          staffId={staff.id}
+          selfUpdate={isSelfProfile}
+          onClose={() => setShowPasswordModal(false)}
+          onSuccess={() => {
+            setShowPasswordModal(false)
+            void loadStaff()
+          }}
+        />
+      ) : null}
 
-        {showStatusModal && staff && (
-          <UpdateStatusModal
-            staff={staff}
-            onClose={() => setShowStatusModal(false)}
-            onSuccess={() => {
-              setShowStatusModal(false)
-              void loadStaff()
-            }}
-          />
-        )}
+      {showStatusModal ? (
+        <UpdateStatusModal
+          staff={staff}
+          onClose={() => setShowStatusModal(false)}
+          onSuccess={() => {
+            setShowStatusModal(false)
+            void loadStaff()
+          }}
+        />
+      ) : null}
 
-        {previewImage && (
-          <div
-            className="fixed inset-0 z-100 flex items-center justify-center app-modal-overlay p-4"
+      <AppDialog
+        open={Boolean(previewImage)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewImage(null)
+        }}
+        title={staff.fullName}
+        description="Ảnh đại diện nhân viên"
+        maxWidth="xl"
+        footer={
+          <button
+            type="button"
             onClick={() => setPreviewImage(null)}
+            className={uiButtonSecondaryClass}
           >
-            <Image src={previewImage}
-              alt="Preview"
-              className="max-h-[90vh] max-w-full rounded-lg object-contain shadow-2xl" width={400} height={400} unoptimized />
-            <button
-              className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-white/20"
-              onClick={() => setPreviewImage(null)}
-            >
-              <X size={24} />
-            </button>
+            Đóng
+          </button>
+        }
+      >
+        {previewImage ? (
+          <div className="flex justify-center">
+            <Image
+              src={previewImage}
+              alt={staff.fullName}
+              className="max-h-[70vh] w-auto rounded-xl object-contain"
+              width={600}
+              height={600}
+              unoptimized
+            />
           </div>
-        )}
-      </div>
+        ) : null}
+      </AppDialog>
     </div>
   )
 }

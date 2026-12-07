@@ -2,16 +2,9 @@
 
 import React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowRight,
-  Calendar,
-  CheckCircle2,
-  Code2,
-  Info,
-  Package,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowRight, Calendar, CheckCircle2, Code2, Info, Package, Sparkles } from 'lucide-react'
 import { settingsApi } from '@/lib/api/settings.api'
+import { FormGrid, FormSection } from '@/components/ui/form-layout'
 import {
   formatAboutDate,
   getCurrentAboutVersion,
@@ -29,16 +22,16 @@ const TECH_STACK = [
 ]
 
 const MODULES = [
-  { name: 'Khách hàng & CRM', color: 'text-sky-500' },
-  { name: 'Hồ sơ thú cưng', color: 'text-lime-500' },
-  { name: 'POS bán hàng', color: 'text-emerald-500' },
-  { name: 'Đơn hàng & đổi trả', color: 'text-orange-500' },
-  { name: 'Kho & nhà cung cấp', color: 'text-blue-500' },
-  { name: 'Spa / Grooming', color: 'text-pink-500' },
-  { name: 'Pet Hotel', color: 'text-amber-500' },
-  { name: 'Nhân sự & Chấm công', color: 'text-violet-500' },
-  { name: 'Báo cáo & Tài chính', color: 'text-cyan-500' },
-  { name: 'Cài đặt & tích hợp', color: 'text-slate-500' },
+  { name: 'Khách hàng & CRM', color: 'text-sky-600 dark:text-sky-400' },
+  { name: 'Hồ sơ thú cưng', color: 'text-lime-600 dark:text-lime-400' },
+  { name: 'POS bán hàng', color: 'text-emerald-600 dark:text-emerald-400' },
+  { name: 'Đơn hàng & đổi trả', color: 'text-orange-600 dark:text-orange-400' },
+  { name: 'Kho & nhà cung cấp', color: 'text-blue-600 dark:text-blue-400' },
+  { name: 'Spa / Grooming', color: 'text-pink-600 dark:text-pink-400' },
+  { name: 'Pet Hotel', color: 'text-amber-600 dark:text-amber-400' },
+  { name: 'Nhân sự & Chấm công', color: 'text-violet-600 dark:text-violet-400' },
+  { name: 'Báo cáo & Tài chính', color: 'text-cyan-600 dark:text-cyan-400' },
+  { name: 'Cài đặt & tích hợp', color: 'text-slate-600 dark:text-slate-400' },
 ]
 
 const CHANGELOG: ChangeLogEntry[] = [
@@ -46,34 +39,34 @@ const CHANGELOG: ChangeLogEntry[] = [
     version: '2.5.3+6f56572',
     date: '2026-05-02',
     changes: [
-      'Dong goi ban rollout dua tren commit 6f56572.',
-      'Cập nhật metadata release để API trả về đúng version và build có thể gắn với commit deploy.',
+      'Đóng gói bản rollout dựa trên commit 6f56572.',
+      'Cập nhật metadata release để API trả về đúng version và build gắn với commit deploy.',
     ],
   },
   {
     version: '2.5.2+191488b',
     date: '2026-05-02',
     changes: [
-      'Dong goi ban rollout dua tren commit 191488b.',
-      'Cập nhật metadata release để API trả về đúng version và build có thể gắn với commit deploy.',
+      'Đóng gói bản rollout dựa trên commit 191488b.',
+      'Cập nhật metadata release để API trả về đúng version và build gắn với commit deploy.',
     ],
   },
   {
     version: '2.5.1',
     date: '2026-05-01',
     changes: [
-      'Map lai hệ thống, CODEMAPS va gioi thieu trong Settings.',
+      'Map lại hệ thống, CODEMAPS và giới thiệu trong Settings.',
       'Cập nhật tài liệu vận hành Docker Compose production và luồng deploy VPS.',
-      'Chuan bi dong goi Docker production cho API/Web va deploy qua VPS script.',
+      'Chuẩn bị đóng gói Docker production cho API/Web và deploy qua VPS script.',
     ],
   },
   {
     version: '2.5.0',
     date: '2026-04-25',
     changes: [
-      'Them Hotel module, backup/restore theo module va inventory da chi nhánh.',
-      'Chuan hoa deploy.sh, Dockerfile production va build context tren VPS.',
-      'Bo sung migration order return window va remove hotel daycare combo.',
+      'Thêm Hotel module, backup/restore theo module và inventory đa chi nhánh.',
+      'Chuẩn hóa deploy.sh, Dockerfile production và build context trên VPS.',
+      'Bổ sung migration order return window và loại bỏ hotel daycare combo.',
     ],
   },
 ]
@@ -92,143 +85,109 @@ export function TabAbout() {
   const recentChangelog = getRecentChangelog(CHANGELOG, aboutData?.version)
 
   return (
-    <div className="relative z-0 h-full w-full">
-      <div className="relative h-full w-full overflow-hidden rounded-3xl border border-border/60 bg-background-secondary p-8 shadow-sm">
-        <div className="mb-8 flex items-center justify-between border-b border-border/50 pb-6">
-          <div className="flex items-center gap-3">
-            <div className="text-primary-500">
-              <Info size={24} />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground-base">
-                Giới thiệu hệ thống
-              </h2>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 rounded-xl bg-primary-500/10 px-3 py-1.5 text-xs font-bold text-primary-500">
-            <Sparkles size={16} />
-            V{displayVersion}
-          </div>
-        </div>
+    <div className="flex flex-col gap-3.5">
+      <FormSection
+        title="Thông tin phiên bản hệ thống"
+        description="Chi tiết bản dựng, danh mục phân hệ và công nghệ nền tảng."
+        icon={<Info size={15} />}
+        actions={
+          <span className="badge-primary">
+            <Sparkles size={13} />V{displayVersion}
+          </span>
+        }
+      >
+        <FormGrid cols={4}>
+          <InfoCard icon={<Package size={16} />} label="Phiên bản" value={`V${displayVersion}`} />
+          <InfoCard icon={<Calendar size={16} />} label="Cập nhật" value={buildDate} />
+          {buildLabel ? (
+            <InfoCard icon={<Code2 size={16} />} label="Mã build" value={buildLabel} />
+          ) : null}
+          {gitLabel ? (
+            <InfoCard icon={<Code2 size={16} />} label="Commit" value={gitLabel} />
+          ) : null}
+        </FormGrid>
+      </FormSection>
 
-        <div className="space-y-8 px-2">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <InfoCard icon={<Package size={18} />} label="Phiên bản" value={`V${displayVersion}`} />
-            <InfoCard icon={<Calendar size={18} />} label="Cập nhật" value={buildDate} />
-            {buildLabel ? (
-              <InfoCard icon={<Code2 size={18} />} label="Mã build" value={buildLabel} />
-            ) : null}
-            {gitLabel ? (
-              <InfoCard icon={<Code2 size={18} />} label="Commit" value={gitLabel} />
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div>
-              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground-base">
-                <Package size={16} className="text-primary-500" />
-                Các module
-              </h3>
-              <div className="space-y-2">
-                {MODULES.map((mod) => (
-                  <div
-                    key={mod.name}
-                    className="flex items-center gap-3 rounded-xl border border-border/40 bg-black/5 px-4 py-2.5"
-                  >
-                    <CheckCircle2 size={14} className={mod.color} />
-                    <span className="text-sm font-medium text-foreground-base">{mod.name}</span>
-                  </div>
-                ))}
+      <FormGrid cols={2}>
+        <FormSection title="Các phân hệ nghiệp vụ" icon={<Package size={15} />}>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {MODULES.map((mod) => (
+              <div
+                key={mod.name}
+                className="border-border bg-background-base flex items-center gap-2 rounded-lg border px-3 py-2"
+              >
+                <CheckCircle2 size={14} className={mod.color} />
+                <span className="text-foreground-base text-[13px] font-medium">{mod.name}</span>
               </div>
-            </div>
-
-            <div>
-              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground-base">
-                <Code2 size={16} className="text-primary-500" />
-                Công nghệ
-              </h3>
-              <div className="space-y-2">
-                {TECH_STACK.map((tech) => (
-                  <div
-                    key={tech}
-                    className="flex items-center gap-3 rounded-xl border border-border/40 bg-black/5 px-4 py-2.5"
-                  >
-                    <ArrowRight size={14} className="text-foreground-muted" />
-                    <span className="text-sm font-medium text-foreground-base">{tech}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
+        </FormSection>
 
-          <div>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-foreground-base">
-              <Calendar size={16} className="text-primary-500" />
-              Lịch sử cập nhật
-            </h3>
-            <div className="space-y-4">
-              {recentChangelog.map((entry, idx) => (
-                <div
-                  key={entry.version}
-                  className="relative rounded-2xl border border-border/40 bg-black/5 p-5"
-                >
-                  <div className="mb-3 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded-lg px-2.5 py-1 text-xs font-bold ${idx === 0
-                          ? 'bg-primary-500/15 text-primary-500'
-                          : 'bg-foreground-muted/10 text-foreground-muted'
-                          }`}
-                      >
-                        V{entry.version}
-                      </span>
-                      {idx === 0 ? (
-                        <span className="text-xs font-medium text-primary-500">
-                          Mới nhất
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className="text-xs text-foreground-muted">{formatAboutDate(entry.date)}</span>
-                  </div>
-                  <ul className="space-y-1.5">
-                    {entry.changes.map((change) => (
-                      <li
-                        key={change}
-                        className="flex items-start gap-2 text-sm text-foreground-secondary"
-                      >
-                        <CheckCircle2
-                          size={14}
-                          className="mt-0.5 shrink-0 text-emerald-500"
-                        />
-                        {change}
-                      </li>
-                    ))}
-                  </ul>
+        <FormSection title="Kiến trúc công nghệ" icon={<Code2 size={15} />}>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {TECH_STACK.map((tech) => (
+              <div
+                key={tech}
+                className="border-border bg-background-base flex items-center gap-2 rounded-lg border px-3 py-2"
+              >
+                <ArrowRight size={13} className="text-primary-600 dark:text-primary-400 shrink-0" />
+                <span className="text-foreground-base text-[13px] font-medium">{tech}</span>
+              </div>
+            ))}
+          </div>
+        </FormSection>
+      </FormGrid>
+
+      <FormSection title="Lịch sử cập nhật" icon={<Calendar size={15} />}>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {recentChangelog.map((entry, idx) => (
+            <div
+              key={entry.version}
+              className="border-border bg-background-base rounded-xl border p-3.5"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={idx === 0 ? 'badge-primary font-bold' : 'badge-gray font-semibold'}
+                  >
+                    V{entry.version}
+                  </span>
+                  {idx === 0 ? (
+                    <span className="text-primary-600 dark:text-primary-400 text-xs font-semibold">
+                      Mới nhất
+                    </span>
+                  ) : null}
                 </div>
-              ))}
+                <span className="text-foreground-muted text-xs">{formatAboutDate(entry.date)}</span>
+              </div>
+              <ul className="space-y-1">
+                {entry.changes.map((change) => (
+                  <li
+                    key={change}
+                    className="text-foreground-secondary flex items-start gap-2 text-[12.5px] leading-snug"
+                  >
+                    <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-emerald-500" />
+                    <span>{change}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          ))}
         </div>
-      </div>
+      </FormSection>
     </div>
   )
 }
 
-function InfoCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode
-  label: string
-  value: string
-}) {
+function InfoCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border/40 bg-black/5 p-4">
-      <div className="rounded-lg bg-primary-500/10 p-2 text-primary-500">{icon}</div>
-      <div>
-        <div className="text-xs text-foreground-muted">{label}</div>
-        <div className="text-sm font-bold text-foreground-base">{value}</div>
+    <div className="border-border bg-background-base flex items-center gap-3 rounded-lg border px-3.5 py-2.5">
+      <div className="bg-primary-500/10 text-primary-600 dark:text-primary-400 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
+        {icon}
+      </div>
+      <div className="min-w-0">
+        <div className="text-foreground-muted text-[11px] font-medium">{label}</div>
+        <div className="text-foreground-base truncate text-[13.5px] font-bold">{value}</div>
       </div>
     </div>
   )

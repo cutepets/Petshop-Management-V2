@@ -1,14 +1,24 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import React, { useRef, useState } from 'react'
-import { Camera, Edit2, Plus, Upload, X } from 'lucide-react'
+import { Camera, Edit2, Plus, Upload } from 'lucide-react'
 import { uploadApi } from '@/lib/api'
 import { Staff, UpdateSelfStaffDto } from '@/lib/api/staff.api'
-import { AvatarCropperModal } from './AvatarCropperModal'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormField,
+  FormGrid,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+} from '@/components/ui/form-layout'
 
-const inputStyle = "w-full rounded-xl border border-border bg-background-secondary px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/30 transition-all disabled:bg-background-tertiary"
-const labelStyle = "mb-2 block text-xs font-semibold uppercase tracking-wider text-foreground-muted"
+const AvatarCropperModal = dynamic(
+  () => import('./AvatarCropperModal').then((mod) => ({ default: mod.AvatarCropperModal })),
+  { ssr: false },
+)
 
 const dataUrlToFile = async (dataUrl: string, fileName: string) => {
   const response = await fetch(dataUrl)
@@ -31,8 +41,6 @@ export function SelfProfileModal({ staff, isOpen, onClose, onSave }: SelfProfile
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  if (!isOpen) return null
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -68,48 +76,85 @@ export function SelfProfileModal({ staff, isOpen, onClose, onSave }: SelfProfile
       })
       onClose()
     } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || 'Không thể cập nhật thông tin cá nhân')
+      setError(
+        err?.response?.data?.message || err?.message || 'Không thể cập nhật thông tin cá nhân',
+      )
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 app-modal-overlay">
-      <div className="relative flex max-h-[95vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-background shadow-2xl ring-1 ring-border/50">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/50 bg-background px-6 py-4">
-          <div>
-            <h2 className="text-xl font-bold text-foreground">Cập nhật cá nhân</h2>
-            <p className="text-xs text-foreground-muted">Bạn có thể tự cập nhật ảnh đại diện và tài khoản nhận lương.</p>
-          </div>
-          <button onClick={onClose} className="rounded-full p-2 text-foreground-muted transition-colors hover:bg-white/5 hover:text-foreground">
-            <X size={20} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-6 overflow-y-auto p-6">
+    <>
+      <AppDialog
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open) onClose()
+        }}
+        title="Cập nhật cá nhân"
+        description="Bạn có thể tự cập nhật ảnh đại diện và tài khoản nhận lương."
+        maxWidth="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+              className={uiButtonSecondaryClass}
+            >
+              Đóng
+            </button>
+            <button
+              type="submit"
+              form="self-profile-form"
+              disabled={loading}
+              className={uiButtonPrimaryClass}
+            >
+              {loading ? 'Đang lưu...' : 'Lưu cập nhật'}
+            </button>
+          </>
+        }
+      >
+        <form id="self-profile-form" onSubmit={handleSubmit} className="space-y-4">
           {error ? (
-            <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm font-medium text-red-400">
+            <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-[13px] font-medium text-rose-700 dark:text-rose-400">
               {error}
             </div>
           ) : null}
 
           <div className="flex justify-center">
-            <div className="relative h-[144px] w-[108px] overflow-hidden rounded-xl ring-4 ring-background-elevated">
+            <div className="border-border bg-background-tertiary relative h-[144px] w-[108px] overflow-hidden rounded-xl border">
               {avatarBase64 ? (
-                <Image src={avatarBase64} alt={staff.fullName} className="h-full w-full object-cover" width={400} height={400} unoptimized />
+                <Image
+                  src={avatarBase64}
+                  alt={staff.fullName}
+                  className="h-full w-full object-cover"
+                  width={400}
+                  height={400}
+                  unoptimized
+                />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-background-elevated to-background">
-                  <Camera size={32} className="text-foreground-muted" />
+                <div className="flex h-full w-full items-center justify-center">
+                  <Camera size={28} className="text-foreground-muted" />
                 </div>
               )}
-              <div className="absolute inset-0 hidden flex-col items-center justify-center gap-2 bg-black/60 opacity-0 transition-opacity hover:opacity-100 sm:flex">
-                <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-white hover:text-primary-500">
-                  <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+              <div className="absolute inset-0 hidden flex-col items-center justify-center gap-2 bg-slate-900/60 opacity-0 transition-opacity hover:opacity-100 sm:flex">
+                <label className="hover:text-primary-300 flex cursor-pointer items-center gap-1.5 text-xs font-medium text-white">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                  />
                   <Upload size={12} /> Đổi
                 </label>
                 {avatarBase64 ? (
-                  <button type="button" onClick={() => setCropImageObj(avatarBase64)} className="flex items-center gap-1.5 text-xs font-medium text-white hover:text-primary-400">
+                  <button
+                    type="button"
+                    onClick={() => setCropImageObj(avatarBase64)}
+                    className="hover:text-primary-300 flex items-center gap-1.5 text-xs font-medium text-white"
+                  >
                     <Edit2 size={12} /> Sửa
                   </button>
                 ) : null}
@@ -117,47 +162,37 @@ export function SelfProfileModal({ staff, isOpen, onClose, onSave }: SelfProfile
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-2 right-2 rounded-full bg-primary-500 p-2 text-primary-foreground shadow-lg"
+                className="bg-primary-600 hover:bg-primary-700 absolute bottom-2 right-2 rounded-full p-1.5 text-white shadow-sm"
+                title="Chọn ảnh đại diện"
               >
-                <Plus size={14} strokeWidth={3} />
+                <Plus size={13} strokeWidth={3} />
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelStyle}>Ngân hàng</label>
+          <FormGrid cols={2}>
+            <FormField label="Ngân hàng">
               <input
                 type="text"
                 value={salaryBankName}
                 onChange={(event) => setSalaryBankName(event.target.value)}
-                className={inputStyle}
+                className={uiInputClass}
                 placeholder="VD: Vietcombank"
               />
-            </div>
-            <div>
-              <label className={labelStyle}>STK nhận lương</label>
+            </FormField>
+            <FormField label="STK nhận lương">
               <input
                 type="text"
                 inputMode="numeric"
                 value={salaryBankAccount}
                 onChange={(event) => setSalaryBankAccount(event.target.value.replace(/\D/g, ''))}
-                className={inputStyle}
+                className={uiInputClass}
                 placeholder="0123456789"
               />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-3 border-t border-border/50 pt-5">
-            <button type="button" onClick={onClose} disabled={loading} className="rounded-xl border border-border/50 bg-background-elevated px-5 py-3 font-medium text-foreground transition-colors hover:bg-background-secondary">
-              Đóng
-            </button>
-            <button type="submit" disabled={loading} className="rounded-xl bg-primary-500 px-6 py-3 font-bold text-primary-foreground transition-colors hover:bg-primary-600 disabled:opacity-60">
-              {loading ? 'Đang lưu...' : 'Lưu cập nhật'}
-            </button>
-          </div>
+            </FormField>
+          </FormGrid>
         </form>
-      </div>
+      </AppDialog>
 
       {cropImageObj ? (
         <AvatarCropperModal
@@ -170,6 +205,6 @@ export function SelfProfileModal({ staff, isOpen, onClose, onSave }: SelfProfile
           }}
         />
       ) : null}
-    </div>
+    </>
   )
 }

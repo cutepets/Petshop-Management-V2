@@ -1,13 +1,22 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { Check, Edit2, Loader2, MapPin, Plus, RefreshCcw, Trash2 } from 'lucide-react'
+import { Check, Edit2, Loader2, MapPin, Phone, Plus, RefreshCcw, Trash2 } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { api } from '@/lib/api'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import {
+  FormField,
+  FormGrid,
+  FormSection,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+} from '@/components/ui/form-layout'
+import { cn } from '@/lib/utils'
 
 type Branch = {
   id: string
@@ -126,7 +135,9 @@ export function TabBranches() {
       return
     }
 
-    const normalizedCode = normalizeBranchCode(formData.code || suggestBranchCodeFromName(formData.name))
+    const normalizedCode = normalizeBranchCode(
+      formData.code || suggestBranchCodeFromName(formData.name),
+    )
     if (normalizedCode.length < 2) {
       toast.error('ID chi nhánh phải có ít nhất 2 ký tự A-Z hoặc số')
       return
@@ -170,7 +181,6 @@ export function TabBranches() {
 
   const handleCodeSuggest = () => {
     if (!(editingId ? canUpdateBranch : canCreateBranch)) return
-
     setFormData((current) => ({
       ...current,
       code: suggestBranchCodeFromName(current.name),
@@ -182,73 +192,67 @@ export function TabBranches() {
   const canSubmitForm = editingId ? canUpdateBranch : canCreateBranch
 
   return (
-    <div className="flex min-h-[500px] w-full flex-col overflow-hidden rounded-3xl border border-border/60 bg-background-secondary shadow-sm">
-      <div className="flex items-center justify-between border-b border-border/50 p-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="flex items-center gap-3 text-lg font-bold text-foreground-base">
-            <MapPin className="text-primary-500" size={24} />
-            Quản lý chi nhánh
-          </h2>
-          {isReadOnly ? (
-            <span className="rounded-full border border-border/60 bg-background-elevated px-3 py-1 text-xs font-semibold text-foreground-muted">
-              Chế độ chỉ xem
-            </span>
-          ) : null}
-        </div>
-
-        {!isFormOpen && canCreateBranch ? (
-          <button
-            onClick={handleCreate}
-            className="flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-primary-600"
-          >
-            <Plus size={16} />
-            Thêm
-          </button>
-        ) : null}
-      </div>
-
-      <div className="flex-1 space-y-6 bg-black/5 p-8">
+    <div className="flex flex-col gap-3.5">
+      <FormSection
+        title="Danh sách chi nhánh"
+        description={`Quản lý ${branches.length} chi nhánh hoạt động và mã định danh liên kết kho/Sapo.`}
+        icon={<MapPin size={15} />}
+        actions={
+          <>
+            {isReadOnly ? <span className="badge-gray">Chế độ chỉ xem</span> : null}
+            {!isFormOpen && canCreateBranch ? (
+              <button
+                type="button"
+                onClick={handleCreate}
+                className={cn(uiButtonPrimaryClass, 'h-8 px-3 text-xs')}
+              >
+                <Plus size={14} />
+                Thêm chi nhánh
+              </button>
+            ) : null}
+          </>
+        }
+        bodyClassName="space-y-4"
+      >
         {isFormOpen ? (
-          <div className="animate-in slide-in-from-top-4 fade-in space-y-4 rounded-2xl border border-primary-500/30 bg-background-elevated p-6 shadow-sm duration-300">
-            <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-primary-500">
-                {editingId ? <Edit2 size={16} /> : <Plus size={16} />}
-                {editingId ? 'Sửa chi nhánh' : 'Chi nhánh mới'}
+          <div className="border-primary-500/35 bg-background-base rounded-xl border p-4">
+            <div className="border-border mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+              <h3 className="text-primary-700 dark:text-primary-400 flex items-center gap-2 text-[13.5px] font-semibold">
+                {editingId ? <Edit2 size={14} /> : <Plus size={14} />}
+                {editingId ? 'Chỉnh sửa chi nhánh' : 'Thêm chi nhánh mới'}
               </h3>
 
               {editingId ? (
-                <label className="flex items-center gap-2 text-xs font-bold text-foreground-base">
+                <label className="text-foreground-base flex cursor-pointer items-center gap-2 text-xs font-semibold">
                   <input
                     type="checkbox"
                     checked={formData.isActive}
                     disabled={!canUpdateBranch}
-                    onChange={(event) => setFormData((current) => ({ ...current, isActive: event.target.checked }))}
-                    className="rounded border-border/50 bg-black/20 text-primary-500 focus:ring-primary-500"
+                    onChange={(event) =>
+                      setFormData((current) => ({ ...current, isActive: event.target.checked }))
+                    }
+                    className="border-input-border bg-input text-primary-600 focus:ring-primary-500 h-4 w-4 rounded"
                   />
                   Đang hoạt động
                 </label>
               ) : null}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground-base">
-                  Tên chi nhánh <span className="text-red-500">*</span>
-                </label>
+            <FormGrid cols={3}>
+              <FormField label="Tên chi nhánh" required>
                 <input
                   value={formData.name}
                   disabled={!canSubmitForm}
-                  onChange={(event) => setFormData((current) => ({ ...current, name: event.target.value }))}
-                  className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
-                  placeholder="VD: Tô Hiệu"
+                  onChange={(event) =>
+                    setFormData((current) => ({ ...current, name: event.target.value }))
+                  }
+                  className={uiInputClass}
+                  placeholder="VD: Showroom Trung Tâm"
                 />
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground-base">
-                  ID chi nhánh <span className="text-red-500">*</span>
-                </label>
-                <div className="flex gap-2">
+              <FormField label="ID chi nhánh" required>
+                <div className="flex gap-1.5">
                   <input
                     value={formData.code}
                     disabled={!canSubmitForm}
@@ -259,152 +263,168 @@ export function TabBranches() {
                         code: normalizeBranchCode(event.target.value),
                       }))
                     }}
-                    className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm uppercase outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
-                    placeholder="VD: TH"
+                    className={cn(uiInputClass, 'uppercase')}
+                    placeholder="VD: MAIN"
                     maxLength={4}
                   />
                   <button
                     type="button"
                     disabled={!canSubmitForm}
                     onClick={handleCodeSuggest}
-                    className="flex shrink-0 items-center gap-2 rounded-lg border border-border/50 px-3 py-2 text-xs font-semibold text-foreground-muted transition-colors hover:border-primary-500 hover:text-foreground-base disabled:cursor-not-allowed disabled:opacity-60"
+                    className={cn(uiButtonSecondaryClass, 'shrink-0 px-2.5 text-xs')}
                   >
-                    <RefreshCcw size={14} />
+                    <RefreshCcw size={13} />
                     Gợi ý
                   </button>
                 </div>
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground-base">Điện thoại</label>
+              <FormField label="Điện thoại">
                 <input
                   value={formData.phone}
                   disabled={!canSubmitForm}
-                  onChange={(event) => setFormData((current) => ({ ...current, phone: event.target.value }))}
-                  className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  onChange={(event) =>
+                    setFormData((current) => ({ ...current, phone: event.target.value }))
+                  }
+                  className={uiInputClass}
                   placeholder="09..."
                 />
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground-base">Location ID</label>
-                <input
-                  value={formData.sapoLocationId}
-                  disabled={!canSubmitForm}
-                  onChange={(event) => setFormData((current) => ({ ...current, sapoLocationId: event.target.value }))}
-                  className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
-                  placeholder=""
-                />
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold text-foreground-base">Địa chỉ</label>
+              <FormField label="Địa chỉ" className="md:col-span-2">
                 <input
                   value={formData.address}
                   disabled={!canSubmitForm}
-                  onChange={(event) => setFormData((current) => ({ ...current, address: event.target.value }))}
-                  className="w-full rounded-lg border border-border/50 bg-black/20 px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
-                  placeholder="Số nhà, đường..."
+                  onChange={(event) =>
+                    setFormData((current) => ({ ...current, address: event.target.value }))
+                  }
+                  className={uiInputClass}
+                  placeholder="Số nhà, đường, quận/huyện..."
                 />
-              </div>
-            </div>
+              </FormField>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={closeForm}
-                className="px-4 py-2 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground-base"
-              >
+              <FormField label="Sapo Location ID">
+                <input
+                  value={formData.sapoLocationId}
+                  disabled={!canSubmitForm}
+                  onChange={(event) =>
+                    setFormData((current) => ({
+                      ...current,
+                      sapoLocationId: event.target.value,
+                    }))
+                  }
+                  className={uiInputClass}
+                  placeholder="Tùy chọn"
+                />
+              </FormField>
+            </FormGrid>
+
+            <div className="border-border mt-4 flex justify-end gap-2 border-t pt-3">
+              <button type="button" onClick={closeForm} className={uiButtonSecondaryClass}>
                 Hủy
               </button>
               <button
+                type="button"
                 onClick={handleSave}
                 disabled={!canSubmitForm || mutationCreate.isPending || mutationUpdate.isPending}
-                className="flex items-center gap-2 rounded-lg bg-primary-500 px-5 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className={uiButtonPrimaryClass}
               >
                 {mutationCreate.isPending || mutationUpdate.isPending ? (
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 size={14} className="animate-spin" />
                 ) : (
-                  <Check size={16} />
+                  <Check size={14} />
                 )}
-                Xác nhận
+                {editingId ? 'Lưu cập nhật' : 'Tạo chi nhánh'}
               </button>
             </div>
           </div>
         ) : null}
 
         {isLoading ? (
-          <div className="flex h-40 items-center justify-center text-foreground-muted">
-            <Loader2 className="animate-spin" size={24} />
+          <div className="text-foreground-muted flex h-36 items-center justify-center">
+            <Loader2 className="text-primary-500 animate-spin" size={22} />
           </div>
         ) : branches.length === 0 ? (
-          <div className="flex h-40 items-center justify-center rounded-2xl border border-dashed border-border/60 text-sm text-foreground-muted">
+          <div className="border-border text-foreground-muted flex h-36 items-center justify-center rounded-xl border border-dashed text-sm">
             Chưa có chi nhánh nào.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <FormGrid cols={3}>
             {branches.map((branch) => (
               <div
                 key={branch.id}
-                className="group relative rounded-2xl border border-border/40 bg-background-tertiary p-5 transition-colors hover:border-primary-500/50"
+                className="border-border bg-background-base hover:border-primary-500/40 flex flex-col justify-between gap-3 rounded-xl border p-3.5 transition-colors"
               >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-foreground-base">{branch.name}</h4>
-                      <span className="rounded-md bg-primary-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-500">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h4 className="text-foreground-base truncate text-[13.5px] font-semibold">
+                        {branch.name}
+                      </h4>
+                      <span className="bg-primary-500/12 text-primary-700 dark:text-primary-400 rounded px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider">
                         {branch.code}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-foreground-muted">{branch.phone || 'Chưa cập nhật SĐT'}</p>
+                    <p className="text-foreground-muted mt-1 flex items-center gap-1.5 text-xs">
+                      <Phone size={12} className="shrink-0" />
+                      <span>{branch.phone || 'Chưa cập nhật SĐT'}</span>
+                    </p>
                   </div>
+
                   {branch.isActive ? (
-                    <span className="rounded bg-green-500/10 px-2 py-1 text-[10px] font-bold uppercase text-green-500">
-                      Hoạt động
+                    <span className="badge-success shrink-0">Hoạt động</span>
+                  ) : (
+                    <span className="badge-gray shrink-0">Tạm ngưng</span>
+                  )}
+                </div>
+
+                <div className="border-border text-foreground-muted space-y-1 border-t pt-2.5 text-xs">
+                  <div className="flex items-start gap-1.5">
+                    <MapPin size={13} className="mt-0.5 shrink-0" />
+                    <span className="line-clamp-2">
+                      {branch.address || 'Chưa cập nhật địa chỉ'}
                     </span>
+                  </div>
+                  {branch.sapoLocationId ? (
+                    <p className="text-primary-600 dark:text-primary-400 font-medium">
+                      Sapo Location ID: {branch.sapoLocationId}
+                    </p>
                   ) : null}
                 </div>
 
-                <div className="mt-4 flex items-center gap-2 border-t border-border/40 pt-4 text-xs text-foreground-muted">
-                  <MapPin size={14} />
-                  <span className="truncate">{branch.address || 'Chưa cập nhật địa chỉ'}</span>
-                </div>
-
-                {branch.sapoLocationId ? (
-                  <div className="mt-2 text-xs font-semibold text-primary-500">
-                    Location ID: {branch.sapoLocationId}
-                  </div>
-                ) : null}
-
                 {canUpdateBranch || canDeleteBranch ? (
-                  <div className="absolute right-4 top-4 flex items-center gap-2 bg-background-tertiary pl-2 opacity-0 transition-opacity group-hover:opacity-100">
+                  <div className="border-border flex items-center justify-end gap-1.5 border-t pt-2">
                     {canUpdateBranch ? (
                       <button
+                        type="button"
                         onClick={() => handleEdit(branch)}
-                        className="rounded-md bg-black/20 p-1.5 text-foreground-muted transition-colors hover:bg-primary-500 hover:text-white"
+                        className="border-border bg-background-secondary text-foreground-secondary hover:border-primary-500/40 hover:text-primary-600 inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors"
                       >
-                        <Edit2 size={14} />
+                        <Edit2 size={12} />
+                        Sửa
                       </button>
                     ) : null}
-
                     {canDeleteBranch ? (
                       <button
+                        type="button"
                         onClick={async () => {
                           if (await confirmDialog('Bạn có chắc muốn xóa chi nhánh này?')) {
                             mutationDelete.mutate(branch.id)
                           }
                         }}
-                        className="rounded-md bg-black/20 p-1.5 text-foreground-muted transition-colors hover:bg-red-500 hover:text-white"
+                        className="border-border bg-background-secondary inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium text-red-600 transition-colors hover:border-red-500/40 hover:bg-red-500/10 dark:text-red-400"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={12} />
+                        Xóa
                       </button>
                     ) : null}
                   </div>
                 ) : null}
               </div>
             ))}
-          </div>
+          </FormGrid>
         )}
-      </div>
+      </FormSection>
     </div>
   )
 }

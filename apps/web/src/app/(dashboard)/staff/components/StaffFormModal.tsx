@@ -1,17 +1,40 @@
 'use client'
-import Image from 'next/image';
 
+import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import React, { useState, useEffect, useRef } from 'react'
-import { Staff, CreateStaffDto, UpdateStaffDto } from '@/lib/api/staff.api'
-import { AvatarCropperModal } from './AvatarCropperModal'
-import { Camera, User, Phone, Shield, Briefcase, Plus, X, Upload, Edit2, Check, MapPin, ChevronDown } from 'lucide-react'
+import { Staff } from '@/lib/api/staff.api'
+import {
+  Camera,
+  User,
+  Phone,
+  Shield,
+  Briefcase,
+  Plus,
+  Upload,
+  Edit2,
+  Check,
+  MapPin,
+  ChevronDown,
+} from 'lucide-react'
 import { uploadApi } from '@/lib/api'
 import { normalizeShiftTime } from './shift-time'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormField,
+  FormGrid,
+  FormSection,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
+import { cn } from '@/lib/utils'
 
-
-// Common Dark Input Style
-const inputStyle = "w-full rounded-xl border border-border bg-background-secondary px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/30 transition-all disabled:bg-background-tertiary"
-const labelStyle = "mb-2 block text-xs font-semibold uppercase tracking-wider text-foreground-muted"
+const AvatarCropperModal = dynamic(
+  () => import('./AvatarCropperModal').then((mod) => ({ default: mod.AvatarCropperModal })),
+  { ssr: false },
+)
 
 const dataUrlToFile = async (dataUrl: string, fileName: string) => {
   const response = await fetch(dataUrl)
@@ -34,7 +57,14 @@ interface BranchOption {
   address?: string | null
 }
 
-export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, branches }: StaffFormModalProps) {
+export function StaffFormModal({
+  isOpen,
+  onClose,
+  onSave,
+  initialData,
+  roles,
+  branches,
+}: StaffFormModalProps) {
   const isEditing = !!initialData
 
   const [formData, setFormData] = useState({
@@ -67,19 +97,13 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
   const [cropImageObj, setCropImageObj] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Custom dropdown states
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false)
   const roleDropdownRef = useRef<HTMLDivElement>(null)
-  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false)
-  const statusDropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (roleDropdownRef.current && !roleDropdownRef.current.contains(e.target as Node)) {
         setRoleDropdownOpen(false)
-      }
-      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
-        setStatusDropdownOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -93,7 +117,7 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
     if (isEditing || !isOpen || branches.length === 0) return
 
     const firstBranchId = branches[0].id
-    setFormData(prev => {
+    setFormData((prev) => {
       if (prev.branchId) return prev
       return {
         ...prev,
@@ -106,37 +130,39 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
   }, [branches, isEditing, isOpen])
 
   const handleFullNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawVal = e.target.value;
+    const rawVal = e.target.value
     // Auto capitalize words
-    const capitalized = rawVal.replace(/(?:^|\s)\S/g, function (a) { return a.toUpperCase(); });
+    const capitalized = rawVal.replace(/(?:^|\s)\S/g, function (a) {
+      return a.toUpperCase()
+    })
 
-    setFormData(prev => {
-      const next = { ...prev, fullName: capitalized };
+    setFormData((prev) => {
+      const next = { ...prev, fullName: capitalized }
       if (!isEditing) {
         if (!capitalized) {
-          next.username = '';
+          next.username = ''
         } else {
           const normalized = capitalized
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/đ/g, "d")
-            .replace(/Đ/g, "D")
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/Đ/g, 'D')
             .toLowerCase()
-            .trim();
+            .trim()
 
-          const words = normalized.split(/\s+/).filter(Boolean);
+          const words = normalized.split(/\s+/).filter(Boolean)
           if (words.length === 1) {
-            next.username = words[0];
+            next.username = words[0]
           } else if (words.length > 1) {
-            const lastWord = words.pop();
-            const initials = words.map(w => w.charAt(0)).join('');
-            next.username = initials + lastWord;
+            const lastWord = words.pop()
+            const initials = words.map((w) => w.charAt(0)).join('')
+            next.username = initials + lastWord
           }
         }
       }
-      return next;
-    });
-  };
+      return next
+    })
+  }
 
   useEffect(() => {
     if (initialData && isOpen) {
@@ -156,14 +182,16 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
         emergencyContactPhone: initialData.emergencyContactPhone || '',
 
         branchId: (initialData as any).branchId || initialData.branch?.id || '',
-        authorizedBranchIds: initialData.authorizedBranches?.map(b => b.id) || [],
+        authorizedBranchIds: initialData.authorizedBranches?.map((b) => b.id) || [],
         joinDate: initialData.joinDate ? initialData.joinDate.substring(0, 10) : '',
         baseSalary: initialData.baseSalary ? String(initialData.baseSalary) : '',
         salaryBankName: initialData.salaryBankName || '',
         salaryBankAccount: initialData.salaryBankAccount || '',
         shiftStart: normalizeShiftTime(initialData.shiftStart, '08:00'),
         shiftEnd: normalizeShiftTime(initialData.shiftEnd, '17:00'),
-        spaCommissionRate: initialData.spaCommissionRate ? String(initialData.spaCommissionRate) : '',
+        spaCommissionRate: initialData.spaCommissionRate
+          ? String(initialData.spaCommissionRate)
+          : '',
       })
       setAvatarBase64(initialData.avatar || null)
       setError(null)
@@ -209,22 +237,23 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
   }
 
   const toggleBranch = (branchId: string) => {
-    setFormData(prev => {
+    setFormData((prev) => {
       const current = prev.authorizedBranchIds
       const next = current.includes(branchId)
-        ? current.filter(id => id !== branchId)
+        ? current.filter((id) => id !== branchId)
         : [...current, branchId]
       return { ...prev, authorizedBranchIds: next }
     })
   }
 
   const selectPrimaryBranch = (branchId: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       branchId,
-      authorizedBranchIds: branchId && !prev.authorizedBranchIds.includes(branchId)
-        ? [...prev.authorizedBranchIds, branchId]
-        : prev.authorizedBranchIds,
+      authorizedBranchIds:
+        branchId && !prev.authorizedBranchIds.includes(branchId)
+          ? [...prev.authorizedBranchIds, branchId]
+          : prev.authorizedBranchIds,
     }))
   }
 
@@ -236,7 +265,10 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
     try {
       let avatarUrl = avatarBase64 || undefined
       if (avatarBase64?.startsWith('data:')) {
-        const avatarFile = await dataUrlToFile(avatarBase64, `${formData.username || initialData?.username || 'staff'}-avatar.png`)
+        const avatarFile = await dataUrlToFile(
+          avatarBase64,
+          `${formData.username || initialData?.username || 'staff'}-avatar.png`,
+        )
         avatarUrl = await uploadApi.uploadImage(avatarFile, {
           scope: 'staff',
           ownerType: 'STAFF',
@@ -267,7 +299,9 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
         salaryBankAccount: formData.salaryBankAccount || undefined,
         shiftStart: normalizeShiftTime(formData.shiftStart) || undefined,
         shiftEnd: normalizeShiftTime(formData.shiftEnd) || undefined,
-        spaCommissionRate: formData.spaCommissionRate ? Number(formData.spaCommissionRate) : undefined,
+        spaCommissionRate: formData.spaCommissionRate
+          ? Number(formData.spaCommissionRate)
+          : undefined,
         avatar: avatarUrl,
       }
 
@@ -287,166 +321,234 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 app-modal-overlay">
-      <div className="relative flex max-h-[95vh] w-full max-w-5xl flex-col rounded-2xl bg-background shadow-2xl ring-1 ring-border/50 overflow-hidden">
-
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border/50 bg-background px-6 py-4 sticky top-0 z-10">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-primary-500/20 to-primary-400/20 text-primary-500">
-              <User size={20} />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-foreground tracking-wide">
-                {isEditing ? 'Cập nhật nhân viên' : 'Thêm nhân viên mới'}
-              </h2>
-              <p className="text-xs text-foreground-muted">Điền đầy đủ thông tin bên dưới để tiếp tục</p>
-            </div>
+    <>
+      <AppDialog
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open) onClose()
+        }}
+        title={isEditing ? 'Cập nhật nhân viên' : 'Thêm nhân viên mới'}
+        description="Điền đầy đủ thông tin bên dưới để tiếp tục"
+        icon={
+          <div className="bg-primary-500/12 text-primary-600 dark:text-primary-400 flex h-9 w-9 items-center justify-center rounded-xl">
+            <User size={18} />
           </div>
-          <button onClick={onClose} className="rounded-full p-2 text-foreground-muted transition-colors hover:bg-white/5 hover:text-foreground">
-            <X size={20} />
-          </button>
-        </div>
+        }
+        maxWidth="3xl"
+        contentClassName="max-w-5xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+              className={uiButtonSecondaryClass}
+            >
+              Đóng
+            </button>
+            <button
+              type="submit"
+              form="staff-form"
+              disabled={loading}
+              className={uiButtonPrimaryClass}
+            >
+              {loading ? (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+              ) : null}
+              {isEditing ? 'Lưu cập nhật' : 'Tạo mới nhân sự'}
+            </button>
+          </>
+        }
+      >
+        {error ? (
+          <div className="mb-4 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-[13px] font-medium text-rose-700 dark:text-rose-400">
+            {error}
+          </div>
+        ) : null}
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
-          {error && (
-            <div className="mb-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm font-medium text-red-400">
-              {error}
-            </div>
-          )}
-
-          <form id="staff-form" onSubmit={handleSubmit} className="flex flex-col lg:flex-row gap-8">
-
-            {/* Left Column - Core Info */}
-            <div className="flex flex-col gap-6 lg:w-[35%]">
-              <div className="rounded-2xl border border-border/50 bg-background-secondary p-5 shadow-sm">
-                <div className="mb-4 flex items-center gap-2">
-                  <User size={16} className="text-primary-500" />
-                  <span className="text-sm font-bold text-foreground uppercase tracking-wider">Thông tin nhân viên</span>
-                </div>
-
-                <div className="relative mx-auto mb-6 flex w-[108px] justify-center">
-                  <div className="relative group cursor-pointer h-[144px] w-[108px] mx-auto rounded-xl ring-4 ring-background-elevated transition-transform hover:scale-105 overflow-hidden">
-                    {avatarBase64 ? (
-                      <Image src={avatarBase64} alt="Avatar" className="h-full w-full object-cover" width={400} height={400} unoptimized />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-background-elevated to-background">
-                        <Camera size={32} className="text-foreground-muted" />
-                      </div>
-                    )}
-
-                    {/* Hover Overlay */}
-                    <div className="absolute inset-0 bg-black/60 flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-2 z-10 hidden group-hover:flex">
-                      <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-white hover:text-primary-500" onClick={e => e.stopPropagation()}>
-                        <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
-                        <Upload size={12} /> Đổi
-                      </label>
-                      {avatarBase64 && (
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setCropImageObj(avatarBase64) }} className="flex items-center gap-1.5 text-xs font-medium text-white hover:text-primary-400">
-                          <Edit2 size={12} /> Sửa
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {/* fallback click area if no avatar */}
-                  {!avatarBase64 && (
-                    <div className="absolute -bottom-3 -right-3 rounded-full bg-primary-500 p-2 text-primary-foreground shadow-lg z-10 border-2 border-background" onClick={() => fileInputRef.current?.click()}>
-                      <Plus size={16} strokeWidth={3} />
+        <form
+          id="staff-form"
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+        >
+          <div className="min-w-0 lg:col-span-4">
+            <FormSection title="Thông tin nhân viên" icon={<User size={15} />}>
+              <div className="relative mx-auto mb-5 flex w-[108px] justify-center">
+                <div className="border-border bg-background-tertiary group relative mx-auto h-[144px] w-[108px] cursor-pointer overflow-hidden rounded-xl border">
+                  {avatarBase64 ? (
+                    <Image
+                      src={avatarBase64}
+                      alt="Avatar"
+                      className="h-full w-full object-cover"
+                      width={400}
+                      height={400}
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <Camera size={28} className="text-foreground-muted" />
                     </div>
                   )}
-                </div>
 
-                <div className="space-y-4">
-                  <div>
-                    <label className={labelStyle}>Họ và tên *</label>
-                    <input required type="text" value={formData.fullName} onChange={handleFullNameChange} className={inputStyle} placeholder="Nguyễn Văn A" />
-                  </div>
-
-                  {/* Username: always show, disabled when editing */}
-                  <div>
-                    <label className={labelStyle}>Tên đăng nhập {isEditing ? '' : '*'}</label>
-                    <input
-                      required={!isEditing}
-                      type="text"
-                      value={formData.username}
-                      disabled={isEditing}
-                      onChange={e => setFormData({ ...formData, username: e.target.value })}
-                      className={`${inputStyle} ${isEditing ? 'opacity-60 cursor-not-allowed' : ''}`}
-                      placeholder="nva2025"
-                    />
-                    {!isEditing && (
-                      <p className="mt-1.5 text-[11px] text-foreground-muted">Mật khẩu mặc định: <span className="text-foreground font-medium">Abcd@123</span></p>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className={labelStyle}>Giới tính</label>
-                      <div className="flex rounded-xl bg-background-elevated p-1">
-                        {['MALE', 'FEMALE'].map(g => (
-                          <button
-                            key={g} type="button"
-                            onClick={() => setFormData({ ...formData, gender: g })}
-                            className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${formData.gender === g ? 'bg-primary-500 text-primary-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}
-                          >
-                            {g === 'MALE' ? 'Nam' : 'Nữ'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className={labelStyle}>Loại hình</label>
-                      <div className="flex rounded-xl bg-background-elevated p-1">
-                        {['FULL_TIME', 'PART_TIME'].map(g => (
-                          <button
-                            key={g} type="button"
-                            onClick={() => setFormData({ ...formData, employmentType: g })}
-                            className={`flex-1 rounded-lg py-2 text-xs font-medium transition-colors ${formData.employmentType === g ? 'bg-primary-500 text-primary-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}
-                          >
-                            {g === 'FULL_TIME' ? 'Full-Time' : 'Part-Time'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                  <div className="absolute inset-0 z-10 hidden flex-col items-center justify-center gap-2 bg-slate-900/60 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100">
+                    <label
+                      className="hover:text-primary-300 flex cursor-pointer items-center gap-1.5 text-xs font-medium text-white"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        ref={fileInputRef}
+                        onChange={handleFileChange}
+                      />
+                      <Upload size={12} /> Đổi
+                    </label>
+                    {avatarBase64 ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setCropImageObj(avatarBase64)
+                        }}
+                        className="hover:text-primary-300 flex items-center gap-1.5 text-xs font-medium text-white"
+                      >
+                        <Edit2 size={12} /> Sửa
+                      </button>
+                    ) : null}
                   </div>
                 </div>
+                {!avatarBase64 ? (
+                  <button
+                    type="button"
+                    className="border-background-secondary bg-primary-600 hover:bg-primary-700 absolute -bottom-2 -right-2 z-10 rounded-full border-2 p-1.5 text-white shadow-sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Chọn ảnh đại diện"
+                  >
+                    <Plus size={14} strokeWidth={3} />
+                  </button>
+                ) : null}
               </div>
-            </div>
 
-            {/* Right Column - Secondary Data */}
-            <div className="flex flex-col gap-6 lg:w-[65%]">
+              <div className="space-y-3">
+                <FormField label="Họ và tên" required>
+                  <input
+                    required
+                    type="text"
+                    value={formData.fullName}
+                    onChange={handleFullNameChange}
+                    className={uiInputClass}
+                    placeholder="Nguyễn Văn A"
+                  />
+                </FormField>
 
-              {/* Box 1: Contact Info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 rounded-2xl border border-border/50 bg-background-secondary p-5 shadow-sm">
-                <div className="col-span-1 md:col-span-2 mb-2 flex items-center gap-2">
-                  <Phone size={16} className="text-primary-500" />
-                  <span className="text-sm font-bold text-foreground uppercase tracking-wider">Thông tin liên hệ & cá nhân</span>
-                </div>
+                <FormField
+                  label="Tên đăng nhập"
+                  required={!isEditing}
+                  hint={!isEditing ? 'Mật khẩu mặc định: Abcd@123' : undefined}
+                >
+                  <input
+                    required={!isEditing}
+                    type="text"
+                    value={formData.username}
+                    disabled={isEditing}
+                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                    className={uiInputClass}
+                    placeholder="nva2025"
+                  />
+                </FormField>
 
-                <div>
-                  <label className={labelStyle}>Số điện thoại</label>
-                  <input type="text" value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} className={inputStyle} placeholder="0901234567" />
-                </div>
-                <div>
-                  <label className={labelStyle}>Email</label>
-                  <input type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className={inputStyle} placeholder="email@petshop.vn" />
-                </div>
-                <div>
-                  <label className={labelStyle}>Số CCCD</label>
-                  <input type="text" value={formData.identityCode} onChange={e => setFormData({ ...formData, identityCode: e.target.value })} className={inputStyle} placeholder="001099000000" />
-                </div>
-                <div>
-                  <label className={labelStyle}>Ngày sinh</label>
-                  <input type="date" value={formData.dob} onChange={e => setFormData({ ...formData, dob: e.target.value })} className={inputStyle} />
-                </div>
-                <div className="col-span-1 md:col-span-2">
-                  <label className={labelStyle}>Liên hệ khẩn cấp</label>
-                  <div className="flex">
+                <FormGrid cols={2}>
+                  <FormField label="Giới tính">
+                    <div className="border-border bg-background-base flex rounded-lg border p-0.5">
+                      {['MALE', 'FEMALE'].map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => setFormData({ ...formData, gender: g })}
+                          className={cn(
+                            'flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors',
+                            formData.gender === g
+                              ? 'bg-primary-600 shadow-xs text-white'
+                              : 'text-foreground-muted hover:text-foreground-base',
+                          )}
+                        >
+                          {g === 'MALE' ? 'Nam' : 'Nữ'}
+                        </button>
+                      ))}
+                    </div>
+                  </FormField>
+
+                  <FormField label="Loại hình">
+                    <div className="border-border bg-background-base flex rounded-lg border p-0.5">
+                      {['FULL_TIME', 'PART_TIME'].map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => setFormData({ ...formData, employmentType: g })}
+                          className={cn(
+                            'flex-1 rounded-md py-1.5 text-[11px] font-semibold transition-colors',
+                            formData.employmentType === g
+                              ? 'bg-primary-600 shadow-xs text-white'
+                              : 'text-foreground-muted hover:text-foreground-base',
+                          )}
+                        >
+                          {g === 'FULL_TIME' ? 'Full-Time' : 'Part-Time'}
+                        </button>
+                      ))}
+                    </div>
+                  </FormField>
+                </FormGrid>
+              </div>
+            </FormSection>
+          </div>
+
+          <div className="min-w-0 space-y-4 lg:col-span-8">
+            <FormSection title="Thông tin liên hệ & cá nhân" icon={<Phone size={15} />}>
+              <FormGrid cols={2}>
+                <FormField label="Số điện thoại">
+                  <input
+                    type="text"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className={uiInputClass}
+                    placeholder="0901234567"
+                  />
+                </FormField>
+                <FormField label="Email">
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className={uiInputClass}
+                    placeholder="email@petshop.vn"
+                  />
+                </FormField>
+                <FormField label="Số CCCD">
+                  <input
+                    type="text"
+                    value={formData.identityCode}
+                    onChange={(e) => setFormData({ ...formData, identityCode: e.target.value })}
+                    className={uiInputClass}
+                    placeholder="001099000000"
+                  />
+                </FormField>
+                <FormField label="Ngày sinh">
+                  <input
+                    type="date"
+                    value={formData.dob}
+                    onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
+                    className={uiInputClass}
+                  />
+                </FormField>
+                <FormField label="Liên hệ khẩn cấp" className="md:col-span-2">
+                  <div className="flex gap-2">
                     <select
                       value={formData.emergencyContactTitle}
-                      onChange={e => setFormData({ ...formData, emergencyContactTitle: e.target.value })}
-                      className="rounded-l-xl border border-border bg-background-secondary px-4 py-3 text-sm text-foreground outline-none focus:border-primary-500 min-w-[120px] appearance-none"
+                      onChange={(e) =>
+                        setFormData({ ...formData, emergencyContactTitle: e.target.value })
+                      }
+                      className={cn(uiSelectClass, 'w-28 shrink-0')}
                     >
                       <option value="">Chọn</option>
                       <option value="Ông">Ông</option>
@@ -464,222 +566,254 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
                     <input
                       type="text"
                       value={formData.emergencyContactPhone}
-                      onChange={e => setFormData({ ...formData, emergencyContactPhone: e.target.value })}
-                      className="w-full rounded-r-xl border-y border-r border-border bg-background-secondary px-4 py-3 text-sm text-foreground placeholder-foreground-muted outline-none focus:border-primary-500"
+                      onChange={(e) =>
+                        setFormData({ ...formData, emergencyContactPhone: e.target.value })
+                      }
+                      className={uiInputClass}
                       placeholder="Số điện thoại"
                     />
                   </div>
-                </div>
-              </div>
+                </FormField>
+              </FormGrid>
+            </FormSection>
 
-              {/* Box 2: Contract Info — no longer contains branch */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 rounded-2xl border border-border/50 bg-background-secondary p-5 shadow-sm">
-                <div className="col-span-1 md:col-span-3 mb-2 flex items-center gap-2">
-                  <Briefcase size={16} className="text-purple-400" />
-                  <span className="text-sm font-bold text-foreground uppercase tracking-wider">Hợp đồng & Ca làm việc</span>
-                </div>
-
-                <div className="md:col-span-1">
-                  <label className={labelStyle}>Ngày vào làm</label>
-                  <input type="date" value={formData.joinDate} onChange={e => setFormData({ ...formData, joinDate: e.target.value })} className={inputStyle} />
-                </div>
-                <div className="md:col-span-1">
-                  <label className={labelStyle}>Lương cơ bản</label>
+            <FormSection title="Hợp đồng & Ca làm việc" icon={<Briefcase size={15} />}>
+              <FormGrid cols={3}>
+                <FormField label="Ngày vào làm">
+                  <input
+                    type="date"
+                    value={formData.joinDate}
+                    onChange={(e) => setFormData({ ...formData, joinDate: e.target.value })}
+                    className={uiInputClass}
+                  />
+                </FormField>
+                <FormField label="Lương cơ bản">
                   <div className="relative">
                     <input
                       type="text"
                       inputMode="numeric"
-                      value={formData.baseSalary ? Number(formData.baseSalary).toLocaleString('vi-VN') : ''}
-                      onChange={e => {
+                      value={
+                        formData.baseSalary
+                          ? Number(formData.baseSalary).toLocaleString('vi-VN')
+                          : ''
+                      }
+                      onChange={(e) => {
                         const raw = e.target.value.replace(/\D/g, '')
                         setFormData({ ...formData, baseSalary: raw })
                       }}
-                      className={`${inputStyle} pr-14`}
+                      className={cn(uiInputClass, 'pr-12 text-right tabular-nums')}
                       placeholder="5.000.000"
                     />
-                    <span className="absolute right-4 top-3 text-foreground-muted text-sm pointer-events-none">VNĐ</span>
+                    <span className="text-foreground-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs">
+                      VNĐ
+                    </span>
                   </div>
-                </div>
-                <div className="md:col-span-1">
-                  <label className={labelStyle}>% Thưởng Spa</label>
+                </FormField>
+                <FormField label="% Thưởng Spa">
                   <div className="relative">
-                    <input type="number" value={formData.spaCommissionRate} onChange={e => setFormData({ ...formData, spaCommissionRate: e.target.value })} className={inputStyle} placeholder="Vd: 10" />
-                    <span className="absolute right-4 top-3 text-foreground-muted text-sm">%</span>
+                    <input
+                      type="number"
+                      value={formData.spaCommissionRate}
+                      onChange={(e) =>
+                        setFormData({ ...formData, spaCommissionRate: e.target.value })
+                      }
+                      className={cn(uiInputClass, 'pr-8 tabular-nums')}
+                      placeholder="Vd: 10"
+                    />
+                    <span className="text-foreground-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs">
+                      %
+                    </span>
                   </div>
-                </div>
-                <div className="md:col-span-1">
-                  <label className={labelStyle}>Ngân hàng</label>
+                </FormField>
+                <FormField label="Ngân hàng">
                   <input
                     type="text"
                     value={formData.salaryBankName}
-                    onChange={e => setFormData({ ...formData, salaryBankName: e.target.value })}
-                    className={inputStyle}
+                    onChange={(e) => setFormData({ ...formData, salaryBankName: e.target.value })}
+                    className={uiInputClass}
                     placeholder="VD: Vietcombank"
                   />
-                </div>
-                <div className="md:col-span-1">
-                  <label className={labelStyle}>STK nhận lương</label>
+                </FormField>
+                <FormField label="STK nhận lương">
                   <input
                     type="text"
                     inputMode="numeric"
                     value={formData.salaryBankAccount}
-                    onChange={e => setFormData({ ...formData, salaryBankAccount: e.target.value.replace(/\D/g, '') })}
-                    className={inputStyle}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        salaryBankAccount: e.target.value.replace(/\D/g, ''),
+                      })
+                    }
+                    className={cn(uiInputClass, 'tabular-nums')}
                     placeholder="0123456789"
                   />
+                </FormField>
+                <div className="grid grid-cols-2 gap-2">
+                  <FormField label="Giờ vào">
+                    <input
+                      type="time"
+                      value={formData.shiftStart}
+                      onChange={(e) => setFormData({ ...formData, shiftStart: e.target.value })}
+                      className={uiInputClass}
+                    />
+                  </FormField>
+                  <FormField label="Giờ ra">
+                    <input
+                      type="time"
+                      value={formData.shiftEnd}
+                      onChange={(e) => setFormData({ ...formData, shiftEnd: e.target.value })}
+                      className={uiInputClass}
+                    />
+                  </FormField>
                 </div>
-                <div className="md:col-span-1">
-                  <label className={labelStyle}>Giờ vào</label>
-                  <input type="time" value={formData.shiftStart} onChange={e => setFormData({ ...formData, shiftStart: e.target.value })} className={inputStyle} />
-                </div>
-                <div className="md:col-span-1">
-                  <label className={labelStyle}>Giờ ra</label>
-                  <input type="time" value={formData.shiftEnd} onChange={e => setFormData({ ...formData, shiftEnd: e.target.value })} className={inputStyle} />
-                </div>
-              </div>
+              </FormGrid>
+            </FormSection>
 
-              {/* Box 3: Roles & Branch Assignment */}
-              <div className="rounded-2xl border border-border/50 bg-background-secondary p-5 shadow-sm">
-                <div className="mb-4 flex items-center gap-2">
-                  <Shield size={16} className="text-orange-400" />
-                  <span className="text-sm font-bold text-foreground uppercase tracking-wider">Phân quyền & Chi nhánh</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-5">
-                  <div ref={roleDropdownRef} className="relative">
-                    <label className={labelStyle}>Vai trò chính</label>
+            <FormSection title="Phân quyền & Chi nhánh" icon={<Shield size={15} />}>
+              <FormGrid cols={2} className="mb-3.5">
+                <div ref={roleDropdownRef} className="relative">
+                  <FormField label="Vai trò chính">
                     <button
                       type="button"
-                      onClick={() => setRoleDropdownOpen(prev => !prev)}
-                      className={`${inputStyle} appearance-none flex items-center justify-between gap-2 text-left`}
+                      onClick={() => setRoleDropdownOpen((prev) => !prev)}
+                      className={cn(
+                        uiInputClass,
+                        'flex items-center justify-between gap-2 text-left',
+                      )}
                     >
                       <span className="truncate">
-                        {roles.find(r => r.id === formData.role)?.name || 'Chọn vai trò'}
+                        {roles.find((r) => r.id === formData.role)?.name || 'Chọn vai trò'}
                       </span>
                       <ChevronDown
-                        size={16}
-                        className={`shrink-0 text-foreground-muted transition-transform duration-200 ${roleDropdownOpen ? 'rotate-180' : ''}`}
+                        size={15}
+                        className={cn(
+                          'text-foreground-muted shrink-0 transition-transform',
+                          roleDropdownOpen && 'rotate-180',
+                        )}
                       />
                     </button>
+                  </FormField>
 
-                    {roleDropdownOpen && (
-                      <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-100 max-h-48 overflow-y-auto rounded-xl border border-border bg-background shadow-2xl custom-scrollbar ring-1 ring-black/5">
-                        {roles.map(r => {
-                          const isActive = formData.role === r.id
-                          return (
-                            <button
-                              key={r.id}
-                              type="button"
-                              onClick={() => {
-                                setFormData({ ...formData, role: r.id })
-                                setRoleDropdownOpen(false)
-                              }}
-                              className={`flex w-full items-center justify-between px-4 py-2.5 text-sm transition-colors ${isActive
-                                ? 'bg-primary-500/12 text-primary-500 font-semibold'
-                                : 'text-foreground hover:bg-background-tertiary'
-                                }`}
-                            >
-                              <span className="truncate">{r.name}</span>
-                              {isActive && <Check size={14} className="shrink-0 text-primary-500" />}
-                            </button>
-                          )
-                        })}
-                        {roles.length === 0 && (
-                          <p className="px-4 py-3 text-xs text-foreground-muted text-center">Chưa có vai trò nào</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <label className={labelStyle}>Chi nhánh chính</label>
-                    <select
-                      value={formData.branchId}
-                      onChange={e => selectPrimaryBranch(e.target.value)}
-                      className={inputStyle}
-                      disabled={branches.length === 0}
-                    >
-                      <option value="">Chọn chi nhánh chính</option>
-                      {branches.map(branch => (
-                        <option key={branch.id} value={branch.id}>{branch.name}</option>
-                      ))}
-                    </select>
-                    <p className="mt-1.5 text-[11px] text-foreground-muted">
-                      Chi nhánh này dùng để hiển thị ở thông tin nhân viên.
-                    </p>
-                  </div>
+                  {roleDropdownOpen ? (
+                    <div className="border-border bg-background-secondary absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-48 overflow-y-auto rounded-xl border p-1 shadow-lg">
+                      {roles.map((r) => {
+                        const isActive = formData.role === r.id
+                        return (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => {
+                              setFormData({ ...formData, role: r.id })
+                              setRoleDropdownOpen(false)
+                            }}
+                            className={cn(
+                              'flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] transition-colors',
+                              isActive
+                                ? 'bg-primary-500/12 text-primary-700 dark:text-primary-400 font-semibold'
+                                : 'text-foreground-base hover:bg-background-tertiary',
+                            )}
+                          >
+                            <span className="truncate">{r.name}</span>
+                            {isActive ? <Check size={14} className="shrink-0" /> : null}
+                          </button>
+                        )
+                      })}
+                      {roles.length === 0 ? (
+                        <p className="text-foreground-muted px-3 py-2 text-center text-xs">
+                          Chưa có vai trò nào
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
 
-                {/* Multi-branch selector */}
-                <div>
-                  <label className={labelStyle}>
-                    <div className="flex items-center gap-2">
-                      <MapPin size={12} className="text-primary-500" />
-                      <span>Chi nhánh thao tác</span>
-                    </div>
-                  </label>
-                  <p className="mb-3 text-xs text-foreground-muted">
-                    Chọn các chi nhánh mà nhân viên được phép thao tác. Khi bán hàng có thể chuyển đổi giữa các chi nhánh đã chọn.
-                  </p>
+                <FormField label="Chi nhánh chính" hint="Chi nhánh hiển thị trên hồ sơ nhân viên.">
+                  <select
+                    value={formData.branchId}
+                    onChange={(e) => selectPrimaryBranch(e.target.value)}
+                    className={uiSelectClass}
+                    disabled={branches.length === 0}
+                  >
+                    <option value="">Chọn chi nhánh chính</option>
+                    {branches.map((branch) => (
+                      <option key={branch.id} value={branch.id}>
+                        {branch.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </FormGrid>
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {branches.map(branch => {
-                      const isSelected = formData.authorizedBranchIds.includes(branch.id)
-                      return (
-                        <button
-                          key={branch.id}
-                          type="button"
-                          onClick={() => toggleBranch(branch.id)}
-                          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${isSelected
-                            ? 'border-primary-500/50 bg-primary-500/10 ring-1 ring-primary-500/30'
-                            : 'border-border/50 bg-background-elevated hover:border-border'
-                            }`}
-                        >
-                          <div className="min-w-0">
-                            <p className={`text-sm font-semibold truncate ${isSelected ? 'text-primary-500' : 'text-foreground'}`}>
-                              {branch.name}
-                            </p>
-                            {branch.address && (
-                              <p className="mt-0.5 truncate text-xs text-foreground-muted">{branch.address}</p>
-                            )}
-                          </div>
-                          <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded transition-all ${isSelected
-                            ? 'bg-primary-500 text-primary-foreground'
-                            : 'border border-border'
-                            }`}>
-                            {isSelected && <Check size={12} strokeWidth={3} />}
-                          </div>
-                        </button>
-                      )
-                    })}
-                    {branches.length === 0 && (
-                      <p className="col-span-2 py-4 text-center text-xs text-foreground-muted">Chưa có chi nhánh nào. Vui lòng tạo chi nhánh trước.</p>
-                    )}
-                  </div>
-
-                  {formData.authorizedBranchIds.length > 0 && (
-                    <p className="mt-2 text-xs text-primary-500">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-foreground-secondary inline-flex items-center gap-1.5 text-[12.5px] font-semibold">
+                    <MapPin size={13} className="text-primary-600 dark:text-primary-400" />
+                    Chi nhánh thao tác
+                  </span>
+                  {formData.authorizedBranchIds.length > 0 ? (
+                    <span className="text-primary-600 dark:text-primary-400 text-xs font-medium">
                       Đã chọn {formData.authorizedBranchIds.length} chi nhánh
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {branches.map((branch) => {
+                    const isSelected = formData.authorizedBranchIds.includes(branch.id)
+                    return (
+                      <button
+                        key={branch.id}
+                        type="button"
+                        onClick={() => toggleBranch(branch.id)}
+                        className={cn(
+                          'flex items-center justify-between gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors',
+                          isSelected
+                            ? 'border-primary-500/50 bg-primary-500/10'
+                            : 'border-border bg-background-base hover:bg-background-tertiary',
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <p
+                            className={cn(
+                              'truncate text-[13px] font-semibold',
+                              isSelected
+                                ? 'text-primary-700 dark:text-primary-400'
+                                : 'text-foreground-base',
+                            )}
+                          >
+                            {branch.name}
+                          </p>
+                          {branch.address ? (
+                            <p className="text-foreground-muted truncate text-[11.5px]">
+                              {branch.address}
+                            </p>
+                          ) : null}
+                        </div>
+                        <div
+                          className={cn(
+                            'h-4.5 w-4.5 flex shrink-0 items-center justify-center rounded',
+                            isSelected ? 'bg-primary-600 text-white' : 'border-input-border border',
+                          )}
+                        >
+                          {isSelected ? <Check size={11} strokeWidth={3} /> : null}
+                        </div>
+                      </button>
+                    )
+                  })}
+                  {branches.length === 0 ? (
+                    <p className="text-foreground-muted col-span-2 py-3 text-center text-xs">
+                      Chưa có chi nhánh nào. Vui lòng tạo chi nhánh trước.
                     </p>
-                  )}
+                  ) : null}
                 </div>
               </div>
-            </div>
-          </form>
-        </div>
+            </FormSection>
+          </div>
+        </form>
+      </AppDialog>
 
-        {/* Footer actions */}
-        <div className="border-t border-border/50 bg-background p-5 flex justify-end gap-4 sticky bottom-0 z-10">
-          <button type="button" onClick={onClose} disabled={loading} className="px-6 py-3 rounded-xl bg-background-elevated text-foreground font-medium hover:bg-background-secondary transition-colors border border-border/50">
-            Đóng
-          </button>
-          <button type="submit" form="staff-form" disabled={loading} className="px-8 py-3 rounded-xl bg-linear-to-r from-primary-500 to-primary-400 text-primary-foreground font-bold shadow-lg shadow-primary-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 flex items-center gap-2">
-            {loading ? <span className="animate-spin rounded-full border-2 border-primary-foreground/20 border-t-primary-foreground h-4 w-4" /> : null}
-            {isEditing ? 'Lưu cập nhật' : 'Tạo mới nhân sự'}
-          </button>
-        </div>
-      </div>
-
-      {cropImageObj && (
+      {cropImageObj ? (
         <AvatarCropperModal
           isOpen={true}
           onClose={() => setCropImageObj(null)}
@@ -689,7 +823,7 @@ export function StaffFormModal({ isOpen, onClose, onSave, initialData, roles, br
             setCropImageObj(null)
           }}
         />
-      )}
-    </div>
+      ) : null}
+    </>
   )
 }

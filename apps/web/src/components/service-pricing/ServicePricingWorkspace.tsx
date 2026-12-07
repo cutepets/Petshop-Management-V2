@@ -12,7 +12,10 @@ import {
 } from '@/lib/api/pricing.api'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { GroomingPricingMatrix } from './grooming/GroomingPricingMatrix'
-import { createGroomingPricingState, fillEmptyGroomingSkus } from './grooming/grooming-pricing.utils'
+import {
+  createGroomingPricingState,
+  fillEmptyGroomingSkus,
+} from './grooming/grooming-pricing.utils'
 import { UnifiedHotelPricingPanel } from './hotel/UnifiedHotelPricingPanel'
 import { PricingImportExportDropdown } from './shared/PricingImportExportDropdown'
 import { buildSpaServiceImageMap, resolveSpaServiceImage } from './shared/spa-service-image.utils'
@@ -60,7 +63,9 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
   const [spaServiceColumns, setSpaServiceColumns] = useState<SpaServiceColumn[]>([])
   const [spaDrafts, setSpaDrafts] = useState<Record<string, SpaDraft>>({})
   const [flatRateDrafts, setFlatRateDrafts] = useState<FlatRateDraft[]>([])
-  const [hotelExtraServiceDrafts, setHotelExtraServiceDrafts] = useState<HotelExtraServiceDraft[]>([])
+  const [hotelExtraServiceDrafts, setHotelExtraServiceDrafts] = useState<HotelExtraServiceDraft[]>(
+    [],
+  )
   const [hotelDrafts, setHotelDrafts] = useState<Record<string, HotelDraft>>({})
   const [removedBandIds, setRemovedBandIds] = useState<string[]>([])
   const [newHoliday, setNewHoliday] = useState<HolidayDraft>(() => createHolidayDraft())
@@ -68,12 +73,14 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
   const [isSavingGrooming, setIsSavingGrooming] = useState(false)
   const [isSavingHotel, setIsSavingHotel] = useState(false)
 
-  const canManagePricing = mode === 'HOTEL'
-    ? hasAnyPermission(['hotel.update', 'settings.pricing_policy.manage'])
-    : hasAnyPermission(['grooming.update', 'settings.pricing_policy.manage'])
-  const permissionError = mode === 'HOTEL'
-    ? 'Bạn không có quyền cập nhật bảng giá Hotel.'
-    : 'Bạn không có quyền cập nhật bảng giá Grooming / SPA.'
+  const canManagePricing =
+    mode === 'HOTEL'
+      ? hasAnyPermission(['hotel.update', 'settings.pricing_policy.manage'])
+      : hasAnyPermission(['grooming.update', 'settings.pricing_policy.manage'])
+  const permissionError =
+    mode === 'HOTEL'
+      ? 'Bạn không có quyền cập nhật bảng giá Hotel.'
+      : 'Bạn không có quyền cập nhật bảng giá Grooming / SPA.'
 
   const ensureCanManagePricing = () => {
     if (canManagePricing) return true
@@ -83,7 +90,12 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
 
   const bandsQuery = useQuery({
     queryKey: ['pricing', 'weight-bands', serviceType, mode === 'HOTEL' ? '__ALL__' : species],
-    queryFn: () => pricingApi.getWeightBands({ serviceType, ...(mode === 'GROOMING' ? { species } : {}), isActive: true }),
+    queryFn: () =>
+      pricingApi.getWeightBands({
+        serviceType,
+        ...(mode === 'GROOMING' ? { species } : {}),
+        isActive: true,
+      }),
   })
 
   const spaRulesQuery = useQuery({
@@ -138,7 +150,10 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
   const spaRules = useMemo(() => spaRulesQuery.data ?? [], [spaRulesQuery.data])
   const hotelRules = useMemo(() => hotelRulesQuery.data ?? [], [hotelRulesQuery.data])
   const holidays = useMemo(() => holidaysQuery.data ?? [], [holidaysQuery.data])
-  const hotelExtraServices = useMemo(() => hotelExtraServicesQuery.data ?? [], [hotelExtraServicesQuery.data])
+  const hotelExtraServices = useMemo(
+    () => hotelExtraServicesQuery.data ?? [],
+    [hotelExtraServicesQuery.data],
+  )
 
   const bands = useMemo(
     () => (mode === 'HOTEL' ? getCanonicalHotelBands(rawBands) : rawBands),
@@ -159,14 +174,20 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
     const nextState = createGroomingPricingState(spaRules, species)
     const columnsWithImages = nextState.serviceColumns.map((col) => ({
       ...col,
-      imageUrl: resolveSpaServiceImage(spaServiceImagesMap, species, col.packageCode, { allowSharedFallback: false }) ?? null,
+      imageUrl:
+        resolveSpaServiceImage(spaServiceImagesMap, species, col.packageCode, {
+          allowSharedFallback: false,
+        }) ?? null,
     }))
     setSpaServiceColumns(columnsWithImages)
     setSpaDrafts(nextState.spaDrafts)
-    setFlatRateDrafts(nextState.flatRateDrafts.map((draft) => ({
-      ...draft,
-      imageUrl: resolveSpaServiceImage(spaServiceImagesMap, null, draft.name) ?? draft.imageUrl ?? null,
-    })))
+    setFlatRateDrafts(
+      nextState.flatRateDrafts.map((draft) => ({
+        ...draft,
+        imageUrl:
+          resolveSpaServiceImage(spaServiceImagesMap, null, draft.name) ?? draft.imageUrl ?? null,
+      })),
+    )
   }, [mode, spaRules, species, spaServiceImagesMap])
 
   useEffect(() => {
@@ -210,17 +231,31 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
     if (!ensureCanManagePricing()) return
 
     if (mode === 'GROOMING') {
-      const nextState = fillEmptyGroomingSkus(bandDrafts, spaServiceColumns, spaDrafts, flatRateDrafts, species)
+      const nextState = fillEmptyGroomingSkus(
+        bandDrafts,
+        spaServiceColumns,
+        spaDrafts,
+        flatRateDrafts,
+        species,
+      )
       setSpaDrafts(nextState.spaDrafts)
       setFlatRateDrafts(nextState.flatRateDrafts)
-      toast.success(nextState.filledCount > 0 ? `Đã set SKU tự động cho ${nextState.filledCount} o trong.` : 'Không có ô SKU trống nào cần set.')
+      toast.success(
+        nextState.filledCount > 0
+          ? `Đã set SKU tự động cho ${nextState.filledCount} o trong.`
+          : 'Không có ô SKU trống nào cần set.',
+      )
       return
     }
 
     const nextState = fillEmptyHotelSkus(bandDrafts, hotelDrafts, hotelExtraServiceDrafts)
     setHotelDrafts(nextState.hotelDrafts)
     setHotelExtraServiceDrafts(nextState.hotelExtraServiceDrafts)
-    toast.success(nextState.filledCount > 0 ? `Đã set SKU tự động cho ${nextState.filledCount} o trong.` : 'Không có ô SKU trống nào cần set.')
+    toast.success(
+      nextState.filledCount > 0
+        ? `Đã set SKU tự động cho ${nextState.filledCount} o trong.`
+        : 'Không có ô SKU trống nào cần set.',
+    )
   }
 
   const createHolidayMutation = useMutation({
@@ -231,11 +266,13 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
       invalidatePricing()
       toast.success('Đã thêm ngày lễ')
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'Không thêm được ngày lễ'),
+    onError: (error: any) =>
+      toast.error(error?.response?.data?.message || 'Không thêm được ngày lễ'),
   })
 
   const updateHolidayMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: HolidayDraft }) => pricingApi.updateHoliday(id, data),
+    mutationFn: ({ id, data }: { id: string; data: HolidayDraft }) =>
+      pricingApi.updateHoliday(id, data),
     onSuccess: () => {
       resetHolidayDraft()
       invalidatePricing()
@@ -258,7 +295,14 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
     const nextKey = createDraftKey('band')
     setBandDrafts((current) => [
       ...current,
-      { key: nextKey, id: null, label: '', minWeight: '', maxWeight: '', sortOrder: String(current.length) },
+      {
+        key: nextKey,
+        id: null,
+        label: '',
+        minWeight: '',
+        maxWeight: '',
+        sortOrder: String(current.length),
+      },
     ])
   }
 
@@ -267,18 +311,30 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
     if (!band) return
     setBandDrafts((current) => current.filter((_, currentIndex) => currentIndex !== index))
     if (mode === 'GROOMING') {
-      setSpaDrafts((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(`${band.key}:`))))
+      setSpaDrafts((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([key]) => !key.startsWith(`${band.key}:`)),
+        ),
+      )
     } else {
-      setHotelDrafts((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(`${band.key}:`))))
+      setHotelDrafts((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([key]) => !key.startsWith(`${band.key}:`)),
+        ),
+      )
     }
     if (band.id) {
       const removedBandId = band.id
-      setRemovedBandIds((current) => (current.includes(removedBandId) ? current : [...current, removedBandId]))
+      setRemovedBandIds((current) =>
+        current.includes(removedBandId) ? current : [...current, removedBandId],
+      )
     }
   }
 
   const updateBandRow = (index: number, patch: Partial<BandDraft>) => {
-    setBandDrafts((current) => current.map((band, currentIndex) => (currentIndex === index ? { ...band, ...patch } : band)))
+    setBandDrafts((current) =>
+      current.map((band, currentIndex) => (currentIndex === index ? { ...band, ...patch } : band)),
+    )
   }
 
   const addSpaServiceColumn = () => {
@@ -287,16 +343,25 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
   }
 
   const updateSpaServiceColumn = (serviceKey: string, packageCode: string) => {
-    setSpaServiceColumns((current) => current.map((column) => (column.key === serviceKey ? { ...column, packageCode } : column)))
+    setSpaServiceColumns((current) =>
+      current.map((column) => (column.key === serviceKey ? { ...column, packageCode } : column)),
+    )
   }
 
   const handleSpaServiceImageUpload = async (column: SpaServiceColumn, file: File) => {
     if (!column.packageCode.trim()) return
     try {
-      const result = await pricingApi.uploadSpaServiceImage(column.packageCode.trim(), file, column.packageCode.trim(), species)
+      const result = await pricingApi.uploadSpaServiceImage(
+        column.packageCode.trim(),
+        file,
+        column.packageCode.trim(),
+        species,
+      )
       // Update local state immediately
       setSpaServiceColumns((current) =>
-        current.map((col) => (col.key === column.key ? { ...col, imageUrl: result.imageUrl } : col)),
+        current.map((col) =>
+          col.key === column.key ? { ...col, imageUrl: result.imageUrl } : col,
+        ),
       )
       // Invalidate query so F5 / next load shows persisted image
       queryClient.invalidateQueries({ queryKey: ['pricing', 'spa-service-images'] })
@@ -309,8 +374,15 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
 
   const handleFlatRateImageUpload = async (index: number, file: File) => {
     try {
-      const result = await pricingApi.uploadPricingServiceImage(file, flatRateDrafts[index]?.name || 'service')
-      setFlatRateDrafts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, imageUrl: result.imageUrl } : item))
+      const result = await pricingApi.uploadPricingServiceImage(
+        file,
+        flatRateDrafts[index]?.name || 'service',
+      )
+      setFlatRateDrafts((current) =>
+        current.map((item, itemIndex) =>
+          itemIndex === index ? { ...item, imageUrl: result.imageUrl } : item,
+        ),
+      )
       toast.success('Đã lưu ảnh dịch vụ')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -320,8 +392,15 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
 
   const handleHotelExtraImageUpload = async (index: number, file: File) => {
     try {
-      const result = await pricingApi.uploadPricingServiceImage(file, hotelExtraServiceDrafts[index]?.name || 'hotel-extra-service')
-      setHotelExtraServiceDrafts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, imageUrl: result.imageUrl } : item))
+      const result = await pricingApi.uploadPricingServiceImage(
+        file,
+        hotelExtraServiceDrafts[index]?.name || 'hotel-extra-service',
+      )
+      setHotelExtraServiceDrafts((current) =>
+        current.map((item, itemIndex) =>
+          itemIndex === index ? { ...item, imageUrl: result.imageUrl } : item,
+        ),
+      )
       toast.success('Đã lưu ảnh dịch vụ')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -359,7 +438,9 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
       return
     }
 
-    const invalidBand = bandDrafts.some((draft) => !draft.label.trim() || parseWeightInput(draft.minWeight) === null)
+    const invalidBand = bandDrafts.some(
+      (draft) => !draft.label.trim() || parseWeightInput(draft.minWeight) === null,
+    )
     if (invalidBand) {
       toast.error('Cần nhập tên hạng cân và min kg cho tất cả các dòng')
       return
@@ -418,7 +499,9 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
         return price !== null && price > 0
       })
       if (!hasPrice) {
-        toast.error(`Dịch vụ "${column.packageCode}" chưa có giá nào. Vui lòng nhập giá cho ít nhất một hạng cân hoặc xóa dịch vụ.`)
+        toast.error(
+          `Dịch vụ "${column.packageCode}" chưa có giá nào. Vui lòng nhập giá cho ít nhất một hạng cân hoặc xóa dịch vụ.`,
+        )
         return
       }
     }
@@ -448,17 +531,19 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
           const draft = spaDrafts[getSpaRuleKey(band.key, column.key)]
           const price = parseCurrencyInput(draft?.price ?? '')
           if (price === null || price === 0) return []
-          return [{
-            id: draft?.id,
-            species,
-            packageCode: column.packageCode,
-            label: column.packageCode,
-            weightBandId,
-            sku: draft?.sku?.trim() || null,
-            price,
-            durationMinutes: parseIntegerInput(draft?.durationMinutes ?? ''),
-            isActive: true,
-          }]
+          return [
+            {
+              id: draft?.id,
+              species,
+              packageCode: column.packageCode,
+              label: column.packageCode,
+              weightBandId,
+              sku: draft?.sku?.trim() || null,
+              price,
+              durationMinutes: parseIntegerInput(draft?.durationMinutes ?? ''),
+              isActive: true,
+            },
+          ]
         }),
       )
 
@@ -487,7 +572,10 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
 
       await pricingApi.bulkUpsertSpaRules({ rules: [...rules, ...flatRateRules] })
 
-      const nextImageEntries = new Map<string, { species?: string | null; packageCode: string; imageUrl: string }>()
+      const nextImageEntries = new Map<
+        string,
+        { species?: string | null; packageCode: string; imageUrl: string }
+      >()
       for (const image of spaServiceImagesQuery.data ?? []) {
         nextImageEntries.set(`${image.species ?? 'NULL'}:${image.packageCode}`, {
           species: image.species ?? null,
@@ -526,7 +614,9 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
   const saveHotelMatrix = () => {
     if (!ensureCanManagePricing()) return
 
-    const invalidBand = bandDrafts.some((draft) => !draft.label.trim() || parseWeightInput(draft.minWeight) === null)
+    const invalidBand = bandDrafts.some(
+      (draft) => !draft.label.trim() || parseWeightInput(draft.minWeight) === null,
+    )
     if (invalidBand) {
       toast.error('Cần nhập tên hạng cân và min kg cho tất cả các dòng')
       return
@@ -594,14 +684,18 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
               const weightBandId = bandIdByKey.get(band.key)
               if (!weightBandId) continue
 
-              const draft = hotelDrafts[getHotelRuleKey(band.key, option.value, speciesOption.value)]
+              const draft =
+                hotelDrafts[getHotelRuleKey(band.key, option.value, speciesOption.value)]
               const fullDayPrice = parseCurrencyInput(draft?.fullDayPrice ?? '')
-              const sharedSku = (
-                hotelDrafts[getHotelRuleKey(band.key, 'REGULAR', speciesOption.value)]?.sku?.trim()
-                || hotelDrafts[getHotelRuleKey(band.key, 'HOLIDAY', speciesOption.value)]?.sku?.trim()
-                || draft?.sku?.trim()
-                || ''
-              )
+              const sharedSku =
+                hotelDrafts[
+                  getHotelRuleKey(band.key, 'REGULAR', speciesOption.value)
+                ]?.sku?.trim() ||
+                hotelDrafts[
+                  getHotelRuleKey(band.key, 'HOLIDAY', speciesOption.value)
+                ]?.sku?.trim() ||
+                draft?.sku?.trim() ||
+                ''
 
               if (fullDayPrice === null || fullDayPrice === 0) {
                 if (!draft?.id) continue
@@ -630,7 +724,6 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
               })
             }
           }
-
         }
 
         if (!rules.some((rule) => rule.isActive)) {
@@ -679,7 +772,12 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
     })
   }
 
-  const updateHotelDraft = (bandId: string, nextDayType: 'REGULAR' | 'HOLIDAY', nextSpecies: string, patch: Partial<HotelDraft>) => {
+  const updateHotelDraft = (
+    bandId: string,
+    nextDayType: 'REGULAR' | 'HOLIDAY',
+    nextSpecies: string,
+    patch: Partial<HotelDraft>,
+  ) => {
     setHotelDrafts((current) => {
       const updates = { ...current }
       if ('sku' in patch) {
@@ -698,10 +796,10 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <section className="grid gap-4">
+    <div className="flex min-w-0 flex-col gap-3.5 py-2">
+      <section className="grid min-w-0 gap-3.5">
         {mode === 'GROOMING' ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-3.5">
             <GroomingPricingMatrix
               bands={bandDrafts}
               serviceColumns={spaServiceColumns}
@@ -716,14 +814,14 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
               onDraftChange={updateSpaDraft}
               onSave={saveGroomingMatrix}
               onFillEmptySkus={fillEmptySkus}
-              importExportControl={(
+              importExportControl={
                 <PricingImportExportDropdown
                   mode={serviceType}
                   year={year}
                   canManagePricing={canManagePricing}
                   onImported={invalidatePricing}
                 />
-              )}
+              }
               isSaving={isSavingGrooming}
               canManagePricing={canManagePricing}
               species={species}
@@ -743,14 +841,14 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
             onDraftChange={updateHotelDraft}
             onSave={saveHotelMatrix}
             onFillEmptySkus={fillEmptySkus}
-            importExportControl={(
+            importExportControl={
               <PricingImportExportDropdown
                 mode={serviceType}
                 year={year}
                 canManagePricing={canManagePricing}
                 onImported={invalidatePricing}
               />
-            )}
+            }
             isSaving={isSavingHotel}
             holidays={holidays}
             hotelServiceImages={hotelServiceImagesMap}
@@ -784,7 +882,11 @@ export function ServicePricingWorkspace({ mode }: { mode: PricingMode }) {
               if (!ensureCanManagePricing()) return
               deleteHolidayMutation.mutate(id)
             }}
-            isSavingHoliday={createHolidayMutation.isPending || updateHolidayMutation.isPending || deleteHolidayMutation.isPending}
+            isSavingHoliday={
+              createHolidayMutation.isPending ||
+              updateHolidayMutation.isPending ||
+              deleteHolidayMutation.isPending
+            }
             canManagePricing={canManagePricing}
             permissionHint={permissionError}
           />

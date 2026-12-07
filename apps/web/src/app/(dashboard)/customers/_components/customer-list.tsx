@@ -1,90 +1,160 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
 import {
   AlertCircle,
   BadgeCheck,
-  Plus,
-  Trash2,
-  Pin,
-  PinOff,
-  MapPin,
   CalendarDays,
+  ExternalLink,
+  MapPin,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Users,
 } from 'lucide-react'
+import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list'
+import { api } from '@/lib/api'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { customerApi } from '@/lib/api/customer.api'
-import { CustomerFormModal } from './customer-form-modal'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { CrmImportExportDropdown } from '@/components/crm/CrmImportExportDropdown'
 import type { Customer } from '@petshop/shared'
-import {
-  DataListShell,
-  DataListToolbar,
-  DataListFilterPanel,
-  DataListColumnPanel,
-  DataListTable,
-  DataListPagination,
-  DataListBulkBar,
-  TableCheckbox,
-  toolbarSelectClass,
-  filterSelectClass,
-  useDataListCore,
-  useDataListSelection,
-} from '@petshop/ui/data-list'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  ColumnConfigButton,
+  DataListPage,
+  DenseBulkBar,
+  DenseDataTable,
+  DenseStickyCheckboxCell,
+  DenseStickyLeftCell,
+  DenseStickyRightCell,
+  EmptyState,
+  ErrorState,
+  FilterBar,
+  FilterChip,
+  FilterSelectChip,
+  StickyTableFooter,
+  getDenseRowClass,
+  getPriorityCellClass,
+  toolbarIconButtonClass,
+  toolbarPrimaryButtonClass,
+  type DenseColumnDef,
+} from '@/components/ui/dense-data-table'
+import { cn, formatCurrency } from '@/lib/utils'
 
-// ── Types & Constants ────────────────────────────────────────────────────────
-type DisplayColumnId = 'code' | 'name' | 'contact' | 'group' | 'address' | 'petCount' | 'petNames' | 'debt' | 'spaCount' | 'hotelCount' | 'tier' | 'points' | 'spent' | 'orders' | 'created' | 'status'
-type PinFilterId = 'tier' | 'status'
-
-const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boolean; width?: string; minWidth?: string }> = [
-  { id: 'code', label: 'Mã KH', sortable: true, width: 'w-24' },
-  { id: 'name', label: 'Khách hàng', sortable: true, minWidth: 'min-w-[180px]' },
-  { id: 'contact', label: 'Liên hệ', minWidth: 'min-w-[140px]' },
-  { id: 'group', label: 'Nhóm KH', minWidth: 'min-w-[120px]' },
-  { id: 'address', label: 'Địa chỉ', minWidth: 'min-w-[160px]' },
-  { id: 'petCount', label: 'Số thú cưng', sortable: false, width: 'w-24' },
-  { id: 'petNames', label: 'Tên thú cưng', sortable: false, minWidth: 'min-w-[140px]' },
-  { id: 'debt', label: 'Công nợ', sortable: true, width: 'w-28' },
-  { id: 'spaCount', label: 'Lượt Spa', sortable: false, width: 'w-24' },
-  { id: 'hotelCount', label: 'Lượt Hotel', sortable: false, width: 'w-24' },
-  { id: 'tier', label: 'Hạng', sortable: true, width: 'w-28' },
-  { id: 'points', label: 'Điểm', sortable: true, width: 'w-28' },
-  { id: 'spent', label: 'Chi tiêu', sortable: true, width: 'w-32' },
-  { id: 'orders', label: 'Đơn hàng', sortable: false, width: 'w-24' },
-  { id: 'created', label: 'Ngày tạo', sortable: true, width: 'w-28' },
-  { id: 'status', label: 'Trạng thái', sortable: true, width: 'w-32' },
-]
-
-const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
-  COLUMN_OPTIONS.filter((c) => c.sortable).map((c) => c.id)
+const CustomerFormModal = dynamic(
+  () => import('./customer-form-modal').then((mod) => mod.CustomerFormModal),
+  { ssr: false },
 )
 
+// ── Types & Constants ────────────────────────────────────────────────────────
+type DisplayColumnId =
+  | 'code'
+  | 'name'
+  | 'contact'
+  | 'group'
+  | 'address'
+  | 'petCount'
+  | 'petNames'
+  | 'debt'
+  | 'spaCount'
+  | 'hotelCount'
+  | 'tier'
+  | 'points'
+  | 'spent'
+  | 'orders'
+  | 'created'
+  | 'status'
+
+type PinFilterId = 'tier' | 'status'
+
+const TIER_TABS: PageTabItem[] = [
+  { id: '', label: 'Tất cả' },
+  { id: 'BRONZE', label: 'Đồng' },
+  { id: 'SILVER', label: 'Bạc' },
+  { id: 'GOLD', label: 'Vàng' },
+  { id: 'DIAMOND', label: 'Kim cương' },
+]
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'Trạng thái: Tất cả' },
+  { value: 'true', label: 'Hoạt động' },
+  { value: 'false', label: 'Vô hiệu hoá' },
+]
+
+const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
+  'code',
+  'name',
+  'contact',
+  'group',
+  'petCount',
+  'debt',
+  'tier',
+  'spent',
+  'status',
+]
+
+const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
+  {
+    id: 'code',
+    label: 'Mã KH',
+    width: 'w-[108px]',
+    minWidth: 'min-w-[104px]',
+    priority: 1,
+    sticky: 'left',
+  },
+  { id: 'name', label: 'Khách hàng', minWidth: 'min-w-[170px]', priority: 1 },
+  { id: 'contact', label: 'Liên hệ', minWidth: 'min-w-[136px]', priority: 1 },
+  { id: 'group', label: 'Nhóm KH', minWidth: 'min-w-[116px]', priority: 3 },
+  { id: 'address', label: 'Địa chỉ', minWidth: 'min-w-[160px]', priority: 4 },
+  { id: 'petCount', label: 'Thú cưng', width: 'w-[84px]', align: 'center', priority: 3 },
+  { id: 'petNames', label: 'Tên thú cưng', minWidth: 'min-w-[140px]', priority: 4 },
+  { id: 'debt', label: 'Công nợ', width: 'w-[114px]', align: 'right', priority: 2 },
+  { id: 'spaCount', label: 'Spa', width: 'w-[68px]', align: 'center', priority: 4 },
+  { id: 'hotelCount', label: 'Hotel', width: 'w-[68px]', align: 'center', priority: 4 },
+  { id: 'tier', label: 'Hạng', width: 'w-[112px]', align: 'center', priority: 2 },
+  { id: 'points', label: 'Điểm', width: 'w-[96px]', align: 'right', priority: 3 },
+  { id: 'spent', label: 'Chi tiêu', width: 'w-[120px]', align: 'right', priority: 2 },
+  { id: 'orders', label: 'Đơn hàng', width: 'w-[84px]', align: 'center', priority: 3 },
+  { id: 'created', label: 'Ngày tạo', width: 'w-[112px]', priority: 4 },
+  { id: 'status', label: 'Trạng thái', width: 'w-[108px]', align: 'center', priority: 2 },
+]
+
+const LOCKED_COLUMNS = new Set<DisplayColumnId>(['code'])
+
 const TIER_BADGE: Record<string, string> = {
-  BRONZE: 'badge badge-warning',
-  SILVER: 'badge badge-gray',
-  GOLD: 'badge badge-accent',
-  DIAMOND: 'badge badge-info',
+  BRONZE: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  SILVER: 'border-slate-400/30 bg-slate-500/10 text-slate-700 dark:text-slate-300',
+  GOLD: 'border-yellow-500/35 bg-yellow-500/12 text-yellow-700 dark:text-yellow-300',
+  DIAMOND: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
 }
 
-const TIER_LABEL: Record<string, { label: string; icon: string }> = {
-  BRONZE: { label: 'Đồng', icon: '🥉' },
-  SILVER: { label: 'Bạc', icon: '🥈' },
-  GOLD: { label: 'Vàng', icon: '🥇' },
-  DIAMOND: { label: 'Kim cương', icon: '💎' },
+const TIER_LABEL: Record<string, string> = {
+  BRONZE: 'Đồng',
+  SILVER: 'Bạc',
+  GOLD: 'Vàng',
+  DIAMOND: 'Kim cương',
 }
 
 function TierBadge({ tier }: { tier: string }) {
-  const t = TIER_LABEL[tier] ?? TIER_LABEL.BRONZE
+  const label = TIER_LABEL[tier] ?? TIER_LABEL.BRONZE
   const cls = TIER_BADGE[tier] ?? TIER_BADGE.BRONZE
-  return <span className={cls}>{t.icon} {t.label}</span>
-}
-
-function compareText(left?: string | null, right?: string | null) {
-  return `${left ?? ''}`.localeCompare(`${right ?? ''}`, 'vi', { sensitivity: 'base' })
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+        cls,
+      )}
+    >
+      {label}
+    </span>
+  )
 }
 
 function getDisplayPoints(points: unknown) {
@@ -97,19 +167,30 @@ export function CustomerList() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
-  const { hasAnyPermission, hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization()
+  const {
+    hasAnyPermission,
+    hasPermission,
+    isLoading: isAuthLoading,
+    isSuperAdmin,
+  } = useAuthorization()
 
   const canReadCustomers = hasAnyPermission(['customer.read.all', 'customer.read.assigned'])
   const canCreateCustomer = hasPermission('customer.create')
+  const canUpdateCustomer = hasPermission('customer.update')
   const canDeleteCustomer = hasPermission('customer.delete')
-  const canImportCrm = hasAnyPermission(['customer.create', 'customer.update', 'pet.create', 'pet.update'])
+  const canImportCrm = hasAnyPermission([
+    'customer.create',
+    'customer.update',
+    'pet.create',
+    'pet.update',
+  ])
 
   const [search, setSearch] = useState('')
   const [tier, setTier] = useState('')
   const [isActiveFilter, setIsActiveFilter] = useState('')
 
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(15)
+  const [pageSize, setPageSize] = useState(20)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
   const reportSource = searchParams.get('from')
@@ -122,15 +203,14 @@ export function CustomerList() {
     reportTab === 'customers' &&
     Boolean(scopedDateFrom && scopedDateTo)
 
-  // System hook for data-list standard
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
-    initialVisibleColumns: ['code', 'name', 'contact', 'group', 'petCount', 'debt', 'tier', 'spent', 'status'],
+    initialVisibleColumns: INITIAL_VISIBLE_COLUMNS,
     initialTopFilterVisibility: { tier: true, status: false },
-    storageKey: 'customer-list-columns-v4',
+    storageKey: 'customer-list-columns-v5',
   })
 
-  const { topFilterVisibility, columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } = dataListState
+  const { columnSort, orderedVisibleColumns, visibleColumns, columnOrder } = dataListState
 
   useEffect(() => {
     if (isAuthLoading) return
@@ -144,14 +224,28 @@ export function CustomerList() {
     const nextTier = searchParams.get('tier') ?? ''
     const nextStatus = searchParams.get('status') ?? ''
     const nextPage = Number(searchParams.get('page') ?? '1')
-    const nextPageSize = Number(searchParams.get('limit') ?? '15')
+    const nextPageSize = Number(searchParams.get('limit') ?? '20')
 
     setSearch((current) => (current !== nextSearch ? nextSearch : current))
     setTier((current) => (current !== nextTier ? nextTier : current))
     setIsActiveFilter((current) => (current !== nextStatus ? nextStatus : current))
-    setPage((current) => (Number.isFinite(nextPage) && nextPage > 0 ? (current !== nextPage ? nextPage : current) : current !== 1 ? 1 : current))
+    setPage((current) =>
+      Number.isFinite(nextPage) && nextPage > 0
+        ? current !== nextPage
+          ? nextPage
+          : current
+        : current !== 1
+          ? 1
+          : current,
+    )
     setPageSize((current) =>
-      Number.isFinite(nextPageSize) && nextPageSize > 0 ? (current !== nextPageSize ? nextPageSize : current) : current !== 15 ? 15 : current,
+      Number.isFinite(nextPageSize) && nextPageSize > 0
+        ? current !== nextPageSize
+          ? nextPageSize
+          : current
+        : current !== 20
+          ? 20
+          : current,
     )
   }, [searchParams])
 
@@ -172,7 +266,7 @@ export function CustomerList() {
     if (page > 1) nextParams.set('page', String(page))
     else nextParams.delete('page')
 
-    if (pageSize !== 15) nextParams.set('limit', String(pageSize))
+    if (pageSize !== 20) nextParams.set('limit', String(pageSize))
     else nextParams.delete('limit')
 
     const currentQuery = searchParams.toString()
@@ -180,7 +274,17 @@ export function CustomerList() {
     if (currentQuery !== nextQuery) {
       router.replace(nextQuery ? `/customers?${nextQuery}` : '/customers', { scroll: false })
     }
-  }, [canReadCustomers, isActiveFilter, isAuthLoading, page, pageSize, router, search, searchParams, tier])
+  }, [
+    canReadCustomers,
+    isActiveFilter,
+    isAuthLoading,
+    page,
+    pageSize,
+    router,
+    search,
+    searchParams,
+    tier,
+  ])
 
   // ── Queries ──────────────────────────────────────────────────────────────────
   const { data: groupsData } = useQuery({
@@ -189,6 +293,7 @@ export function CustomerList() {
       const res = await api.get('/customer-groups')
       return (res.data.data ?? []) as Array<{ id: string; name: string; color?: string }>
     },
+    staleTime: 5 * 60 * 1000,
   })
 
   const groupMap = useMemo(() => {
@@ -197,32 +302,35 @@ export function CustomerList() {
     return map
   }, [groupsData])
 
-  const customerFilters = useMemo(() => ({
-    search,
-    tier: tier || undefined,
-    isActive: isActiveFilter === '' ? undefined : isActiveFilter === 'true',
-    branchId: scopedBranchId,
-    dateFrom: shouldApplyReportActivityRange ? scopedDateFrom : undefined,
-    dateTo: shouldApplyReportActivityRange ? scopedDateTo : undefined,
-    page,
-    limit: pageSize,
-    sortBy: columnSort.columnId || undefined,
-    sortOrder: (columnSort.direction as 'asc' | 'desc') || undefined,
-  }), [
-    columnSort.columnId,
-    columnSort.direction,
-    isActiveFilter,
-    page,
-    pageSize,
-    scopedBranchId,
-    scopedDateFrom,
-    scopedDateTo,
-    search,
-    shouldApplyReportActivityRange,
-    tier,
-  ])
+  const customerFilters = useMemo(
+    () => ({
+      search,
+      tier: tier || undefined,
+      isActive: isActiveFilter === '' ? undefined : isActiveFilter === 'true',
+      branchId: scopedBranchId,
+      dateFrom: shouldApplyReportActivityRange ? scopedDateFrom : undefined,
+      dateTo: shouldApplyReportActivityRange ? scopedDateTo : undefined,
+      page,
+      limit: pageSize,
+      sortBy: columnSort.columnId || undefined,
+      sortOrder: (columnSort.direction as 'asc' | 'desc') || undefined,
+    }),
+    [
+      columnSort.columnId,
+      columnSort.direction,
+      isActiveFilter,
+      page,
+      pageSize,
+      scopedBranchId,
+      scopedDateFrom,
+      scopedDateTo,
+      search,
+      shouldApplyReportActivityRange,
+      tier,
+    ],
+  )
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: [
       'customers',
       search,
@@ -240,19 +348,22 @@ export function CustomerList() {
   })
 
   // ── Computation ──────────────────────────────────────────────────────────────
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const rawCustomers = data?.data ?? []
+  const rawCustomers = useMemo(() => data?.data ?? [], [data?.data])
   const total = data?.total ?? 0
-  const totalPages = data?.totalPages ?? 1
+  const totalPages = Math.max(1, data?.totalPages ?? 1)
 
   const processedCustomers = useMemo(
-    () => rawCustomers.map((customer: any) => ({ ...customer, points: getDisplayPoints(customer.points) })),
+    () =>
+      rawCustomers.map((customer: any) => ({
+        ...customer,
+        points: getDisplayPoints(customer.points),
+      })),
     [rawCustomers],
   )
 
   const visibleRowIds = useMemo(
     () => processedCustomers.map((c: any) => `c:${c.id}`),
-    [processedCustomers]
+    [processedCustomers],
   )
 
   const {
@@ -262,16 +373,34 @@ export function CustomerList() {
     clearSelection,
     allVisibleSelected,
   } = useDataListSelection(visibleRowIds)
+
   const selectedCustomerIds = useMemo(
     () => Array.from(selectedRowIds).map((id) => id.replace(/^c:/, '')),
     [selectedRowIds],
   )
 
+  const pageSummary = useMemo(() => {
+    const targetRows =
+      selectedCustomerIds.length > 0
+        ? processedCustomers.filter((c: any) => selectedCustomerIds.includes(c.id))
+        : processedCustomers
+    return targetRows.reduce(
+      (acc: { spent: number; debt: number }, c: any) => {
+        acc.spent += Number(c.totalSpent || 0)
+        acc.debt += Number(c.debt || 0)
+        return acc
+      },
+      { spent: 0, debt: 0 },
+    )
+  }, [processedCustomers, selectedCustomerIds])
+
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => customerApi.bulkDeleteCustomers(ids),
     onSuccess: (result) => {
-      if (result.deletedIds.length > 0) toast.success(`Đã xóa ${result.deletedIds.length} khách hàng`)
-      if (result.blocked.length > 0) toast.error(`${result.blocked.length} khách hàng không thể xóa`)
+      if (result.deletedIds.length > 0)
+        toast.success(`Đã xóa ${result.deletedIds.length} khách hàng`)
+      if (result.blocked.length > 0)
+        toast.error(`${result.blocked.length} khách hàng không thể xóa`)
       queryClient.invalidateQueries({ queryKey: ['customers'] })
       clearSelection()
     },
@@ -280,383 +409,530 @@ export function CustomerList() {
     },
   })
 
-  const toggleColumnSort = (columnId: DisplayColumnId) => {
-    if (!SORTABLE_COLUMNS.has(columnId)) return
-    dataListState.toggleColumnSort(columnId)
-  }
+  const hasActiveFilters = Boolean(
+    search.trim() || tier || isActiveFilter || reportSource === 'reports',
+  )
 
   const clearFilters = () => {
     setTier('')
     setIsActiveFilter('')
     setSearch('')
     setPage(1)
+    if (reportSource === 'reports') {
+      router.replace('/customers')
+    }
   }
 
-  // ── Layout Components ─────────────────────────────────────────────────────────
-
-  const activeColumns = useMemo(() => {
-    return orderedVisibleColumns.map((id) => {
-      const col = COLUMN_OPTIONS.find((c) => c.id === id)!
-      return { ...col, id: id as DisplayColumnId }
+  const handleResetColumns = () => {
+    try {
+      window.localStorage.removeItem('customer-list-columns-v5')
+    } catch {
+      // ignore storage errors
+    }
+    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS)
+    COLUMN_OPTIONS.forEach((col) => {
+      const shouldShow = defaultVisible.has(col.id)
+      if (visibleColumns.has(col.id) !== shouldShow) {
+        dataListState.toggleColumn(col.id)
+      }
     })
+  }
+
+  // Ensure sticky-left 'code' stays first among active columns
+  const activeColumns = useMemo(() => {
+    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]))
+    const list: DenseColumnDef<DisplayColumnId>[] = []
+    const codeCol = colMap.get('code')
+    if (codeCol) list.push(codeCol)
+    for (const id of orderedVisibleColumns) {
+      if (id === 'code') continue
+      const col = colMap.get(id)
+      if (col) list.push(col)
+    }
+    return list
   }, [orderedVisibleColumns])
 
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
   const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawCustomers.length)
 
   if (isAuthLoading) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Đang kiểm tra quyền truy cập...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
+        Đang kiểm tra quyền truy cập...
+      </div>
+    )
   }
 
   if (!canReadCustomers) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Đang chuyển hướng...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
+        Đang chuyển hướng...
+      </div>
+    )
   }
 
-  // ── Render ───────────────────────────────────────────────────────────────────
-  return (
-    <DataListShell>
-      {reportSource === 'reports' ? (
-        <div className="mx-4 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-primary-500/15 bg-primary-500/5 px-4 py-3 text-sm text-foreground">
-          <span className="font-semibold text-primary-600">Đang mở từ báo cáo</span>
-          {scopedBranchId ? <span className="rounded-full bg-background px-3 py-1 text-xs">Chi nhánh: {scopedBranchId}</span> : null}
-          {scopedDateFrom && scopedDateTo ? (
-            <span className="rounded-full bg-background px-3 py-1 text-xs">
-              Phạm vi ngày: {scopedDateFrom} đến {scopedDateTo}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* Toolbar */}
-      <DataListToolbar
-        searchValue={search}
-        onSearchChange={(v) => { setSearch(v); setPage(1) }}
-        searchPlaceholder="Tìm kiếm khách hàng..."
-        showColumnToggle={true}
-        showFilterToggle={true}
-        filterSlot={
-          <>
-            {/* Top filter: Tier */}
-            {topFilterVisibility.tier && (
-              <select
-                value={tier}
-                onChange={(e) => { setTier(e.target.value); setPage(1) }}
-                className={toolbarSelectClass}
-              >
-                <option value="">Tất cả hạng</option>
-                <option value="BRONZE">🥉 Đồng</option>
-                <option value="SILVER">🥈 Bạc</option>
-                <option value="GOLD">🥇 Vàng</option>
-                <option value="DIAMOND">💎 Kim cương</option>
-              </select>
-            )}
-
-            {/* Top filter: Status */}
-            {topFilterVisibility.status && (
-              <select
-                value={isActiveFilter}
-                onChange={(e) => { setIsActiveFilter(e.target.value); setPage(1) }}
-                className={toolbarSelectClass}
-              >
-                <option value="">Tất cả trạng thái</option>
-                <option value="true">✅ Hoạt động</option>
-                <option value="false">🚫 Vô hiệu hoá</option>
-              </select>
-            )}
-          </>
-        }
-        columnPanelContent={
-          <DataListColumnPanel
-            columns={COLUMN_OPTIONS}
-            columnOrder={columnOrder}
-            visibleColumns={visibleColumns}
-            sortInfo={columnSort}
-            sortableColumns={SORTABLE_COLUMNS}
-            draggingColumnId={draggingColumnId}
-            onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
-            onReorder={(sourceId, targetId) => dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)}
-            onToggleSort={(id) => toggleColumnSort(id as DisplayColumnId)}
-            onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
-            onDragEnd={() => dataListState.setDraggingColumnId(null)}
-          />
-        }
-        extraActions={
-          <div className="flex items-center gap-2">
-            <CrmImportExportDropdown
-              canImport={canImportCrm}
-              customerFilters={customerFilters}
-              selectedCustomerIds={selectedCustomerIds}
-              currentPageCount={processedCustomers.length}
-              totalCustomerCount={total}
-              onImported={() => {
-                queryClient.invalidateQueries({ queryKey: ['customers'] })
-                queryClient.invalidateQueries({ queryKey: ['pets'] })
-              }}
-            />
-            {canCreateCustomer ? (
-              <button
-                type="button"
-                onClick={async () => { setEditingCustomer(null); setIsModalOpen(true) }}
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-              >
-                <Plus size={15} /> Thêm khách hàng
-              </button>
+  const renderCellContent = (c: any, columnId: DisplayColumnId) => {
+    switch (columnId) {
+      case 'name':
+        return (
+          <div className="min-w-0">
+            <div className="text-foreground-base group-hover:text-primary-600 dark:group-hover:text-primary-400 truncate text-[13px] font-semibold">
+              {c.fullName}
+            </div>
+            {c.notes ? (
+              <div className="text-foreground-muted max-w-[200px] truncate text-[11px]">
+                {c.notes}
+              </div>
             ) : null}
           </div>
+        )
+      case 'contact':
+        return (
+          <div className="min-w-0">
+            <div className="text-foreground-base text-[12.5px] font-medium tabular-nums">
+              {c.phone || '—'}
+            </div>
+            {c.email ? (
+              <div className="text-foreground-muted max-w-[160px] truncate text-[11px]">
+                {c.email}
+              </div>
+            ) : null}
+          </div>
+        )
+      case 'group':
+        return c.groupId && groupMap[c.groupId] ? (
+          <span className="text-foreground-secondary inline-flex items-center gap-1.5 text-[12px] font-medium">
+            {groupMap[c.groupId].color ? (
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: groupMap[c.groupId].color }}
+              />
+            ) : null}
+            <span className="truncate">{groupMap[c.groupId].name}</span>
+          </span>
+        ) : (
+          <span className="text-foreground-muted text-[12px]">—</span>
+        )
+      case 'address':
+        return (
+          <div className="text-foreground-muted flex max-w-[210px] items-center gap-1 text-[12px]">
+            <MapPin size={11} className="shrink-0 opacity-70" />
+            <span className="truncate">{c.address || '—'}</span>
+          </div>
+        )
+      case 'petCount':
+        return (
+          <span className="bg-background-tertiary text-foreground-secondary inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[11.5px] font-semibold tabular-nums">
+            {c.pets?.length || 0}
+          </span>
+        )
+      case 'petNames':
+        return (
+          <div
+            className="text-foreground-muted max-w-[170px] truncate text-[12px]"
+            title={c.pets?.map((p: any) => p.name).join(', ')}
+          >
+            {c.pets?.map((p: any) => p.name).join(', ') || '—'}
+          </div>
+        )
+      case 'debt':
+        return (
+          <span
+            className={cn(
+              'text-[12.5px] font-semibold tabular-nums',
+              (c.debt ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground-secondary',
+            )}
+          >
+            {formatCurrency(c.debt ?? 0)}
+          </span>
+        )
+      case 'spaCount':
+        return (
+          <span className="text-foreground-secondary text-[12.5px] tabular-nums">
+            {c.pets?.reduce((sum: number, p: any) => sum + (p._count?.groomingSessions || 0), 0) ||
+              0}
+          </span>
+        )
+      case 'hotelCount':
+        return (
+          <span className="text-foreground-secondary text-[12.5px] tabular-nums">
+            {c._count?.hotelStays || 0}
+          </span>
+        )
+      case 'tier':
+        return <TierBadge tier={c.tier} />
+      case 'points':
+        return (
+          <span className="text-foreground-base text-[12.5px] font-semibold tabular-nums">
+            {(c.points ?? 0).toLocaleString('vi-VN')}
+          </span>
+        )
+      case 'spent':
+        return (
+          <span className="text-foreground-base text-[13px] font-semibold tabular-nums">
+            {formatCurrency(c.totalSpent ?? 0)}
+          </span>
+        )
+      case 'orders':
+        return (
+          <span className="bg-background-tertiary text-foreground-secondary inline-flex items-center rounded px-1.5 py-0.5 text-[11.5px] font-medium tabular-nums">
+            {c.totalOrders ?? 0}
+          </span>
+        )
+      case 'created':
+        return (
+          <span className="text-foreground-muted inline-flex items-center gap-1 text-[12px] tabular-nums">
+            <CalendarDays size={11} className="shrink-0 opacity-70" />
+            {c.createdAt ? new Date(c.createdAt).toLocaleDateString('vi-VN') : '—'}
+          </span>
+        )
+      case 'status':
+        return c.isActive !== false ? (
+          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <BadgeCheck size={11} />
+            Hoạt động
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+            <AlertCircle size={11} />
+            Vô hiệu
+          </span>
+        )
+      default:
+        return null
+    }
+  }
+
+  return (
+    <>
+      <DataListPage
+        tabs={
+          <PageTabs
+            fluid
+            sticky={false}
+            tabs={TIER_TABS.map((t) => (t.id === tier ? { ...t, badge: total } : t))}
+            activeTab={tier}
+            onChange={(nextTier) => {
+              setTier(nextTier)
+              setPage(1)
+              clearSelection()
+            }}
+            rightSlot={
+              <Link
+                href="/pets"
+                className="border-input-border bg-background-base text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium transition-colors"
+              >
+                Quản lý thú cưng
+                <ExternalLink size={11} />
+              </Link>
+            }
+          />
         }
-      />
+        toolbar={
+          <FilterBar
+            searchValue={search}
+            onSearchChange={(v) => {
+              setSearch(v)
+              setPage(1)
+            }}
+            searchPlaceholder="Tìm tên, mã KH, SĐT, email..."
+            filters={
+              <>
+                <FilterSelectChip
+                  ariaLabel="Lọc theo trạng thái"
+                  value={isActiveFilter}
+                  onChange={(value) => {
+                    setIsActiveFilter(value)
+                    setPage(1)
+                  }}
+                  options={STATUS_OPTIONS}
+                />
+                {reportSource === 'reports' ? (
+                  <FilterChip
+                    label={
+                      scopedDateFrom && scopedDateTo
+                        ? `Từ báo cáo: ${scopedDateFrom} → ${scopedDateTo}`
+                        : 'Mở từ báo cáo'
+                    }
+                    onRemove={() => router.replace('/customers')}
+                  />
+                ) : null}
+              </>
+            }
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={clearFilters}
+            actions={
+              <>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  disabled={isFetching}
+                  className={toolbarIconButtonClass}
+                  title="Làm mới danh sách"
+                >
+                  <RefreshCw size={14} className={cn(isFetching && 'animate-spin')} />
+                  <span className="hidden lg:inline">Làm mới</span>
+                </button>
 
-      {/* ── Filter Panel ────────────────────────────────── */}
-      <DataListFilterPanel onClearAll={clearFilters}>
-        <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
-            <span className="inline-flex items-center gap-2">
-              <BadgeCheck size={14} className="text-primary-500" />
-              Hạng thành viên
-            </span>
-            <button
-              type="button"
-              onClick={() => dataListState.toggleTopFilterVisibility('tier')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.tier ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
-            >
-              {topFilterVisibility.tier ? <Pin size={12} /> : <PinOff size={12} />}
-            </button>
-          </span>
-          <select
-            value={tier}
-            onChange={(e) => { setTier(e.target.value); setPage(1) }}
-            className={filterSelectClass}
-          >
-            <option value="">Tất cả hạng</option>
-            <option value="BRONZE">🥉 Đồng</option>
-            <option value="SILVER">🥈 Bạc</option>
-            <option value="GOLD">🥇 Vàng</option>
-            <option value="DIAMOND">💎 Kim cương</option>
-          </select>
-        </label>
+                <ColumnConfigButton
+                  columns={COLUMN_OPTIONS}
+                  columnOrder={columnOrder}
+                  visibleColumns={visibleColumns}
+                  lockedColumnIds={LOCKED_COLUMNS}
+                  onToggle={(id) => dataListState.toggleColumn(id)}
+                  onReorder={(sourceId, targetId) =>
+                    dataListState.reorderColumn(sourceId, targetId)
+                  }
+                  onReset={handleResetColumns}
+                />
 
-        <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
-            <span className="inline-flex items-center gap-2">
-              <AlertCircle size={14} className="text-primary-500" />
-              Trạng thái
-            </span>
-            <button
-              type="button"
-              onClick={() => dataListState.toggleTopFilterVisibility('status')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.status ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
-            >
-              {topFilterVisibility.status ? <Pin size={12} /> : <PinOff size={12} />}
-            </button>
-          </span>
-          <select
-            value={isActiveFilter}
-            onChange={(e) => { setIsActiveFilter(e.target.value); setPage(1) }}
-            className={filterSelectClass}
-          >
-            <option value="">Tất cả</option>
-            <option value="true">✅ Hoạt động</option>
-            <option value="false">🚫 Vô hiệu hoá</option>
-          </select>
-        </label>
-      </DataListFilterPanel>
-
-
-      {/* Table */}
-      <DataListTable
-        columns={activeColumns}
-        isLoading={isLoading}
-        isEmpty={!isLoading && processedCustomers.length === 0}
-        emptyText="Không tìm thấy khách hàng nào phù hợp."
-        allSelected={allVisibleSelected}
-        onSelectAll={toggleSelectAllVisible}
-        footer={
-          <DataListPagination
-            page={page}
-            totalPages={totalPages}
-            pageSize={pageSize}
-            total={total}
-            rangeStart={rangeStart}
-            rangeEnd={rangeEnd}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
-            pageSizeOptions={[20, 50, 100]}
-            attachedToTable
-            totalItemText={
-              <p className="shrink-0 text-xs text-foreground-muted">
-                Tổng <strong className="text-foreground">{total}</strong> khách hàng
-                {search && <span> · tìm kiếm &quot;{search}&quot;</span>}
-              </p>
+                <CrmImportExportDropdown
+                  canImport={canImportCrm}
+                  customerFilters={customerFilters}
+                  selectedCustomerIds={selectedCustomerIds}
+                  currentPageCount={processedCustomers.length}
+                  totalCustomerCount={total}
+                  onImported={() => {
+                    queryClient.invalidateQueries({ queryKey: ['customers'] })
+                    queryClient.invalidateQueries({ queryKey: ['pets'] })
+                  }}
+                />
+              </>
+            }
+            primaryAction={
+              canCreateCustomer ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCustomer(null)
+                    setIsModalOpen(true)
+                  }}
+                  className={toolbarPrimaryButtonClass}
+                >
+                  <Plus size={14} />
+                  Thêm khách hàng
+                </button>
+              ) : null
             }
           />
         }
         bulkBar={
-          selectedRowIds.size > 0 ? (
-            <DataListBulkBar
-              selectedCount={selectedRowIds.size}
-              onClear={clearSelection}
-            >
-              {canDeleteCustomer && isSuperAdmin() && (
-                <button
-                  type="button"
-                  aria-label="Xóa khách hàng đã chọn"
-                  title="Xóa khách hàng đã chọn"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-error/20 bg-error/10 text-error transition-colors hover:bg-error/20"
-                  onClick={async () => {
-                    if (await confirmDialog(`Xóa ${selectedCustomerIds.length} khách hàng đã chọn?`)) {
-                      bulkDeleteMutation.mutate(selectedCustomerIds)
-                    }
-                  }}
-                  disabled={bulkDeleteMutation.isPending}
-                >
-                  <Trash2 size={13} />
-                </button>
-              )}
-            </DataListBulkBar>
-          ) : undefined
+          <DenseBulkBar selectedCount={selectedRowIds.size} onClear={clearSelection}>
+            {canDeleteCustomer && isSuperAdmin() ? (
+              <button
+                type="button"
+                disabled={bulkDeleteMutation.isPending}
+                onClick={async () => {
+                  if (
+                    await confirmDialog(`Xóa ${selectedCustomerIds.length} khách hàng đã chọn?`)
+                  ) {
+                    bulkDeleteMutation.mutate(selectedCustomerIds)
+                  }
+                }}
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/15 disabled:opacity-50 dark:text-rose-400"
+              >
+                <Trash2 size={12} />
+                Xóa ({selectedCustomerIds.length})
+              </button>
+            ) : null}
+          </DenseBulkBar>
         }
       >
-        {processedCustomers.map((c: any) => {
-          const rowId = `c:${c.id}`
-          const isSelected = selectedRowIds.has(rowId)
-
-          return (
-            <tr
-              key={c.id}
-              className={`border-b border-border/50 transition-colors hover:bg-background-secondary/40 ${isSelected ? 'bg-primary-500/5' : ''}`}
-            >
-              <td className="w-10 px-3 py-3">
-                <TableCheckbox
-                  checked={isSelected}
-                  onCheckedChange={(checked, shiftKey) => toggleRowSelection(rowId, shiftKey)}
-                />
-              </td>
-              {orderedVisibleColumns.map(columnId => {
-                switch (columnId) {
-                  case 'code': return (
-                    <td key={columnId} className="px-3 py-3 w-24">
-                      <span className="font-mono text-xs font-semibold text-primary-500 bg-primary-500/10 px-2 py-0.5 rounded-md">
-                        {c.customerCode || '--'}
+        <DenseDataTable
+          columns={activeColumns}
+          selectable
+          allSelected={allVisibleSelected}
+          onSelectAll={toggleSelectAllVisible}
+          hasActionsColumn
+          actionsLabel="Thao tác"
+          actionsWidth="w-[78px]"
+          isLoading={isLoading}
+          isError={isError}
+          isEmpty={!isLoading && !isError && processedCustomers.length === 0}
+          errorState={<ErrorState onRetry={() => refetch()} />}
+          emptyState={
+            <EmptyState
+              icon={<Users size={18} strokeWidth={1.75} />}
+              title={
+                hasActiveFilters ? 'Không tìm thấy khách hàng phù hợp' : 'Chưa có khách hàng nào'
+              }
+              description={
+                hasActiveFilters
+                  ? 'Thử thay đổi từ khóa tìm kiếm hoặc bỏ bớt điều kiện lọc.'
+                  : 'Thêm khách hàng đầu tiên để quản lý hồ sơ, thú cưng và tích điểm.'
+              }
+              action={
+                hasActiveFilters ? (
+                  <button type="button" onClick={clearFilters} className={toolbarIconButtonClass}>
+                    Xóa bộ lọc
+                  </button>
+                ) : canCreateCustomer ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCustomer(null)
+                      setIsModalOpen(true)
+                    }}
+                    className={toolbarPrimaryButtonClass}
+                  >
+                    <Plus size={14} />
+                    Thêm khách hàng
+                  </button>
+                ) : null
+              }
+            />
+          }
+          footer={
+            <StickyTableFooter
+              page={page}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              total={total}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              onPageChange={(nextPage) => {
+                setPage(nextPage)
+                clearSelection()
+              }}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize)
+                setPage(1)
+                clearSelection()
+              }}
+              pageSizeOptions={[20, 50, 100]}
+              summarySlot={
+                <>
+                  <span>
+                    Tổng{' '}
+                    <strong className="text-foreground-base font-semibold tabular-nums">
+                      {total}
+                    </strong>{' '}
+                    khách hàng
+                  </span>
+                  {processedCustomers.length > 0 ? (
+                    <>
+                      <span className="text-border hidden sm:inline">|</span>
+                      <span className="hidden sm:inline">
+                        {selectedCustomerIds.length > 0
+                          ? `Đã chọn (${selectedCustomerIds.length}) — Chi tiêu:`
+                          : 'Chi tiêu trang:'}{' '}
+                        <strong className="text-foreground-base font-semibold tabular-nums">
+                          {formatCurrency(pageSummary.spent)}
+                        </strong>
                       </span>
-                    </td>
-                  );
-                  case 'name': return (
-                    <td key={columnId} className="px-3 py-3 min-w-[180px]">
-                      <div
-                        onClick={() => router.push(`/customers/${c.id}`)}
-                        className="flex items-center gap-1.5 font-semibold text-foreground cursor-pointer hover:text-primary-500 transition-colors"
-                      >
-                        {c.fullName}
-                      </div>
-                      {c.notes && <div className="text-xs text-foreground-muted mt-0.5 truncate max-w-[180px]">{c.notes}</div>}
-                    </td>
-                  );
-                  case 'contact': return (
-                    <td key={columnId} className="px-3 py-3 min-w-[140px]">
-                      <div className="text-sm font-medium text-foreground">{c.phone || '--'}</div>
-                      {c.email && <div className="text-xs text-foreground-muted mt-0.5">{c.email}</div>}
-                    </td>
-                  );
-                  case 'group': return (
-                    <td key={columnId} className="px-3 py-3 min-w-[120px]">
-                      {c.groupId && groupMap[c.groupId] ? (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-foreground">
-                          {groupMap[c.groupId].color && (
-                            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: groupMap[c.groupId].color }} />
-                          )}
-                          {groupMap[c.groupId].name}
+                      {pageSummary.debt > 0 ? (
+                        <span className="hidden md:inline">
+                          Công nợ:{' '}
+                          <strong className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                            {formatCurrency(pageSummary.debt)}
+                          </strong>
                         </span>
-                      ) : <span className="text-[11px] text-foreground-muted">--</span>}
-                    </td>
-                  );
-                  case 'address': return (
-                    <td key={columnId} className="px-3 py-3 min-w-[160px]">
-                      <div className="flex items-start gap-1">
-                        <MapPin size={12} className="text-foreground-muted mt-0.5 shrink-0" />
-                        <span className="text-xs text-foreground-muted line-clamp-2">{c.address || '--'}</span>
-                      </div>
-                    </td>
-                  );
-                  case 'petCount': return (
-                    <td key={columnId} className="px-3 py-3 w-20">
-                      <div className="text-sm font-medium">{c.pets?.length || 0}</div>
-                    </td>
-                  );
-                  case 'petNames': return (
-                    <td key={columnId} className="px-3 py-3 min-w-[120px]">
-                      <div className="text-sm text-foreground-muted line-clamp-2" title={c.pets?.map((p: any) => p.name).join(', ')}>
-                        {c.pets?.map((p: any) => p.name).join(', ') || '--'}
-                      </div>
-                    </td>
-                  );
-                  case 'debt': return (
-                    <td key={columnId} className="px-3 py-3 w-28">
-                      <div className={`text-sm font-semibold ${(c.debt ?? 0) > 0 ? 'text-error' : 'text-foreground'}`}>
-                        {(c.debt ?? 0).toLocaleString('vi-VN')} đ
-                      </div>
-                    </td>
-                  );
-                  case 'spaCount': return (
-                    <td key={columnId} className="px-3 py-3 w-24">
-                      <div className="text-sm text-foreground-muted">{c.pets?.reduce((sum: number, p: any) => sum + (p._count?.groomingSessions || 0), 0) || 0}</div>
-                    </td>
-                  );
-                  case 'hotelCount': return (
-                    <td key={columnId} className="px-3 py-3 w-24">
-                      <div className="text-sm text-foreground-muted">{c._count?.hotelStays || 0}</div>
-                    </td>
-                  );
-                  case 'tier': return (
-                    <td key={columnId} className="px-3 py-3 w-28">
-                      <TierBadge tier={c.tier} />
-                    </td>
-                  );
-                  case 'points': return (
-                    <td key={columnId} className="px-3 py-3 w-28">
-                      <div className="text-sm font-semibold">{(c.points ?? 0).toLocaleString()} điểm</div>
-                    </td>
-                  );
-                  case 'spent': return (
-                    <td key={columnId} className="px-3 py-3 w-32">
-                      <div className="text-sm font-semibold text-foreground">
-                        {(c.totalSpent ?? 0).toLocaleString('vi-VN')} đ
-                      </div>
-                    </td>
-                  );
-                  case 'orders': return (
-                    <td key={columnId} className="px-3 py-3 w-24">
-                      <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-background-tertiary text-xs text-foreground-muted font-medium">
-                        {c.totalOrders ?? 0} đơn
-                      </div>
-                    </td>
-                  );
-                  case 'created': return (
-                    <td key={columnId} className="px-3 py-3 w-28 text-xs text-foreground-muted">
-                      <div className="flex items-center gap-1">
-                        <CalendarDays size={12} />
-                        {c.createdAt ? new Date(c.createdAt).toLocaleDateString('vi-VN') : '--'}
-                      </div>
-                    </td>
-                  );
-                  case 'status': return (
-                    <td key={columnId} className="px-3 py-3 w-32">
-                      {c.isActive !== false ? (
-                        <span className="badge-success"><BadgeCheck size={11} /> Hoạt động</span>
-                      ) : (
-                        <span className="badge-error"><AlertCircle size={11} /> Vô hiệu</span>
-                      )}
-                    </td>
-                  );
-                }
-              })}
-            </tr>
-          )
-        })}
-      </DataListTable>
+                      ) : null}
+                    </>
+                  ) : null}
+                </>
+              }
+            />
+          }
+        >
+          {processedCustomers.map((c: any) => {
+            const rowId = `c:${c.id}`
+            const isSelected = selectedRowIds.has(rowId)
+            const detailHref = `/customers/${c.id}`
 
-      <CustomerFormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} initialData={editingCustomer} />
-    </DataListShell>
+            return (
+              <tr
+                key={c.id}
+                onClick={() => router.push(detailHref)}
+                className={getDenseRowClass(isSelected, true)}
+              >
+                <DenseStickyCheckboxCell
+                  checked={isSelected}
+                  selected={isSelected}
+                  onCheckedChange={(_checked, shiftKey) => toggleRowSelection(rowId, shiftKey)}
+                />
+
+                {activeColumns.map((col) => {
+                  if (col.id === 'code') {
+                    return (
+                      <DenseStickyLeftCell
+                        key={col.id}
+                        selected={isSelected}
+                        className={cn('whitespace-nowrap', col.width, col.minWidth)}
+                      >
+                        <Link
+                          href={detailHref}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-primary-700 dark:text-primary-400 font-mono text-[12.5px] font-bold hover:underline"
+                        >
+                          {c.customerCode || '—'}
+                        </Link>
+                      </DenseStickyLeftCell>
+                    )
+                  }
+
+                  const alignClass =
+                    col.align === 'right'
+                      ? 'text-right'
+                      : col.align === 'center'
+                        ? 'text-center'
+                        : 'text-left'
+
+                  return (
+                    <td
+                      key={col.id}
+                      className={cn(
+                        'border-border/60 whitespace-nowrap border-b border-r px-2.5 py-1.5 last:border-r-0',
+                        alignClass,
+                        getPriorityCellClass(col.priority),
+                        col.width,
+                        col.minWidth,
+                      )}
+                    >
+                      {renderCellContent(c, col.id)}
+                    </td>
+                  )
+                })}
+
+                <DenseStickyRightCell selected={isSelected} className="w-[78px]">
+                  <div className="flex items-center justify-center gap-1">
+                    <Link
+                      href={detailHref}
+                      title="Xem hồ sơ khách hàng"
+                      aria-label={`Xem khách hàng ${c.fullName}`}
+                      className="text-foreground-muted hover:bg-background-tertiary hover:text-primary-600 inline-flex h-6 w-6 items-center justify-center rounded transition-colors"
+                    >
+                      <ExternalLink size={13} />
+                    </Link>
+                    {canUpdateCustomer ? (
+                      <button
+                        type="button"
+                        title="Sửa nhanh"
+                        aria-label={`Sửa khách hàng ${c.fullName}`}
+                        onClick={() => {
+                          setEditingCustomer(c)
+                          setIsModalOpen(true)
+                        }}
+                        className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-6 w-6 items-center justify-center rounded transition-colors"
+                      >
+                        <Pencil size={13} />
+                      </button>
+                    ) : null}
+                  </div>
+                </DenseStickyRightCell>
+              </tr>
+            )
+          })}
+        </DenseDataTable>
+      </DataListPage>
+
+      {isModalOpen ? (
+        <CustomerFormModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          initialData={editingCustomer}
+        />
+      ) : null}
+    </>
   )
 }

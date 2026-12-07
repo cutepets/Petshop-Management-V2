@@ -1,33 +1,84 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, Phone, Mail, MapPin, Star, Edit2,
-  PawPrint, ShoppingBag, Receipt, Calendar,
-  AlertCircle, BadgeCheck, History, MinusCircle, PlusCircle, X,
+  AlertCircle,
+  ArrowLeft,
+  BadgeCheck,
+  Calendar,
+  Edit2,
+  History,
+  Mail,
+  MapPin,
+  MinusCircle,
+  PawPrint,
+  Phone,
+  Plus,
+  PlusCircle,
+  Receipt,
+  ShoppingBag,
+  Star,
 } from 'lucide-react'
 import { customerApi } from '@/lib/api/customer.api'
-import { CustomerFormModal } from '../_components/customer-form-modal'
-import { PetFormModal } from '../../pets/_components/pet-form-modal'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  FormField,
+  FormSection,
+  FormWorkspace,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
+import {
+  DenseDataTable,
+  EmptyState,
+  getPriorityCellClass,
+  toolbarPrimaryButtonClass,
+  type DenseColumnDef,
+} from '@/components/ui/dense-data-table'
+import { cn } from '@/lib/utils'
+
+const CustomerFormModal = dynamic(
+  () => import('../_components/customer-form-modal').then((mod) => mod.CustomerFormModal),
+  { ssr: false },
+)
+
+const PetFormModal = dynamic(
+  () => import('../../pets/_components/pet-form-modal').then((mod) => mod.PetFormModal),
+  { ssr: false },
+)
 
 // ── Tier config ────────────────────────────────────────────────────────────────
-const TIER_CONFIG: Record<string, { label: string; badgeClass: string; icon: string; barColor: string }> = {
-  BRONZE: { label: 'Đồng', badgeClass: 'badge-warning', icon: '🥉', barColor: 'bg-warning' },
-  SILVER: { label: 'Bạc', badgeClass: 'badge-gray', icon: '🥈', barColor: 'bg-foreground-muted' },
-  GOLD: { label: 'Vàng', badgeClass: 'badge-accent', icon: '🥇', barColor: 'bg-accent-500' },
-  DIAMOND: { label: 'Kim cương', badgeClass: 'badge-info', icon: '💎', barColor: 'bg-info' },
+const TIER_CONFIG: Record<string, { label: string; badgeClass: string; barColor: string }> = {
+  BRONZE: {
+    label: 'Đồng',
+    badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    barColor: 'bg-amber-500',
+  },
+  SILVER: {
+    label: 'Bạc',
+    badgeClass: 'border-slate-400/30 bg-slate-500/10 text-slate-700 dark:text-slate-300',
+    barColor: 'bg-slate-400',
+  },
+  GOLD: {
+    label: 'Vàng',
+    badgeClass: 'border-yellow-500/35 bg-yellow-500/12 text-yellow-700 dark:text-yellow-300',
+    barColor: 'bg-yellow-500',
+  },
+  DIAMOND: {
+    label: 'Kim cương',
+    badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+    barColor: 'bg-sky-500',
+  },
 }
-
-const TABS = [
-  { id: 'pets', label: 'Danh sách thú cưng', icon: PawPrint },
-  { id: 'orders', label: 'Lịch sử mua hàng', icon: ShoppingBag },
-  { id: 'points', label: 'Lịch sử điểm', icon: History },
-]
 
 const POINT_SOURCE_LABELS: Record<string, string> = {
   EXCEL_IMPORT: 'Nhập Excel',
@@ -36,38 +87,85 @@ const POINT_SOURCE_LABELS: Record<string, string> = {
   ORDER_REDEEM: 'Đổi điểm đơn hàng',
 }
 
+const ORDER_COLUMNS: DenseColumnDef[] = [
+  { id: 'orderNumber', label: 'Mã đơn', width: 'w-[140px]', priority: 1 },
+  { id: 'date', label: 'Ngày tạo', width: 'w-[120px]', priority: 2 },
+  { id: 'total', label: 'Tổng tiền', width: 'w-[140px]', align: 'right', priority: 1 },
+  { id: 'status', label: 'Trạng thái', width: 'w-[130px]', align: 'center', priority: 2 },
+  { id: 'payment', label: 'Thanh toán', width: 'w-[120px]', align: 'center', priority: 1 },
+]
+
+const POINT_COLUMNS: DenseColumnDef[] = [
+  { id: 'date', label: 'Thời gian', width: 'w-[116px]', priority: 1 },
+  { id: 'delta', label: 'Thay đổi', width: 'w-[100px]', align: 'right', priority: 1 },
+  { id: 'balance', label: 'Số dư', width: 'w-[130px]', align: 'right', priority: 2 },
+  { id: 'source', label: 'Nguồn', width: 'w-[160px]', priority: 2 },
+  { id: 'actor', label: 'Người thao tác', width: 'w-[150px]', priority: 3 },
+  { id: 'reason', label: 'Lý do', minWidth: 'min-w-[180px]', priority: 3 },
+]
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const fmt = (n?: number) => (n ?? 0).toLocaleString('vi-VN') + ' đ'
 const ymd = (d?: string) =>
-  d ? new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
-
-// ── Stat Card ─────────────────────────────────────────────────────────────────
+  d
+    ? new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : '—'
 const displayPoints = (points?: number | null) => Math.max(0, Number(points ?? 0) || 0)
 
-function StatCard({ label, value, sub, accent = false }: {
-  label: string; value: string | number; sub?: string; accent?: boolean
+function StatCard({
+  label,
+  value,
+  sub,
+  tone = 'default',
+}: {
+  label: string
+  value: string | number
+  sub?: string
+  tone?: 'default' | 'primary' | 'amber' | 'danger'
 }) {
+  const valueClass =
+    tone === 'primary'
+      ? 'text-primary-600 dark:text-primary-400'
+      : tone === 'amber'
+        ? 'text-amber-600 dark:text-amber-400'
+        : tone === 'danger'
+          ? 'text-rose-600 dark:text-rose-400'
+          : 'text-foreground-base'
+
   return (
-    <div className="card flex flex-col items-center justify-center text-center gap-1">
-      <p className={`text-2xl font-bold ${accent ? 'text-accent-500' : 'text-primary-500'}`}>{value}</p>
-      <p className="text-sm font-medium text-foreground">{label}</p>
-      {sub && <p className="text-xs text-foreground-muted">{sub}</p>}
+    <div className="border-border bg-background-secondary min-w-0 rounded-xl border px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <p className="text-foreground-muted text-[11.5px] font-medium">{label}</p>
+      <p
+        className={cn('mt-1 truncate text-[18px] font-bold tabular-nums leading-tight', valueClass)}
+      >
+        {value}
+      </p>
+      {sub ? <p className="text-foreground-muted mt-0.5 truncate text-[11px]">{sub}</p> : null}
     </div>
   )
 }
 
-// ── Info Row ──────────────────────────────────────────────────────────────────
-function InfoRow({ icon: Icon, label, value, isZalo = false }: {
-  icon: any; label: string; value?: string | null; isZalo?: boolean
+function InfoItem({
+  icon: Icon,
+  label,
+  value,
+  isZalo = false,
+}: {
+  icon: React.ComponentType<{ size?: number; className?: string }>
+  label: string
+  value?: string | null
+  isZalo?: boolean
 }) {
   return (
-    <div className="flex items-center gap-2 text-[13px]">
-      <Icon size={14} className="text-foreground-muted" />
-      <span className="text-foreground-muted">{label}:</span>
-      <span className="text-foreground font-medium">{value || '—'}</span>
-      {isZalo && value && (
-        <span className="ml-1 badge badge-info text-[10px]">Zalo</span>
-      )}
+    <div className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
+      <Icon size={13} className="text-foreground-muted shrink-0" />
+      <span className="text-foreground-muted shrink-0">{label}:</span>
+      <span className="text-foreground-base truncate font-medium">{value || '—'}</span>
+      {isZalo && value ? (
+        <span className="shrink-0 rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+          Zalo
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -83,17 +181,13 @@ export default function CustomerDetailPage() {
   const canAdjustPoints = hasRole(['SUPER_ADMIN', 'ADMIN'])
   const canCreatePet = hasPermission('pet.create')
   const canReadOrders = hasAnyPermission(['order.read.all', 'order.read.assigned'])
+
   const [activeTab, setActiveTab] = useState('pets')
   const [editOpen, setEditOpen] = useState(false)
   const [petFormOpen, setPetFormOpen] = useState(false)
   const [pointAdjustOpen, setPointAdjustOpen] = useState(false)
   const [pointDelta, setPointDelta] = useState('')
   const [pointReason, setPointReason] = useState('')
-
-  const visibleTabs = useMemo(
-    () => TABS.filter((tab) => (tab.id === 'orders' ? canReadOrders : true)),
-    [canReadOrders],
-  )
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['customer', id],
@@ -108,7 +202,8 @@ export default function CustomerDetailPage() {
   })
 
   const adjustPointsMutation = useMutation({
-    mutationFn: (payload: { delta: number; reason?: string }) => customerApi.adjustPoints(id, payload),
+    mutationFn: (payload: { delta: number; reason?: string }) =>
+      customerApi.adjustPoints(id, payload),
     onSuccess: () => {
       toast.success('Đã điều chỉnh điểm khách hàng')
       setPointDelta('')
@@ -123,6 +218,25 @@ export default function CustomerDetailPage() {
     },
   })
 
+  const customer = data?.data as any
+  const pointHistory = pointHistoryQuery.data?.data ?? []
+
+  const visibleTabs = useMemo<PageTabItem[]>(() => {
+    const items: PageTabItem[] = [
+      { id: 'pets', label: 'Thú cưng', icon: PawPrint, badge: customer?.pets?.length ?? 0 },
+    ]
+    if (canReadOrders) {
+      items.push({
+        id: 'orders',
+        label: 'Lịch sử mua hàng',
+        icon: ShoppingBag,
+        badge: customer?.orders?.length ?? 0,
+      })
+    }
+    items.push({ id: 'points', label: 'Lịch sử điểm', icon: History, badge: pointHistory.length })
+    return items
+  }, [canReadOrders, customer?.orders?.length, customer?.pets?.length, pointHistory.length])
+
   useEffect(() => {
     if (isAuthLoading) return
     if (!canReadCustomers) {
@@ -136,40 +250,52 @@ export default function CustomerDetailPage() {
     }
   }, [activeTab, visibleTabs])
 
-  if (isAuthLoading) return (
-    <div className="flex items-center justify-center h-[60vh] text-foreground-muted text-sm gap-3">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary-500" />
-      Đang kiểm tra quyền truy cập...
-    </div>
-  )
+  if (isAuthLoading) {
+    return (
+      <div className="text-foreground-muted flex h-[60vh] items-center justify-center gap-3 text-sm">
+        <div className="border-border border-t-primary-500 h-5 w-5 animate-spin rounded-full border-2" />
+        Đang kiểm tra quyền truy cập...
+      </div>
+    )
+  }
 
-  if (!canReadCustomers) return (
-    <div className="flex items-center justify-center h-[60vh] text-foreground-muted text-sm gap-3">
-      Đang chuyển hướng...
-    </div>
-  )
+  if (!canReadCustomers) {
+    return (
+      <div className="text-foreground-muted flex h-[60vh] items-center justify-center text-sm">
+        Đang chuyển hướng...
+      </div>
+    )
+  }
 
-  if (isLoading) return (
-    <div className="flex items-center justify-center h-[60vh] text-foreground-muted text-sm gap-3">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary-500" />
-      Đang tải thông tin...
-    </div>
-  )
+  if (isLoading) {
+    return (
+      <FormWorkspace>
+        <div className="bg-background-secondary h-28 animate-pulse rounded-xl" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="bg-background-secondary h-20 animate-pulse rounded-xl" />
+          ))}
+        </div>
+        <div className="bg-background-secondary h-72 animate-pulse rounded-xl" />
+      </FormWorkspace>
+    )
+  }
 
-  if (error || !data?.data) return (
-    <div className="flex flex-col items-center justify-center h-[60vh] gap-3 text-foreground-muted">
-      <AlertCircle size={48} className="text-error/50" />
-      <p className="text-lg font-medium text-foreground">Không tìm thấy khách hàng</p>
-      <button onClick={() => router.back()} className="text-primary-500 hover:underline text-sm">
-        ← Quay lại danh sách
-      </button>
-    </div>
-  )
+  if (error || !customer) {
+    return (
+      <div className="text-foreground-muted flex h-[60vh] flex-col items-center justify-center gap-3">
+        <AlertCircle size={40} className="text-rose-500/60" />
+        <p className="text-foreground-base text-base font-semibold">Không tìm thấy khách hàng</p>
+        <button type="button" onClick={() => router.back()} className={uiButtonSecondaryClass}>
+          <ArrowLeft size={14} />
+          Quay lại danh sách
+        </button>
+      </div>
+    )
+  }
 
-  const customer = data.data as any
   const tier = TIER_CONFIG[customer?.tier] ?? TIER_CONFIG.BRONZE
   const customerPoints = displayPoints(customer.points)
-  const pointHistory = pointHistoryQuery.data?.data ?? []
   const parsedPointDelta = Number(pointDelta)
   const canSubmitPointAdjustment =
     canAdjustPoints &&
@@ -187,400 +313,473 @@ export default function CustomerDetailPage() {
   }
 
   return (
-    <div className="p-4 md:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-5">
+    <div className="bg-background-base flex min-h-full w-full min-w-0 flex-col">
+      {/* Sticky top tabs */}
+      <PageTabs
+        tabs={visibleTabs}
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        rightSlot={
+          <Link
+            href="/customers"
+            className="border-input-border bg-background-base text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium transition-colors"
+          >
+            <ArrowLeft size={12} />
+            Danh sách khách hàng
+          </Link>
+        }
+      />
 
-      {/* ── Breadcrumb ── */}
-      <button
-        onClick={() => router.back()}
-        className="flex items-center gap-2 text-[13px] text-foreground-muted hover:text-foreground transition-colors"
-      >
-        <ArrowLeft size={14} />
-        Khách hàng / <span className="text-foreground font-medium">{customer.fullName}</span>
-      </button>
+      <FormWorkspace>
+        {/* Mobile breadcrumb */}
+        <div className="flex items-center justify-between gap-2 xl:hidden">
+          <button
+            type="button"
+            onClick={() => router.push('/customers')}
+            className="text-foreground-muted hover:text-foreground-base inline-flex items-center gap-1.5 text-[12.5px] font-medium transition-colors"
+          >
+            <ArrowLeft size={14} />
+            Khách hàng /{' '}
+            <span className="text-foreground-base font-semibold">{customer.fullName}</span>
+          </button>
+        </div>
 
-      {/* ── Hero card ── */}
-      <div className="card p-0 overflow-hidden">
-        {/* Top Header */}
-        <div className="p-6 flex flex-wrap items-start justify-between gap-6 border-b border-border">
-          <div className="flex items-center gap-5">
-            {/* Avatar */}
-            <div className="w-16 h-16 rounded-2xl bg-linear-to-br from-primary-400 to-primary-600 flex items-center justify-center text-2xl font-bold text-white shrink-0 shadow-lg shadow-primary-500/20">
-              {customer.fullName?.charAt(0)?.toUpperCase()}
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
-                <h1 className="text-xl font-bold text-foreground">{customer.fullName}</h1>
-
-                {/* Tier Badge */}
-                <span className={`${tier.badgeClass} flex items-center gap-1`}>
-                  <Star size={10} /> {tier.label}
-                </span>
-
-                {/* Active badge */}
-                {customer.isActive !== false ? (
-                  <span className="badge-success flex items-center gap-1">
-                    <BadgeCheck size={11} /> Hoạt động
-                  </span>
-                ) : (
-                  <span className="badge-error">Vô hiệu</span>
-                )}
+        {/* Hero summary card */}
+        <section className="border-border bg-background-secondary overflow-hidden rounded-xl border shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="border-border flex flex-wrap items-center justify-between gap-4 border-b px-4 py-3.5">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="bg-primary-600 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-white">
+                {customer.fullName?.charAt(0)?.toUpperCase()}
               </div>
-              <div className="text-[13px] text-foreground-muted font-mono">
-                id:{customer.id?.substring(0, 8)} · {customer.customerCode}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {canUpdateCustomer ? (
-              <button
-                onClick={() => setEditOpen(true)}
-                className="btn-outline px-4 py-2 rounded-xl text-sm"
-              >
-                <Edit2 size={14} /> Chỉnh sửa
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Info Rows */}
-        <div className="p-4 px-6 flex flex-wrap items-center gap-x-10 gap-y-2.5 bg-background-tertiary/50">
-          <InfoRow icon={Phone} label="SĐT" value={customer.phone} isZalo />
-          <InfoRow icon={Mail} label="Email" value={customer.email} />
-          <InfoRow icon={MapPin} label="Địa chỉ" value={customer.address} />
-          <InfoRow icon={Receipt} label="MST" value={customer.taxCode} />
-          <InfoRow icon={Calendar} label="Ngày tạo" value={ymd(customer.createdAt)} />
-        </div>
-      </div>
-
-      {/* ── Tier Progress ── */}
-      <div className="card flex items-center justify-between gap-6 flex-wrap">
-        <div>
-          <span className="text-xs text-foreground-muted uppercase tracking-wider font-bold block mb-1">
-            Hạng theo chi tiêu 6 tháng gần nhất
-          </span>
-          <div className="flex items-center gap-1.5 font-bold text-accent-500">
-            <Star size={14} /> {tier.label}
-          </div>
-        </div>
-        <div className="text-right flex-1 min-w-[200px]">
-          <span className="text-xs text-foreground-muted block mb-2">
-            Chi tiêu kỳ này: <strong className="text-foreground">{fmt(customer.periodSpent)}</strong>
-          </span>
-          <div className="h-1.5 bg-background-tertiary rounded-full overflow-hidden">
-            <div className={`h-full ${tier.barColor} rounded-full transition-all`} style={{ width: '30%' }} />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Stats row ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Tổng chi tiêu" value={fmt(customer.totalSpent)} sub="Toàn thời gian" />
-        <StatCard label="Chi tiêu 6 tháng" value={fmt(customer.periodSpent)} sub="Căn cứ xét hạng" />
-        <StatCard label="Điểm còn lại" value={`${customerPoints} điểm`} sub={`Đã dùng ${customer.pointsUsed ?? 0} điểm`} accent />
-        <StatCard label="Công nợ" value={fmt(customer.debt)} sub={`${customer.totalOrders ?? 0} đơn đã ghi nhận`} />
-      </div>
-
-      {/* ── Tabs ── */}
-      <div className="card p-0 overflow-hidden min-h-[400px]">
-        {/* Tab bar */}
-        <div className="flex overflow-x-auto border-b border-border no-scrollbar">
-          {visibleTabs.map(({ id: tid, label, icon: Icon }) => {
-            const isActive = activeTab === tid
-            return (
-              <button
-                key={tid}
-                onClick={() => setActiveTab(tid)}
-                className={`flex items-center gap-2 px-6 py-4 text-[13px] font-medium transition-colors whitespace-nowrap border-b-2 shrink-0 ${isActive
-                  ? 'text-primary-500 border-primary-500'
-                  : 'text-foreground-muted border-transparent hover:text-foreground'
-                  }`}
-              >
-                {Icon && <Icon size={16} />}
-                {label}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="p-6">
-          {/* ── Thú cưng tab ── */}
-          {activeTab === 'pets' && (
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="flex items-center gap-2 text-foreground font-semibold">
-                  <PawPrint size={18} className="text-primary-500" />
-                  Thú cưng ({customer.pets?.length || 0})
-                </h3>
-                {canCreatePet ? (
-                  <button
-                    onClick={() => setPetFormOpen(true)}
-                    className="btn-primary liquid-button px-4 py-2 rounded-xl text-sm"
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-foreground-base truncate text-[17px] font-bold leading-snug">
+                    {customer.fullName}
+                  </h1>
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+                      tier.badgeClass,
+                    )}
                   >
-                    + Thú cưng
-                  </button>
-                ) : null}
-              </div>
-
-              {!customer.pets?.length ? (
-                <div className="flex flex-col items-center justify-center py-20 text-foreground-muted gap-3">
-                  <PawPrint size={36} className="opacity-30" />
-                  <p>Chưa có thú cưng nào</p>
-                  {canCreatePet ? (
-                    <button
-                      onClick={() => setPetFormOpen(true)}
-                      className="btn-primary liquid-button px-5 py-2.5 rounded-xl text-sm mt-2"
-                    >
-                      + Thêm thú cưng đầu tiên
-                    </button>
-                  ) : null}
+                    <Star size={10} />
+                    {tier.label}
+                  </span>
+                  {customer.isActive !== false ? (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <BadgeCheck size={11} />
+                      Hoạt động
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                      Vô hiệu
+                    </span>
+                  )}
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {customer.pets.map((pet: any) => (
-                    <div
-                      key={pet.id}
-                      className="bg-background-tertiary rounded-2xl p-5 border border-border hover:border-primary-500/40 transition-colors"
+                <div className="text-foreground-muted mt-0.5 font-mono text-[12px]">
+                  {customer.customerCode || '—'} · id:{customer.id?.substring(0, 8)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canCreatePet ? (
+                <button
+                  type="button"
+                  onClick={() => setPetFormOpen(true)}
+                  className={uiButtonSecondaryClass}
+                >
+                  <Plus size={14} />
+                  Thêm thú cưng
+                </button>
+              ) : null}
+              {canUpdateCustomer ? (
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(true)}
+                  className={uiButtonPrimaryClass}
+                >
+                  <Edit2 size={14} />
+                  Chỉnh sửa
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="bg-background-base/60 grid grid-cols-1 gap-2.5 px-4 py-3 sm:grid-cols-2 lg:grid-cols-5">
+            <InfoItem icon={Phone} label="SĐT" value={customer.phone} isZalo />
+            <InfoItem icon={Mail} label="Email" value={customer.email} />
+            <InfoItem icon={MapPin} label="Địa chỉ" value={customer.address} />
+            <InfoItem icon={Receipt} label="MST" value={customer.taxCode} />
+            <InfoItem icon={Calendar} label="Ngày tạo" value={ymd(customer.createdAt)} />
+          </div>
+        </section>
+
+        {/* Stats row */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            label="Tổng chi tiêu"
+            value={fmt(customer.totalSpent)}
+            sub="Toàn thời gian"
+            tone="primary"
+          />
+          <StatCard
+            label="Chi tiêu 6 tháng"
+            value={fmt(customer.periodSpent)}
+            sub={`Hạng hiện tại: ${tier.label}`}
+          />
+          <StatCard
+            label="Điểm còn lại"
+            value={`${customerPoints.toLocaleString('vi-VN')} điểm`}
+            sub={`Đã dùng ${(customer.pointsUsed ?? 0).toLocaleString('vi-VN')} điểm`}
+            tone="amber"
+          />
+          <StatCard
+            label="Công nợ"
+            value={fmt(customer.debt)}
+            sub={`${customer.totalOrders ?? 0} đơn đã ghi nhận`}
+            tone={(customer.debt ?? 0) > 0 ? 'danger' : 'default'}
+          />
+        </div>
+
+        {/* Active Tab Content */}
+        {activeTab === 'pets' ? (
+          <FormSection
+            title={`Thú cưng (${customer.pets?.length || 0})`}
+            description="Danh sách thú cưng gắn với hồ sơ khách hàng này"
+            icon={<PawPrint size={15} />}
+            actions={
+              canCreatePet ? (
+                <button
+                  type="button"
+                  onClick={() => setPetFormOpen(true)}
+                  className={toolbarPrimaryButtonClass}
+                >
+                  <Plus size={14} />
+                  Thêm thú cưng
+                </button>
+              ) : null
+            }
+          >
+            {!customer.pets?.length ? (
+              <EmptyState
+                icon={<PawPrint size={18} strokeWidth={1.75} />}
+                title="Chưa có thú cưng nào"
+                description="Thêm thú cưng để theo dõi cân nặng, tiêm phòng và gợi ý gói dịch vụ."
+                action={
+                  canCreatePet ? (
+                    <button
+                      type="button"
+                      onClick={() => setPetFormOpen(true)}
+                      className={toolbarPrimaryButtonClass}
                     >
-                      <div className="flex gap-4 items-center mb-4">
-                        <div className="w-12 h-12 rounded-xl bg-linear-to-br from-primary-400 to-primary-600 flex items-center justify-center shrink-0 shadow-md shadow-primary-500/20">
-                          <PawPrint size={20} className="text-white" />
-                        </div>
-                        <div>
-                          <p className="font-bold text-foreground text-base leading-none mb-1.5">{pet.name}</p>
-                          <p className="text-xs text-foreground-muted">{pet.species} · {pet.breed || 'Chưa xác định'}</p>
-                        </div>
+                      <Plus size={14} />
+                      Thêm thú cưng đầu tiên
+                    </button>
+                  ) : null
+                }
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {customer.pets.map((pet: any) => (
+                  <Link
+                    key={pet.id}
+                    href={`/pets?petId=${encodeURIComponent(pet.petCode || pet.id)}`}
+                    className="border-border bg-background-base hover:border-primary-500/50 hover:bg-background-tertiary/40 group flex flex-col gap-3 rounded-xl border p-3.5 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="bg-primary-500/12 text-primary-600 dark:text-primary-400 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
+                        <PawPrint size={18} />
                       </div>
-                      <div className="flex justify-between items-center text-xs bg-background-secondary rounded-lg p-2.5 border border-border">
-                        <span className="flex items-center gap-1.5 text-foreground-muted">
-                          <span className={pet.gender === 'MALE' ? 'text-info' : 'text-accent-500'}>
-                            {pet.gender === 'MALE' ? '♂' : '♀'}
-                          </span>
-                          {pet.gender === 'MALE' ? 'Đực' : 'Cái'}
-                        </span>
-                        <span className="font-mono text-primary-500">{pet.petCode}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-foreground-base group-hover:text-primary-600 dark:group-hover:text-primary-400 truncate text-[14px] font-bold">
+                          {pet.name}
+                        </p>
+                        <p className="text-foreground-muted truncate text-[12px]">
+                          {pet.species} · {pet.breed || 'Chưa xác định'}
+                        </p>
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                    <div className="border-border bg-background-secondary flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-[12px]">
+                      <span className="text-foreground-secondary flex items-center gap-1">
+                        <span
+                          className={
+                            pet.gender === 'MALE'
+                              ? 'text-sky-600 dark:text-sky-400'
+                              : 'text-pink-500'
+                          }
+                        >
+                          {pet.gender === 'MALE' ? '♂' : '♀'}
+                        </span>
+                        {pet.gender === 'MALE' ? 'Đực' : 'Cái'}
+                      </span>
+                      <span className="text-primary-700 dark:text-primary-400 font-mono text-[11.5px] font-semibold">
+                        {pet.petCode}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </FormSection>
+        ) : null}
 
-          {/* ── Orders tab ── */}
-          {activeTab === 'orders' && (
-            <div>
-              {!customer.orders?.length ? (
-                <div className="flex flex-col items-center justify-center py-20 text-foreground-muted gap-3">
-                  <ShoppingBag size={36} className="opacity-30" />
-                  <p>Chưa có đơn hàng nào</p>
-                </div>
-              ) : (
-                <div className="border border-border rounded-xl overflow-hidden">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        {['Mã đơn', 'Ngày', 'Tổng tiền', 'Trạng thái', 'Thanh toán'].map(h => (
-                          <th key={h}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {customer.orders.map((o: any) => (
-                        <tr key={o.id}>
-                          <td>
-                            <Link
-                              href={`/orders/${o.id}`}
-                              className="font-mono text-primary-500 underline-offset-4 hover:underline"
-                            >
-                              {o.orderNumber}
-                            </Link>
-                          </td>
-                          <td>{ymd(o.createdAt)}</td>
-                          <td className="font-semibold text-foreground">{fmt(o.total)}</td>
-                          <td>
-                            <span className="badge badge-info">{o.status}</span>
-                          </td>
-                          <td>
-                            <span className={o.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning'}>
-                              {o.paymentStatus === 'PAID' ? 'Đã TT' : 'Chưa TT'}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'points' && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h3 className="flex items-center gap-2 text-foreground font-semibold">
-                    <History size={18} className="text-primary-500" />
-                    Lịch sử điểm
-                  </h3>
-                  <p className="text-sm text-foreground-muted mt-1">
-                    Số dư hiện tại: <span className="font-semibold text-accent-500">{customerPoints} điểm</span>
-                  </p>
-                </div>
-                {canAdjustPoints ? (
-                  <button
-                    type="button"
-                    onClick={() => setPointAdjustOpen(true)}
-                    className="btn-primary liquid-button px-4 py-2 rounded-xl text-sm"
+        {activeTab === 'orders' && canReadOrders ? (
+          <FormSection
+            title={`Lịch sử mua hàng (${customer.orders?.length || 0})`}
+            icon={<ShoppingBag size={15} />}
+            noPadding
+          >
+            <DenseDataTable
+              columns={ORDER_COLUMNS}
+              isEmpty={!customer.orders?.length}
+              className="rounded-none rounded-b-xl border-0 shadow-none"
+              emptyState={
+                <EmptyState
+                  icon={<ShoppingBag size={18} strokeWidth={1.75} />}
+                  title="Chưa có đơn hàng nào"
+                  description="Các đơn hàng của khách hàng này sẽ hiển thị tại đây."
+                />
+              }
+            >
+              {(customer.orders ?? []).map((o: any) => (
+                <tr
+                  key={o.id}
+                  onClick={() => router.push(`/orders/${o.id}`)}
+                  className="bg-background-secondary hover:bg-table-row-hover h-[36px] cursor-pointer transition-colors"
+                >
+                  <td className="border-border/60 whitespace-nowrap border-b border-r px-2.5 py-1.5">
+                    <Link
+                      href={`/orders/${o.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-primary-700 dark:text-primary-400 font-mono text-[12.5px] font-bold hover:underline"
+                    >
+                      {o.orderNumber}
+                    </Link>
+                  </td>
+                  <td
+                    className={cn(
+                      'border-border/60 text-foreground-secondary whitespace-nowrap border-b border-r px-2.5 py-1.5 text-[12.5px] tabular-nums',
+                      getPriorityCellClass(2),
+                    )}
                   >
-                    <Edit2 size={14} />
-                    Sửa điểm
-                  </button>
-                ) : null}
-              </div>
+                    {ymd(o.createdAt)}
+                  </td>
+                  <td className="border-border/60 text-foreground-base whitespace-nowrap border-b border-r px-2.5 py-1.5 text-right text-[13px] font-semibold tabular-nums">
+                    {fmt(o.total)}
+                  </td>
+                  <td
+                    className={cn(
+                      'border-border/60 whitespace-nowrap border-b border-r px-2.5 py-1.5 text-center',
+                      getPriorityCellClass(2),
+                    )}
+                  >
+                    <span className="inline-flex rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                      {o.status}
+                    </span>
+                  </td>
+                  <td className="border-border/60 whitespace-nowrap border-b px-2.5 py-1.5 text-center">
+                    <span
+                      className={cn(
+                        'inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+                        o.paymentStatus === 'PAID'
+                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                          : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                      )}
+                    >
+                      {o.paymentStatus === 'PAID' ? 'Đã TT' : 'Chưa TT'}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </DenseDataTable>
+          </FormSection>
+        ) : null}
 
-              {pointHistoryQuery.isLoading ? (
-                <div className="flex items-center justify-center py-16 text-foreground-muted text-sm gap-3">
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary-500" />
-                  Đang tải lịch sử điểm...
-                </div>
-              ) : !pointHistory.length ? (
-                <div className="flex flex-col items-center justify-center py-20 text-foreground-muted gap-3">
-                  <History size={36} className="opacity-30" />
-                  <p>Chưa có lịch sử điều chỉnh điểm</p>
-                </div>
-              ) : (
-                <div className="border border-border rounded-xl overflow-hidden">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        {['Thời gian', 'Thay đổi', 'Số dư', 'Nguồn', 'Người thao tác', 'Lý do'].map((h) => (
-                          <th key={h}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pointHistory.map((entry: any) => (
-                        <tr key={entry.id}>
-                          <td>{ymd(entry.createdAt)}</td>
-                          <td>
-                            <span className={entry.delta > 0 ? 'text-success font-semibold' : 'text-error font-semibold'}>
-                              {entry.delta > 0 ? '+' : ''}{entry.delta}
-                            </span>
-                          </td>
-                          <td className="font-mono text-foreground">
-                            {entry.balanceBefore} -&gt; {entry.balanceAfter}
-                          </td>
-                          <td>
-                            <span className="badge badge-info">
-                              {POINT_SOURCE_LABELS[entry.source] ?? entry.source}
-                            </span>
-                          </td>
-                          <td>{entry.actor?.fullName || entry.actor?.name || 'Hệ thống'}</td>
-                          <td className="max-w-[260px] whitespace-normal">{entry.reason || '-'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
+        {activeTab === 'points' ? (
+          <FormSection
+            title="Lịch sử điểm"
+            description={`Số dư hiện tại: ${customerPoints.toLocaleString('vi-VN')} điểm`}
+            icon={<History size={15} />}
+            actions={
+              canAdjustPoints ? (
+                <button
+                  type="button"
+                  onClick={() => setPointAdjustOpen(true)}
+                  className={toolbarPrimaryButtonClass}
+                >
+                  <Edit2 size={13} />
+                  Sửa điểm
+                </button>
+              ) : null
+            }
+            noPadding
+          >
+            <DenseDataTable
+              columns={POINT_COLUMNS}
+              isLoading={pointHistoryQuery.isLoading}
+              isEmpty={!pointHistoryQuery.isLoading && !pointHistory.length}
+              className="rounded-none rounded-b-xl border-0 shadow-none"
+              emptyState={
+                <EmptyState
+                  icon={<History size={18} strokeWidth={1.75} />}
+                  title="Chưa có lịch sử điều chỉnh điểm"
+                  description="Các giao dịch tích điểm, đổi điểm hoặc điều chỉnh thủ công sẽ hiển thị tại đây."
+                />
+              }
+            >
+              {pointHistory.map((entry: any) => (
+                <tr
+                  key={entry.id}
+                  className="bg-background-secondary hover:bg-table-row-hover h-[36px] transition-colors"
+                >
+                  <td className="border-border/60 text-foreground-secondary whitespace-nowrap border-b border-r px-2.5 py-1.5 text-[12.5px] tabular-nums">
+                    {ymd(entry.createdAt)}
+                  </td>
+                  <td className="border-border/60 whitespace-nowrap border-b border-r px-2.5 py-1.5 text-right text-[13px] font-semibold tabular-nums">
+                    <span
+                      className={
+                        entry.delta > 0
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }
+                    >
+                      {entry.delta > 0 ? '+' : ''}
+                      {entry.delta}
+                    </span>
+                  </td>
+                  <td
+                    className={cn(
+                      'border-border/60 text-foreground-base whitespace-nowrap border-b border-r px-2.5 py-1.5 text-right font-mono text-[12px] tabular-nums',
+                      getPriorityCellClass(2),
+                    )}
+                  >
+                    {entry.balanceBefore} → {entry.balanceAfter}
+                  </td>
+                  <td
+                    className={cn(
+                      'border-border/60 whitespace-nowrap border-b border-r px-2.5 py-1.5',
+                      getPriorityCellClass(2),
+                    )}
+                  >
+                    <span className="inline-flex rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                      {POINT_SOURCE_LABELS[entry.source] ?? entry.source}
+                    </span>
+                  </td>
+                  <td
+                    className={cn(
+                      'border-border/60 text-foreground-secondary whitespace-nowrap border-b border-r px-2.5 py-1.5 text-[12.5px]',
+                      getPriorityCellClass(3),
+                    )}
+                  >
+                    {entry.actor?.fullName || entry.actor?.name || 'Hệ thống'}
+                  </td>
+                  <td
+                    className={cn(
+                      'border-border/60 text-foreground-muted max-w-[280px] truncate border-b px-2.5 py-1.5 text-[12.5px]',
+                      getPriorityCellClass(3),
+                    )}
+                    title={entry.reason || ''}
+                  >
+                    {entry.reason || '—'}
+                  </td>
+                </tr>
+              ))}
+            </DenseDataTable>
+          </FormSection>
+        ) : null}
+      </FormWorkspace>
 
-        </div>
-      </div>
-
-      {/* Modals */}
+      {/* Point adjustment dialog (AppDialog) */}
       {pointAdjustOpen && canAdjustPoints ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-          <div
-            className="fixed inset-0 bg-black/20 backdrop-blur-[2px]"
-            onClick={() => setPointAdjustOpen(false)}
-          />
-          <div className="card p-0 relative w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-            <div className="px-6 py-5 border-b border-border bg-background-tertiary flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-foreground">Sửa điểm khách hàng</h2>
-                <p className="text-sm text-foreground-muted mt-1">
-                  Số dư hiện tại: <span className="font-semibold text-accent-500">{customerPoints} điểm</span>
-                </p>
-              </div>
+        <AppDialog
+          open={pointAdjustOpen}
+          onOpenChange={setPointAdjustOpen}
+          title="Sửa điểm khách hàng"
+          description={`Số dư hiện tại: ${customerPoints.toLocaleString('vi-VN')} điểm`}
+          icon={
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <History size={18} />
+            </div>
+          }
+          maxWidth="md"
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => setPointAdjustOpen(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-background-secondary transition-colors"
+                className={uiButtonSecondaryClass}
               >
-                <X size={18} />
+                Hủy
               </button>
-            </div>
-
-            <form onSubmit={submitPointAdjustment} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">
-                  Số điểm cộng/trừ
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    step="1"
-                    value={pointDelta}
-                    onChange={(event) => setPointDelta(event.target.value)}
-                    placeholder="VD: 100 hoặc -50"
-                    className="form-input pr-20"
-                  />
-                  <div className="absolute top-1/2 right-3 -translate-y-1/2 flex items-center gap-1 text-foreground-muted">
-                    {parsedPointDelta < 0 ? <MinusCircle size={16} /> : <PlusCircle size={16} />}
-                    <span className="text-xs">điểm</span>
-                  </div>
+              <button
+                type="submit"
+                form="point-adjust-form"
+                disabled={!canSubmitPointAdjustment}
+                className={uiButtonPrimaryClass}
+              >
+                {adjustPointsMutation.isPending ? 'Đang lưu...' : 'Lưu điều chỉnh'}
+              </button>
+            </>
+          }
+        >
+          <form id="point-adjust-form" onSubmit={submitPointAdjustment} className="space-y-4">
+            <FormField
+              label="Số điểm cộng/trừ"
+              required
+              hint="Nhập số dương để cộng điểm hoặc số âm để trừ điểm"
+            >
+              <div className="relative">
+                <input
+                  type="number"
+                  step="1"
+                  value={pointDelta}
+                  onChange={(event) => setPointDelta(event.target.value)}
+                  placeholder="VD: 100 hoặc -50"
+                  className={cn(uiInputClass, 'pr-20 tabular-nums')}
+                  autoFocus
+                />
+                <div className="text-foreground-muted pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                  {parsedPointDelta < 0 ? (
+                    <MinusCircle size={14} className="text-rose-500" />
+                  ) : (
+                    <PlusCircle size={14} className="text-emerald-600" />
+                  )}
+                  <span className="text-[11.5px]">điểm</span>
                 </div>
               </div>
+            </FormField>
 
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">
-                  Lý do
-                </label>
-                <textarea
-                  value={pointReason}
-                  onChange={(event) => setPointReason(event.target.value)}
-                  rows={3}
-                  placeholder="VD: Chuyển điểm từ nền tảng cũ"
-                  className="form-textarea"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setPointAdjustOpen(false)}
-                  className="btn-outline px-4 py-2 rounded-xl text-sm"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={!canSubmitPointAdjustment}
-                  className="btn-primary liquid-button px-4 py-2 rounded-xl text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {adjustPointsMutation.isPending ? 'Đang lưu...' : 'Lưu điều chỉnh'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <FormField label="Lý do">
+              <textarea
+                value={pointReason}
+                onChange={(event) => setPointReason(event.target.value)}
+                rows={3}
+                placeholder="VD: Chuyển điểm từ nền tảng cũ"
+                className={uiTextareaClass}
+              />
+            </FormField>
+          </form>
+        </AppDialog>
       ) : null}
 
-      <CustomerFormModal
-        isOpen={editOpen}
-        onClose={() => setEditOpen(false)}
-        initialData={customer}
-      />
-      <PetFormModal
-        isOpen={petFormOpen}
-        onClose={() => setPetFormOpen(false)}
-        customerId={customer.id}
-        customerName={customer.fullName}
-        customerPhone={customer.phone}
-      />
+      {editOpen ? (
+        <CustomerFormModal
+          isOpen={editOpen}
+          onClose={() => setEditOpen(false)}
+          initialData={customer}
+        />
+      ) : null}
+
+      {petFormOpen ? (
+        <PetFormModal
+          isOpen={petFormOpen}
+          onClose={() => setPetFormOpen(false)}
+          customerId={customer.id}
+          customerName={customer.fullName}
+          customerPhone={customer.phone}
+        />
+      ) : null}
     </div>
   )
 }

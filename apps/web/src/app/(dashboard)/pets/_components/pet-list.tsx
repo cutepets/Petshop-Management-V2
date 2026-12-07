@@ -1,36 +1,47 @@
 'use client'
-import Image from 'next/image'
 
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
+import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pin, PinOff, PawPrint, Trash2 } from 'lucide-react'
+import { ExternalLink, PawPrint, RefreshCw, Trash2, User } from 'lucide-react'
+import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list'
 import { loadTempsFromDB, TemperEntry, getTemperStyle } from './pet-settings-modal'
-import { toast } from 'sonner'
+import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { petApi } from '@/lib/api/pet.api'
 import { useAuthorization } from '@/hooks/useAuthorization'
-import { useRouter } from 'next/navigation'
 import { CrmImportExportDropdown } from '@/components/crm/CrmImportExportDropdown'
-import {
-  DataListShell,
-  DataListToolbar,
-  DataListFilterPanel,
-  DataListColumnPanel,
-  DataListTable,
-  DataListPagination,
-  DataListBulkBar,
-  TableCheckbox,
-  filterSelectClass,
-  toolbarSelectClass,
-  useDataListCore,
-  useDataListSelection,
-} from '@petshop/ui/data-list'
-
-import { UnifiedPetProfile } from '@/components/pet/UnifiedPetProfile'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  ColumnConfigButton,
+  DataListPage,
+  DenseBulkBar,
+  DenseDataTable,
+  DenseStickyCheckboxCell,
+  DenseStickyLeftCell,
+  DenseStickyRightCell,
+  EmptyState,
+  ErrorState,
+  FilterBar,
+  StickyTableFooter,
+  getDenseRowClass,
+  getPriorityCellClass,
+  toolbarIconButtonClass,
+  type DenseColumnDef,
+} from '@/components/ui/dense-data-table'
+import { cn } from '@/lib/utils'
+
+const UnifiedPetProfile = dynamic(
+  () => import('@/components/pet/UnifiedPetProfile').then((mod) => mod.UnifiedPetProfile),
+  { ssr: false },
+)
 
 type SpeciesFilter = '' | 'Chó' | 'Mèo' | 'Chim' | 'Khác'
 type DisplayColumnId =
+  | 'petCode'
   | 'avatar'
   | 'pet'
   | 'identification'
@@ -42,38 +53,50 @@ type DisplayColumnId =
   | 'dob'
   | 'allergies'
   | 'status'
-  | 'petCode'
 type PinFilterId = 'species'
 
-const COLUMN_OPTIONS: Array<{
-  id: DisplayColumnId
-  label: string
-  sortable?: boolean
-  width?: string
-  minWidth?: string
-}> = [
-  { id: 'identification', label: 'Nhận dạng', minWidth: 'min-w-[160px]' },
-  { id: 'avatar', label: 'Ảnh', width: 'w-14' },
-  { id: 'pet', label: 'Thú cưng', sortable: true, minWidth: 'min-w-[120px]' },
-  { id: 'breed', label: 'Giống', sortable: true, minWidth: 'min-w-[100px]' },
-  { id: 'color', label: 'Màu', minWidth: 'min-w-[80px]' },
-  { id: 'owner', label: 'Chủ sở hữu', sortable: true, minWidth: 'min-w-[120px]' },
-  { id: 'weight', label: 'Cân nặng', sortable: true, minWidth: 'min-w-[90px]' },
-  { id: 'dob', label: 'Ngày sinh', sortable: true, minWidth: 'min-w-[100px]' },
-  { id: 'allergies', label: 'Dị ứng', minWidth: 'min-w-[130px]' },
-  { id: 'status', label: 'Trạng thái', width: 'w-24' },
-  { id: 'petCode', label: 'Mã PET', sortable: true, width: 'w-24' },
+const SPECIES_TABS: PageTabItem[] = [
+  { id: '', label: 'Tất cả' },
+  { id: 'Chó', label: 'Chó' },
+  { id: 'Mèo', label: 'Mèo' },
+  { id: 'Khác', label: 'Khác' },
 ]
 
-COLUMN_OPTIONS.splice(6, 0, { id: 'age', label: 'Tu\u1ed5i', minWidth: 'min-w-[90px]' })
-
-const SPECIES_OPTIONS: { value: SpeciesFilter; label: string }[] = [
-  { value: 'Chó', label: 'Chó' },
-  { value: 'Mèo', label: 'Mèo' },
-  { value: 'Khác', label: 'Khác' },
+const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
+  'petCode',
+  'avatar',
+  'pet',
+  'identification',
+  'breed',
+  'owner',
+  'weight',
+  'age',
+  'dob',
 ]
 
-const SORTABLE_COLUMNS = new Set<DisplayColumnId>(['pet', 'owner', 'petCode'])
+const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
+  {
+    id: 'petCode',
+    label: 'Mã PET',
+    width: 'w-[106px]',
+    minWidth: 'min-w-[102px]',
+    priority: 1,
+    sticky: 'left',
+  },
+  { id: 'avatar', label: 'Ảnh', width: 'w-[52px]', align: 'center', priority: 2 },
+  { id: 'pet', label: 'Thú cưng', minWidth: 'min-w-[160px]', priority: 1 },
+  { id: 'identification', label: 'Nhận dạng', minWidth: 'min-w-[140px]', priority: 3 },
+  { id: 'breed', label: 'Giống', minWidth: 'min-w-[130px]', priority: 2 },
+  { id: 'color', label: 'Màu', minWidth: 'min-w-[90px]', priority: 4 },
+  { id: 'owner', label: 'Chủ sở hữu', minWidth: 'min-w-[165px]', priority: 1 },
+  { id: 'weight', label: 'Cân nặng', width: 'w-[92px]', align: 'right', priority: 2 },
+  { id: 'age', label: 'Tuổi', width: 'w-[104px]', priority: 3 },
+  { id: 'dob', label: 'Ngày sinh', width: 'w-[104px]', priority: 4 },
+  { id: 'allergies', label: 'Dị ứng', minWidth: 'min-w-[130px]', priority: 4 },
+  { id: 'status', label: 'Trạng thái', width: 'w-[104px]', align: 'center', priority: 3 },
+]
+
+const LOCKED_COLUMNS = new Set<DisplayColumnId>(['petCode'])
 
 const fmt = (d?: string | null) =>
   d
@@ -98,14 +121,14 @@ const getAgeLabel = (dateOfBirth?: string | null) => {
   }
 
   if (years > 0) {
-    return months > 0 ? `${years} tu\u1ed5i ${months} th\u00e1ng` : `${years} tu\u1ed5i`
+    return months > 0 ? `${years} tuổi ${months} tháng` : `${years} tuổi`
   }
 
-  if (months > 0) return `${months} th\u00e1ng`
+  if (months > 0) return `${months} tháng`
 
   const msPerDay = 1000 * 60 * 60 * 24
   const days = Math.max(0, Math.floor((now.getTime() - dob.getTime()) / msPerDay))
-  return `${days} ng\u00e0y`
+  return `${days} ngày`
 }
 
 function getEmoji(s?: string) {
@@ -144,48 +167,18 @@ export function PetList() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
-  // Reset page when filter changes
   useEffect(() => {
     setPage(1)
   }, [q, species])
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
-    initialColumnOrder: [
-      'avatar',
-      'pet',
-      'identification',
-      'breed',
-      'color',
-      'owner',
-      'weight',
-      'age',
-      'dob',
-      'allergies',
-      'status',
-      'petCode',
-    ],
-    initialVisibleColumns: [
-      'avatar',
-      'pet',
-      'identification',
-      'breed',
-      'owner',
-      'weight',
-      'age',
-      'dob',
-      'petCode',
-    ],
+    initialColumnOrder: COLUMN_OPTIONS.map((c) => c.id),
+    initialVisibleColumns: INITIAL_VISIBLE_COLUMNS,
     initialTopFilterVisibility: { species: true },
-    storageKey: 'pet-list-columns-v3',
+    storageKey: 'pet-list-columns-v4',
   })
-  const {
-    topFilterVisibility,
-    columnSort,
-    orderedVisibleColumns,
-    visibleColumns,
-    columnOrder,
-    draggingColumnId,
-  } = dataListState
+
+  const { columnSort, orderedVisibleColumns, visibleColumns, columnOrder } = dataListState
 
   useEffect(() => {
     if (isAuthLoading) return
@@ -200,7 +193,7 @@ export function PetList() {
     return () => window.removeEventListener('popstate', syncPetFromUrl)
   }, [])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['pets', q, species, page, pageSize],
     queryFn: () => petApi.getPets({ q, species, page, limit: pageSize }),
   })
@@ -239,11 +232,10 @@ export function PetList() {
   }, [rawPets, columnSort])
 
   const total = meta?.total ?? 0
-  const totalPages = meta?.totalPages ?? 1
+  const totalPages = Math.max(1, meta?.totalPages ?? 1)
   const visibleRangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
   const visibleRangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawPets.length)
 
-  // Selection
   const visiblePetRowIds = useMemo(() => sortedPets.map((p: any) => `pet:${p.id}`), [sortedPets])
 
   const {
@@ -273,10 +265,27 @@ export function PetList() {
     },
   })
 
+  const hasActiveFilters = Boolean(q.trim() || species)
+
   const clearFilters = () => {
     setSpecies('')
     setQ('')
     setPage(1)
+  }
+
+  const handleResetColumns = () => {
+    try {
+      window.localStorage.removeItem('pet-list-columns-v4')
+    } catch {
+      // ignore storage errors
+    }
+    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS)
+    COLUMN_OPTIONS.forEach((col) => {
+      const shouldShow = defaultVisible.has(col.id)
+      if (visibleColumns.has(col.id) !== shouldShow) {
+        dataListState.toggleColumn(col.id)
+      }
+    })
   }
 
   const openPetDetail = (petKey: string) => {
@@ -289,10 +298,18 @@ export function PetList() {
     })
   }
 
-  const tableColumns = orderedVisibleColumns.map((colId) => {
-    const c = COLUMN_OPTIONS.find((opt) => opt.id === colId)!
-    return { ...c, id: colId as DisplayColumnId }
-  })
+  const activeColumns = useMemo(() => {
+    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]))
+    const list: DenseColumnDef<DisplayColumnId>[] = []
+    const codeCol = colMap.get('petCode')
+    if (codeCol) list.push(codeCol)
+    for (const id of orderedVisibleColumns) {
+      if (id === 'petCode') continue
+      const col = colMap.get(id)
+      if (col) list.push(col)
+    }
+    return list
+  }, [orderedVisibleColumns])
 
   if (isAuthLoading) {
     return (
@@ -311,352 +328,391 @@ export function PetList() {
     )
   }
 
-  return (
-    <DataListShell>
-      <DataListToolbar
-        searchValue={q}
-        onSearchChange={(v) => {
-          setQ(v)
-          setPage(1)
-        }}
-        searchPlaceholder="Tìm tên, mã PET, SĐT chủ..."
-        filterSlot={
-          <>
-            {topFilterVisibility.species && (
-              <select
-                value={species}
-                onChange={(e) => {
-                  setSpecies(e.target.value as SpeciesFilter)
-                  setPage(1)
-                }}
-                className={`${toolbarSelectClass} my-auto h-8 min-w-[140px] appearance-none text-sm leading-none`}
-              >
-                <option value="">Tất cả giống loài</option>
-                {SPECIES_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+  const renderCellContent = (p: any, colId: DisplayColumnId) => {
+    switch (colId) {
+      case 'avatar':
+        return (
+          <div className="border-border bg-background-tertiary mx-auto flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md border text-sm">
+            {p.avatar ? (
+              <Image
+                src={
+                  String(p.avatar).startsWith('http')
+                    ? p.avatar
+                    : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${p.avatar}`
+                }
+                alt={p.name || 'Pet'}
+                className="h-full w-full object-cover"
+                width={56}
+                height={56}
+                unoptimized
+              />
+            ) : (
+              <span>{getEmoji(p.species)}</span>
             )}
-          </>
-        }
-        columnPanelContent={
-          <DataListColumnPanel
-            columns={COLUMN_OPTIONS}
-            columnOrder={columnOrder}
-            visibleColumns={visibleColumns}
-            sortInfo={columnSort}
-            sortableColumns={SORTABLE_COLUMNS}
-            draggingColumnId={draggingColumnId}
-            onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
-            onReorder={(src, tgt) =>
-              dataListState.reorderColumn(src as DisplayColumnId, tgt as DisplayColumnId)
+          </div>
+        )
+      case 'pet': {
+        const tCfg = temperConfig.find((tc) => tc.name === p.temperament)
+        const cInfo = tCfg ? getTemperStyle(tCfg.color) : null
+        return (
+          <div className="text-foreground-base flex items-center gap-1.5 text-[13px] font-semibold">
+            <span className="group-hover:text-primary-600 dark:group-hover:text-primary-400 truncate">
+              {p.name}
+            </span>
+            {p.gender === 'MALE' ? (
+              <span className="text-[11px] text-sky-600 dark:text-sky-400">♂</span>
+            ) : null}
+            {p.gender === 'FEMALE' ? <span className="text-[11px] text-pink-500">♀</span> : null}
+            {p.temperament ? (
+              <span
+                className={cn(
+                  'inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                  cInfo
+                    ? `${cInfo.bg} ${cInfo.text} ${cInfo.border}`
+                    : 'border-border bg-background-tertiary text-foreground-muted',
+                )}
+                title={p.temperament}
+              >
+                {p.temperament}
+              </span>
+            ) : null}
+          </div>
+        )
+      }
+      case 'identification':
+        return (
+          <span className="text-foreground-secondary block max-w-[160px] truncate text-[12.5px]">
+            {p.identification || '—'}
+          </span>
+        )
+      case 'breed':
+        return (
+          <span className="text-foreground-secondary text-[12.5px] font-medium">
+            {p.species}
+            {p.breed ? ` · ${p.breed}` : ''}
+          </span>
+        )
+      case 'color':
+        return <span className="text-foreground-muted text-[12.5px]">{p.color || '—'}</span>
+      case 'owner':
+        return (
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="text-foreground-base truncate text-[12.5px] font-medium">
+              {p.customer?.fullName || '—'}
+            </span>
+            {p.customer?.phone ? (
+              <span className="text-foreground-muted shrink-0 text-[11.5px] tabular-nums">
+                ({p.customer.phone})
+              </span>
+            ) : null}
+          </div>
+        )
+      case 'weight':
+        return (
+          <span className="text-foreground-base text-[12.5px] font-semibold tabular-nums">
+            {p.weight ? `${p.weight} kg` : '—'}
+          </span>
+        )
+      case 'age':
+        return (
+          <span className="text-foreground-secondary text-[12.5px]">
+            {getAgeLabel(p.dateOfBirth) || '—'}
+          </span>
+        )
+      case 'dob':
+        return (
+          <span className="text-foreground-muted text-[12px] tabular-nums">
+            {p.dateOfBirth ? fmt(p.dateOfBirth) : '—'}
+          </span>
+        )
+      case 'allergies':
+        return p.allergies ? (
+          <span
+            className="block max-w-[160px] truncate text-[12px] font-medium text-rose-600 dark:text-rose-400"
+            title={p.allergies}
+          >
+            {p.allergies}
+          </span>
+        ) : (
+          <span className="text-foreground-muted text-[12px]">—</span>
+        )
+      case 'status':
+        return p.isActive !== false ? (
+          <span className="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            Hoạt động
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+            Ngừng HĐ
+          </span>
+        )
+      default:
+        return null
+    }
+  }
+
+  return (
+    <>
+      <DataListPage
+        tabs={
+          <PageTabs
+            fluid
+            sticky={false}
+            tabs={SPECIES_TABS.map((t) => (t.id === species ? { ...t, badge: total } : t))}
+            activeTab={species}
+            onChange={(nextSpecies) => {
+              setSpecies(nextSpecies as SpeciesFilter)
+              setPage(1)
+              clearSelection()
+            }}
+            rightSlot={
+              <Link
+                href="/customers"
+                className="border-input-border bg-background-base text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium transition-colors"
+              >
+                <User size={12} />
+                Danh sách khách hàng
+              </Link>
             }
-            onToggleSort={(id) => dataListState.toggleColumnSort(id as DisplayColumnId)}
-            onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
-            onDragEnd={() => dataListState.setDraggingColumnId(null)}
           />
         }
-        extraActions={
-          <div className="flex items-center gap-2">
-            <CrmImportExportDropdown
-              canImport={canImportCrm}
-              onImported={() => {
-                queryClient.invalidateQueries({ queryKey: ['customers'] })
-                queryClient.invalidateQueries({ queryKey: ['pets'] })
-              }}
-            />
-          </div>
-        }
-      />
-
-      <DataListFilterPanel onClearAll={clearFilters}>
-        <label className="space-y-2">
-          <span className="text-foreground-muted flex items-center justify-between gap-2 text-sm">
-            <span className="inline-flex items-center gap-2">
-              <PawPrint size={14} className="text-primary-500" />
-              Giống loài
-            </span>
-            <button
-              type="button"
-              onClick={() => dataListState.toggleTopFilterVisibility('species')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
-                topFilterVisibility.species
-                  ? 'bg-primary-500/12 text-primary-500'
-                  : 'text-foreground-muted hover:text-foreground'
-              }`}
-            >
-              {topFilterVisibility.species ? <Pin size={12} /> : <PinOff size={12} />}
-            </button>
-          </span>
-          <select
-            value={species}
-            onChange={(e) => {
-              setSpecies(e.target.value as SpeciesFilter)
+        toolbar={
+          <FilterBar
+            searchValue={q}
+            onSearchChange={(v) => {
+              setQ(v)
               setPage(1)
             }}
-            className={filterSelectClass}
-          >
-            <option value="">Tất cả giống loài</option>
-            {SPECIES_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </DataListFilterPanel>
+            searchPlaceholder="Tìm tên, mã PET, SĐT chủ..."
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={clearFilters}
+            actions={
+              <>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  disabled={isFetching}
+                  className={toolbarIconButtonClass}
+                  title="Làm mới danh sách"
+                >
+                  <RefreshCw size={14} className={cn(isFetching && 'animate-spin')} />
+                  <span className="hidden lg:inline">Làm mới</span>
+                </button>
 
-      <DataListTable
-        columns={tableColumns}
-        isLoading={isLoading}
-        isEmpty={sortedPets.length === 0}
-        emptyText="Không tìm thấy thú cưng."
-        allSelected={allVisibleSelected}
-        onSelectAll={toggleSelectAllVisible}
+                <ColumnConfigButton
+                  columns={COLUMN_OPTIONS}
+                  columnOrder={columnOrder}
+                  visibleColumns={visibleColumns}
+                  lockedColumnIds={LOCKED_COLUMNS}
+                  onToggle={(id) => dataListState.toggleColumn(id)}
+                  onReorder={(src, tgt) => dataListState.reorderColumn(src, tgt)}
+                  onReset={handleResetColumns}
+                />
+
+                <CrmImportExportDropdown
+                  canImport={canImportCrm}
+                  onImported={() => {
+                    queryClient.invalidateQueries({ queryKey: ['customers'] })
+                    queryClient.invalidateQueries({ queryKey: ['pets'] })
+                  }}
+                />
+              </>
+            }
+          />
+        }
         bulkBar={
-          selectedPetIds.length > 0 && canDeletePet && isSuperAdmin() ? (
-            <DataListBulkBar selectedCount={selectedPetIds.length} onClear={clearSelection}>
+          canDeletePet && isSuperAdmin() ? (
+            <DenseBulkBar selectedCount={selectedPetIds.length} onClear={clearSelection}>
               <button
                 type="button"
+                disabled={bulkDeleteMutation.isPending}
                 onClick={async () => {
                   if (await confirmDialog(`Xóa ${selectedPetIds.length} thú cưng đã chọn?`)) {
                     bulkDeleteMutation.mutate(selectedPetIds)
                   }
                 }}
-                disabled={bulkDeleteMutation.isPending}
-                className="inline-flex h-9 items-center gap-2 rounded-xl bg-red-50 px-4 text-sm font-semibold text-red-500 transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/15 disabled:opacity-50 dark:text-rose-400"
               >
-                <Trash2 size={15} />
-                Xóa
+                <Trash2 size={12} />
+                Xóa ({selectedPetIds.length})
               </button>
-            </DataListBulkBar>
-          ) : undefined
+            </DenseBulkBar>
+          ) : null
         }
       >
-        {sortedPets.map((p: any) => {
-          const rowId = `pet:${p.id}`
-          const isSelected = selectedRowIds.has(rowId)
+        <DenseDataTable
+          columns={activeColumns}
+          selectable
+          allSelected={allVisibleSelected}
+          onSelectAll={toggleSelectAllVisible}
+          hasActionsColumn
+          actionsLabel="Thao tác"
+          actionsWidth="w-[78px]"
+          isLoading={isLoading}
+          isError={isError}
+          isEmpty={!isLoading && !isError && sortedPets.length === 0}
+          errorState={<ErrorState onRetry={() => refetch()} />}
+          emptyState={
+            <EmptyState
+              icon={<PawPrint size={18} strokeWidth={1.75} />}
+              title={hasActiveFilters ? 'Không tìm thấy thú cưng phù hợp' : 'Chưa có thú cưng nào'}
+              description={
+                hasActiveFilters
+                  ? 'Thử thay đổi từ khóa hoặc chọn loài khác.'
+                  : 'Thêm thú cưng từ trang chi tiết khách hàng hoặc trực tiếp trên đơn hàng.'
+              }
+              action={
+                hasActiveFilters ? (
+                  <button type="button" onClick={clearFilters} className={toolbarIconButtonClass}>
+                    Xóa bộ lọc
+                  </button>
+                ) : (
+                  <Link href="/customers" className={toolbarIconButtonClass}>
+                    Mở danh sách khách hàng
+                  </Link>
+                )
+              }
+            />
+          }
+          footer={
+            <StickyTableFooter
+              page={page}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              total={total}
+              rangeStart={visibleRangeStart}
+              rangeEnd={visibleRangeEnd}
+              onPageChange={(nextPage) => {
+                setPage(nextPage)
+                clearSelection()
+              }}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                setPage(1)
+                clearSelection()
+              }}
+              pageSizeOptions={[20, 50, 100]}
+              summarySlot={
+                <>
+                  <span>
+                    Tổng{' '}
+                    <strong className="text-foreground-base font-semibold tabular-nums">
+                      {total}
+                    </strong>{' '}
+                    thú cưng
+                  </span>
+                  {q ? (
+                    <span className="text-foreground-muted hidden sm:inline">
+                      · tìm kiếm &quot;{q}&quot;
+                    </span>
+                  ) : null}
+                </>
+              }
+            />
+          }
+        >
+          {sortedPets.map((p: any) => {
+            const rowId = `pet:${p.id}`
+            const isSelected = selectedRowIds.has(rowId)
+            const petKey = p.petCode || p.id
 
-          return (
-            <tr
-              key={p.id}
-              onClick={() => openPetDetail(p.petCode || p.id)}
-              className="hover:bg-background-tertiary/60 group cursor-pointer transition-colors"
-            >
-              <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                <TableCheckbox
+            return (
+              <tr
+                key={p.id}
+                onClick={() => openPetDetail(petKey)}
+                className={getDenseRowClass(isSelected, true)}
+              >
+                <DenseStickyCheckboxCell
                   checked={isSelected}
-                  onCheckedChange={(checked, shiftKey) => toggleRowSelection(rowId, shiftKey)}
+                  selected={isSelected}
+                  onCheckedChange={(_checked, shiftKey) => toggleRowSelection(rowId, shiftKey)}
                 />
-              </td>
 
-              {orderedVisibleColumns.map((colId) => {
-                if (colId === 'avatar') {
+                {activeColumns.map((col) => {
+                  if (col.id === 'petCode') {
+                    return (
+                      <DenseStickyLeftCell
+                        key={col.id}
+                        selected={isSelected}
+                        className={cn('whitespace-nowrap', col.width, col.minWidth)}
+                      >
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            openPetDetail(petKey)
+                          }}
+                          className="text-primary-700 dark:text-primary-400 font-mono text-[12.5px] font-bold hover:underline"
+                        >
+                          {p.petCode || '—'}
+                        </button>
+                      </DenseStickyLeftCell>
+                    )
+                  }
+
+                  const alignClass =
+                    col.align === 'right'
+                      ? 'text-right'
+                      : col.align === 'center'
+                        ? 'text-center'
+                        : 'text-left'
+
                   return (
-                    <td key={colId} className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                      <div className="bg-linear-to-br from-primary-400/20 to-primary-600/20 border-primary-500/15 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-lg">
-                        {p.avatar ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <Image
-                            src={
-                              String(p.avatar).startsWith('http')
-                                ? p.avatar
-                                : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${p.avatar}`
-                            }
-                            alt="Avatar"
-                            className="h-full w-full object-cover"
-                            width={400}
-                            height={400}
-                            unoptimized
-                          />
-                        ) : (
-                          getEmoji(p.species)
-                        )}
-                        <div className="hidden">
-                          {p.identification ? `Nhận dạng: ${p.identification}` : 'Nhận dạng: —'}
-                        </div>
-                      </div>
-                    </td>
-                  )
-                }
-                if (colId === 'pet') {
-                  const tCfg = temperConfig.find((tc) => tc.name === p.temperament)
-                  const cInfo = tCfg ? getTemperStyle(tCfg.color) : null
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <div className="text-foreground flex items-center gap-1.5 text-sm font-semibold">
-                        {p.name}
-                        {p.gender === 'MALE' && <span className="text-info text-xs">♂</span>}
-                        {p.gender === 'FEMALE' && <span className="text-xs text-pink-400">♀</span>}
-                        {p.temperament && cInfo && (
-                          <div
-                            className={`ml-1 inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest ${cInfo.bg} ${cInfo.text} ${cInfo.border}`}
-                            title={p.temperament}
-                          >
-                            {p.temperament}
-                          </div>
-                        )}
-                        {p.temperament && !cInfo && (
-                          <div
-                            className={`ml-1 inline-flex items-center rounded border border-gray-500/20 bg-gray-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-gray-500`}
-                            title={p.temperament}
-                          >
-                            {p.temperament}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  )
-                }
-                if (colId === 'identification') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <div className="text-foreground-muted text-sm">{p.identification || '—'}</div>
-                    </td>
-                  )
-                }
-                if (colId === 'breed') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <div className="text-foreground-muted text-sm font-medium">
-                        {p.species}
-                        {p.breed ? ` - ${p.breed}` : ''}
-                      </div>
-                    </td>
-                  )
-                }
-                if (colId === 'color') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <div className="text-foreground-muted text-sm">{p.color || '—'}</div>
-                    </td>
-                  )
-                }
-                if (colId === 'owner') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <div className="flex items-center gap-2">
-                        {p.customer?.fullName ? (
-                          <div className="bg-linear-to-br from-primary-400 to-primary-600 flex h-6 w-6 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white">
-                            {p.customer.fullName.charAt(0).toUpperCase()}
-                          </div>
-                        ) : null}
-                        <div className="text-foreground space-x-1 text-sm">
-                          <span className="font-medium">{p.customer?.fullName || '-'}</span>
-                          {p.customer?.phone && (
-                            <span className="text-foreground-muted block text-xs xl:inline">
-                              ({p.customer.phone})
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                  )
-                }
-                if (colId === 'weight') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <div className="text-foreground text-sm font-medium">
-                        {p.weight ? `${p.weight} kg` : '—'}
-                      </div>
-                    </td>
-                  )
-                }
-                if (colId === 'age') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <div className="text-foreground-muted text-sm">
-                        {getAgeLabel(p.dateOfBirth) || '-'}
-                      </div>
-                    </td>
-                  )
-                }
-                if (colId === 'dob') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <div className="text-foreground-muted text-sm">
-                        {p.dateOfBirth ? fmt(p.dateOfBirth) : '—'}
-                      </div>
-                    </td>
-                  )
-                }
-                if (colId === 'allergies') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      {p.allergies ? (
-                        <span className="text-error truncate text-sm" title={p.allergies}>
-                          {p.allergies}
-                        </span>
-                      ) : (
-                        '—'
+                    <td
+                      key={col.id}
+                      className={cn(
+                        'border-border/60 whitespace-nowrap border-b border-r px-2.5 py-1 last:border-r-0',
+                        alignClass,
+                        getPriorityCellClass(col.priority),
+                        col.width,
+                        col.minWidth,
                       )}
+                    >
+                      {renderCellContent(p, col.id)}
                     </td>
                   )
-                }
-                if (colId === 'status') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      {p.isActive !== false ? (
-                        <span className="badge-success">Hoạt động</span>
-                      ) : (
-                        <span className="badge-error">Ngừng HĐ</span>
-                      )}
-                    </td>
-                  )
-                }
-                if (colId === 'petCode') {
-                  return (
-                    <td key={colId} className="px-3 py-2.5">
-                      <span className="text-primary-500 bg-primary-500/10 rounded-md px-2 py-0.5 font-mono text-xs font-semibold">
-                        {p.petCode}
-                      </span>
-                    </td>
-                  )
-                }
-                return <td key={colId} className="px-3 py-2.5"></td>
-              })}
-            </tr>
-          )
-        })}
-      </DataListTable>
+                })}
 
-      <div className="-mt-3">
-        <div className="border-border bg-card/95 rounded-b-2xl border border-t-0">
-          <DataListPagination
-            page={page}
-            totalPages={totalPages}
-            pageSize={pageSize}
-            total={total}
-            rangeStart={visibleRangeStart}
-            rangeEnd={visibleRangeEnd}
-            onPageChange={setPage}
-            onPageSizeChange={(size) => {
-              setPageSize(size)
-              setPage(1)
-            }}
-            totalItemText={
-              <p className="text-foreground-muted shrink-0 text-xs">
-                Tổng <strong className="text-foreground">{total}</strong> thú cưng
-                {q && <span> · tìm kiếm &quot;{q}&quot;</span>}
-              </p>
-            }
-          />
-        </div>
-      </div>
+                <DenseStickyRightCell selected={isSelected} className="w-[78px]">
+                  <div className="flex items-center justify-center gap-1">
+                    <button
+                      type="button"
+                      title="Xem hồ sơ thú cưng"
+                      aria-label={`Xem hồ sơ ${p.name}`}
+                      onClick={() => openPetDetail(petKey)}
+                      className="text-foreground-muted hover:bg-background-tertiary hover:text-primary-600 inline-flex h-6 w-6 items-center justify-center rounded transition-colors"
+                    >
+                      <ExternalLink size={13} />
+                    </button>
+                    {p.customer?.id ? (
+                      <Link
+                        href={`/customers/${p.customer.id}`}
+                        title="Xem chủ sở hữu"
+                        aria-label={`Xem chủ sở hữu ${p.customer.fullName || ''}`}
+                        className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-6 w-6 items-center justify-center rounded transition-colors"
+                      >
+                        <User size={13} />
+                      </Link>
+                    ) : null}
+                  </div>
+                </DenseStickyRightCell>
+              </tr>
+            )
+          })}
+        </DenseDataTable>
+      </DataListPage>
 
-      {viewingPetCode && (
+      {viewingPetCode ? (
         <UnifiedPetProfile
           petId={viewingPetCode}
           isOpen={true}
           hideSuggestions={true}
           onClose={() => {
-            router.push(`/pets`)
+            router.push('/pets')
             setViewingPetCode(null)
           }}
         />
-      )}
-    </DataListShell>
+      ) : null}
+    </>
   )
 }

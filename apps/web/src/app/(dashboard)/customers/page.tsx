@@ -1,7 +1,6 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 import { CustomerList } from './_components/customer-list'
-import { PageContainer } from '@/components/layout/PageLayout'
 
 export const metadata: Metadata = {
   title: 'Khách hàng',
@@ -10,20 +9,20 @@ export const metadata: Metadata = {
 
 function CustomerListFallback() {
   return (
-    <PageContainer maxWidth="full" variant="data-list">
-      <div className="flex items-center justify-center p-8">
-        <div className="text-foreground-muted">Đang tải...</div>
-      </div>
-    </PageContainer>
+    <div className="bg-background-base flex h-full min-h-0 w-full flex-col gap-2 p-3">
+      <div className="bg-background-secondary h-10 w-full animate-pulse rounded-lg" />
+      <div className="bg-background-secondary h-11 w-full animate-pulse rounded-lg" />
+      <div className="bg-background-secondary flex-1 animate-pulse rounded-lg" />
+    </div>
   )
 }
 
 export default function CustomersPage() {
   return (
-    <Suspense fallback={<CustomerListFallback />}>
-      <PageContainer maxWidth="full" variant="data-list">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
+      <Suspense fallback={<CustomerListFallback />}>
         <CustomerList />
-      </PageContainer>
-    </Suspense>
+      </Suspense>
+    </div>
   )
 }

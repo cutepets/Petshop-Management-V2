@@ -3,21 +3,54 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, Camera, Plus, RefreshCw, Settings2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  Archive,
+  Camera,
+  List,
+  Pin,
+  PinOff,
+  Plus,
+  RefreshCw,
+  Settings2,
+  ShieldAlert,
+} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { PageContent, PageHeader } from '@/components/layout/PageLayout'
 import { settingsApi } from '@/lib/api'
 import {
   equipmentApi,
-  type EquipmentCategory,
   type EquipmentItem,
-  type EquipmentLocationPreset,
   type EquipmentPayload,
   type EquipmentStatus,
 } from '@/lib/equipment'
 import { useEquipmentAccess } from './use-equipment-access'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  FormField,
+  FormGrid,
+  FormSection,
+  FormWorkspace,
+  uiButtonDangerClass,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
+import {
+  DataListColumnPanel,
+  DataListFilterPanel,
+  DataListPagination,
+  DataListShell,
+  DataListTable,
+  DataListToolbar,
+  FilterField,
+  filterSelectClass,
+  toolbarSelectClass,
+  useDataListCore,
+} from '@petshop/ui/data-list'
 
 type BranchOption = {
   id: string
@@ -42,6 +75,44 @@ type EquipmentFormState = {
   holderName: string
   note: string
 }
+
+type DisplayColumnId =
+  | 'code'
+  | 'name'
+  | 'category'
+  | 'branch'
+  | 'location'
+  | 'holder'
+  | 'warrantyUntil'
+  | 'purchaseValue'
+  | 'status'
+  | 'actions'
+
+type PinFilterId = 'status' | 'branch' | 'category'
+
+const COLUMN_OPTIONS: Array<{
+  id: DisplayColumnId
+  label: string
+  sortable?: boolean
+  width?: string
+  minWidth?: string
+  align?: 'left' | 'center' | 'right'
+}> = [
+  { id: 'code', label: 'Mã', sortable: true, width: 'w-28' },
+  { id: 'name', label: 'Thiết bị', sortable: true, minWidth: 'min-w-[220px]' },
+  { id: 'category', label: 'Loại', sortable: true, width: 'w-36' },
+  { id: 'branch', label: 'Chi nhánh', sortable: true, width: 'w-36' },
+  { id: 'location', label: 'Vị trí', width: 'w-40' },
+  { id: 'holder', label: 'Người dùng', width: 'w-36' },
+  { id: 'warrantyUntil', label: 'Bảo hành', sortable: true, width: 'w-32' },
+  { id: 'purchaseValue', label: 'Giá trị', sortable: true, width: 'w-32', align: 'right' },
+  { id: 'status', label: 'Trạng thái', sortable: true, width: 'w-32' },
+  { id: 'actions', label: 'Thao tác', width: 'w-32', align: 'right' },
+]
+
+const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
+  COLUMN_OPTIONS.filter((col) => col.sortable).map((col) => col.id),
+)
 
 const STATUS_OPTIONS: Array<{ value: EquipmentStatus; label: string }> = [
   { value: 'IN_USE', label: 'Đang dùng' },
@@ -104,15 +175,15 @@ function formatDate(value?: string | null) {
 function statusBadgeClass(status: EquipmentStatus) {
   switch (status) {
     case 'IN_USE':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+      return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
     case 'STANDBY':
-      return 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+      return 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300'
     case 'MAINTENANCE':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+      return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
     case 'BROKEN':
-      return 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+      return 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
     case 'LIQUIDATED':
-      return 'bg-slate-500/10 text-slate-300 border-slate-500/30'
+      return 'border-border bg-background-tertiary text-foreground-muted'
   }
 }
 
@@ -125,9 +196,13 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
   const [branchFilter, setBranchFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [warrantyOnly, setWarrantyOnly] = useState(false)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const [isCreateOpen, setIsCreateOpen] = useState(Boolean(initialDraftCode))
   const [form, setForm] = useState<EquipmentFormState>(getEmptyForm())
   const [categoryForm, setCategoryForm] = useState({ name: '', description: '' })
   const [locationForm, setLocationForm] = useState({ branchId: '', name: '', description: '' })
+
   const {
     allowedBranches,
     isLoading: isAuthLoading,
@@ -140,6 +215,30 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
     canAccessWorkspace,
   } = useEquipmentAccess()
   const canViewEquipmentTab = canRead || canCreate
+
+  const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
+    initialColumnOrder: COLUMN_OPTIONS.map((col) => col.id),
+    initialVisibleColumns: [
+      'code',
+      'name',
+      'branch',
+      'location',
+      'warrantyUntil',
+      'purchaseValue',
+      'status',
+      'actions',
+    ],
+    initialTopFilterVisibility: { status: true, branch: true, category: false },
+    storageKey: 'equipment-list-columns-v1',
+  })
+  const {
+    topFilterVisibility,
+    columnSort,
+    orderedVisibleColumns,
+    visibleColumns,
+    columnOrder,
+    draggingColumnId,
+  } = dataListState
 
   const branchesQuery = useQuery({
     queryKey: ['branches', canReadBranches ? 'settings' : 'auth'],
@@ -185,6 +284,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
       toast.success('Đã tạo thiết bị')
       queryClient.invalidateQueries({ queryKey: ['equipments'] })
       setForm(getEmptyForm(branchFilter))
+      setIsCreateOpen(false)
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || 'Không thể tạo thiết bị')
@@ -236,6 +336,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
   })
 
   const handlePrepareCreate = async () => {
+    setIsCreateOpen(true)
     try {
       const code = await equipmentApi.suggestNextCode()
       setForm((current) => ({
@@ -275,10 +376,52 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
     }
   }
 
-  const items = equipmentsQuery.data?.data ?? []
+  const items = useMemo(() => equipmentsQuery.data?.data ?? [], [equipmentsQuery.data?.data])
   const categories = categoriesQuery.data ?? []
   const branches = branchesQuery.data ?? []
   const locations = locationsQuery.data ?? []
+
+  const sortedItems = useMemo(() => {
+    if (!columnSort.columnId || !columnSort.direction) return items
+    const factor = columnSort.direction === 'asc' ? 1 : -1
+    return [...items].sort((a: EquipmentItem, b: EquipmentItem) => {
+      switch (columnSort.columnId) {
+        case 'code':
+          return a.code.localeCompare(b.code) * factor
+        case 'name':
+          return a.name.localeCompare(b.name) * factor
+        case 'category':
+          return (a.category?.name ?? '').localeCompare(b.category?.name ?? '') * factor
+        case 'branch':
+          return (a.branch?.name ?? '').localeCompare(b.branch?.name ?? '') * factor
+        case 'warrantyUntil':
+          return (
+            ((a.warrantyUntil ? new Date(a.warrantyUntil).getTime() : 0) -
+              (b.warrantyUntil ? new Date(b.warrantyUntil).getTime() : 0)) *
+            factor
+          )
+        case 'purchaseValue':
+          return (Number(a.purchaseValue ?? 0) - Number(b.purchaseValue ?? 0)) * factor
+        case 'status':
+          return a.status.localeCompare(b.status) * factor
+        default:
+          return 0
+      }
+    })
+  }, [items, columnSort])
+
+  const total = sortedItems.length
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const paginatedItems = useMemo(
+    () => sortedItems.slice((page - 1) * pageSize, page * pageSize),
+    [sortedItems, page, pageSize],
+  )
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
+  const rangeEnd = total === 0 ? 0 : Math.min(total, page * pageSize)
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   useEffect(() => {
     if (!initialDraftCode) return
@@ -286,6 +429,7 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
       ...current,
       code: initialDraftCode,
     }))
+    setIsCreateOpen(true)
   }, [initialDraftCode])
 
   useEffect(() => {
@@ -305,573 +449,917 @@ export function EquipmentWorkspace({ initialDraftCode }: { initialDraftCode?: st
     }
   }, [activeTab, canConfig, canViewEquipmentTab])
 
+  const activeColumns = useMemo(
+    () =>
+      orderedVisibleColumns.map((id) => ({
+        ...COLUMN_OPTIONS.find((col) => col.id === id)!,
+        id,
+      })),
+    [orderedVisibleColumns],
+  )
+
+  const pageTabs = useMemo<PageTabItem[]>(() => {
+    const nextTabs: PageTabItem[] = []
+    if (canViewEquipmentTab) {
+      nextTabs.push({
+        id: 'equipment',
+        label: canRead ? 'Danh sách thiết bị' : 'Tạo thiết bị',
+        icon: List,
+        badge: canRead ? items.length : undefined,
+      })
+    }
+    if (canConfig) {
+      nextTabs.push({
+        id: 'config',
+        label: 'Cấu hình',
+        icon: Settings2,
+      })
+    }
+    return nextTabs
+  }, [canConfig, canRead, canViewEquipmentTab, items.length])
+
+  const clearFilters = () => {
+    setSearch('')
+    setStatus('')
+    setBranchFilter('')
+    setCategoryFilter('')
+    setWarrantyOnly(false)
+    setPage(1)
+  }
+
   if (isAuthLoading) {
-    return <PageContent>Đang kiểm tra quyền truy cập...</PageContent>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
+        Đang kiểm tra quyền truy cập...
+      </div>
+    )
   }
 
   if (!canAccessWorkspace) {
-    return <PageContent>Đang chuyển hướng...</PageContent>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
+        Đang chuyển hướng...
+      </div>
+    )
   }
 
-  return (
-    <>
-      <PageHeader
-        title="Thiết bị"
-        description="Quản lý thiết bị bằng mã QR, theo chi nhánh, vị trí và lịch sử cập nhật."
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            {canScan ? (
-              <Link
-                href="/equipment/scan"
-                className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-background-secondary px-4 py-2 text-sm text-foreground-base"
-              >
-                <Camera size={16} />
-                Quét mã
-              </Link>
-            ) : null}
-            {canRead ? (
-              <button
-                type="button"
-                onClick={() => void equipmentsQuery.refetch()}
-                className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-background-secondary px-4 py-2 text-sm text-foreground-base"
-              >
-                <RefreshCw size={16} />
-                Tải lại
-              </button>
-            ) : null}
-            {canCreate ? (
-              <button
-                type="button"
-                onClick={() => void handlePrepareCreate()}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white"
-              >
-                <Plus size={16} />
-                Tạo thiết bị
-              </button>
-            ) : null}
+  const renderCreateFormFields = (
+    <form id="equipment-create-form" onSubmit={handleSubmit} className="space-y-4">
+      <FormGrid cols={2}>
+        <FormField label="Mã thiết bị" hint="QR chỉ cần chứa mã như TB0001">
+          <input
+            value={form.code}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, code: event.target.value.toUpperCase() }))
+            }
+            className={uiInputClass}
+            placeholder="TB0001"
+          />
+        </FormField>
+        <FormField label="Trạng thái">
+          <select
+            value={form.status}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, status: event.target.value as EquipmentStatus }))
+            }
+            className={uiSelectClass}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <FormField label="Tên thiết bị" required className="md:col-span-2">
+          <input
+            value={form.name}
+            onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+            className={uiInputClass}
+            placeholder="MacBook Pro 14"
+          />
+        </FormField>
+        <FormField label="Model">
+          <input
+            value={form.model}
+            onChange={(event) => setForm((current) => ({ ...current, model: event.target.value }))}
+            className={uiInputClass}
+          />
+        </FormField>
+        <FormField label="Serial number">
+          <input
+            value={form.serialNumber}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, serialNumber: event.target.value }))
+            }
+            className={uiInputClass}
+          />
+        </FormField>
+        <FormField label="Chi nhánh" required>
+          <select
+            value={form.branchId}
+            onChange={(event) =>
+              setForm((current) => ({
+                ...current,
+                branchId: event.target.value,
+                locationPresetId: '',
+              }))
+            }
+            className={uiSelectClass}
+          >
+            <option value="">Chọn chi nhánh</option>
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <FormField label="Loại thiết bị">
+          <select
+            value={form.categoryId}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, categoryId: event.target.value }))
+            }
+            className={uiSelectClass}
+          >
+            <option value="">Chọn loại</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <FormField label="Vị trí">
+          <select
+            value={form.locationPresetId}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, locationPresetId: event.target.value }))
+            }
+            className={uiSelectClass}
+          >
+            <option value="">Chọn preset vị trí</option>
+            {locations
+              .filter((location) => !form.branchId || location.branchId === form.branchId)
+              .map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.name}
+                </option>
+              ))}
+          </select>
+        </FormField>
+        <FormField label="Người đang dùng">
+          <input
+            value={form.holderName}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, holderName: event.target.value }))
+            }
+            className={uiInputClass}
+          />
+        </FormField>
+        <FormField label="Ngày mua">
+          <input
+            type="date"
+            value={form.purchaseDate}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, purchaseDate: event.target.value }))
+            }
+            className={uiInputClass}
+          />
+        </FormField>
+        <FormField label="Ngày đưa vào dùng">
+          <input
+            type="date"
+            value={form.inServiceDate}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, inServiceDate: event.target.value }))
+            }
+            className={uiInputClass}
+          />
+        </FormField>
+        <FormField label="Ngày bảo hành đến">
+          <input
+            type="date"
+            value={form.warrantyUntil}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, warrantyUntil: event.target.value }))
+            }
+            className={uiInputClass}
+          />
+        </FormField>
+        <FormField label="Giá trị">
+          <input
+            type="number"
+            min="0"
+            value={form.purchaseValue}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, purchaseValue: event.target.value }))
+            }
+            className={uiInputClass}
+            placeholder="0"
+          />
+        </FormField>
+        <FormField label="Ảnh thiết bị" className="md:col-span-2">
+          <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleUpload}
+              className="text-foreground-secondary block text-xs"
+            />
+            <input
+              value={form.imageUrl}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, imageUrl: event.target.value }))
+              }
+              className={uiInputClass}
+              placeholder="URL ảnh"
+            />
           </div>
-        }
-      />
+        </FormField>
+        <FormField label="Ghi chú" className="md:col-span-2">
+          <textarea
+            value={form.note}
+            onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
+            rows={3}
+            className={uiTextareaClass}
+          />
+        </FormField>
+      </FormGrid>
+    </form>
+  )
 
-      <div className="flex flex-wrap gap-3">
-        {canViewEquipmentTab ? (
-          <button
-            type="button"
-            onClick={() => setActiveTab('equipment')}
-            className={`rounded-full px-4 py-2 text-sm font-medium ${activeTab === 'equipment' ? 'bg-primary-500 text-white' : 'border border-border/60 bg-background-secondary text-foreground-base'}`}
-          >
-            {canRead ? 'Danh sách' : 'Tạo thiết bị'}
-          </button>
-        ) : null}
-        {canConfig ? (
-          <button
-            type="button"
-            onClick={() => setActiveTab('config')}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium ${activeTab === 'config' ? 'bg-primary-500 text-white' : 'border border-border/60 bg-background-secondary text-foreground-base'}`}
-          >
-            <Settings2 size={15} />
-            Cấu hình
-          </button>
-        ) : null}
-      </div>
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {pageTabs.length > 0 ? (
+        <PageTabs
+          tabs={pageTabs}
+          activeTab={activeTab}
+          onChange={(id) => setActiveTab(id as 'equipment' | 'config')}
+          sticky={false}
+        />
+      ) : null}
 
-      {activeTab === 'equipment' ? (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.8fr)_400px]">
-          <PageContent className="gap-4">
-            {canRead ? (
-              <>
-            <div className="grid gap-3 md:grid-cols-4">
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Tìm theo mã, tên, model"
-                className="rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              />
-              <select
-                value={status}
-                onChange={(event) => setStatus(event.target.value as EquipmentStatus | '')}
-                className="rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              >
-                <option value="">Tất cả trạng thái</option>
-                {STATUS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={branchFilter}
-                onChange={(event) => {
-                  setBranchFilter(event.target.value)
-                  setForm((current) => ({ ...current, branchId: current.branchId || event.target.value }))
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+        {activeTab === 'equipment' ? (
+          canRead ? (
+            <DataListShell>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <SummaryCard label="Tổng thiết bị" value={String(items.length)} />
+                <SummaryCard
+                  label="Đang dùng"
+                  value={String(items.filter((item) => item.status === 'IN_USE').length)}
+                />
+                <SummaryCard
+                  label="Bảo trì"
+                  value={String(items.filter((item) => item.status === 'MAINTENANCE').length)}
+                />
+                <SummaryCard
+                  label="Có hạn bảo hành"
+                  value={String(items.filter((item) => item.warrantyUntil).length)}
+                />
+              </div>
+
+              <DataListToolbar
+                searchValue={search}
+                onSearchChange={(value) => {
+                  setSearch(value)
+                  setPage(1)
                 }}
-                className="rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              >
-                <option value="">Tất cả chi nhánh</option>
-                {branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
-                className="rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              >
-                <option value="">Tất cả loại</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-              <input
-                type="checkbox"
-                checked={warrantyOnly}
-                onChange={(event) => setWarrantyOnly(event.target.checked)}
-              />
-              Chỉ xem thiết bị sắp hết bảo hành trong 30 ngày
-            </label>
-
-            <div className="grid gap-3 md:grid-cols-4">
-              <SummaryCard label="Tổng thiết bị" value={String(items.length)} />
-              <SummaryCard label="Đang dùng" value={String(items.filter((item) => item.status === 'IN_USE').length)} />
-              <SummaryCard label="Bảo trì" value={String(items.filter((item) => item.status === 'MAINTENANCE').length)} />
-              <SummaryCard
-                label="Sắp hết BH"
-                value={String(items.filter((item) => item.warrantyUntil).length)}
-              />
-            </div>
-
-            <div className="overflow-hidden rounded-2xl border border-border/60">
-              <div className="grid grid-cols-[140px_1.6fr_1fr_1fr_130px_120px] gap-3 border-b border-border/60 bg-background-base px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">
-                <span>Mã</span>
-                <span>Thiết bị</span>
-                <span>Chi nhánh</span>
-                <span>Vị trí</span>
-                <span>Trạng thái</span>
-                <span className="text-right">Tác vụ</span>
-              </div>
-              <div className="divide-y divide-border/50">
-                {equipmentsQuery.isLoading ? (
-                  <div className="px-4 py-8 text-sm text-foreground-secondary">Đang tải danh sách thiết bị...</div>
-                ) : items.length === 0 ? (
-                  <div className="px-4 py-8 text-sm text-foreground-secondary">Chưa có thiết bị phù hợp với bộ lọc.</div>
-                ) : (
-                  items.map((item) => (
-                    <EquipmentRow
-                      key={item.id}
-                      item={item}
-                      canArchive={canArchive}
-                      onArchive={async () => {
-                        if (!(await confirmDialog(`Lưu trữ thiết bị ${item.code}?`))) return
-                        archiveMutation.mutate(item.id)
-                      }}
-                    />
-                  ))
-                )}
-              </div>
-            </div>
-              </>
-            ) : (
-              <div className="rounded-3xl border border-border/60 bg-background-base p-6">
-                <p className="text-lg font-semibold text-foreground-base">Tạo thiết bị từ mã QR</p>
-                <p className="mt-2 text-sm text-foreground-secondary">
-                  Tài khoản hiện tại không có quyền xem danh sách thiết bị. Bạn vẫn có thể tạo mới bằng mã đã quét hoặc mã tuần tự ở biểu mẫu bên phải.
-                </p>
-              </div>
-            )}
-          </PageContent>
-
-          <PageContent>
-            {canCreate ? (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <p className="text-lg font-semibold text-foreground-base">Tạo thiết bị mới</p>
-                <p className="mt-1 text-sm text-foreground-secondary">
-                  QR chỉ cần chứa mã như <span className="font-semibold">TB0001</span>.
-                </p>
-              </div>
-
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Mã thiết bị">
-                  <input
-                    value={form.code}
-                    onChange={(event) => setForm((current) => ({ ...current, code: event.target.value.toUpperCase() }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                    placeholder="TB0001"
+                searchPlaceholder="Tìm theo mã, tên, model..."
+                showFilterToggle={true}
+                showColumnToggle={true}
+                filterSlot={
+                  <>
+                    {topFilterVisibility.status ? (
+                      <select
+                        value={status}
+                        onChange={(event) => {
+                          setStatus(event.target.value as EquipmentStatus | '')
+                          setPage(1)
+                        }}
+                        className={toolbarSelectClass}
+                      >
+                        <option value="">Tất cả trạng thái</option>
+                        {STATUS_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                    {topFilterVisibility.branch ? (
+                      <select
+                        value={branchFilter}
+                        onChange={(event) => {
+                          setBranchFilter(event.target.value)
+                          setForm((current) => ({
+                            ...current,
+                            branchId: current.branchId || event.target.value,
+                          }))
+                          setPage(1)
+                        }}
+                        className={toolbarSelectClass}
+                      >
+                        <option value="">Tất cả chi nhánh</option>
+                        {branches.map((branch) => (
+                          <option key={branch.id} value={branch.id}>
+                            {branch.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                    {topFilterVisibility.category ? (
+                      <select
+                        value={categoryFilter}
+                        onChange={(event) => {
+                          setCategoryFilter(event.target.value)
+                          setPage(1)
+                        }}
+                        className={toolbarSelectClass}
+                      >
+                        <option value="">Tất cả loại</option>
+                        {categories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                  </>
+                }
+                columnPanelContent={
+                  <DataListColumnPanel
+                    columns={COLUMN_OPTIONS}
+                    columnOrder={columnOrder}
+                    visibleColumns={visibleColumns}
+                    sortInfo={columnSort}
+                    sortableColumns={SORTABLE_COLUMNS}
+                    draggingColumnId={draggingColumnId}
+                    onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
+                    onReorder={(sourceId, targetId) =>
+                      dataListState.reorderColumn(
+                        sourceId as DisplayColumnId,
+                        targetId as DisplayColumnId,
+                      )
+                    }
+                    onToggleSort={(id) => dataListState.toggleColumnSort(id as DisplayColumnId)}
+                    onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
+                    onDragEnd={() => dataListState.setDraggingColumnId(null)}
                   />
-                </Field>
-                <Field label="Trạng thái">
+                }
+                extraActions={
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canScan ? (
+                      <Link href="/equipment/scan" className={uiButtonSecondaryClass}>
+                        <Camera size={15} />
+                        Quét mã
+                      </Link>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => void equipmentsQuery.refetch()}
+                      className={uiButtonSecondaryClass}
+                    >
+                      <RefreshCw size={15} />
+                      Tải lại
+                    </button>
+                    {canCreate ? (
+                      <button
+                        type="button"
+                        onClick={() => void handlePrepareCreate()}
+                        className={uiButtonPrimaryClass}
+                      >
+                        <Plus size={15} />
+                        Tạo thiết bị
+                      </button>
+                    ) : null}
+                  </div>
+                }
+              />
+
+              <DataListFilterPanel onClearAll={clearFilters}>
+                <FilterField
+                  label={
+                    <>
+                      <span>Trạng thái</span>
+                      <button
+                        type="button"
+                        onClick={() => dataListState.toggleTopFilterVisibility('status')}
+                        className="text-foreground-muted hover:text-foreground-base inline-flex h-6 w-6 items-center justify-center rounded-md"
+                      >
+                        {topFilterVisibility.status ? <Pin size={12} /> : <PinOff size={12} />}
+                      </button>
+                    </>
+                  }
+                >
                   <select
-                    value={form.status}
-                    onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as EquipmentStatus }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
+                    value={status}
+                    onChange={(event) => {
+                      setStatus(event.target.value as EquipmentStatus | '')
+                      setPage(1)
+                    }}
+                    className={filterSelectClass}
                   >
+                    <option value="">Tất cả trạng thái</option>
                     {STATUS_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
                     ))}
                   </select>
-                </Field>
-              </div>
+                </FilterField>
 
-              <Field label="Tên thiết bị">
-                <input
-                  value={form.name}
-                  onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                  placeholder="MacBook Pro 14"
-                />
-              </Field>
-
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Model">
-                  <input
-                    value={form.model}
-                    onChange={(event) => setForm((current) => ({ ...current, model: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                  />
-                </Field>
-                <Field label="Serial number">
-                  <input
-                    value={form.serialNumber}
-                    onChange={(event) => setForm((current) => ({ ...current, serialNumber: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                  />
-                </Field>
-              </div>
-
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Chi nhánh">
+                <FilterField
+                  label={
+                    <>
+                      <span>Chi nhánh</span>
+                      <button
+                        type="button"
+                        onClick={() => dataListState.toggleTopFilterVisibility('branch')}
+                        className="text-foreground-muted hover:text-foreground-base inline-flex h-6 w-6 items-center justify-center rounded-md"
+                      >
+                        {topFilterVisibility.branch ? <Pin size={12} /> : <PinOff size={12} />}
+                      </button>
+                    </>
+                  }
+                >
                   <select
-                    value={form.branchId}
-                    onChange={(event) => setForm((current) => ({ ...current, branchId: event.target.value, locationPresetId: '' }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
+                    value={branchFilter}
+                    onChange={(event) => {
+                      setBranchFilter(event.target.value)
+                      setPage(1)
+                    }}
+                    className={filterSelectClass}
                   >
-                    <option value="">Chọn chi nhánh</option>
+                    <option value="">Tất cả chi nhánh</option>
                     {branches.map((branch) => (
                       <option key={branch.id} value={branch.id}>
                         {branch.name}
                       </option>
                     ))}
                   </select>
-                </Field>
-                <Field label="Loại thiết bị">
+                </FilterField>
+
+                <FilterField
+                  label={
+                    <>
+                      <span>Loại thiết bị</span>
+                      <button
+                        type="button"
+                        onClick={() => dataListState.toggleTopFilterVisibility('category')}
+                        className="text-foreground-muted hover:text-foreground-base inline-flex h-6 w-6 items-center justify-center rounded-md"
+                      >
+                        {topFilterVisibility.category ? <Pin size={12} /> : <PinOff size={12} />}
+                      </button>
+                    </>
+                  }
+                >
                   <select
-                    value={form.categoryId}
-                    onChange={(event) => setForm((current) => ({ ...current, categoryId: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
+                    value={categoryFilter}
+                    onChange={(event) => {
+                      setCategoryFilter(event.target.value)
+                      setPage(1)
+                    }}
+                    className={filterSelectClass}
                   >
-                    <option value="">Chọn loại</option>
+                    <option value="">Tất cả loại</option>
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
                         {category.name}
                       </option>
                     ))}
                   </select>
-                </Field>
-              </div>
+                </FilterField>
 
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Vị trí">
-                  <select
-                    value={form.locationPresetId}
-                    onChange={(event) => setForm((current) => ({ ...current, locationPresetId: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
+                <FilterField
+                  label={
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldAlert size={13} className="text-amber-500" />
+                      Bảo hành
+                    </span>
+                  }
+                >
+                  <label className="border-border bg-background-secondary text-foreground-base flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={warrantyOnly}
+                      onChange={(event) => {
+                        setWarrantyOnly(event.target.checked)
+                        setPage(1)
+                      }}
+                    />
+                    <span className="truncate">Sắp hết BH (30 ngày)</span>
+                  </label>
+                </FilterField>
+              </DataListFilterPanel>
+
+              <DataListTable
+                columns={activeColumns}
+                isLoading={equipmentsQuery.isLoading}
+                isEmpty={!equipmentsQuery.isLoading && paginatedItems.length === 0}
+                emptyText="Chưa có thiết bị phù hợp với bộ lọc."
+                footer={
+                  <DataListPagination
+                    page={page}
+                    totalPages={totalPages}
+                    pageSize={pageSize}
+                    total={total}
+                    rangeStart={rangeStart}
+                    rangeEnd={rangeEnd}
+                    onPageChange={setPage}
+                    onPageSizeChange={(size) => {
+                      setPageSize(size)
+                      setPage(1)
+                    }}
+                    pageSizeOptions={[20, 50, 100]}
+                    attachedToTable
+                    totalItemText={
+                      <span className="text-xs">
+                        Tổng <strong className="text-foreground-base tabular-nums">{total}</strong>{' '}
+                        thiết bị
+                      </span>
+                    }
+                  />
+                }
+              >
+                {paginatedItems.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="border-border/50 hover:bg-background-tertiary/60 h-9 cursor-pointer border-b text-[13px] transition-colors"
+                    onClick={() => router.push(`/equipment/${item.code}`)}
                   >
-                    <option value="">Chọn preset vị trí</option>
-                    {locations
-                      .filter((location) => !form.branchId || location.branchId === form.branchId)
-                      .map((location) => (
-                        <option key={location.id} value={location.id}>
-                          {location.name}
+                    <td className="w-10 px-3 py-1.5" onClick={(event) => event.stopPropagation()} />
+                    {activeColumns.map(({ id: columnId }) => {
+                      switch (columnId) {
+                        case 'code':
+                          return (
+                            <td
+                              key={columnId}
+                              className="text-primary-600 dark:text-primary-400 w-28 px-3 py-1.5 font-mono font-semibold"
+                            >
+                              {item.code}
+                            </td>
+                          )
+                        case 'name':
+                          return (
+                            <td key={columnId} className="min-w-[220px] px-3 py-1.5">
+                              <div className="text-foreground-base truncate font-medium">
+                                {item.name}
+                              </div>
+                              {item.model ? (
+                                <div className="text-foreground-muted truncate text-[11.5px]">
+                                  {item.model}
+                                </div>
+                              ) : null}
+                            </td>
+                          )
+                        case 'category':
+                          return (
+                            <td
+                              key={columnId}
+                              className="text-foreground-secondary w-36 px-3 py-1.5"
+                            >
+                              {item.category?.name || '—'}
+                            </td>
+                          )
+                        case 'branch':
+                          return (
+                            <td
+                              key={columnId}
+                              className="text-foreground-secondary w-36 px-3 py-1.5"
+                            >
+                              {item.branch?.name || '—'}
+                            </td>
+                          )
+                        case 'location':
+                          return (
+                            <td
+                              key={columnId}
+                              className="text-foreground-secondary w-40 px-3 py-1.5"
+                            >
+                              {item.locationPreset?.name || '—'}
+                            </td>
+                          )
+                        case 'holder':
+                          return (
+                            <td
+                              key={columnId}
+                              className="text-foreground-secondary w-36 px-3 py-1.5"
+                            >
+                              {item.holderName || '—'}
+                            </td>
+                          )
+                        case 'warrantyUntil':
+                          return (
+                            <td
+                              key={columnId}
+                              className="text-foreground-secondary w-32 px-3 py-1.5 tabular-nums"
+                            >
+                              {formatDate(item.warrantyUntil)}
+                            </td>
+                          )
+                        case 'purchaseValue':
+                          return (
+                            <td
+                              key={columnId}
+                              className="text-foreground-base w-32 px-3 py-1.5 text-right font-medium tabular-nums"
+                            >
+                              {formatCurrency(item.purchaseValue)}
+                            </td>
+                          )
+                        case 'status':
+                          return (
+                            <td key={columnId} className="w-32 px-3 py-1.5">
+                              <span
+                                className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11.5px] font-medium ${statusBadgeClass(item.status)}`}
+                              >
+                                {STATUS_OPTIONS.find((option) => option.value === item.status)
+                                  ?.label || item.status}
+                              </span>
+                            </td>
+                          )
+                        case 'actions':
+                          return (
+                            <td
+                              key={columnId}
+                              className="w-32 px-3 py-1.5 text-right"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <Link
+                                  href={`/equipment/${item.code}`}
+                                  className="border-border bg-background-secondary text-foreground-base hover:bg-background-tertiary inline-flex h-7 items-center rounded-lg border px-2.5 text-xs font-medium transition-colors"
+                                >
+                                  Chi tiết
+                                </Link>
+                                {canArchive ? (
+                                  <button
+                                    type="button"
+                                    aria-label={`Lưu trữ ${item.code}`}
+                                    onClick={async () => {
+                                      if (!(await confirmDialog(`Lưu trữ thiết bị ${item.code}?`)))
+                                        return
+                                      archiveMutation.mutate(item.id)
+                                    }}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-500/30 text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                                  >
+                                    <Archive size={13} />
+                                  </button>
+                                ) : null}
+                              </div>
+                            </td>
+                          )
+                      }
+                    })}
+                  </tr>
+                ))}
+              </DataListTable>
+            </DataListShell>
+          ) : (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <FormWorkspace>
+                <FormSection
+                  title="Tạo thiết bị mới"
+                  description="Tài khoản hiện tại không có quyền xem danh sách, nhưng có thể tạo mới từ mã QR hoặc mã tuần tự."
+                  actions={
+                    canScan ? (
+                      <Link href="/equipment/scan" className={uiButtonSecondaryClass}>
+                        <Camera size={15} />
+                        Quét mã
+                      </Link>
+                    ) : null
+                  }
+                >
+                  {canCreate ? (
+                    <div className="space-y-4">
+                      {renderCreateFormFields}
+                      <div className="border-border flex flex-wrap justify-end gap-2 border-t pt-3">
+                        <button
+                          type="button"
+                          onClick={() => setForm(getEmptyForm(branchFilter))}
+                          className={uiButtonSecondaryClass}
+                        >
+                          Làm mới form
+                        </button>
+                        <button
+                          type="submit"
+                          form="equipment-create-form"
+                          disabled={createMutation.isPending}
+                          className={uiButtonPrimaryClass}
+                        >
+                          {createMutation.isPending ? 'Đang lưu...' : 'Lưu thiết bị'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-foreground-muted text-sm">
+                      Tài khoản hiện tại chỉ có quyền cấu hình thiết bị.
+                    </p>
+                  )}
+                </FormSection>
+              </FormWorkspace>
+            </div>
+          )
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <FormWorkspace>
+              <FormGrid cols={2}>
+                <FormSection
+                  title="Loại thiết bị"
+                  description="Danh mục dùng chung cho toàn hệ thống."
+                >
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      if (!categoryForm.name.trim()) {
+                        toast.error('Tên loại thiết bị là bắt buộc')
+                        return
+                      }
+                      createCategoryMutation.mutate()
+                    }}
+                    className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                  >
+                    <input
+                      value={categoryForm.name}
+                      onChange={(event) =>
+                        setCategoryForm((current) => ({ ...current, name: event.target.value }))
+                      }
+                      placeholder="Ví dụ: Laptop"
+                      className={uiInputClass}
+                    />
+                    <input
+                      value={categoryForm.description}
+                      onChange={(event) =>
+                        setCategoryForm((current) => ({
+                          ...current,
+                          description: event.target.value,
+                        }))
+                      }
+                      placeholder="Mô tả"
+                      className={uiInputClass}
+                    />
+                    <button
+                      type="submit"
+                      disabled={createCategoryMutation.isPending}
+                      className={uiButtonPrimaryClass}
+                    >
+                      Thêm
+                    </button>
+                  </form>
+
+                  <div className="mt-4 space-y-2">
+                    {categories.length === 0 ? (
+                      <p className="text-foreground-muted text-sm">Chưa có loại thiết bị.</p>
+                    ) : (
+                      categories.map((category) => (
+                        <ConfigRow
+                          key={category.id}
+                          title={category.name}
+                          subtitle={category.description || 'Không có mô tả'}
+                        />
+                      ))
+                    )}
+                  </div>
+                </FormSection>
+
+                <FormSection
+                  title="Preset vị trí theo chi nhánh"
+                  description="Danh sách này dùng để chọn nhanh vị trí thiết bị."
+                >
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      if (!locationForm.branchId || !locationForm.name.trim()) {
+                        toast.error('Chi nhánh và tên vị trí là bắt buộc')
+                        return
+                      }
+                      createLocationMutation.mutate()
+                    }}
+                    className="space-y-2.5"
+                  >
+                    <select
+                      value={locationForm.branchId}
+                      onChange={(event) =>
+                        setLocationForm((current) => ({ ...current, branchId: event.target.value }))
+                      }
+                      className={uiSelectClass}
+                    >
+                      <option value="">Chọn chi nhánh</option>
+                      {branches.map((branch) => (
+                        <option key={branch.id} value={branch.id}>
+                          {branch.name}
                         </option>
                       ))}
-                  </select>
-                </Field>
-                <Field label="Người đang dùng">
-                  <input
-                    value={form.holderName}
-                    onChange={(event) => setForm((current) => ({ ...current, holderName: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                  />
-                </Field>
-              </div>
+                    </select>
+                    <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                      <input
+                        value={locationForm.name}
+                        onChange={(event) =>
+                          setLocationForm((current) => ({ ...current, name: event.target.value }))
+                        }
+                        placeholder="Ví dụ: Quầy thu ngân"
+                        className={uiInputClass}
+                      />
+                      <input
+                        value={locationForm.description}
+                        onChange={(event) =>
+                          setLocationForm((current) => ({
+                            ...current,
+                            description: event.target.value,
+                          }))
+                        }
+                        placeholder="Mô tả"
+                        className={uiInputClass}
+                      />
+                      <button
+                        type="submit"
+                        disabled={createLocationMutation.isPending}
+                        className={uiButtonPrimaryClass}
+                      >
+                        Thêm preset
+                      </button>
+                    </div>
+                  </form>
 
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Ngày mua">
-                  <input
-                    type="date"
-                    value={form.purchaseDate}
-                    onChange={(event) => setForm((current) => ({ ...current, purchaseDate: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                  />
-                </Field>
-                <Field label="Ngày bảo hành đến">
-                  <input
-                    type="date"
-                    value={form.warrantyUntil}
-                    onChange={(event) => setForm((current) => ({ ...current, warrantyUntil: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                  />
-                </Field>
-              </div>
+                  <div className="mt-4 space-y-2">
+                    {locations.length === 0 ? (
+                      <p className="text-foreground-muted text-sm">Chưa có preset vị trí.</p>
+                    ) : (
+                      locations.map((location) => (
+                        <ConfigRow
+                          key={location.id}
+                          title={location.name}
+                          subtitle={`${location.branch?.name || 'Không rõ chi nhánh'}${location.description ? ` · ${location.description}` : ''}`}
+                        />
+                      ))
+                    )}
+                  </div>
+                </FormSection>
+              </FormGrid>
+            </FormWorkspace>
+          </div>
+        )}
+      </div>
 
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Ngày đưa vào dùng">
-                  <input
-                    type="date"
-                    value={form.inServiceDate}
-                    onChange={(event) => setForm((current) => ({ ...current, inServiceDate: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                  />
-                </Field>
-                <Field label="Giá trị">
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.purchaseValue}
-                    onChange={(event) => setForm((current) => ({ ...current, purchaseValue: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                    placeholder="0"
-                  />
-                </Field>
-              </div>
-
-              <Field label="Ảnh thiết bị">
-                <div className="space-y-3">
-                  <input type="file" accept="image/*" onChange={handleUpload} className="block w-full text-sm" />
-                  <input
-                    value={form.imageUrl}
-                    onChange={(event) => setForm((current) => ({ ...current, imageUrl: event.target.value }))}
-                    className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                    placeholder="URL ảnh"
-                  />
-                </div>
-              </Field>
-
-              <Field label="Ghi chú">
-                <textarea
-                  value={form.note}
-                  onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
-                  rows={4}
-                  className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-                />
-              </Field>
-
-              <div className="flex gap-3">
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="rounded-xl bg-primary-500 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {createMutation.isPending ? 'Đang lưu...' : 'Lưu thiết bị'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setForm(getEmptyForm(branchFilter))}
-                  className="rounded-xl border border-border/60 px-4 py-3 text-sm text-foreground-base"
-                >
-                  Làm mới form
-                </button>
-              </div>
-            </form>
-            ) : (
-              <div className="rounded-3xl border border-border/60 bg-background-base p-6">
-                <p className="text-lg font-semibold text-foreground-base">Chế độ xem</p>
-                <p className="mt-2 text-sm text-foreground-secondary">
-                  Tài khoản hiện tại chỉ có quyền xem danh sách thiết bị. Các thao tác tạo mới, upload ảnh và lưu trữ đã được ẩn.
-                </p>
-              </div>
-            )}
-          </PageContent>
-        </div>
-      ) : (
-        <div className="grid gap-6 xl:grid-cols-2">
-          <PageContent>
-            <div className="mb-5">
-              <p className="text-lg font-semibold text-foreground-base">Loại thiết bị</p>
-              <p className="mt-1 text-sm text-foreground-secondary">Danh mục dùng chung cho toàn hệ thống.</p>
-            </div>
-
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (!categoryForm.name.trim()) {
-                  toast.error('Tên loại thiết bị là bắt buộc')
-                  return
-                }
-                createCategoryMutation.mutate()
-              }}
-              className="grid gap-3 md:grid-cols-[1fr_1fr_auto]"
-            >
-              <input
-                value={categoryForm.name}
-                onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))}
-                placeholder="Ví dụ: Laptop"
-                className="rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              />
-              <input
-                value={categoryForm.description}
-                onChange={(event) => setCategoryForm((current) => ({ ...current, description: event.target.value }))}
-                placeholder="Mô tả"
-                className="rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              />
+      {canCreate && canRead ? (
+        <AppDialog
+          open={isCreateOpen}
+          onOpenChange={setIsCreateOpen}
+          title="Tạo thiết bị mới"
+          description="QR chỉ cần chứa mã như TB0001."
+          maxWidth="2xl"
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setForm(getEmptyForm(branchFilter))}
+                className={uiButtonSecondaryClass}
+              >
+                Làm mới form
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(false)}
+                className={uiButtonSecondaryClass}
+              >
+                Đóng
+              </button>
               <button
                 type="submit"
-                className="rounded-2xl bg-primary-500 px-4 py-3 text-sm font-semibold text-white"
+                form="equipment-create-form"
+                disabled={createMutation.isPending}
+                className={uiButtonPrimaryClass}
               >
-                Thêm
+                {createMutation.isPending ? 'Đang lưu...' : 'Lưu thiết bị'}
               </button>
-            </form>
-
-            <div className="mt-5 space-y-3">
-              {categories.map((category) => (
-                <ConfigRow key={category.id} title={category.name} subtitle={category.description || 'Không có mô tả'} />
-              ))}
-            </div>
-          </PageContent>
-
-          <PageContent>
-            <div className="mb-5">
-              <p className="text-lg font-semibold text-foreground-base">Preset vị trí theo chi nhánh</p>
-              <p className="mt-1 text-sm text-foreground-secondary">Danh sách này dùng để chọn nhanh vị trí thiết bị.</p>
-            </div>
-
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (!locationForm.branchId || !locationForm.name.trim()) {
-                  toast.error('Chi nhánh và tên vị trí là bắt buộc')
-                  return
-                }
-                createLocationMutation.mutate()
-              }}
-              className="space-y-3"
-            >
-              <select
-                value={locationForm.branchId}
-                onChange={(event) => setLocationForm((current) => ({ ...current, branchId: event.target.value }))}
-                className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              >
-                <option value="">Chọn chi nhánh</option>
-                {branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </option>
-                ))}
-              </select>
-              <input
-                value={locationForm.name}
-                onChange={(event) => setLocationForm((current) => ({ ...current, name: event.target.value }))}
-                placeholder="Ví dụ: Quầy thu ngân"
-                className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              />
-              <input
-                value={locationForm.description}
-                onChange={(event) => setLocationForm((current) => ({ ...current, description: event.target.value }))}
-                placeholder="Mô tả"
-                className="w-full rounded-2xl border border-border/60 bg-background-base px-4 py-3 text-sm outline-none"
-              />
-              <button type="submit" className="rounded-2xl bg-primary-500 px-4 py-3 text-sm font-semibold text-white">
-                Thêm preset
-              </button>
-            </form>
-
-            <div className="mt-5 space-y-3">
-              {locations.map((location) => (
-                <ConfigRow
-                  key={location.id}
-                  title={location.name}
-                  subtitle={`${location.branch?.name || 'Không rõ chi nhánh'}${location.description ? ` · ${location.description}` : ''}`}
-                />
-              ))}
-            </div>
-          </PageContent>
-        </div>
-      )}
-    </>
+            </>
+          }
+        >
+          {renderCreateFormFields}
+        </AppDialog>
+      ) : null}
+    </div>
   )
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-background-base p-4">
-      <div className="text-xs uppercase tracking-[0.12em] text-foreground-muted">{label}</div>
-      <div className="mt-2 text-2xl font-semibold text-foreground-base">{value}</div>
+    <div className="border-border bg-background-secondary shadow-xs min-w-0 rounded-xl border px-3.5 py-2.5">
+      <div className="text-foreground-muted truncate text-[11px] font-semibold uppercase tracking-wider">
+        {label}
+      </div>
+      <div className="text-foreground-base mt-1 text-lg font-bold tabular-nums">{value}</div>
     </div>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-foreground-base">{label}</span>
-      {children}
-    </label>
   )
 }
 
 function ConfigRow({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-background-base px-4 py-3">
-      <div className="font-medium text-foreground-base">{title}</div>
-      <div className="mt-1 text-sm text-foreground-secondary">{subtitle}</div>
-    </div>
-  )
-}
-
-function EquipmentRow({
-  item,
-  canArchive,
-  onArchive,
-}: {
-  item: EquipmentItem
-  canArchive: boolean
-  onArchive: () => void
-}) {
-  return (
-    <div className="grid grid-cols-[140px_1.6fr_1fr_1fr_130px_120px] gap-3 px-4 py-4 text-sm">
-      <div className="font-semibold text-foreground-base">{item.code}</div>
-      <div>
-        <div className="font-medium text-foreground-base">{item.name}</div>
-        <div className="mt-1 text-xs text-foreground-secondary">
-          {item.model || 'Không có model'} · {formatCurrency(item.purchaseValue)}
-        </div>
-      </div>
-      <div className="text-foreground-secondary">{item.branch?.name || '—'}</div>
-      <div className="text-foreground-secondary">
-        <div>{item.locationPreset?.name || '—'}</div>
-        <div className="mt-1 text-xs">BH: {formatDate(item.warrantyUntil)}</div>
-      </div>
-      <div>
-        <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${statusBadgeClass(item.status)}`}>
-          {STATUS_OPTIONS.find((option) => option.value === item.status)?.label || item.status}
-        </span>
-      </div>
-      <div className="flex items-start justify-end gap-2">
-        <Link
-          href={`/equipment/${item.code}`}
-          className="rounded-xl border border-border/60 px-3 py-2 text-xs font-medium text-foreground-base"
-        >
-          Chi tiết
-        </Link>
-        {canArchive ? (
-          <button
-            type="button"
-            onClick={onArchive}
-            className="inline-flex rounded-xl border border-rose-500/30 px-3 py-2 text-xs font-medium text-rose-300"
-          >
-            <Archive size={14} />
-          </button>
-        ) : null}
-      </div>
+    <div className="border-border bg-background-tertiary/50 rounded-lg border px-3.5 py-2.5">
+      <div className="text-foreground-base text-[13.5px] font-semibold">{title}</div>
+      <div className="text-foreground-muted mt-0.5 text-xs">{subtitle}</div>
     </div>
   )
 }

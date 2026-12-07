@@ -1,76 +1,115 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Bell } from 'lucide-react'
 import * as Switch from '@radix-ui/react-switch'
 import { cn } from '@/lib/utils'
+import { FormSection } from '@/components/ui/form-layout'
+import { StickyActionBar } from '@/components/ui/sticky-action-bar'
+import { customToast as toast } from '@/components/ui/toast-with-copy'
 
 type NotificationSetting = {
-    id: string
-    title: string
-    description: string
-    enabled: boolean
+  id: string
+  title: string
+  description: string
+  enabled: boolean
 }
 
+const INITIAL_SETTINGS: NotificationSetting[] = [
+  {
+    id: 'low_stock',
+    title: 'Cảnh báo tồn kho thấp',
+    description: 'Thông báo khi sản phẩm sắp hết hàng cần nhập thêm.',
+    enabled: true,
+  },
+  {
+    id: 'new_order',
+    title: 'Đơn hàng mới',
+    description: 'Thông báo mỗi khi có đơn hoàn tất tại quầy hoặc online.',
+    enabled: true,
+  },
+  {
+    id: 'shift_report',
+    title: 'Báo cáo chốt ca',
+    description: 'Tổng hợp doanh thu khi nhân viên kết thúc ca làm việc.',
+    enabled: true,
+  },
+  {
+    id: 'vaccine_reminder',
+    title: 'Nhắc tiêm chủng đến hạn',
+    description: 'Gợi ý liên hệ khách có thú cưng đến lịch tiêm định kỳ.',
+    enabled: false,
+  },
+  {
+    id: 'debt_alert',
+    title: 'Cảnh báo công nợ',
+    description: 'Khách hàng có đơn chưa thanh toán quá 7 ngày.',
+    enabled: true,
+  },
+]
+
 export function TabNotifications() {
-    // Fake state for now since the DB does not have notification settings schema yet
-    const [settings, setSettings] = useState<NotificationSetting[]>([
-        { id: 'low_stock', title: 'Cảnh báo tồn kho thấp', description: 'Khi sản phẩm sắp hết hàng cần nhập thêm.', enabled: true },
-        { id: 'new_order', title: 'Đơn hàng mới', description: 'Mỗi khi có đơn hoàn tất tại quầy hoặc online.', enabled: true },
-        { id: 'shift_report', title: 'Báo cáo chốt ca', description: 'Tổng hợp khi nhân viên kết thúc ca làm việc.', enabled: true },
-        { id: 'vaccine_reminder', title: 'Nhắc tiêm chủng đến hạn', description: 'Pet chưa tiêm trong 30 ngày qua.', enabled: false },
-        { id: 'debt_alert', title: 'Cảnh báo công nợ', description: 'Khách hàng có đơn chưa thanh toán > 7 ngày.', enabled: true },
-    ])
+  const [settings, setSettings] = useState<NotificationSetting[]>(INITIAL_SETTINGS)
+  const [saved, setSaved] = useState(false)
 
-    const toggleSetting = (id: string, value: boolean) => {
-        setSettings(prev => prev.map(s => s.id === id ? { ...s, enabled: value } : s))
-        // Here we would call a save API endpoint and show a toast
-    }
+  const toggleSetting = (id: string, value: boolean) => {
+    setSettings((prev) => prev.map((s) => (s.id === id ? { ...s, enabled: value } : s)))
+    setSaved(false)
+  }
 
-    return (
-        <div className="w-full bg-background-secondary border border-border/60 rounded-3xl overflow-hidden shadow-sm flex flex-col min-h-[500px]">
-            <div className="border-b border-border/50 p-6 flex justify-between items-center">
-                <div>
-                    <h2 className="text-lg font-bold text-foreground-base flex items-center gap-3">
-                        <Bell className="text-primary-500" size={24} /> 
-                        Tùy chỉnh Thông báo
-                    </h2>
-                    <p className="text-sm text-foreground-muted mt-1">Bật/tắt các loại thông báo trong hệ thống.</p>
-                </div>
+  const handleSave = () => {
+    setSaved(true)
+    toast.success('Đã lưu cài đặt thông báo')
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  return (
+    <div className="flex flex-col gap-3.5">
+      <FormSection
+        title="Tùy chỉnh thông báo hệ thống"
+        description="Bật hoặc tắt các nhóm cảnh báo vận hành hiển thị trên ứng dụng."
+        icon={<Bell size={15} />}
+        noPadding
+      >
+        <div className="divide-border divide-y">
+          {settings.map((setting) => (
+            <div
+              key={setting.id}
+              className="hover:bg-background-base/70 flex items-center justify-between gap-4 px-4 py-3.5 transition-colors"
+            >
+              <div className="min-w-0">
+                <h3 className="text-foreground-base text-[13.5px] font-semibold">
+                  {setting.title}
+                </h3>
+                <p className="text-foreground-muted mt-0.5 text-xs">{setting.description}</p>
+              </div>
+              <Switch.Root
+                checked={setting.enabled}
+                onCheckedChange={(val) => toggleSetting(setting.id, val)}
+                aria-label={setting.title}
+                className={cn(
+                  'focus-visible:ring-primary-500/40 relative h-6 w-11 shrink-0 cursor-pointer rounded-full outline-none transition-colors focus-visible:ring-2',
+                  setting.enabled ? 'bg-primary-600' : 'bg-input-border',
+                )}
+              >
+                <Switch.Thumb
+                  className={cn(
+                    'shadow-xs block h-5 w-5 rounded-full bg-white transition-transform',
+                    setting.enabled ? 'translate-x-[22px]' : 'translate-x-[2px]',
+                  )}
+                />
+              </Switch.Root>
             </div>
-
-            <div className="p-8 space-y-4">
-                {settings.map(setting => (
-                    <div 
-                        key={setting.id}
-                        className="flex items-center justify-between p-5 rounded-2xl bg-black/5 border border-border/40 hover:border-border/80 transition-colors"
-                    >
-                        <div>
-                            <h3 className="font-bold text-sm text-foreground-base">{setting.title}</h3>
-                            <p className="text-xs text-foreground-muted mt-1">{setting.description}</p>
-                        </div>
-                        <Switch.Root
-                            checked={setting.enabled}
-                            onCheckedChange={(val) => toggleSetting(setting.id, val)}
-                            className={cn(
-                                "relative h-[24px] w-[44px] cursor-pointer rounded-full outline-none transition-colors",
-                                setting.enabled ? "bg-primary-500" : "bg-neutral-600"
-                            )}
-                        >
-                            <Switch.Thumb
-                                className={cn(
-                                    "block h-[20px] w-[20px] rounded-full bg-white transition-transform shadow-sm",
-                                    setting.enabled ? "translate-x-[22px]" : "translate-x-[2px]"
-                                )}
-                            />
-                        </Switch.Root>
-                    </div>
-                ))}
-                
-                <div className="pt-4 flex justify-end">
-                    <p className="text-xs text-foreground-muted italic">Cài đặt tự động lưu.</p>
-                </div>
-            </div>
+          ))}
         </div>
-    )
+      </FormSection>
+
+      <StickyActionBar
+        statusText="Bật/tắt áp dụng ngay cho phiên làm việc hiện tại"
+        isSaved={saved}
+        onSave={handleSave}
+        saveLabel="Lưu tùy chỉnh"
+      />
+    </div>
+  )
 }

@@ -1,15 +1,36 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
-import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Loader2, Pencil, Save, Star, Tag, Trash2, Trophy, Users, X, Settings as SettingsIcon } from 'lucide-react'
+import {
+  Check,
+  Loader2,
+  Pencil,
+  Save,
+  Settings as SettingsIcon,
+  Star,
+  Tag,
+  Trash2,
+  Trophy,
+  X,
+} from 'lucide-react'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { api } from '@/lib/api'
-import { customerApi } from '@/lib/api/customer.api'
 import { PRICE_BOOK_QUERY_KEY, extractPriceBooks, type PriceBookOption } from '@/lib/price-books'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  FormField,
+  FormGrid,
+  FormSection,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
+import { DenseDataTable, EmptyState, type DenseColumnDef } from '@/components/ui/dense-data-table'
+import { cn } from '@/lib/utils'
 
 type LoyaltyTierRule = {
   tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND'
@@ -48,29 +69,63 @@ const DEFAULT_LOYALTY_CONFIG: LoyaltyConfigState = {
   loyaltyExcludeDiscountedItems: false,
   loyaltyTierRules: [
     { tier: 'BRONZE', minSpent: 0, discount: 0, benefit: 'Giá bán lẻ thông thường' },
-    { tier: 'SILVER', minSpent: 2000000, discount: 3, benefit: 'Giảm 3% mỗi đơn, ưu tiên đặt lịch' },
-    { tier: 'GOLD', minSpent: 10000000, discount: 5, benefit: 'Giảm 5% mỗi đơn, quà sinh nhật pet' },
-    { tier: 'DIAMOND', minSpent: 30000000, discount: 8, benefit: 'Giảm 8%, dịch vụ miễn phí 1 lần/tháng' },
+    {
+      tier: 'SILVER',
+      minSpent: 2000000,
+      discount: 3,
+      benefit: 'Giảm 3% mỗi đơn, ưu tiên đặt lịch',
+    },
+    {
+      tier: 'GOLD',
+      minSpent: 10000000,
+      discount: 5,
+      benefit: 'Giảm 5% mỗi đơn, quà sinh nhật pet',
+    },
+    {
+      tier: 'DIAMOND',
+      minSpent: 30000000,
+      discount: 8,
+      benefit: 'Giảm 8%, dịch vụ miễn phí 1 lần/tháng',
+    },
   ],
 }
 
 const GROUP_COLOR_OPTIONS = ['#6366f1', '#f59e0b', '#8b5cf6', '#10b981', '#06b6d4', '#ec4899']
+
 const TIER_BADGE_LABEL: Record<LoyaltyTierRule['tier'], string> = {
   BRONZE: 'Đồng',
   SILVER: 'Bạc',
   GOLD: 'Vàng',
   DIAMOND: 'Bạch Kim',
 }
+
 const TIER_BADGE_CLASS: Record<LoyaltyTierRule['tier'], string> = {
-  BRONZE: 'bg-amber-500/15 text-amber-300',
-  SILVER: 'bg-slate-300/15 text-slate-200',
-  GOLD: 'bg-yellow-400/15 text-yellow-300',
-  DIAMOND: 'bg-violet-400/15 text-violet-300',
+  BRONZE: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  SILVER: 'border-slate-400/30 bg-slate-500/10 text-slate-700 dark:text-slate-300',
+  GOLD: 'border-yellow-500/35 bg-yellow-500/12 text-yellow-700 dark:text-yellow-300',
+  DIAMOND: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
 }
+
+const SETTINGS_TABS: PageTabItem[] = [
+  { id: 'groups', label: 'Nhóm khách hàng', icon: Tag },
+  { id: 'loyalty', label: 'Tích điểm & Hạng thẻ', icon: Trophy },
+]
+
+const TIER_COLUMNS: DenseColumnDef[] = [
+  { id: 'tier', label: 'Hạng', width: 'w-[116px]' },
+  { id: 'minSpent', label: 'Ngưỡng chi tiêu (VND)', width: 'w-[180px]', align: 'right' },
+  { id: 'discount', label: 'Chiết khấu (%)', width: 'w-[120px]', align: 'right' },
+  { id: 'benefit', label: 'Ưu đãi', minWidth: 'min-w-[200px]' },
+]
 
 function TierChip({ tier }: { tier: LoyaltyTierRule['tier'] }) {
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${TIER_BADGE_CLASS[tier]}`}>
+    <span
+      className={cn(
+        'inline-flex rounded-md border px-2 py-0.5 text-[11.5px] font-semibold',
+        TIER_BADGE_CLASS[tier],
+      )}
+    >
       {TIER_BADGE_LABEL[tier]}
     </span>
   )
@@ -120,11 +175,21 @@ function parseLoyaltyConfig(configs: Record<string, any> | undefined): LoyaltyCo
   }
 
   return {
-    loyaltySpendPerPoint: toNonNegativeInteger(configs.loyaltySpendPerPoint ?? DEFAULT_LOYALTY_CONFIG.loyaltySpendPerPoint),
-    loyaltyPointValue: toNonNegativeInteger(configs.loyaltyPointValue ?? DEFAULT_LOYALTY_CONFIG.loyaltyPointValue),
-    loyaltyPointExpiryMonths: toNonNegativeInteger(configs.loyaltyPointExpiryMonths ?? DEFAULT_LOYALTY_CONFIG.loyaltyPointExpiryMonths),
-    loyaltyTierRetentionMonths: toNonNegativeInteger(configs.loyaltyTierRetentionMonths ?? DEFAULT_LOYALTY_CONFIG.loyaltyTierRetentionMonths),
-    loyaltyExcludeDiscountedItems: Boolean(configs.loyaltyExcludeDiscountedItems ?? DEFAULT_LOYALTY_CONFIG.loyaltyExcludeDiscountedItems),
+    loyaltySpendPerPoint: toNonNegativeInteger(
+      configs.loyaltySpendPerPoint ?? DEFAULT_LOYALTY_CONFIG.loyaltySpendPerPoint,
+    ),
+    loyaltyPointValue: toNonNegativeInteger(
+      configs.loyaltyPointValue ?? DEFAULT_LOYALTY_CONFIG.loyaltyPointValue,
+    ),
+    loyaltyPointExpiryMonths: toNonNegativeInteger(
+      configs.loyaltyPointExpiryMonths ?? DEFAULT_LOYALTY_CONFIG.loyaltyPointExpiryMonths,
+    ),
+    loyaltyTierRetentionMonths: toNonNegativeInteger(
+      configs.loyaltyTierRetentionMonths ?? DEFAULT_LOYALTY_CONFIG.loyaltyTierRetentionMonths,
+    ),
+    loyaltyExcludeDiscountedItems: Boolean(
+      configs.loyaltyExcludeDiscountedItems ?? DEFAULT_LOYALTY_CONFIG.loyaltyExcludeDiscountedItems,
+    ),
     loyaltyTierRules: parsedRules,
   }
 }
@@ -135,14 +200,14 @@ interface CustomerSettingsDrawerProps {
 }
 
 export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDrawerProps) {
-  const [mounted, setMounted] = useState(false)
   const queryClient = useQueryClient()
+  const [activeTab, setActiveTab] = useState('groups')
   const [form, setForm] = useState<LoyaltyConfigState>(DEFAULT_LOYALTY_CONFIG)
   const emptyGroupForm = {
     id: '',
     name: '',
     color: GROUP_COLOR_OPTIONS[0],
-    priceBookId: '' as string, // '' = giá lẻ (no book), or a price book id
+    priceBookId: '' as string,
     discount: 0,
     description: '',
     isDefault: false,
@@ -150,10 +215,6 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
   const [groupForm, setGroupForm] = useState(emptyGroupForm)
   const [editGroupMode, setEditGroupMode] = useState(false)
   const [editLoyaltyMode, setEditLoyaltyMode] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const { data: configs, isLoading: isLoadingConfigs } = useQuery({
     queryKey: ['settings', 'configs', 'loyalty'],
@@ -182,18 +243,6 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
     enabled: isOpen,
   })
 
-  const { data: topCustomersResult, isLoading: isLoadingTopCustomers } = useQuery({
-    queryKey: ['customers', 'top-by-points'],
-    queryFn: () =>
-      customerApi.getCustomers({
-        limit: 5,
-        sortBy: 'points',
-        sortOrder: 'desc',
-        isActive: true,
-      }),
-    enabled: isOpen,
-  })
-
   useEffect(() => {
     if (configs) {
       setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs)))
@@ -215,6 +264,7 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
     onSuccess: () => {
       toast.success('Đã lưu cấu hình tích điểm')
       queryClient.invalidateQueries({ queryKey: ['settings', 'configs', 'loyalty'] })
+      setEditLoyaltyMode(false)
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || 'Không thể lưu cấu hình tích điểm')
@@ -273,8 +323,8 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
             ...group,
             priceBookId: group.priceBookId ?? null,
             isDefault: group.id === targetId,
-          })
-        )
+          }),
+        ),
       )
     },
     onSuccess: () => {
@@ -286,442 +336,507 @@ export function CustomerSettingsDrawer({ isOpen, onClose }: CustomerSettingsDraw
     },
   })
 
-  const topCustomers = topCustomersResult?.data ?? []
-
   const hasUnsavedConfig = useMemo(() => {
     const original = sanitizeLoyaltyConfig(parseLoyaltyConfig(configs))
     return JSON.stringify(original) !== JSON.stringify(sanitizeLoyaltyConfig(form))
   }, [configs, form])
 
-  const handleTierRuleChange = (tier: LoyaltyTierRule['tier'], key: keyof LoyaltyTierRule, value: string | number) => {
+  const groupColumns = useMemo<DenseColumnDef[]>(() => {
+    const cols: DenseColumnDef[] = [
+      { id: 'name', label: 'Nhóm', minWidth: 'min-w-[160px]' },
+      { id: 'policy', label: 'Chính sách giá', minWidth: 'min-w-[140px]' },
+      { id: 'discount', label: 'Chiết khấu', width: 'w-[104px]', align: 'right' },
+      { id: 'default', label: 'Mặc định', width: 'w-[86px]', align: 'center' },
+    ]
+    if (editGroupMode) {
+      cols.push({ id: 'actions', label: 'Thao tác', width: 'w-[96px]', align: 'right' })
+    }
+    return cols
+  }, [editGroupMode])
+
+  const handleTierRuleChange = (
+    tier: LoyaltyTierRule['tier'],
+    key: keyof LoyaltyTierRule,
+    value: string | number,
+  ) => {
     setForm((current) => ({
       ...current,
       loyaltyTierRules: current.loyaltyTierRules.map((rule) =>
-        rule.tier === tier ? { ...rule, [key]: key === 'benefit' ? value : toNonNegativeInteger(value) } : rule
+        rule.tier === tier
+          ? { ...rule, [key]: key === 'benefit' ? value : toNonNegativeInteger(value) }
+          : rule,
       ),
     }))
   }
 
-  if (!mounted) return null
+  return (
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title="Cài đặt khách hàng"
+      description="Quản lý nhóm khách hàng, bảng giá áp dụng và quy tắc tích điểm / hạng thẻ."
+      icon={
+        <div className="bg-primary-500/10 text-primary-600 dark:text-primary-400 flex h-9 w-9 items-center justify-center rounded-xl">
+          <SettingsIcon size={18} />
+        </div>
+      }
+      maxWidth="3xl"
+      contentClassName="max-w-4xl"
+    >
+      <div className="-mx-5 -mt-4 mb-4">
+        <PageTabs
+          sticky={false}
+          tabs={SETTINGS_TABS.map((t) =>
+            t.id === 'groups' ? { ...t, badge: customerGroups.length } : t,
+          )}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+        />
+      </div>
 
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 app-modal-overlay z-50"
-          />
-
-          <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 h-full w-[900px] max-w-screen glass-panel border-l border-white/10 z-50 overflow-y-auto flex flex-col"
-            style={{ boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.4)' }}
-          >
-            <div className="flex items-center justify-between p-6 border-b border-white/5 sticky top-0 bg-background/70 backdrop-blur-xl z-10">
-              <div className="flex items-center gap-3 text-primary-400">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary-500/20 bg-primary-500/10 text-primary-500">
-                  <SettingsIcon size={20} />
-                </div>
-                <div>
-                  <h2 className="font-semibold text-lg text-foreground-base">Cài đặt khách hàng</h2>
-                  <p className="text-sm text-foreground-muted">Quản lý hạng thẻ và nhóm khách hàng</p>
-                </div>
-              </div>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-full hover:bg-white/10 text-foreground-muted transition-colors"
-                title="Đóng"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 flex-1 space-y-8 pb-12">
-              {/* ─── Nhóm khách hàng ──────────────────────────── */}
-              <div data-hotkey-scope className="rounded-3xl border border-border/70 bg-background-secondary p-6 shadow-sm">
-                <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div>
-                    <div className="flex items-center gap-2 text-lg font-bold text-foreground">
-                      <Tag size={20} className="text-primary-500" />
-                      Quản lý nhóm khách hàng
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setEditGroupMode((v) => !v)
-                      if (editGroupMode) setGroupForm(emptyGroupForm)
-                    }}
-                    className={`inline-flex h-9 items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors ${editGroupMode
-                      ? 'border-primary-500/60 bg-primary-500/10 text-primary-400 hover:bg-primary-500/20'
-                      : 'border-border text-foreground-muted hover:text-foreground'
-                      }`}
-                  >
-                    {editGroupMode ? <X size={14} /> : <Pencil size={14} />}
-                    {editGroupMode ? 'Đóng' : 'Cập nhật'}
-                  </button>
-                </div>
-
-                {editGroupMode && (
-                  <>
-                    <div className={`mb-6 grid gap-4 xl:grid-cols-[1.4fr_1fr_140px_auto] transition-all ${groupForm.id ? 'rounded-2xl border-2 border-primary-500/60 bg-primary-500/5 p-4 -mx-2' : ''
-                      }`}>
-                      {groupForm.id && (
-                        <div className="col-span-full flex items-center gap-2 text-sm font-semibold text-primary-400 mb-1">
-                          <Pencil size={14} />
-                          Đang sửa nhóm: <span className="text-foreground font-bold">{groupForm.name || '...'}</span>
-                        </div>
-                      )}
-                      <label className="space-y-1.5">
-                        <span className="text-xs font-medium text-foreground-muted">Tên nhóm</span>
-                        <input
-                          value={groupForm.name}
-                          onChange={(event) => setGroupForm((current) => ({ ...current, name: event.target.value }))}
-                          placeholder="Khách lẻ"
-                          className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                        />
-                      </label>
-                      <label className="space-y-1.5">
-                        <span className="text-xs font-medium text-foreground-muted">Bảng giá</span>
-                        <select
-                          value={groupForm.priceBookId}
-                          onChange={(event) => setGroupForm((current) => ({ ...current, priceBookId: event.target.value }))}
-                          className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                        >
-                          <option value="">Giá lẻ (mặc định)</option>
-                          {priceBooks.map((pb) => (
-                            <option key={pb.id} value={pb.id}>{pb.name}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="space-y-1.5">
-                        <span className="text-xs font-medium text-foreground-muted">Chiết khấu (%)</span>
-                        <input
-                          type="number"
-                          value={groupForm.discount}
-                          onChange={(event) => setGroupForm((current) => ({ ...current, discount: Number(event.target.value) }))}
-                          placeholder="0"
-                          className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                        />
-                      </label>
-                      <label className="space-y-1.5">
-                        <span className="text-xs font-medium text-foreground-muted">&nbsp;</span>
-                        <button
-                          type="button"
-                          onClick={() => groupMutation.mutate(groupForm)}
-                          disabled={groupMutation.isPending || !groupForm.name.trim()}
-                          data-hotkey-enter
-                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-                        >
-                          {groupMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                          {groupForm.id ? 'Lưu nhóm' : 'Thêm nhóm'}
-                        </button>
-                      </label>
-                      {groupForm.id && (
-                        <button
-                          type="button"
-                          onClick={() => setGroupForm(emptyGroupForm)}
-                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground self-end"
-                        >
-                          <X size={14} />
-                          Hủy sửa
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="mb-6 flex items-center gap-2">
-                      {GROUP_COLOR_OPTIONS.map((color) => (
-                        <button
-                          key={color}
-                          type="button"
-                          onClick={() => setGroupForm((current) => ({ ...current, color }))}
-                          className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-105 ${groupForm.color === color ? 'border-white' : 'border-transparent'
-                            }`}
-                          style={{ backgroundColor: color }}
-                        />
-                      ))}
-                    </div>
-                  </>
+      {activeTab === 'groups' ? (
+        <FormSection
+          title="Quản lý nhóm khách hàng"
+          icon={<Tag size={15} />}
+          actions={
+            <button
+              type="button"
+              onClick={() => {
+                setEditGroupMode((v) => !v)
+                if (editGroupMode) setGroupForm(emptyGroupForm)
+              }}
+              className={editGroupMode ? uiButtonPrimaryClass : uiButtonSecondaryClass}
+            >
+              {editGroupMode ? <X size={14} /> : <Pencil size={14} />}
+              {editGroupMode ? 'Xong' : 'Cập nhật'}
+            </button>
+          }
+        >
+          <div data-hotkey-scope className="space-y-4">
+            {editGroupMode ? (
+              <div
+                className={cn(
+                  'space-y-3 rounded-xl border p-3.5',
+                  groupForm.id
+                    ? 'border-primary-500/50 bg-primary-500/[0.04]'
+                    : 'border-border bg-background-base',
                 )}
-
-                <div className="overflow-hidden rounded-2xl border border-border/60">
-                  <table className="w-full">
-                    <thead className="bg-background/60">
-                      <tr className="border-b border-border/60">
-                        <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Nhóm</th>
-                        <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Chính sách giá</th>
-                        <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Chiết khấu</th>
-                        <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Mặc định</th>
-                        {editGroupMode && (
-                          <th className="px-5 py-4 text-right text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Thao tác</th>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {isLoadingGroups ? (
-                        <tr>
-                          <td colSpan={editGroupMode ? 4 : 3} className="px-5 py-12 text-center text-foreground-muted">
-                            <Loader2 size={18} className="mx-auto animate-spin" />
-                          </td>
-                        </tr>
-                      ) : customerGroups.length === 0 ? (
-                        <tr>
-                          <td colSpan={editGroupMode ? 4 : 3} className="px-5 py-12 text-center text-foreground-muted">
-                            Chưa có nhóm khách hàng nào.
-                          </td>
-                        </tr>
-                      ) : (
-                        customerGroups.map((group) => (
-                          <tr key={group.id} className="border-b border-border/50 last:border-b-0">
-                            <td className="px-5 py-4">
-                              <div className="flex items-center gap-3 font-semibold text-foreground">
-                                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: group.color }} />
-                                {group.name}
-                              </div>
-                            </td>
-                            <td className="px-5 py-4 text-foreground">
-                              {group.priceBook?.name ?? group.pricePolicy}
-                            </td>
-                            <td className="px-5 py-4">
-                              <span className="inline-flex rounded-full bg-primary-500/10 px-3 py-1 text-sm font-semibold text-primary-400">
-                                -{group.discount}%
-                              </span>
-                            </td>
-                            <td className="px-5 py-4">
-                              <button
-                                type="button"
-                                onClick={() => editGroupMode && setDefaultGroupMutation.mutate(group.id)}
-                                disabled={!editGroupMode}
-                                className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${group.isDefault ? 'bg-yellow-400/10 text-yellow-300' : editGroupMode ? 'text-foreground-muted hover:text-yellow-300' : 'text-foreground-muted opacity-50 cursor-default'
-                                  }`}
-                              >
-                                <Star size={16} fill={group.isDefault ? 'currentColor' : 'none'} />
-                              </button>
-                            </td>
-                            {editGroupMode && (
-                              <td className="px-5 py-4">
-                                <div className="flex justify-end gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setGroupForm({
-                                        id: group.id,
-                                        name: group.name,
-                                        color: group.color,
-                                        priceBookId: group.priceBookId ?? '',
-                                        discount: Number(group.discount || 0),
-                                        description: group.description || '',
-                                        isDefault: group.isDefault,
-                                      })
-                                    }
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-background hover:text-foreground"
-                                  >
-                                    <Pencil size={15} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      if (await confirmDialog(`Xóa nhóm "${group.name}"?`)) deleteGroupMutation.mutate(group.id)
-                                    }}
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
-                                  >
-                                    <Trash2 size={15} />
-                                  </button>
-                                </div>
-                              </td>
-                            )}
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* ─── Cấu hình tích điểm ──────────────────────── */}
-              <div data-hotkey-scope className="rounded-3xl border border-border/70 bg-background-secondary p-6 shadow-sm">
-                <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div>
-                    <div className="flex items-center gap-2 text-lg font-bold text-foreground">
-                      <Trophy size={20} className="text-yellow-400" />
-                      Cấu hình tích điểm
-                    </div>
+              >
+                {groupForm.id ? (
+                  <div className="text-primary-600 dark:text-primary-400 flex items-center gap-1.5 text-[12.5px] font-semibold">
+                    <Pencil size={13} />
+                    Đang sửa nhóm:{' '}
+                    <span className="text-foreground-base">{groupForm.name || '...'}</span>
                   </div>
+                ) : null}
+
+                <FormGrid cols={3}>
+                  <FormField label="Tên nhóm" required>
+                    <input
+                      value={groupForm.name}
+                      onChange={(event) =>
+                        setGroupForm((current) => ({ ...current, name: event.target.value }))
+                      }
+                      placeholder="Khách lẻ"
+                      className={uiInputClass}
+                    />
+                  </FormField>
+                  <FormField label="Bảng giá">
+                    <select
+                      value={groupForm.priceBookId}
+                      onChange={(event) =>
+                        setGroupForm((current) => ({ ...current, priceBookId: event.target.value }))
+                      }
+                      className={uiSelectClass}
+                    >
+                      <option value="">Giá lẻ (mặc định)</option>
+                      {priceBooks.map((pb) => (
+                        <option key={pb.id} value={pb.id}>
+                          {pb.name}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                  <FormField label="Chiết khấu (%)">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={groupForm.discount}
+                      onChange={(event) =>
+                        setGroupForm((current) => ({
+                          ...current,
+                          discount: Number(event.target.value),
+                        }))
+                      }
+                      placeholder="0"
+                      className={cn(uiInputClass, 'tabular-nums')}
+                    />
+                  </FormField>
+                </FormGrid>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    {editLoyaltyMode ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={async () => { setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs))); setEditLoyaltyMode(false) }}
-                          data-hotkey-esc
-                          className="h-10 rounded-xl border border-border px-4 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground"
-                        >
-                          Hủy
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => saveConfigMutation.mutate(sanitizeLoyaltyConfig(form))}
-                          disabled={saveConfigMutation.isPending || isLoadingConfigs || !hasUnsavedConfig}
-                          data-hotkey-enter
-                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-                        >
-                          {saveConfigMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                          Lưu
-                        </button>
-                      </>
-                    ) : (
+                    <span className="text-foreground-muted text-[12px] font-medium">
+                      Màu nhận diện:
+                    </span>
+                    {GROUP_COLOR_OPTIONS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        aria-label={`Chọn màu ${color}`}
+                        onClick={() => setGroupForm((current) => ({ ...current, color }))}
+                        className={cn(
+                          'h-6 w-6 rounded-full border-2 transition-transform hover:scale-105',
+                          groupForm.color === color
+                            ? 'border-foreground-base ring-primary-500/30 ring-2'
+                            : 'border-transparent',
+                        )}
+                        style={{ backgroundColor: color }}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {groupForm.id ? (
                       <button
                         type="button"
-                        onClick={() => setEditLoyaltyMode(true)}
-                        className="inline-flex h-9 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground"
+                        onClick={() => setGroupForm(emptyGroupForm)}
+                        className={uiButtonSecondaryClass}
                       >
-                        <Pencil size={14} />
-                        Cập nhật
+                        <X size={14} />
+                        Hủy sửa
                       </button>
-                    )}
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => groupMutation.mutate(groupForm)}
+                      disabled={groupMutation.isPending || !groupForm.name.trim()}
+                      data-hotkey-enter
+                      className={uiButtonPrimaryClass}
+                    >
+                      {groupMutation.isPending ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Check size={14} />
+                      )}
+                      {groupForm.id ? 'Lưu nhóm' : 'Thêm nhóm'}
+                    </button>
                   </div>
                 </div>
-
-                {editLoyaltyMode ? (
-                  <>
-                    <div className="grid gap-4 xl:grid-cols-4">
-                      <label className="space-y-2">
-                        <span className="text-sm text-foreground-muted">Số tiền / 1 điểm</span>
-                        <input
-                          inputMode="numeric"
-                          value={formatMoneyInput(form.loyaltySpendPerPoint)}
-                          onChange={(event) => setForm((current) => ({ ...current, loyaltySpendPerPoint: parseMoneyInput(event.target.value) }))}
-                          className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                        />
-                      </label>
-                      <label className="space-y-2">
-                        <span className="text-sm text-foreground-muted">1 điểm quy đổi</span>
-                        <input
-                          inputMode="numeric"
-                          value={formatMoneyInput(form.loyaltyPointValue)}
-                          onChange={(event) => setForm((current) => ({ ...current, loyaltyPointValue: parseMoneyInput(event.target.value) }))}
-                          className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                        />
-                      </label>
-                      <label className="space-y-2">
-                        <span className="text-sm text-foreground-muted">Điểm hết hạn (tháng)</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={form.loyaltyPointExpiryMonths}
-                          onChange={(event) => setForm((current) => ({ ...current, loyaltyPointExpiryMonths: toNonNegativeInteger(event.target.value) }))}
-                          className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                        />
-                      </label>
-                      <label className="space-y-2">
-                        <span className="text-sm text-foreground-muted">Giữ hạng (tháng)</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={form.loyaltyTierRetentionMonths}
-                          onChange={(event) => setForm((current) => ({ ...current, loyaltyTierRetentionMonths: toNonNegativeInteger(event.target.value) }))}
-                          className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                        />
-                      </label>
-                    </div>
-
-                    <label className="mt-5 flex items-start gap-3 rounded-2xl border border-border/60 bg-background/60 p-4 text-sm text-foreground">
-                      <input
-                        type="checkbox"
-                        checked={form.loyaltyExcludeDiscountedItems}
-                        onChange={(event) => setForm((current) => ({ ...current, loyaltyExcludeDiscountedItems: event.target.checked }))}
-                        className="mt-1 h-4 w-4 rounded border-border bg-background text-primary-500"
-                      />
-                      <span>
-                        Không cộng điểm sản phẩm chiết khấu.
-                      </span>
-                    </label>
-
-                    <div className="mt-8 overflow-hidden rounded-2xl border border-border/60">
-                      <table className="w-full min-w-[900px]">
-                        <thead className="bg-background/60">
-                          <tr className="border-b border-border/60">
-                            <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Hạng</th>
-                            <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Ngưỡng chi tiêu (VND)</th>
-                            <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Chiết khấu (%)</th>
-                            <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Ưu đãi</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {form.loyaltyTierRules.map((rule) => (
-                            <tr key={rule.tier} className="border-b border-border/50 last:border-b-0">
-                              <td className="px-5 py-4">
-                                <TierChip tier={rule.tier} />
-                              </td>
-                              <td className="px-5 py-3">
-                                <input
-                                  inputMode="numeric"
-                                  value={formatMoneyInput(rule.minSpent)}
-                                  onChange={(event) => handleTierRuleChange(rule.tier, 'minSpent', parseMoneyInput(event.target.value))}
-                                  className="h-10 w-[200px] rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                                />
-                              </td>
-                              <td className="px-5 py-3">
-                                <input
-                                  type="number"
-                                  min={0}
-                                  value={rule.discount}
-                                  onChange={(event) => handleTierRuleChange(rule.tier, 'discount', event.target.value)}
-                                  className="h-10 w-[120px] rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                                />
-                              </td>
-                              <td className="px-5 py-3">
-                                <input
-                                  value={rule.benefit}
-                                  onChange={(event) => handleTierRuleChange(rule.tier, 'benefit', event.target.value)}
-                                  className="h-10 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition-colors focus:border-primary-500"
-                                />
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
-                ) : (
-                  <div className="overflow-hidden rounded-2xl border border-border/60">
-                    <table className="w-full min-w-[900px]">
-                      <thead className="bg-background/60">
-                        <tr className="border-b border-border/60">
-                          <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Hạng</th>
-                          <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Ngưỡng chi tiêu (VND)</th>
-                          <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Chiết khấu (%)</th>
-                          <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-foreground-muted">Ưu đãi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {form.loyaltyTierRules.map((rule) => (
-                          <tr key={rule.tier} className="border-b border-border/50 last:border-b-0">
-                            <td className="px-5 py-4"><TierChip tier={rule.tier} /></td>
-                            <td className="px-5 py-4 text-foreground">{rule.minSpent.toLocaleString('vi-VN')}</td>
-                            <td className="px-5 py-4">
-                              <span className="inline-flex rounded-full bg-primary-500/10 px-3 py-1 text-sm font-semibold text-primary-400">{rule.discount}%</span>
-                            </td>
-                            <td className="px-5 py-4 text-foreground-muted text-sm">{rule.benefit || '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
               </div>
+            ) : null}
 
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>,
-    document.body
+            <DenseDataTable
+              columns={groupColumns}
+              isLoading={isLoadingGroups}
+              isEmpty={!isLoadingGroups && customerGroups.length === 0}
+              skeletonRows={4}
+              emptyState={
+                <EmptyState
+                  icon={<Tag size={18} strokeWidth={1.75} />}
+                  title="Chưa có nhóm khách hàng nào"
+                  description="Bấm Cập nhật để thêm nhóm khách hàng và chính sách giá riêng."
+                />
+              }
+            >
+              {customerGroups.map((group) => (
+                <tr
+                  key={group.id}
+                  className="bg-background-secondary hover:bg-table-row-hover h-[38px] transition-colors"
+                >
+                  <td className="border-border/60 border-b border-r px-2.5 py-1.5">
+                    <div className="text-foreground-base flex items-center gap-2 font-semibold">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: group.color }}
+                      />
+                      <span className="truncate">{group.name}</span>
+                    </div>
+                  </td>
+                  <td className="border-border/60 text-foreground-secondary border-b border-r px-2.5 py-1.5 text-[12.5px]">
+                    {group.priceBook?.name ?? group.pricePolicy}
+                  </td>
+                  <td className="border-border/60 border-b border-r px-2.5 py-1.5 text-right">
+                    <span className="border-primary-500/30 bg-primary-500/10 text-primary-700 dark:text-primary-300 inline-flex rounded-md border px-2 py-0.5 text-[11.5px] font-semibold tabular-nums">
+                      -{group.discount}%
+                    </span>
+                  </td>
+                  <td className="border-border/60 border-b border-r px-2.5 py-1.5 text-center last:border-r-0">
+                    <button
+                      type="button"
+                      onClick={() => editGroupMode && setDefaultGroupMutation.mutate(group.id)}
+                      disabled={!editGroupMode}
+                      title={group.isDefault ? 'Nhóm mặc định' : 'Đặt làm mặc định'}
+                      className={cn(
+                        'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+                        group.isDefault
+                          ? 'bg-amber-500/12 text-amber-500'
+                          : editGroupMode
+                            ? 'text-foreground-muted hover:bg-background-tertiary hover:text-amber-500'
+                            : 'text-foreground-muted/40 cursor-default',
+                      )}
+                    >
+                      <Star size={14} fill={group.isDefault ? 'currentColor' : 'none'} />
+                    </button>
+                  </td>
+                  {editGroupMode ? (
+                    <td className="border-border/60 border-b px-2.5 py-1.5 text-right">
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGroupForm({
+                              id: group.id,
+                              name: group.name,
+                              color: group.color,
+                              priceBookId: group.priceBookId ?? '',
+                              discount: Number(group.discount || 0),
+                              description: group.description || '',
+                              isDefault: group.isDefault,
+                            })
+                          }
+                          className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors"
+                          title="Sửa nhóm"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (await confirmDialog(`Xóa nhóm "${group.name}"?`)) {
+                              deleteGroupMutation.mutate(group.id)
+                            }
+                          }}
+                          className="text-foreground-muted inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-rose-500/10 hover:text-rose-600"
+                          title="Xóa nhóm"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </DenseDataTable>
+          </div>
+        </FormSection>
+      ) : null}
+
+      {activeTab === 'loyalty' ? (
+        <FormSection
+          title="Cấu hình tích điểm & Hạng thẻ"
+          icon={<Trophy size={15} />}
+          actions={
+            editLoyaltyMode ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm(sanitizeLoyaltyConfig(parseLoyaltyConfig(configs)))
+                    setEditLoyaltyMode(false)
+                  }}
+                  data-hotkey-esc
+                  className={uiButtonSecondaryClass}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveConfigMutation.mutate(sanitizeLoyaltyConfig(form))}
+                  disabled={saveConfigMutation.isPending || isLoadingConfigs || !hasUnsavedConfig}
+                  data-hotkey-enter
+                  className={uiButtonPrimaryClass}
+                >
+                  {saveConfigMutation.isPending ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Save size={14} />
+                  )}
+                  Lưu cấu hình
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setEditLoyaltyMode(true)}
+                className={uiButtonSecondaryClass}
+              >
+                <Pencil size={14} />
+                Cập nhật
+              </button>
+            )
+          }
+        >
+          <div data-hotkey-scope className="space-y-4">
+            {editLoyaltyMode ? (
+              <>
+                <FormGrid cols={4}>
+                  <FormField label="Số tiền / 1 điểm (VND)">
+                    <input
+                      inputMode="numeric"
+                      value={formatMoneyInput(form.loyaltySpendPerPoint)}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          loyaltySpendPerPoint: parseMoneyInput(event.target.value),
+                        }))
+                      }
+                      className={cn(uiInputClass, 'tabular-nums')}
+                    />
+                  </FormField>
+                  <FormField label="1 điểm quy đổi (VND)">
+                    <input
+                      inputMode="numeric"
+                      value={formatMoneyInput(form.loyaltyPointValue)}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          loyaltyPointValue: parseMoneyInput(event.target.value),
+                        }))
+                      }
+                      className={cn(uiInputClass, 'tabular-nums')}
+                    />
+                  </FormField>
+                  <FormField label="Điểm hết hạn (tháng)">
+                    <input
+                      type="number"
+                      min={0}
+                      value={form.loyaltyPointExpiryMonths}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          loyaltyPointExpiryMonths: toNonNegativeInteger(event.target.value),
+                        }))
+                      }
+                      className={cn(uiInputClass, 'tabular-nums')}
+                    />
+                  </FormField>
+                  <FormField label="Giữ hạng (tháng)">
+                    <input
+                      type="number"
+                      min={0}
+                      value={form.loyaltyTierRetentionMonths}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          loyaltyTierRetentionMonths: toNonNegativeInteger(event.target.value),
+                        }))
+                      }
+                      className={cn(uiInputClass, 'tabular-nums')}
+                    />
+                  </FormField>
+                </FormGrid>
+
+                <label className="border-border bg-background-base text-foreground-base flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px]">
+                  <input
+                    type="checkbox"
+                    checked={form.loyaltyExcludeDiscountedItems}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        loyaltyExcludeDiscountedItems: event.target.checked,
+                      }))
+                    }
+                    className="border-input-border accent-primary-600 h-4 w-4 rounded"
+                  />
+                  <span>Không cộng điểm cho sản phẩm đang chiết khấu.</span>
+                </label>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="border-border bg-background-base rounded-lg border px-3 py-2">
+                  <p className="text-foreground-muted text-[11px]">Tỷ lệ tích điểm</p>
+                  <p className="text-foreground-base mt-0.5 text-[13.5px] font-bold tabular-nums">
+                    {formatMoneyInput(form.loyaltySpendPerPoint)} đ / 1 điểm
+                  </p>
+                </div>
+                <div className="border-border bg-background-base rounded-lg border px-3 py-2">
+                  <p className="text-foreground-muted text-[11px]">Giá trị quy đổi</p>
+                  <p className="text-foreground-base mt-0.5 text-[13.5px] font-bold tabular-nums">
+                    1 điểm = {formatMoneyInput(form.loyaltyPointValue)} đ
+                  </p>
+                </div>
+                <div className="border-border bg-background-base rounded-lg border px-3 py-2">
+                  <p className="text-foreground-muted text-[11px]">Hạn điểm</p>
+                  <p className="text-foreground-base mt-0.5 text-[13.5px] font-bold tabular-nums">
+                    {form.loyaltyPointExpiryMonths} tháng
+                  </p>
+                </div>
+                <div className="border-border bg-background-base rounded-lg border px-3 py-2">
+                  <p className="text-foreground-muted text-[11px]">Chu kỳ giữ hạng</p>
+                  <p className="text-foreground-base mt-0.5 text-[13.5px] font-bold tabular-nums">
+                    {form.loyaltyTierRetentionMonths} tháng
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <DenseDataTable columns={TIER_COLUMNS} isLoading={isLoadingConfigs} skeletonRows={4}>
+              {form.loyaltyTierRules.map((rule) => (
+                <tr key={rule.tier} className="bg-background-secondary h-[40px]">
+                  <td className="border-border/60 border-b border-r px-2.5 py-1.5">
+                    <TierChip tier={rule.tier} />
+                  </td>
+                  <td className="border-border/60 border-b border-r px-2.5 py-1.5 text-right tabular-nums">
+                    {editLoyaltyMode ? (
+                      <input
+                        inputMode="numeric"
+                        value={formatMoneyInput(rule.minSpent)}
+                        onChange={(event) =>
+                          handleTierRuleChange(
+                            rule.tier,
+                            'minSpent',
+                            parseMoneyInput(event.target.value),
+                          )
+                        }
+                        className={cn(uiInputClass, 'h-8 text-right tabular-nums')}
+                      />
+                    ) : (
+                      <span className="text-foreground-base font-semibold">
+                        {rule.minSpent.toLocaleString('vi-VN')}
+                      </span>
+                    )}
+                  </td>
+                  <td className="border-border/60 border-b border-r px-2.5 py-1.5 text-right tabular-nums">
+                    {editLoyaltyMode ? (
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={rule.discount}
+                        onChange={(event) =>
+                          handleTierRuleChange(rule.tier, 'discount', event.target.value)
+                        }
+                        className={cn(uiInputClass, 'h-8 text-right tabular-nums')}
+                      />
+                    ) : (
+                      <span className="border-primary-500/30 bg-primary-500/10 text-primary-700 dark:text-primary-300 inline-flex rounded-md border px-2 py-0.5 text-[11.5px] font-semibold">
+                        {rule.discount}%
+                      </span>
+                    )}
+                  </td>
+                  <td className="border-border/60 text-foreground-secondary border-b px-2.5 py-1.5 text-[12.5px]">
+                    {editLoyaltyMode ? (
+                      <input
+                        value={rule.benefit}
+                        onChange={(event) =>
+                          handleTierRuleChange(rule.tier, 'benefit', event.target.value)
+                        }
+                        className={cn(uiInputClass, 'h-8')}
+                      />
+                    ) : (
+                      rule.benefit || '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </DenseDataTable>
+          </div>
+        </FormSection>
+      ) : null}
+    </AppDialog>
   )
 }

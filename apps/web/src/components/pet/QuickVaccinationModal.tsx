@@ -1,14 +1,24 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Loader2, Plus, Syringe, X } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { Loader2, Plus, Syringe } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { addYears, format } from 'date-fns'
-import { toast } from 'sonner'
+import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { petApi } from '@/lib/api/pet.api'
-import { loadVaccinesFromDB, VaccineOption } from '@/app/(dashboard)/pets/_components/pet-settings-modal'
+import {
+  loadVaccinesFromDB,
+  VaccineOption,
+} from '@/app/(dashboard)/pets/_components/pet-settings-modal'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormField,
+  FormGrid,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
 
 type VaccinationFormValue = {
   id: string
@@ -34,19 +44,16 @@ export function QuickVaccinationModal({
   vaccination,
 }: QuickVaccinationModalProps) {
   const queryClient = useQueryClient()
-  const [mounted, setMounted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [vaccineOptions, setVaccineOptions] = useState<VaccineOption[]>([])
   const [vaccineName, setVaccineName] = useState('')
   const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
-  const [nextDueDate, setNextDueDate] = useState(() => format(addYears(new Date(), 1), 'yyyy-MM-dd'))
+  const [nextDueDate, setNextDueDate] = useState(() =>
+    format(addYears(new Date(), 1), 'yyyy-MM-dd'),
+  )
   const [notes, setNotes] = useState('')
 
   const isEditMode = Boolean(vaccination?.id)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     if (!isOpen) return
@@ -58,11 +65,13 @@ export function QuickVaccinationModal({
 
     if (vaccination) {
       setVaccineName(vaccination.vaccineName)
-      setDate(vaccination.date ? format(new Date(vaccination.date), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'))
+      setDate(
+        vaccination.date
+          ? format(new Date(vaccination.date), 'yyyy-MM-dd')
+          : format(new Date(), 'yyyy-MM-dd'),
+      )
       setNextDueDate(
-        vaccination.nextDueDate
-          ? format(new Date(vaccination.nextDueDate), 'yyyy-MM-dd')
-          : '',
+        vaccination.nextDueDate ? format(new Date(vaccination.nextDueDate), 'yyyy-MM-dd') : '',
       )
       setNotes(vaccination.notes ?? '')
       return
@@ -115,141 +124,105 @@ export function QuickVaccinationModal({
       onClose()
     } catch (error) {
       console.error('Failed to save vaccination:', error)
-      toast.error(isEditMode ? 'Có lỗi xảy ra khi cập nhật mũi tiêm' : 'Có lỗi xảy ra khi thêm mũi tiêm')
+      toast.error(
+        isEditMode ? 'Có lỗi xảy ra khi cập nhật mũi tiêm' : 'Có lỗi xảy ra khi thêm mũi tiêm',
+      )
     } finally {
       setIsLoading(false)
     }
   }
 
-  if (!mounted) return null
-
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
+  return (
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={isEditMode ? 'Sửa mũi tiêm' : 'Thêm mũi tiêm mới'}
+      description="Ghi nhận lịch sử tiêm phòng và hẹn ngày nhắc lại."
+      icon={
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <Syringe size={18} />
+        </div>
+      }
+      maxWidth="md"
+      footer={
         <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-100 app-modal-overlay"
-          />
-
-          <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-background shadow-2xl glass-panel"
-            >
-              <div className="flex items-center justify-between border-b border-white/5 bg-background-secondary/50 px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500/10 text-primary-500">
-                    <Syringe size={20} />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-foreground-base">
-                      {isEditMode ? 'Sửa mũi tiêm' : 'Thêm mũi tiêm mới'}
-                    </h2>
-
-                  </div>
-                </div>
-                <button
-                  onClick={onClose}
-                  className="rounded-full p-2 text-foreground-muted transition-colors hover:bg-white/10 hover:text-foreground"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <form onSubmit={handleSubmit} className="p-6">
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-foreground-muted">Tên / Loại vaccine</label>
-                    <select
-                      value={vaccineName}
-                      onChange={(e) => setVaccineName(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-background-secondary px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
-                    >
-                      <option value="" disabled>
-                        -- Chọn loại mũi tiêm --
-                      </option>
-                      {vaccineOptions.map((opt) => (
-                        <option key={opt.id} value={opt.name}>
-                          {opt.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-foreground-muted">Ngày tiêm</label>
-                      <input
-                        type="date"
-                        required
-                        value={date}
-                        onChange={(e) => handleDateChange(e.target.value)}
-                        className="w-full rounded-xl border border-border bg-background-secondary px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-medium text-foreground-muted">Ngày hẹn (ước tính)</label>
-                      <input
-                        type="date"
-                        value={nextDueDate}
-                        onChange={(e) => setNextDueDate(e.target.value)}
-                        className="w-full rounded-xl border border-border bg-background-secondary px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="flex items-center justify-between text-sm font-medium text-foreground-muted">
-                      <span>Nơi tiêm / Ghi chú</span>
-                      <span className="text-xs font-normal text-foreground-muted opacity-60">Tùy chọn</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ghi chú thêm..."
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-background-secondary px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-8 flex items-center justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="rounded-xl px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-background-secondary"
-                    disabled={isLoading}
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="inline-flex min-w-[120px] items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary-500/20 transition-colors hover:bg-primary-600 disabled:opacity-70"
-                  >
-                    {isLoading ? (
-                      <Loader2 size={18} className="animate-spin" />
-                    ) : (
-                      <>
-                        <Plus size={18} />
-                        {isEditMode ? 'Lưu thay đổi' : 'Lưu thông tin'}
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className={uiButtonSecondaryClass}
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            form="quick-vaccination-form"
+            disabled={isLoading}
+            className={uiButtonPrimaryClass}
+          >
+            {isLoading ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <>
+                <Plus size={15} />
+                {isEditMode ? 'Lưu thay đổi' : 'Lưu mũi tiêm'}
+              </>
+            )}
+          </button>
         </>
-      )}
-    </AnimatePresence>,
-    document.body,
+      }
+    >
+      <form id="quick-vaccination-form" onSubmit={handleSubmit} className="space-y-4">
+        <FormField label="Tên / Loại vaccine" required>
+          <select
+            value={vaccineName}
+            onChange={(e) => setVaccineName(e.target.value)}
+            className={uiSelectClass}
+          >
+            <option value="" disabled>
+              -- Chọn loại mũi tiêm --
+            </option>
+            {vaccineOptions.map((opt) => (
+              <option key={opt.id} value={opt.name}>
+                {opt.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+
+        <FormGrid cols={2}>
+          <FormField label="Ngày tiêm" required>
+            <input
+              type="date"
+              required
+              value={date}
+              onChange={(e) => handleDateChange(e.target.value)}
+              className={uiInputClass}
+            />
+          </FormField>
+
+          <FormField label="Ngày hẹn nhắc lại">
+            <input
+              type="date"
+              value={nextDueDate}
+              onChange={(e) => setNextDueDate(e.target.value)}
+              className={uiInputClass}
+            />
+          </FormField>
+        </FormGrid>
+
+        <FormField label="Nơi tiêm / Ghi chú" hint="Tùy chọn">
+          <input
+            type="text"
+            placeholder="Ghi chú thêm..."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className={uiInputClass}
+          />
+        </FormField>
+      </form>
+    </AppDialog>
   )
 }

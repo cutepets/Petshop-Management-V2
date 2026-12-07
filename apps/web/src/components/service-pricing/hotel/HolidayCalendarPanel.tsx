@@ -1,9 +1,26 @@
 'use client'
 
 import * as Popover from '@radix-ui/react-popover'
-import { addDays, addMonths, endOfMonth, endOfWeek, isAfter, isBefore, isSameDay, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
+import {
+  addDays,
+  addMonths,
+  endOfMonth,
+  endOfWeek,
+  isAfter,
+  isBefore,
+  isSameDay,
+  isSameMonth,
+  startOfMonth,
+  startOfWeek,
+} from 'date-fns'
 import { CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Save, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import {
+  FormSection,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+} from '@/components/ui/form-layout'
 import type { HolidayCalendarDate } from '@/lib/api/pricing.api'
 import { cn } from '@/lib/utils'
 import {
@@ -41,9 +58,16 @@ function HolidayDateRangeField({
   }
 
   const handlePickDate = (pickedDate: Date) => {
-    const normalizedDate = new Date(pickedDate.getFullYear(), pickedDate.getMonth(), pickedDate.getDate())
+    const normalizedDate = new Date(
+      pickedDate.getFullYear(),
+      pickedDate.getMonth(),
+      pickedDate.getDate(),
+    )
 
-    if (!value.startDate || (value.startDate && value.endDate && value.startDate !== value.endDate)) {
+    if (
+      !value.startDate ||
+      (value.startDate && value.endDate && value.startDate !== value.endDate)
+    ) {
       applyRange(normalizedDate, normalizedDate)
       return
     }
@@ -90,22 +114,25 @@ function HolidayDateRangeField({
           <button
             type="button"
             onClick={() => setVisibleMonth((current) => addMonths(current, -1))}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background-base text-foreground-muted transition-colors hover:text-foreground"
+            className="border-border bg-background-base text-foreground-muted hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors"
           >
             <ChevronLeft size={16} />
           </button>
-          <p className="text-lg font-black text-foreground">{getMonthTitle(month)}</p>
+          <p className="text-foreground text-lg font-black">{getMonthTitle(month)}</p>
           <button
             type="button"
             onClick={() => setVisibleMonth((current) => addMonths(current, 1))}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background-base text-foreground-muted transition-colors hover:text-foreground"
+            className="border-border bg-background-base text-foreground-muted hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors"
           >
             <ChevronRight size={16} />
           </button>
         </div>
         <div className="grid grid-cols-7 gap-1">
           {weekDays.map((day) => (
-            <div key={`${month.toISOString()}-${day}`} className="py-2 text-center text-sm font-semibold text-foreground-muted">
+            <div
+              key={`${month.toISOString()}-${day}`}
+              className="text-foreground-muted py-2 text-center text-sm font-semibold"
+            >
               {day}
             </div>
           ))}
@@ -126,7 +153,7 @@ function HolidayDateRangeField({
                   'relative h-10 rounded-xl text-sm font-semibold transition-colors',
                   inVisibleMonth ? 'text-foreground' : 'text-foreground-muted/45',
                   inRange ? 'bg-primary-500/12 text-primary-500' : 'hover:bg-background-base',
-                  isStart || isEnd ? 'bg-primary-500 text-white hover:bg-primary-500' : '',
+                  isStart || isEnd ? 'bg-primary-500 hover:bg-primary-500 text-white' : '',
                 )}
               >
                 {day.getDate()}
@@ -145,12 +172,12 @@ function HolidayDateRangeField({
           <button
             type="button"
             disabled={disabled}
-            className="flex h-11 w-full items-center justify-between rounded-xl border border-border bg-background-base px-3 text-left text-sm text-foreground outline-none transition-colors hover:border-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className={`${uiButtonSecondaryClass} h-9 w-full justify-between px-3 font-normal`}
           >
-            <span className="truncate font-medium text-foreground">
+            <span className="text-foreground-base truncate font-medium tabular-nums">
               {startDate.toLocaleDateString('vi-VN')} - {endDate.toLocaleDateString('vi-VN')}
             </span>
-            <CalendarDays size={18} className="shrink-0 text-primary-500" />
+            <CalendarDays size={16} className="text-primary-600 dark:text-primary-400 shrink-0" />
           </button>
         </Popover.Trigger>
       </div>
@@ -158,21 +185,21 @@ function HolidayDateRangeField({
         <Popover.Content
           sideOffset={10}
           align="start"
-          className="z-50 w-[min(92vw,420px)] rounded-[28px] border border-border bg-background-secondary p-4 shadow-2xl shadow-black/35"
+          className="border-border bg-background-secondary z-50 w-[min(92vw,400px)] rounded-2xl border p-4 shadow-xl"
         >
           <div className="flex justify-center">{renderMonth(visibleMonth)}</div>
-          <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+          <div className="border-border mt-4 flex items-center justify-between border-t pt-4">
             <button
               type="button"
               onClick={handlePickToday}
-              className="text-sm font-bold text-primary-500 transition-colors hover:text-primary-400"
+              className="text-primary-500 hover:text-primary-400 text-sm font-bold transition-colors"
             >
               Hôm nay
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-background-base px-4 text-sm font-bold text-foreground"
+              className="border-border bg-background-base text-foreground inline-flex h-10 items-center justify-center rounded-xl border px-4 text-sm font-bold"
             >
               Xong
             </button>
@@ -209,26 +236,24 @@ export function HolidayCalendarPanel({
   canEditPricing?: boolean
 }) {
   return (
-    <div className="rounded-[28px] border border-border bg-background-secondary/70 p-4">
-      <div className="mb-3 flex items-center gap-2">
-        <CalendarDays size={18} className="text-primary-500" />
-        <h3 className="text-base font-black text-foreground">Lịch ngày lễ</h3>
-      </div>
+    <FormSection title="Lịch ngày lễ" icon={<CalendarDays size={15} />} className="min-w-0">
       {canEditPricing ? (
         <>
-          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_220px] md:items-start">
+          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_180px] md:items-center">
             <HolidayDateRangeField
               value={newHoliday}
-              onChange={onHolidayDraftChange as (patch: { startDate: string; endDate: string }) => void}
+              onChange={
+                onHolidayDraftChange as (patch: { startDate: string; endDate: string }) => void
+              }
               disabled={!canEditPricing}
             />
-            <label className="flex h-11 items-center gap-2 rounded-xl border border-border bg-background-base px-3 text-sm font-semibold text-foreground-muted">
+            <label className="border-input-border bg-input text-foreground-secondary flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium">
               <input
                 type="checkbox"
                 checked={newHoliday.isRecurring}
                 onChange={(event) => onHolidayDraftChange({ isRecurring: event.target.checked })}
                 disabled={!canEditPricing}
-                className="h-4 w-4 accent-primary-500"
+                className="accent-primary-500 h-4 w-4"
               />
               Lặp lại năm
             </label>
@@ -238,7 +263,8 @@ export function HolidayCalendarPanel({
               value={newHoliday.name}
               onChange={(event) => onHolidayDraftChange({ name: event.target.value })}
               disabled={!canEditPricing}
-              className="h-11 w-full rounded-xl border border-border bg-background-base px-3 text-sm text-foreground outline-none focus:border-primary-500 disabled:opacity-60"
+              placeholder="Tên kỳ lễ (VD: Tết Nguyên Đán...)"
+              className={uiInputClass}
             />
           </div>
           <div className="mt-2 flex gap-2">
@@ -247,7 +273,7 @@ export function HolidayCalendarPanel({
                 type="button"
                 onClick={onCancelEdit}
                 disabled={isSavingHoliday}
-                className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-border bg-background-base text-sm font-bold text-foreground disabled:opacity-50"
+                className={`${uiButtonSecondaryClass} flex-1`}
               >
                 Hủy sửa
               </button>
@@ -256,54 +282,61 @@ export function HolidayCalendarPanel({
               type="button"
               onClick={onSubmitHoliday}
               disabled={isSavingHoliday}
-              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-500 text-sm font-bold text-white disabled:opacity-50"
+              className={`${uiButtonPrimaryClass} flex-1`}
             >
-              {editingHolidayId ? <Save size={15} /> : <Plus size={15} />}
+              {editingHolidayId ? <Save size={14} /> : <Plus size={14} />}
               {editingHolidayId ? 'Lưu kỳ lễ' : 'Thêm kỳ lễ'}
             </button>
           </div>
         </>
       ) : null}
 
-      <div className="custom-scrollbar mt-3 max-h-52 space-y-2 overflow-y-auto">
+      <div className="custom-scrollbar mt-3 max-h-52 space-y-1.5 overflow-y-auto">
         {holidays.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-foreground-muted">
+          <p className="border-border text-foreground-muted rounded-xl border border-dashed px-4 py-6 text-center text-[13px]">
             Chưa có kỳ lễ nào trong năm.
           </p>
-        ) : holidays.map((holiday) => (
-          <div key={holiday.id} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background-base px-3 py-2">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-foreground">{holiday.name}</p>
-              <p className="text-xs text-foreground-muted">
-                {formatHolidayRange(holiday)}
-                {holiday.isRecurring ? ' · Hàng năm' : ''}
-              </p>
-            </div>
-            {canEditPricing ? (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => onEditHoliday(holiday)}
-                  disabled={isSavingHoliday}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground disabled:opacity-50"
-                  title="Sửa kỳ lễ"
-                >
-                  <Pencil size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteHoliday(holiday.id)}
-                  disabled={isSavingHoliday}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-400 transition-colors hover:bg-rose-500/10 disabled:opacity-50"
-                  title="Xóa kỳ lễ"
-                >
-                  <X size={14} />
-                </button>
+        ) : (
+          holidays.map((holiday) => (
+            <div
+              key={holiday.id}
+              className="border-border bg-background-base flex items-center justify-between gap-3 rounded-lg border px-3 py-2"
+            >
+              <div className="min-w-0">
+                <p className="text-foreground-base truncate text-[13px] font-semibold">
+                  {holiday.name}
+                </p>
+                <p className="text-foreground-muted text-xs tabular-nums">
+                  {formatHolidayRange(holiday)}
+                  {holiday.isRecurring ? ' · Hàng năm' : ''}
+                </p>
               </div>
-            ) : null}
-          </div>
-        ))}
+              {canEditPricing ? (
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onEditHoliday(holiday)}
+                    disabled={isSavingHoliday}
+                    className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:opacity-50"
+                    title="Sửa kỳ lễ"
+                  >
+                    <Pencil size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteHoliday(holiday.id)}
+                    disabled={isSavingHoliday}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-rose-500 transition-colors hover:bg-rose-500/10 disabled:opacity-50"
+                    title="Xóa kỳ lễ"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ))
+        )}
       </div>
-    </div>
+    </FormSection>
   )
 }
