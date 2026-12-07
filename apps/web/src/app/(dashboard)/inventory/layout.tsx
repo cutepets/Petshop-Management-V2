@@ -1,41 +1,34 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
-import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import { Building2, ClipboardCheck, FileText, Package } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageLayout'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
 
-const TABS = [
-  { name: 'Phiếu nhập', href: '/inventory/receipts' },
-  { name: 'Tồn kho', href: '/inventory/stock' },
-  { name: 'Nhà cung cấp', href: '/inventory/suppliers' },
-  { name: 'Kiểm kho', href: '/inventory/counting' },
+const TABS: PageTabItem[] = [
+  { id: '/inventory/receipts', label: 'Phiếu nhập', icon: FileText },
+  { id: '/inventory/stock', label: 'Tồn kho', icon: Package },
+  { id: '/inventory/suppliers', label: 'Nhà cung cấp', icon: Building2 },
+  { id: '/inventory/counting', label: 'Kiểm kho', icon: ClipboardCheck },
 ]
 
 export default function InventoryLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? ''
+  const router = useRouter()
+
+  const activeTab = TABS.find((tab) => pathname.startsWith(tab.id))?.id ?? '/inventory/receipts'
 
   return (
-    <PageContainer maxWidth="full" variant="data-list" className="gap-3">
-      <div className="mb-1">
-        <div className="flex -mb-px space-x-5 border-b border-border text-sm font-medium">
-          {TABS.map((tab) => {
-            const isActive = pathname.startsWith(tab.href)
-            return (
-              <Link
-                key={tab.name}
-                href={tab.href}
-                className={`pb-2 border-b-2 transition-colors ${isActive
-                    ? 'border-primary-500 text-primary-500 font-bold'
-                    : 'border-transparent text-foreground-muted hover:text-foreground hover:border-border'
-                  }`}
-              >
-                {tab.name}
-              </Link>
-            )
-          })}
-        </div>
+    <PageContainer maxWidth="full" variant="data-list">
+      <PageTabs
+        tabs={TABS}
+        activeTab={activeTab}
+        onChange={(href) => router.push(href)}
+        sticky={false}
+      />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+        {children}
       </div>
-      {children}
     </PageContainer>
   )
 }

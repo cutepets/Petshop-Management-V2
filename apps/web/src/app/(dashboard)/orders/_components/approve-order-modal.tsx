@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckSquare, X, Loader2 } from 'lucide-react'
+import { CheckSquare, Loader2 } from 'lucide-react'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { uiButtonSecondaryClass, uiTextareaClass } from '@/components/ui/form-layout'
 
 interface ApproveOrderModalProps {
   isOpen: boolean
@@ -11,61 +13,75 @@ interface ApproveOrderModalProps {
   isPending: boolean
 }
 
-export function ApproveOrderModal({ isOpen, onClose, onConfirm, orderNumber, isPending }: ApproveOrderModalProps) {
+export function ApproveOrderModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  orderNumber,
+  isPending,
+}: ApproveOrderModalProps) {
   const [note, setNote] = useState('')
-
-  if (!isOpen) return null
 
   const handleSubmit = () => {
     onConfirm({ note: note.trim() || undefined })
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center app-modal-overlay animate-fade-in">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-xl">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-            <CheckSquare size={20} className="text-info" />
-            Duyệt đơn hàng
-          </h2>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-background-secondary transition-colors">
-            <X size={18} className="text-foreground-muted" />
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !isPending) onClose()
+      }}
+      title="Duyệt đơn hàng"
+      icon={
+        <div className="bg-info/15 text-info flex h-9 w-9 items-center justify-center rounded-xl">
+          <CheckSquare size={18} />
+        </div>
+      }
+      maxWidth="md"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isPending}
+            className={uiButtonSecondaryClass}
+          >
+            Hủy
           </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isPending}
+            className="bg-info shadow-xs hover:bg-info/90 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            {isPending ? <Loader2 size={15} className="animate-spin" /> : <CheckSquare size={15} />}
+            Duyệt đơn
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="border-border bg-background-base rounded-xl border px-3.5 py-2.5">
+          <p className="text-foreground-muted text-[11.5px] font-medium">Đơn hàng</p>
+          <p className="text-primary-600 dark:text-primary-400 mt-0.5 font-mono text-[14px] font-bold">
+            {orderNumber}
+          </p>
         </div>
 
-        <div className="mb-4 p-3 bg-background-secondary rounded-xl border border-border">
-          <p className="text-sm text-foreground-muted">Đơn hàng</p>
-          <p className="font-mono font-bold text-primary-500">{orderNumber}</p>
-        </div>
-
-        <div className="mb-4">
-          <label className="text-sm font-semibold text-foreground mb-1.5 block">Ghi chú (tùy chọn)</label>
+        <div className="space-y-1.5">
+          <label className="text-foreground-secondary block text-[12.5px] font-semibold">
+            Ghi chú (tùy chọn)
+          </label>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Nhập ghi chú khi duyệt..."
             rows={3}
-            className="w-full rounded-xl border border-border bg-background-secondary px-3 py-2 text-sm text-foreground outline-none focus:border-info transition-colors resize-none"
+            className={`${uiTextareaClass} resize-none`}
           />
         </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-border bg-background-secondary text-sm font-semibold text-foreground hover:bg-background-tertiary transition-colors"
-          >
-            Hủy
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={isPending}
-            className="flex-1 py-2.5 rounded-xl bg-info text-white text-sm font-semibold hover:bg-info/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {isPending ? <Loader2 size={16} className="animate-spin" /> : <CheckSquare size={16} />}
-            Duyệt
-          </button>
-        </div>
       </div>
-    </div>
+    </AppDialog>
   )
 }

@@ -2,19 +2,33 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ImagePlus, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react'
+import { ImagePlus, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
+  DataListBulkBar,
   DataListColumnPanel,
+  DataListPagination,
   DataListShell,
+  DataListTable,
   DataListToolbar,
+  TableCheckbox,
   toolbarSelectClass,
   useDataListCore,
+  useDataListSelection,
 } from '@petshop/ui/data-list'
 import { PageContainer } from '@/components/layout/PageLayout'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { uploadApi } from '@/lib/api'
 import {
@@ -24,13 +38,20 @@ import {
   type ServiceImportPreviewResult,
 } from '@/lib/api/inventory.api'
 import { CatalogExcelActionMenu } from '@/components/catalog/CatalogExcelActionMenu'
-import { CatalogExcelImportModal } from '@/components/catalog/CatalogExcelImportModal'
 import {
   downloadServiceTemplate,
   exportServiceWorkbook,
   parseServiceExcel,
 } from '@/lib/catalog-excel/service-excel'
 import { ImageCell } from './product-list.cells'
+
+const CatalogExcelImportModal = dynamic(
+  () =>
+    import('@/components/catalog/CatalogExcelImportModal').then(
+      (mod) => mod.CatalogExcelImportModal,
+    ),
+  { ssr: false },
+) as typeof import('@/components/catalog/CatalogExcelImportModal').CatalogExcelImportModal
 
 type ServiceColumn =
   | 'image'
@@ -43,16 +64,22 @@ type ServiceColumn =
   | 'status'
   | 'actions'
 
-const SERVICE_COLUMNS: Array<{ id: ServiceColumn; label: string }> = [
-  { id: 'image', label: 'Ảnh' },
-  { id: 'code', label: 'Mã dịch vụ' },
-  { id: 'name', label: 'Dịch vụ' },
-  { id: 'price', label: 'Giá bán' },
-  { id: 'duration', label: 'Thời lượng' },
-  { id: 'unit', label: 'Đơn vị' },
-  { id: 'inventory', label: 'Tồn kho' },
-  { id: 'status', label: 'Trạng thái' },
-  { id: 'actions', label: 'Thao tác' },
+const SERVICE_COLUMNS: Array<{
+  id: ServiceColumn
+  label: string
+  width?: string
+  minWidth?: string
+  align?: 'left' | 'center' | 'right'
+}> = [
+  { id: 'image', label: 'Ảnh', width: 'w-16' },
+  { id: 'code', label: 'Mã dịch vụ', minWidth: 'min-w-[120px]' },
+  { id: 'name', label: 'Dịch vụ', minWidth: 'min-w-[260px]' },
+  { id: 'price', label: 'Giá bán', minWidth: 'min-w-[120px]', align: 'right' },
+  { id: 'duration', label: 'Thời lượng', minWidth: 'min-w-[110px]', align: 'right' },
+  { id: 'unit', label: 'Đơn vị', minWidth: 'min-w-[90px]' },
+  { id: 'inventory', label: 'Tồn kho', minWidth: 'min-w-[120px]' },
+  { id: 'status', label: 'Trạng thái', minWidth: 'min-w-[110px]' },
+  { id: 'actions', label: 'Thao tác', width: 'w-20', align: 'right' },
 ]
 
 function formatMoney(value: number) {
@@ -82,6 +109,8 @@ export function ServiceCatalog() {
   const [image, setImage] = useState('')
   const [imageUploading, setImageUploading] = useState(false)
   const [showExcelImport, setShowExcelImport] = useState(false)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
 
   const dataListState = useDataListCore<ServiceColumn, 'status'>({
     initialColumnOrder: SERVICE_COLUMNS.map((column) => column.id),
@@ -102,6 +131,36 @@ export function ServiceCatalog() {
       return true
     })
   }, [servicesQuery.data?.data, status])
+  const totalServices = services.length
+  const totalPages = Math.max(1, Math.ceil(totalServices / pageSize))
+  const currentPage = Math.min(page, totalPages)
+  const pagedServices = useMemo(
+    () => services.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [services, currentPage, pageSize],
+  )
+  const visibleRowIds = useMemo(
+    () => pagedServices.map((service: any) => service.id),
+    [pagedServices],
+  )
+  const {
+    selectedRowIds,
+    toggleRowSelection,
+    toggleSelectAllVisible,
+    clearSelection,
+    allVisibleSelected,
+  } = useDataListSelection(visibleRowIds)
+  const visibleTableColumns = useMemo(
+    () =>
+      orderedVisibleColumns.flatMap((columnId) => {
+        const col = SERVICE_COLUMNS.find((item) => item.id === columnId)
+        return col ? [col] : []
+      }),
+    [orderedVisibleColumns],
+  )
+
+  useEffect(() => {
+    setPage(1)
+  }, [search, status])
 
   const categoriesQuery = useQuery({
     queryKey: ['catalog-categories'],
@@ -201,7 +260,7 @@ export function ServiceCatalog() {
   if (!authLoading && !canRead) return null
 
   return (
-    <PageContainer maxWidth="full" variant="data-list" className="overflow-auto py-1">
+    <PageContainer maxWidth="full" variant="data-list">
       <DataListShell>
         <DataListToolbar
           searchValue={search}
@@ -243,7 +302,7 @@ export function ServiceCatalog() {
               <button
                 type="button"
                 onClick={() => servicesQuery.refetch()}
-                className="border-border bg-background-secondary text-foreground-muted hover:border-primary-500/60 inline-flex h-11 w-11 items-center justify-center rounded-xl border"
+                className="border-input-border bg-background-secondary text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors"
                 title="Làm mới"
                 aria-label="Làm mới danh sách dịch vụ"
               >
@@ -253,7 +312,7 @@ export function ServiceCatalog() {
                 <button
                   type="button"
                   onClick={() => setShowCreate(true)}
-                  className="btn-primary inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
+                  className={`${uiButtonPrimaryClass} h-9 whitespace-nowrap px-3 text-[12.5px]`}
                 >
                   <Plus size={16} /> Thêm dịch vụ
                 </button>
@@ -262,295 +321,312 @@ export function ServiceCatalog() {
           }
         />
 
-        <div className="border-border/70 bg-background-secondary overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-[980px] text-left text-sm">
-            <thead className="bg-background text-foreground-muted text-xs uppercase">
-              <tr>
-                {orderedVisibleColumns.map((columnId) => (
-                  <th key={columnId} className="whitespace-nowrap px-3 py-3">
-                    {SERVICE_COLUMNS.find((column) => column.id === columnId)?.label}
-                  </th>
-                ))}
+        <DataListTable
+          columns={visibleTableColumns}
+          isLoading={servicesQuery.isLoading}
+          isEmpty={pagedServices.length === 0}
+          emptyText="Chưa có dịch vụ"
+          allSelected={allVisibleSelected}
+          onSelectAll={toggleSelectAllVisible}
+          bulkBar={
+            selectedRowIds.size > 0 ? (
+              <DataListBulkBar selectedCount={selectedRowIds.size} onClear={clearSelection}>
+                <span className="text-foreground-muted text-xs font-medium">
+                  Đã chọn {selectedRowIds.size} dịch vụ
+                </span>
+              </DataListBulkBar>
+            ) : undefined
+          }
+          footer={
+            <DataListPagination
+              page={currentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              total={totalServices}
+              rangeStart={totalServices === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+              rangeEnd={Math.min(totalServices, currentPage * pageSize)}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                setPage(1)
+              }}
+              attachedToTable
+              totalItemText={
+                <p className="text-foreground-muted shrink-0 text-xs">
+                  Tổng <strong className="text-foreground-base">{totalServices}</strong> dịch vụ
+                </p>
+              }
+            />
+          }
+        >
+          {pagedServices.map((service: any) => {
+            const duration = service.durationMinutes ?? service.duration
+            const isSelected = selectedRowIds.has(service.id)
+            return (
+              <tr
+                key={service.id}
+                className="border-border/60 hover:bg-background-tertiary/50 border-b align-middle transition-colors"
+              >
+                <td className="px-4 py-1.5">
+                  <TableCheckbox
+                    checked={isSelected}
+                    onCheckedChange={(_, shiftKey) => toggleRowSelection(service.id, shiftKey)}
+                  />
+                </td>
+                {orderedVisibleColumns.map((columnId) => {
+                  switch (columnId) {
+                    case 'image':
+                      return (
+                        <td key={columnId} className="px-3 py-1.5">
+                          <ImageCell image={service.image} size="sm" />
+                        </td>
+                      )
+                    case 'code':
+                      return (
+                        <td key={columnId} className="px-3 py-1.5 font-mono text-[12.5px]">
+                          {service.code || '—'}
+                        </td>
+                      )
+                    case 'name':
+                      return (
+                        <td
+                          key={columnId}
+                          className="min-w-[260px] px-3 py-1.5 text-[13px] font-semibold"
+                        >
+                          <Link
+                            href={`/products/services/${service.id}`}
+                            className="hover:text-primary-500 block truncate transition-colors"
+                          >
+                            {service.name}
+                          </Link>
+                        </td>
+                      )
+                    case 'price':
+                      return (
+                        <td
+                          key={columnId}
+                          className="text-primary-600 dark:text-primary-400 whitespace-nowrap px-3 py-1.5 text-right text-[13px] font-semibold tabular-nums"
+                        >
+                          {formatMoney(Number(service.price ?? service.basePrice ?? 0))}
+                        </td>
+                      )
+                    case 'duration':
+                      return (
+                        <td
+                          key={columnId}
+                          className="whitespace-nowrap px-3 py-1.5 text-right text-[13px] tabular-nums"
+                        >
+                          {duration ? `${duration} phút` : '—'}
+                        </td>
+                      )
+                    case 'unit':
+                      return (
+                        <td key={columnId} className="px-3 py-1.5 text-[13px]">
+                          {service.unit || 'lần'}
+                        </td>
+                      )
+                    case 'inventory':
+                      return (
+                        <td
+                          key={columnId}
+                          className="text-foreground-muted px-3 py-1.5 text-[13px]"
+                        >
+                          Không áp dụng
+                        </td>
+                      )
+                    case 'status':
+                      return (
+                        <td key={columnId} className="px-3 py-1.5">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${service.isActive === false ? 'bg-background-tertiary text-foreground-muted' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}`}
+                          >
+                            {service.isActive === false ? 'Lưu trữ' : 'Đang bán'}
+                          </span>
+                        </td>
+                      )
+                    case 'actions':
+                      return (
+                        <td key={columnId} className="px-3 py-1.5 text-right">
+                          {canDelete && service.isActive !== false && (
+                            <button
+                              type="button"
+                              onClick={() => deleteMutation.mutate(service.id)}
+                              className="border-border text-foreground-muted inline-flex h-7 w-7 items-center justify-center rounded-lg border hover:border-red-500/40 hover:text-red-600"
+                              title="Lưu trữ dịch vụ"
+                              aria-label="Lưu trữ dịch vụ"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </td>
+                      )
+                  }
+                })}
               </tr>
-            </thead>
-            <tbody className="divide-border/60 divide-y">
-              {servicesQuery.isLoading ? (
-                <tr>
-                  <td colSpan={orderedVisibleColumns.length} className="px-4 py-10 text-center">
-                    <Loader2 className="mx-auto animate-spin" size={20} />
-                  </td>
-                </tr>
-              ) : services.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={orderedVisibleColumns.length}
-                    className="text-foreground-muted px-4 py-10 text-center"
-                  >
-                    Chưa có dịch vụ
-                  </td>
-                </tr>
-              ) : (
-                services.map((service: any) => {
-                  const duration = service.durationMinutes ?? service.duration
-                  return (
-                    <tr key={service.id} className="hover:bg-background/70">
-                      {orderedVisibleColumns.map((columnId) => {
-                        switch (columnId) {
-                          case 'image':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5">
-                                <ImageCell image={service.image} />
-                              </td>
-                            )
-                          case 'code':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5 font-mono text-xs">
-                                {service.code || '—'}
-                              </td>
-                            )
-                          case 'name':
-                            return (
-                              <td
-                                key={columnId}
-                                className="min-w-[260px] px-3 py-2.5 font-semibold"
-                              >
-                                <Link
-                                  href={`/products/services/${service.id}`}
-                                  className="hover:text-primary-500 block truncate transition-colors"
-                                >
-                                  {service.name}
-                                </Link>
-                              </td>
-                            )
-                          case 'price':
-                            return (
-                              <td key={columnId} className="whitespace-nowrap px-3 py-2.5">
-                                {formatMoney(Number(service.price ?? service.basePrice ?? 0))}
-                              </td>
-                            )
-                          case 'duration':
-                            return (
-                              <td key={columnId} className="whitespace-nowrap px-3 py-2.5">
-                                {duration ? `${duration} phút` : '—'}
-                              </td>
-                            )
-                          case 'unit':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5">
-                                {service.unit || 'lần'}
-                              </td>
-                            )
-                          case 'inventory':
-                            return (
-                              <td key={columnId} className="text-foreground-muted px-3 py-2.5">
-                                Không áp dụng
-                              </td>
-                            )
-                          case 'status':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5">
-                                <span
-                                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${service.isActive === false ? 'bg-foreground-muted/10 text-foreground-muted' : 'bg-emerald-500/10 text-emerald-600'}`}
-                                >
-                                  {service.isActive === false ? 'Lưu trữ' : 'Đang bán'}
-                                </span>
-                              </td>
-                            )
-                          case 'actions':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5 text-right">
-                                {canDelete && service.isActive !== false && (
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteMutation.mutate(service.id)}
-                                    className="border-border text-foreground-muted inline-flex h-8 w-8 items-center justify-center rounded-lg border hover:text-red-600"
-                                    title="Lưu trữ dịch vụ"
-                                    aria-label="Lưu trữ dịch vụ"
-                                  >
-                                    <Trash2 size={14} />
-                                  </button>
-                                )}
-                              </td>
-                            )
-                        }
-                      })}
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+            )
+          })}
+        </DataListTable>
       </DataListShell>
 
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="border-border bg-background-secondary max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-xl">
-            <div className="mb-5 flex items-start justify-between">
-              <div>
-                <h2 className="text-lg font-semibold">Thêm dịch vụ</h2>
-                <p className="text-foreground-muted text-sm">Dịch vụ không trừ tồn kho khi bán.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCreate(false)}
-                className="text-foreground-muted hover:bg-background inline-flex h-8 w-8 items-center justify-center rounded-lg"
-                title="Đóng"
-                aria-label="Đóng"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="text-sm md:col-span-2">
-                Tên dịch vụ
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="form-input mt-1 h-10"
+      <AppDialog
+        open={showCreate}
+        onOpenChange={(open) => {
+          if (!open) setShowCreate(false)
+        }}
+        title="Thêm dịch vụ"
+        description="Dịch vụ không trừ tồn kho khi bán."
+        maxWidth="2xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowCreate(false)}
+              className={uiButtonSecondaryClass}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={
+                createMutation.isPending ||
+                imageUploading ||
+                !name.trim() ||
+                !price ||
+                Number(price) < 0
+              }
+              onClick={() => createMutation.mutate()}
+              className={uiButtonPrimaryClass}
+            >
+              {createMutation.isPending && <Loader2 className="animate-spin" size={15} />} Lưu dịch
+              vụ
+            </button>
+          </>
+        }
+      >
+        <div className="grid min-w-0 gap-3 md:grid-cols-2">
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold md:col-span-2">
+            Tên dịch vụ
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className={`${uiInputClass} mt-1`}
+            />
+          </label>
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+            Mã dịch vụ
+            <input
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              className={`${uiInputClass} mt-1`}
+            />
+          </label>
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+            Giá bán
+            <input
+              type="number"
+              min="0"
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
+              className={`${uiInputClass} mt-1 tabular-nums`}
+            />
+          </label>
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+            Thời lượng (phút)
+            <input
+              type="number"
+              min="0"
+              value={durationMinutes}
+              onChange={(event) => setDurationMinutes(event.target.value)}
+              className={`${uiInputClass} mt-1 tabular-nums`}
+            />
+          </label>
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+            Đơn vị
+            <input
+              value={unit}
+              onChange={(event) => setUnit(event.target.value)}
+              className={`${uiInputClass} mt-1`}
+            />
+          </label>
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+            Giá vốn
+            <input
+              type="number"
+              min="0"
+              value={costPrice}
+              onChange={(event) => setCostPrice(event.target.value)}
+              className={`${uiInputClass} mt-1 tabular-nums`}
+            />
+          </label>
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+            VAT (%)
+            <input
+              type="number"
+              min="0"
+              value={vat}
+              onChange={(event) => setVat(event.target.value)}
+              className={`${uiInputClass} mt-1 tabular-nums`}
+            />
+          </label>
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+            Danh mục
+            <select
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+              className={`${uiSelectClass} mt-1`}
+            >
+              <option value="">Không chọn danh mục</option>
+              {Array.isArray(categories) &&
+                categories.map((category: any) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <div className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold md:col-span-2">
+            <span>Ảnh dịch vụ</span>
+            <div className="border-border bg-background-tertiary/50 mt-1 flex items-center gap-3 rounded-xl border border-dashed p-3">
+              {image ? (
+                <Image
+                  src={image}
+                  alt="Ảnh dịch vụ"
+                  width={64}
+                  height={64}
+                  unoptimized
+                  className="h-16 w-16 rounded-lg object-cover"
                 />
-              </label>
-              <label className="text-sm">
-                Mã dịch vụ
-                <input
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  className="form-input mt-1 h-10"
-                />
-              </label>
-              <label className="text-sm">
-                Giá bán
-                <input
-                  type="number"
-                  min="0"
-                  value={price}
-                  onChange={(event) => setPrice(event.target.value)}
-                  className="form-input mt-1 h-10"
-                />
-              </label>
-              <label className="text-sm">
-                Thời lượng (phút)
-                <input
-                  type="number"
-                  min="0"
-                  value={durationMinutes}
-                  onChange={(event) => setDurationMinutes(event.target.value)}
-                  className="form-input mt-1 h-10"
-                />
-              </label>
-              <label className="text-sm">
-                Đơn vị
-                <input
-                  value={unit}
-                  onChange={(event) => setUnit(event.target.value)}
-                  className="form-input mt-1 h-10"
-                />
-              </label>
-              <label className="text-sm">
-                Giá vốn
-                <input
-                  type="number"
-                  min="0"
-                  value={costPrice}
-                  onChange={(event) => setCostPrice(event.target.value)}
-                  className="form-input mt-1 h-10"
-                />
-              </label>
-              <label className="text-sm">
-                VAT (%)
-                <input
-                  type="number"
-                  min="0"
-                  value={vat}
-                  onChange={(event) => setVat(event.target.value)}
-                  className="form-input mt-1 h-10"
-                />
-              </label>
-              <label className="text-sm">
-                Danh mục
-                <select
-                  value={categoryId}
-                  onChange={(event) => setCategoryId(event.target.value)}
-                  className="form-input mt-1 h-10"
-                >
-                  <option value="">Không chọn danh mục</option>
-                  {Array.isArray(categories) &&
-                    categories.map((category: any) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <div className="text-sm md:col-span-2">
-                <span>Ảnh dịch vụ</span>
-                <div className="border-border bg-background mt-1 flex items-center gap-3 rounded-lg border border-dashed p-3">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt="Ảnh dịch vụ"
-                      width={64}
-                      height={64}
-                      unoptimized
-                      className="h-16 w-16 rounded-lg object-cover"
-                    />
-                  ) : (
-                    <div className="bg-background-secondary text-foreground-muted flex h-16 w-16 items-center justify-center rounded-lg">
-                      <ImagePlus size={22} />
-                    </div>
-                  )}
-                  <label className="border-border hover:border-primary-500/60 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold">
-                    <ImagePlus size={15} /> {imageUploading ? 'Đang tải...' : 'Chọn ảnh'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      disabled={imageUploading}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0]
-                        event.target.value = ''
-                        if (file) void uploadImage(file)
-                      }}
-                    />
-                  </label>
+              ) : (
+                <div className="bg-background-secondary text-foreground-muted flex h-16 w-16 items-center justify-center rounded-lg">
+                  <ImagePlus size={22} />
                 </div>
-              </div>
-              <label className="text-sm md:col-span-2">
-                Mô tả
-                <textarea
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  className="form-input mt-1 min-h-20 py-2"
+              )}
+              <label className="border-border bg-background-secondary text-foreground-base hover:border-primary-500/60 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold">
+                <ImagePlus size={15} /> {imageUploading ? 'Đang tải...' : 'Chọn ảnh'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={imageUploading}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) void uploadImage(file)
+                  }}
                 />
               </label>
-            </div>
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowCreate(false)}
-                className="border-border h-10 rounded-lg border px-4 text-sm"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                disabled={
-                  createMutation.isPending ||
-                  imageUploading ||
-                  !name.trim() ||
-                  !price ||
-                  Number(price) < 0
-                }
-                onClick={() => createMutation.mutate()}
-                className="btn-primary inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm disabled:opacity-50"
-              >
-                {createMutation.isPending && <Loader2 className="animate-spin" size={15} />} Lưu
-                dịch vụ
-              </button>
             </div>
           </div>
+          <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold md:col-span-2">
+            Mô tả
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              className={`${uiTextareaClass} mt-1 min-h-20`}
+            />
+          </label>
         </div>
-      )}
+      </AppDialog>
 
       <CatalogExcelImportModal<ServiceExcelRow[]>
         isOpen={showExcelImport}

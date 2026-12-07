@@ -10,12 +10,18 @@ import {
   RotateCcw,
   Smartphone,
   Star,
-  X,
 } from 'lucide-react'
 import type { CompleteOrderPayload } from '@/lib/api/order.api'
 import { settingsApi, type PaymentMethod } from '@/lib/api/settings.api'
 import { filterVisiblePaymentMethods, PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods'
 import { cn, formatCurrency } from '@/lib/utils'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
 
 interface OrderSettlementModalProps {
   isOpen: boolean
@@ -59,7 +65,9 @@ export function OrderSettlementModal({
 
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState('')
   const [cashReceived, setCashReceived] = useState('')
-  const [overpaymentAction, setOverpaymentAction] = useState<NonNullable<CompleteOrderPayload['overpaymentAction']> | undefined>(undefined)
+  const [overpaymentAction, setOverpaymentAction] = useState<
+    NonNullable<CompleteOrderPayload['overpaymentAction']> | undefined
+  >(undefined)
   const [refundMethodId, setRefundMethodId] = useState('')
   const [settlementNote, setSettlementNote] = useState('')
 
@@ -70,6 +78,7 @@ export function OrderSettlementModal({
   } = useQuery({
     queryKey: ['settings', 'payment-methods'],
     queryFn: () => settingsApi.getPaymentMethods(),
+    enabled: isOpen,
     staleTime: 30_000,
   })
 
@@ -85,7 +94,8 @@ export function OrderSettlementModal({
 
   const paymentOptions = useMemo(() => visiblePaymentMethods, [visiblePaymentMethods])
 
-  const selectedPaymentMethod = paymentOptions.find((method) => method.id === selectedPaymentMethodId) ?? null
+  const selectedPaymentMethod =
+    paymentOptions.find((method) => method.id === selectedPaymentMethodId) ?? null
   const selectedRefundMethod = paymentOptions.find((method) => method.id === refundMethodId) ?? null
 
   useEffect(() => {
@@ -101,15 +111,15 @@ export function OrderSettlementModal({
     setRefundMethodId(preferredMethod?.id ?? '')
     setCashReceived(outstandingAmount > 0 ? String(outstandingAmount) : '')
     setSettlementNote('')
-    setOverpaymentAction(existingOverpaidAmount > 0 ? (canKeepCredit ? 'KEEP_CREDIT' : 'REFUND') : undefined)
+    setOverpaymentAction(
+      existingOverpaidAmount > 0 ? (canKeepCredit ? 'KEEP_CREDIT' : 'REFUND') : undefined,
+    )
   }, [canKeepCredit, existingOverpaidAmount, isOpen, outstandingAmount, paymentOptions])
 
   useEffect(() => {
     if (!isOpen || outstandingAmount <= 0 || selectedPaymentMethod?.type === 'CASH') return
     setCashReceived(String(outstandingAmount))
   }, [isOpen, outstandingAmount, selectedPaymentMethod?.type])
-
-  if (!isOpen) return null
 
   const extraPaymentAmount =
     outstandingAmount > 0
@@ -119,7 +129,8 @@ export function OrderSettlementModal({
       : 0
   const projectedPaidAmount = amountPaid + extraPaymentAmount
   const projectedOverpaidAmount = Math.max(0, projectedPaidAmount - total)
-  const overpaidAmount = existingOverpaidAmount > 0 ? existingOverpaidAmount : projectedOverpaidAmount
+  const overpaidAmount =
+    existingOverpaidAmount > 0 ? existingOverpaidAmount : projectedOverpaidAmount
   const isUnderpaid = outstandingAmount > 0 && extraPaymentAmount < outstandingAmount
   const needsOverpaymentAction = overpaidAmount > 0
   const disableConfirm =
@@ -164,305 +175,316 @@ export function OrderSettlementModal({
 
   const confirmLabel =
     needsOverpaymentAction && overpaymentAction === 'REFUND'
-      ? 'Hoàn tất va hoan tien'
+      ? 'Hoàn tất và hoàn tiền'
       : needsOverpaymentAction && overpaymentAction === 'KEEP_CREDIT'
-        ? 'Hoàn tất va giu credit'
+        ? 'Hoàn tất và giữ credit'
         : outstandingAmount > 0
-          ? 'Thu them va hoàn tất'
-          : 'Hoàn tất don'
+          ? 'Thu thêm và hoàn tất'
+          : 'Hoàn tất đơn'
 
-  const networkErrorMessage = (error as any)?.response?.data?.message ?? (error as any)?.message ?? 'Không tai được cấu hình thanh toán'
+  const networkErrorMessage =
+    (error as any)?.response?.data?.message ??
+    (error as any)?.message ??
+    'Không tải được cấu hình thanh toán'
 
   return (
-    <div
-      className="fixed inset-0 z-70 flex items-center justify-center app-modal-overlay p-4"
-    >
-      <div
-        className="w-full max-w-2xl rounded-3xl border border-border bg-background shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-500">
-              Quyet toan cuoi
-            </p>
-            <h2 className="mt-2 text-xl font-bold text-foreground">
-              {orderNumber ? `Don ${orderNumber}` : 'Hoàn tất đơn hàng'}
-            </h2>
-            <p className="mt-1 text-sm text-foreground-muted">
-              Thu du tien, xu ly tien du neu co va chot don theo dung nghiep vu.
-            </p>
-          </div>
-
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !isPending) onClose()
+      }}
+      eyebrow="Quyết toán cuối"
+      title={orderNumber ? `Đơn ${orderNumber}` : 'Hoàn tất đơn hàng'}
+      description="Thu đủ tiền, xử lý tiền dư nếu có và chốt đơn theo đúng nghiệp vụ."
+      maxWidth="2xl"
+      footer={
+        <>
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-border bg-background-secondary text-foreground-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className={uiButtonSecondaryClass}
           >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="grid gap-6 px-6 py-5 lg:grid-cols-[1.05fr_0.95fr]">
-          <section className="space-y-4">
-            <div className="rounded-2xl border border-border bg-background-secondary/70 p-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-foreground-muted">Tong don</span>
-                <span className="font-semibold text-foreground">{formatCurrency(total)}</span>
-              </div>
-              <div className="mt-2 flex items-center justify-between text-sm">
-                <span className="text-foreground-muted">Da thu</span>
-                <span className="font-semibold text-success">{formatCurrency(amountPaid)}</span>
-              </div>
-              <div className="mt-2 flex items-center justify-between text-sm">
-                <span className="text-foreground-muted">
-                  {existingOverpaidAmount > 0 ? 'Dang du' : 'Con can thu'}
-                </span>
-                <span
-                  className={cn(
-                    'font-semibold',
-                    existingOverpaidAmount > 0
-                      ? 'text-primary-500'
-                      : outstandingAmount > 0
-                        ? 'text-warning'
-                        : 'text-foreground',
-                  )}
-                >
-                  {formatCurrency(existingOverpaidAmount > 0 ? existingOverpaidAmount : outstandingAmount)}
-                </span>
-              </div>
-            </div>
-
-            {isError ? (
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-                {networkErrorMessage}
-              </div>
-            ) : null}
-
-            {outstandingAmount > 0 ? (
-              <div className="space-y-4 rounded-2xl border border-border bg-card/80 p-4">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Thu them truoc khi hoàn tất</p>
-                  <p className="mt-1 text-xs text-foreground-muted">
-                    Chon truc tiep phương thức hien thi trong cấu hình Thanh toán.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                  {paymentOptions.map((method) => {
-                    const Icon = getTypeIcon(method.type)
-                    const isSelected = selectedPaymentMethodId === method.id
-
-                    return (
-                      <button
-                        key={method.id}
-                        type="button"
-                        onClick={() => setSelectedPaymentMethodId(method.id)}
-                        className={cn(
-                          'rounded-2xl border px-3 py-3 text-center transition-colors',
-                          isSelected
-                            ? 'border-primary-500 bg-primary-500/10 text-primary-600'
-                            : 'border-border bg-background-secondary text-foreground-muted hover:text-foreground',
-                        )}
-                      >
-                        <Icon size={18} className="mx-auto mb-2" />
-                        <div className="text-xs font-semibold">{method.name}</div>
-                        <div className="mt-1 text-[11px] opacity-70">{PAYMENT_METHOD_TYPE_LABELS[method.type]}</div>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                {paymentOptions.length === 0 && !isError ? (
-                  <div className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
-                    Không co phương thức thanh toán nao dang hien cho chi nhánh hoac so tien nay.
-                  </div>
-                ) : null}
-
-                <label className="block space-y-2">
-                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                    {selectedPaymentMethod?.type === 'CASH' ? 'Khach dua' : 'So tien thu them'}
-                  </span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    readOnly={selectedPaymentMethod?.type !== 'CASH'}
-                    value={cashReceived ? new Intl.NumberFormat('vi-VN').format(parseMoneyInput(cashReceived)) : ''}
-                    onChange={(event) => setCashReceived(event.target.value)}
-                    placeholder={new Intl.NumberFormat('vi-VN').format(outstandingAmount)}
-                    className={cn(
-                      'h-12 w-full rounded-2xl border border-border px-4 text-base font-semibold text-foreground outline-none transition-colors',
-                      selectedPaymentMethod?.type === 'CASH'
-                        ? 'bg-background focus:border-primary-500'
-                        : 'cursor-not-allowed bg-background-secondary text-foreground-muted',
-                    )}
-                  />
-                </label>
-
-                {isUnderpaid ? (
-                  <p className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
-                    Can thu it nhat {formatCurrency(outstandingAmount)} de hoàn tất don.
-                  </p>
-                ) : null}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-border bg-card/80 p-4">
-                <p className="text-sm font-semibold text-foreground">
-                  {existingOverpaidAmount > 0 ? 'Don dang du tien' : 'Don da du tien'}
-                </p>
-                <p className="mt-1 text-xs text-foreground-muted">
-                  {existingOverpaidAmount > 0
-                    ? 'Chon cach xu ly phan du truoc khi chot don.'
-                    : 'Có thể hoàn tất ngay nếu toàn bộ dịch vụ đã hoàn thành.'}
-                </p>
-              </div>
-            )}
-
-            <label className="block space-y-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                Ghi chu quyet toan
-              </span>
-              <textarea
-                rows={4}
-                value={settlementNote}
-                onChange={(event) => setSettlementNote(event.target.value)}
-                placeholder="Vi du: thu them luc checkout hotel, hoan tien phan chenh lech..."
-                className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
-              />
-            </label>
-          </section>
-
-          <section className="space-y-4">
-            <div className="rounded-2xl border border-border bg-card/80 p-4">
-              <p className="text-sm font-semibold text-foreground">Sau khi quyet toan</p>
-              <div className="mt-3 space-y-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-foreground-muted">Tong da thu du kien</span>
-                  <span className="font-semibold text-foreground">{formatCurrency(projectedPaidAmount)}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-foreground-muted">Phan du can xu ly</span>
-                  <span className={cn('font-semibold', overpaidAmount > 0 ? 'text-primary-500' : 'text-foreground')}>
-                    {formatCurrency(overpaidAmount)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {needsOverpaymentAction ? (
-              <div className="space-y-4 rounded-2xl border border-primary-500/20 bg-primary-500/5 p-4">
-                <div className="flex items-start gap-3">
-                  <RotateCcw size={18} className="mt-0.5 shrink-0 text-primary-500" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Xu ly tien du</p>
-                    <p className="mt-1 text-xs text-foreground-muted">
-                      Don se du {formatCurrency(overpaidAmount)} sau quyet toan.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setOverpaymentAction('REFUND')}
-                  className={cn(
-                    'w-full rounded-2xl border px-4 py-3 text-left transition-colors',
-                    overpaymentAction === 'REFUND'
-                      ? 'border-primary-500 bg-background text-foreground'
-                      : 'border-transparent bg-white/70 text-foreground-muted hover:border-primary-500/40 hover:text-foreground',
-                  )}
-                >
-                  <p className="text-sm font-semibold">Hoan tien ngay</p>
-                  <p className="mt-1 text-xs">Sinh phieu chi va dua lai phan chenh lech cho khach.</p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => canKeepCredit && setOverpaymentAction('KEEP_CREDIT')}
-                  disabled={!canKeepCredit}
-                  className={cn(
-                    'w-full rounded-2xl border px-4 py-3 text-left transition-colors',
-                    overpaymentAction === 'KEEP_CREDIT'
-                      ? 'border-primary-500 bg-background text-foreground'
-                      : 'border-transparent bg-white/70 text-foreground-muted hover:border-primary-500/40 hover:text-foreground',
-                    !canKeepCredit && 'cursor-not-allowed opacity-50',
-                  )}
-                >
-                  <p className="text-sm font-semibold">Giu vao công nợ am</p>
-                  <p className="mt-1 text-xs">
-                    {canKeepCredit
-                      ? 'Giu tien du tren ho so khach de tru cho lan sau.'
-                      : 'Can co khách hàng gan voi don moi dung được lua chon nay.'}
-                  </p>
-                </button>
-
-                {overpaymentAction === 'REFUND' ? (
-                  <div className="space-y-2">
-                    <span className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                      Phương thức hoan tien
-                    </span>
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                      {paymentOptions.map((method) => {
-                        const Icon = getTypeIcon(method.type)
-                        const isSelected = refundMethodId === method.id
-
-                        return (
-                          <button
-                            key={method.id}
-                            type="button"
-                            onClick={() => setRefundMethodId(method.id)}
-                            className={cn(
-                              'rounded-2xl border px-3 py-3 text-center transition-colors',
-                              isSelected
-                                ? 'border-primary-500 bg-primary-500/10 text-primary-600'
-                                : 'border-border bg-background-secondary text-foreground-muted hover:text-foreground',
-                            )}
-                          >
-                            <Icon size={18} className="mx-auto mb-2" />
-                            <div className="text-xs font-semibold">{method.name}</div>
-                            <div className="mt-1 text-[11px] opacity-70">{PAYMENT_METHOD_TYPE_LABELS[method.type]}</div>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-success/20 bg-success/10 p-4">
-                <p className="text-sm font-semibold text-success">Không co tien du can xu ly</p>
-                <p className="mt-1 text-xs text-success/80">
-                  Hệ thống se hoàn tất don ngay sau khi thu du va kiem tra dieu kien backend.
-                </p>
-              </div>
-            )}
-
-            <div className="rounded-2xl border border-border bg-background-secondary/70 p-4 text-sm text-foreground-muted">
-              Backend se tu chan neu phiên spa chua hoàn tất, hotel chua checkout hoac so tien thu them van chua du.
-            </div>
-          </section>
-        </div>
-
-        <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="inline-flex h-11 items-center justify-center rounded-2xl border border-border bg-background-secondary px-5 text-sm font-medium text-foreground transition-colors hover:border-primary-500/50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Dong
+            Đóng
           </button>
           <button
             type="button"
             onClick={handleConfirm}
             disabled={disableConfirm}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary-500 px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className={uiButtonPrimaryClass}
           >
-            <CheckCircle2 size={16} />
-            {isPending ? 'Dang xu ly...' : confirmLabel}
+            <CheckCircle2 size={15} />
+            {isPending ? 'Đang xử lý...' : confirmLabel}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="space-y-3.5">
+          <div className="border-border bg-background-base space-y-1.5 rounded-xl border p-3.5 text-[13px]">
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted">Tổng đơn</span>
+              <span className="text-foreground-base font-semibold tabular-nums">
+                {formatCurrency(total)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted">Đã thu</span>
+              <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {formatCurrency(amountPaid)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-foreground-muted">
+                {existingOverpaidAmount > 0 ? 'Đang dư' : 'Còn cần thu'}
+              </span>
+              <span
+                className={cn(
+                  'font-semibold tabular-nums',
+                  existingOverpaidAmount > 0
+                    ? 'text-primary-600 dark:text-primary-400'
+                    : outstandingAmount > 0
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-foreground-base',
+                )}
+              >
+                {formatCurrency(
+                  existingOverpaidAmount > 0 ? existingOverpaidAmount : outstandingAmount,
+                )}
+              </span>
+            </div>
+          </div>
+
+          {isError ? (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-[13px] text-rose-600 dark:text-rose-400">
+              {networkErrorMessage}
+            </div>
+          ) : null}
+
+          {outstandingAmount > 0 ? (
+            <div className="border-border bg-background-base space-y-3 rounded-xl border p-3.5">
+              <div>
+                <p className="text-foreground-base text-[13px] font-semibold">
+                  Thu thêm trước khi hoàn tất
+                </p>
+                <p className="text-foreground-muted mt-0.5 text-[12px]">
+                  Chọn phương thức hiển thị trong cấu hình Thanh toán.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                {paymentOptions.map((method) => {
+                  const Icon = getTypeIcon(method.type)
+                  const isSelected = selectedPaymentMethodId === method.id
+
+                  return (
+                    <button
+                      key={method.id}
+                      type="button"
+                      onClick={() => setSelectedPaymentMethodId(method.id)}
+                      className={cn(
+                        'rounded-xl border px-2.5 py-2.5 text-center transition-colors',
+                        isSelected
+                          ? 'border-primary-500 bg-primary-500/10 text-primary-700 dark:text-primary-300'
+                          : 'border-border bg-background-secondary text-foreground-muted hover:text-foreground-base',
+                      )}
+                    >
+                      <Icon size={16} className="mx-auto mb-1.5" />
+                      <div className="truncate text-[12px] font-semibold">{method.name}</div>
+                      <div className="mt-0.5 text-[10.5px] opacity-75">
+                        {PAYMENT_METHOD_TYPE_LABELS[method.type]}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {paymentOptions.length === 0 && !isError ? (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-[12.5px] text-amber-700 dark:text-amber-300">
+                  Không có phương thức thanh toán nào đang hiện cho chi nhánh hoặc số tiền này.
+                </div>
+              ) : null}
+
+              <label className="block space-y-1.5">
+                <span className="text-foreground-muted text-[11.5px] font-semibold uppercase tracking-wider">
+                  {selectedPaymentMethod?.type === 'CASH' ? 'Khách đưa' : 'Số tiền thu thêm'}
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  readOnly={selectedPaymentMethod?.type !== 'CASH'}
+                  value={
+                    cashReceived
+                      ? new Intl.NumberFormat('vi-VN').format(parseMoneyInput(cashReceived))
+                      : ''
+                  }
+                  onChange={(event) => setCashReceived(event.target.value)}
+                  placeholder={new Intl.NumberFormat('vi-VN').format(outstandingAmount)}
+                  className={cn(uiInputClass, 'h-10 text-[15px] font-semibold tabular-nums')}
+                />
+              </label>
+
+              {isUnderpaid ? (
+                <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-700 dark:text-amber-300">
+                  Cần thu ít nhất {formatCurrency(outstandingAmount)} để hoàn tất đơn.
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="border-border bg-background-base rounded-xl border p-3.5">
+              <p className="text-foreground-base text-[13px] font-semibold">
+                {existingOverpaidAmount > 0 ? 'Đơn đang dư tiền' : 'Đơn đã đủ tiền'}
+              </p>
+              <p className="text-foreground-muted mt-0.5 text-[12px]">
+                {existingOverpaidAmount > 0
+                  ? 'Chọn cách xử lý phần dư trước khi chốt đơn.'
+                  : 'Có thể hoàn tất ngay nếu toàn bộ dịch vụ đã hoàn thành.'}
+              </p>
+            </div>
+          )}
+
+          <label className="block space-y-1.5">
+            <span className="text-foreground-muted text-[11.5px] font-semibold uppercase tracking-wider">
+              Ghi chú quyết toán
+            </span>
+            <textarea
+              rows={3}
+              value={settlementNote}
+              onChange={(event) => setSettlementNote(event.target.value)}
+              placeholder="Ví dụ: thu thêm lúc checkout hotel, hoàn tiền phần chênh lệch..."
+              className={uiTextareaClass}
+            />
+          </label>
+        </section>
+
+        <section className="space-y-3.5">
+          <div className="border-border bg-background-base rounded-xl border p-3.5">
+            <p className="text-foreground-base text-[13px] font-semibold">Sau khi quyết toán</p>
+            <div className="mt-2.5 space-y-2 text-[13px]">
+              <div className="flex items-center justify-between">
+                <span className="text-foreground-muted">Tổng đã thu dự kiến</span>
+                <span className="text-foreground-base font-semibold tabular-nums">
+                  {formatCurrency(projectedPaidAmount)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-foreground-muted">Phần dư cần xử lý</span>
+                <span
+                  className={cn(
+                    'font-semibold tabular-nums',
+                    overpaidAmount > 0
+                      ? 'text-primary-600 dark:text-primary-400'
+                      : 'text-foreground-base',
+                  )}
+                >
+                  {formatCurrency(overpaidAmount)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {needsOverpaymentAction ? (
+            <div className="border-primary-500/25 bg-primary-500/[0.05] space-y-3 rounded-xl border p-3.5">
+              <div className="flex items-start gap-2.5">
+                <RotateCcw
+                  size={16}
+                  className="text-primary-600 dark:text-primary-400 mt-0.5 shrink-0"
+                />
+                <div>
+                  <p className="text-foreground-base text-[13px] font-semibold">Xử lý tiền dư</p>
+                  <p className="text-foreground-muted mt-0.5 text-[12px]">
+                    Đơn sẽ dư {formatCurrency(overpaidAmount)} sau quyết toán.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setOverpaymentAction('REFUND')}
+                className={cn(
+                  'w-full rounded-xl border px-3.5 py-2.5 text-left transition-colors',
+                  overpaymentAction === 'REFUND'
+                    ? 'border-primary-500 bg-background-secondary text-foreground-base'
+                    : 'border-border bg-background-base text-foreground-muted hover:border-primary-500/40 hover:text-foreground-base',
+                )}
+              >
+                <p className="text-[13px] font-semibold">Hoàn tiền ngay</p>
+                <p className="mt-0.5 text-[11.5px]">
+                  Sinh phiếu chi và đưa lại phần chênh lệch cho khách.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => canKeepCredit && setOverpaymentAction('KEEP_CREDIT')}
+                disabled={!canKeepCredit}
+                className={cn(
+                  'w-full rounded-xl border px-3.5 py-2.5 text-left transition-colors',
+                  overpaymentAction === 'KEEP_CREDIT'
+                    ? 'border-primary-500 bg-background-secondary text-foreground-base'
+                    : 'border-border bg-background-base text-foreground-muted hover:border-primary-500/40 hover:text-foreground-base',
+                  !canKeepCredit && 'cursor-not-allowed opacity-50',
+                )}
+              >
+                <p className="text-[13px] font-semibold">Giữ vào công nợ âm</p>
+                <p className="mt-0.5 text-[11.5px]">
+                  {canKeepCredit
+                    ? 'Giữ tiền dư trên hồ sơ khách để trừ cho lần sau.'
+                    : 'Cần có khách hàng gắn với đơn mới dùng được lựa chọn này.'}
+                </p>
+              </button>
+
+              {overpaymentAction === 'REFUND' ? (
+                <div className="space-y-2">
+                  <span className="text-foreground-muted text-[11.5px] font-semibold uppercase tracking-wider">
+                    Phương thức hoàn tiền
+                  </span>
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                    {paymentOptions.map((method) => {
+                      const Icon = getTypeIcon(method.type)
+                      const isSelected = refundMethodId === method.id
+
+                      return (
+                        <button
+                          key={method.id}
+                          type="button"
+                          onClick={() => setRefundMethodId(method.id)}
+                          className={cn(
+                            'rounded-xl border px-2.5 py-2.5 text-center transition-colors',
+                            isSelected
+                              ? 'border-primary-500 bg-primary-500/10 text-primary-700 dark:text-primary-300'
+                              : 'border-border bg-background-secondary text-foreground-muted hover:text-foreground-base',
+                          )}
+                        >
+                          <Icon size={16} className="mx-auto mb-1.5" />
+                          <div className="truncate text-[12px] font-semibold">{method.name}</div>
+                          <div className="mt-0.5 text-[10.5px] opacity-75">
+                            {PAYMENT_METHOD_TYPE_LABELS[method.type]}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5">
+              <p className="text-[13px] font-semibold text-emerald-700 dark:text-emerald-400">
+                Không có tiền dư cần xử lý
+              </p>
+              <p className="mt-0.5 text-[12px] text-emerald-700/80 dark:text-emerald-300/80">
+                Hệ thống sẽ hoàn tất đơn ngay sau khi thu đủ và kiểm tra điều kiện backend.
+              </p>
+            </div>
+          )}
+
+          <div className="border-border bg-background-base text-foreground-muted rounded-xl border p-3.5 text-[12.5px]">
+            Hệ thống sẽ tự kiểm tra nếu phiên spa chưa hoàn tất, hotel chưa checkout hoặc số tiền
+            thu thêm chưa đủ.
+          </div>
+        </section>
       </div>
-    </div>
+    </AppDialog>
   )
 }

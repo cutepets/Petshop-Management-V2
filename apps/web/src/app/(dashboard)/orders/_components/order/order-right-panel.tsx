@@ -1,6 +1,10 @@
 'use client'
 
-import { DiscountEditorPopover, calculateDiscountPercent, discountAmountFromPercent } from '@/app/(dashboard)/_shared/cart'
+import {
+  DiscountEditorPopover,
+  calculateDiscountPercent,
+  discountAmountFromPercent,
+} from '@/app/(dashboard)/_shared/cart'
 import { Calendar, MessageSquare } from 'lucide-react'
 import { getPaymentMethodColorClasses } from '@/lib/payment-methods'
 import { formatCurrency, formatDateTime } from '@/lib/utils'
@@ -39,23 +43,51 @@ interface OrderRightPanelProps {
 }
 
 function inferPaymentMethodFromLabel(label?: string | null) {
-  const normalized = String(label ?? '').trim().toLowerCase()
+  const normalized = String(label ?? '')
+    .trim()
+    .toLowerCase()
   if (!normalized) return null
-  if (normalized.includes('tien mat') || normalized.includes('tiền mặt') || normalized.includes('cash')) return 'CASH'
-  if (normalized.includes('quet the') || normalized.includes('quẹt thẻ') || normalized.includes('the') || normalized.includes('card')) return 'CARD'
+  if (
+    normalized.includes('tien mat') ||
+    normalized.includes('tiền mặt') ||
+    normalized.includes('cash')
+  )
+    return 'CASH'
+  if (
+    normalized.includes('quet the') ||
+    normalized.includes('quẹt thẻ') ||
+    normalized.includes('the') ||
+    normalized.includes('card')
+  )
+    return 'CARD'
   if (
     normalized.includes('vi dien tu') ||
     normalized.includes('ví điện tử') ||
     normalized.includes('wallet') ||
     normalized.includes('momo') ||
     normalized.includes('zalo')
-  ) return 'EWALLET'
-  if (normalized.includes('ket hop') || normalized.includes('kết hợp') || normalized.includes('mixed')) return 'MIXED'
-  if (normalized.includes('công nợ') || normalized.includes('công nợ') || normalized.includes('credit')) return 'ORDER_CREDIT'
+  )
+    return 'EWALLET'
+  if (
+    normalized.includes('ket hop') ||
+    normalized.includes('kết hợp') ||
+    normalized.includes('mixed')
+  )
+    return 'MIXED'
+  if (
+    normalized.includes('công nợ') ||
+    normalized.includes('công nợ') ||
+    normalized.includes('credit')
+  )
+    return 'ORDER_CREDIT'
   return 'BANK'
 }
 
-function getPaymentTextClass(method?: string | null, colorKey?: string | null, label?: string | null) {
+function getPaymentTextClass(
+  method?: string | null,
+  colorKey?: string | null,
+  label?: string | null,
+) {
   const resolvedMethod = (method ?? inferPaymentMethodFromLabel(label) ?? '').trim().toUpperCase()
 
   switch (resolvedMethod) {
@@ -77,7 +109,9 @@ function getPaymentTextClass(method?: string | null, colorKey?: string | null, l
 }
 
 function getPaymentDisplayLabel(method?: string | null, fallbackLabel?: string | null) {
-  const resolvedMethod = String(method ?? '').trim().toUpperCase()
+  const resolvedMethod = String(method ?? '')
+    .trim()
+    .toUpperCase()
   if (resolvedMethod === 'CASH') return 'Tiền mặt'
   if (resolvedMethod === 'BANK') return fallbackLabel?.trim() || 'Chuyển khoản'
   if (resolvedMethod === 'CARD') return 'Quẹt thẻ'
@@ -107,11 +141,12 @@ function isVoucherLikePaymentLabel(label?: string | null) {
 }
 
 function getPaymentSummaryLabel(method?: string | null, fallbackLabel?: string | null) {
-  const resolvedMethod = String(method ?? '').trim().toUpperCase()
+  const resolvedMethod = String(method ?? '')
+    .trim()
+    .toUpperCase()
   const normalizedFallback = fallbackLabel?.trim()
-  const safeFallback = normalizedFallback && !isVoucherLikePaymentLabel(normalizedFallback)
-    ? normalizedFallback
-    : null
+  const safeFallback =
+    normalizedFallback && !isVoucherLikePaymentLabel(normalizedFallback) ? normalizedFallback : null
 
   if (resolvedMethod === 'PREPAYMENT') return 'Đặt cọc'
   if (resolvedMethod === 'POINTS') return 'Điểm tích lũy'
@@ -122,7 +157,11 @@ function getPaymentSummaryLabel(method?: string | null, fallbackLabel?: string |
   return getPaymentDisplayLabel(method, safeFallback)
 }
 
-function getPaidPaymentRows(payments: any[] = [], paymentIntents: any[] = [], servicePrepayments: ServicePrepaymentLike[] = []) {
+function getPaidPaymentRows(
+  payments: any[] = [],
+  paymentIntents: any[] = [],
+  servicePrepayments: ServicePrepaymentLike[] = [],
+) {
   const normalizedPayments = Array.isArray(payments)
     ? payments
         .filter((payment: any) => Number(payment?.amount) > 0)
@@ -220,7 +259,7 @@ function renderPartWithLink(text: string, link: { label: string; href: string },
         href={link.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-semibold text-primary-500 underline decoration-primary-500/30 underline-offset-2 transition-colors hover:text-primary-400 hover:decoration-primary-400/50"
+        className="text-primary-500 decoration-primary-500/30 hover:text-primary-400 hover:decoration-primary-400/50 font-semibold underline underline-offset-2 transition-colors"
       >
         {link.label}
       </a>
@@ -244,7 +283,7 @@ function renderHistoryNote(entry: any, note: string) {
     : -1
 
   return (
-    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-foreground-muted">
+    <div className="text-foreground-muted mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed">
       {parts.map((part, index) => {
         const content = index > 0 ? `• ${part}` : part
 
@@ -272,40 +311,46 @@ function renderHistoryNote(entry: any, note: string) {
 function HistorySection({ timeline, orderStatus }: { timeline: any[]; orderStatus?: string }) {
   return (
     <div className="min-h-0 flex-1 px-4 py-4">
-      <div className="flex h-full min-h-0 flex-col rounded-2xl border border-border bg-background-secondary p-4">
+      <div className="border-border bg-background-secondary flex h-full min-h-0 flex-col rounded-2xl border p-4">
         <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
-          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+          <div className="text-foreground-muted text-xs font-semibold uppercase tracking-[0.18em]">
             Lịch sử
           </div>
           {orderStatus ? <OrderStatusBadge status={orderStatus} /> : null}
         </div>
 
         {timeline.length > 0 ? (
-          <div className="relative min-h-0 flex-1 overflow-y-auto custom-scrollbar pr-1">
-            <div className="absolute bottom-2 left-[7px] top-2 w-px bg-border/60" />
+          <div className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto pr-1">
+            <div className="bg-border/60 absolute bottom-2 left-[7px] top-2 w-px" />
             <div className="space-y-0">
               {timeline.map((entry: any) => {
-                const actorName = entry.performedByUser?.fullName ?? entry.performedByUser?.username ?? null
+                const actorName =
+                  entry.performedByUser?.fullName ?? entry.performedByUser?.username ?? null
                 const cleanNote = splitHistoryNote(formatLegacyExchangeText(entry.note))
                   .filter((part) => !shouldHideHistoryPart(part))
                   .join(' • ')
                   .trim()
 
                 return (
-                  <div key={entry.id} className="relative grid grid-cols-[16px_1fr] gap-x-3 pb-4 last:pb-0">
+                  <div
+                    key={entry.id}
+                    className="relative grid grid-cols-[16px_1fr] gap-x-3 pb-4 last:pb-0"
+                  >
                     <div className="flex justify-center pt-[5px]">
-                      <span className="h-[9px] w-[9px] shrink-0 rounded-full bg-primary-500 ring-2 ring-background-secondary" />
+                      <span className="bg-primary-500 ring-background-secondary h-[9px] w-[9px] shrink-0 rounded-full ring-2" />
                     </div>
 
                     <div>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-sm font-semibold leading-snug text-foreground">
+                        <span className="text-foreground text-sm font-semibold leading-snug">
                           {getHistoryActionLabel(entry)}
                           {actorName ? (
-                            <span className="ml-1.5 text-xs font-normal text-foreground-muted">{actorName}</span>
+                            <span className="text-foreground-muted ml-1.5 text-xs font-normal">
+                              {actorName}
+                            </span>
                           ) : null}
                         </span>
-                        <span className="shrink-0 text-[11px] text-foreground-muted tabular-nums">
+                        <span className="text-foreground-muted shrink-0 text-[11px] tabular-nums">
                           {formatDateTime(entry.createdAt)}
                         </span>
                       </div>
@@ -318,7 +363,7 @@ function HistorySection({ timeline, orderStatus }: { timeline: any[]; orderStatu
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-border px-4 py-5 text-sm text-foreground-muted">
+          <div className="border-border text-foreground-muted rounded-xl border border-dashed px-4 py-5 text-sm">
             Chưa có lịch sử thao tác cho đơn hàng này.
           </div>
         )}
@@ -356,20 +401,23 @@ export function OrderRightPanel({
   heldOverpayment = 0,
 }: OrderRightPanelProps) {
   const paidPaymentRows = getPaidPaymentRows(payments, paymentIntents, servicePrepayments)
-  const displayRemainingAmount = Number(heldOverpayment || 0) > 0 ? Number(heldOverpayment || 0) : remainingAmount
+  const displayRemainingAmount =
+    Number(heldOverpayment || 0) > 0 ? Number(heldOverpayment || 0) : remainingAmount
   const discountPercent = calculateDiscountPercent(discount, subtotal)
 
   return (
     <div className="flex h-full flex-col">
-      <div className="space-y-3 border-b border-border px-4 py-4">
+      <div className="border-border space-y-3 border-b px-4 py-4">
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2 text-sm text-foreground-muted">
+          <span className="text-foreground-muted flex items-center gap-2 text-sm">
             Tổng tiền hàng
             {itemsCount > 0 ? (
               <span className="badge badge-primary px-1.5 py-0 text-[10px]">{itemsCount}</span>
             ) : null}
           </span>
-          <span className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(subtotal)}</span>
+          <span className="text-foreground text-sm font-semibold tabular-nums">
+            {formatCurrency(subtotal)}
+          </span>
         </div>
 
         <div className="relative flex items-center justify-between gap-3">
@@ -393,7 +441,9 @@ export function OrderRightPanel({
               {formatCurrency(discount)}
             </button>
           ) : (
-            <span className="text-sm font-semibold text-foreground">{formatCurrency(discount)}</span>
+            <span className="text-foreground text-sm font-semibold">
+              {formatCurrency(discount)}
+            </span>
           )}
           <DiscountEditorPopover
             discountAmount={discount}
@@ -401,33 +451,37 @@ export function OrderRightPanel({
             isOpen={isEditing && isDiscountEditorOpen}
             onClose={onCloseDiscountEditor}
             onAmountChange={onDiscountChange}
-            onPercentChange={(percent) => onDiscountChange(discountAmountFromPercent(percent, subtotal))}
+            onPercentChange={(percent) =>
+              onDiscountChange(discountAmountFromPercent(percent, subtotal))
+            }
           />
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="shrink-0 text-sm text-foreground-muted">Phí ship</span>
+          <span className="text-foreground-muted shrink-0 text-sm">Phí ship</span>
           {isEditing ? (
             <input
               type="number"
               min={0}
               value={shippingFee}
               onChange={(event) => onShippingFeeChange(event.target.value)}
-              className="h-8 w-28 rounded-lg border border-border bg-background px-2 text-right text-sm text-foreground outline-none transition-colors"
+              className="border-input-border bg-input text-foreground focus:border-primary-500 focus:ring-primary-500/20 h-8 w-28 rounded-lg border px-2 text-right text-sm outline-none transition-colors focus:ring-2"
             />
           ) : (
-            <span className="text-sm font-semibold text-foreground">{formatCurrency(shippingFee)}</span>
+            <span className="text-foreground text-sm font-semibold">
+              {formatCurrency(shippingFee)}
+            </span>
           )}
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="shrink-0 text-sm text-foreground-muted">VAT</span>
+          <span className="text-foreground-muted shrink-0 text-sm">VAT</span>
           {isEditing && onVatChange ? (
             <div className="flex items-center gap-2">
               <select
                 value={vatPercent}
                 onChange={(e) => onVatChange(Number(e.target.value))}
-                className="h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground outline-none transition-colors focus:border-primary-500"
+                className="border-input-border bg-input text-foreground focus:border-primary-500 focus:ring-primary-500/20 h-8 rounded-lg border px-2 text-sm outline-none transition-colors focus:ring-2"
               >
                 <option value={0}>0%</option>
                 <option value={5}>5%</option>
@@ -435,60 +489,75 @@ export function OrderRightPanel({
                 <option value={10}>10%</option>
               </select>
               {vatAmount > 0 ? (
-                <span className="text-xs text-foreground-muted tabular-nums">{formatCurrency(vatAmount)}</span>
+                <span className="text-foreground-muted text-xs tabular-nums">
+                  {formatCurrency(vatAmount)}
+                </span>
               ) : null}
             </div>
           ) : vatPercent > 0 ? (
-            <span className="text-sm font-semibold text-foreground tabular-nums">
+            <span className="text-foreground text-sm font-semibold tabular-nums">
               {vatPercent}% · {formatCurrency(vatAmount)}
             </span>
           ) : (
-            <span className="text-sm text-foreground-muted/40">—</span>
+            <span className="text-foreground-muted/40 text-sm">—</span>
           )}
         </div>
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-sm font-semibold text-foreground">Cần thanh toán</span>
-          <span className="text-2xl font-bold text-primary-500 tabular-nums">{formatCurrency(total)}</span>
+          <span className="text-foreground text-sm font-semibold">Cần thanh toán</span>
+          <span className="text-primary-500 text-2xl font-bold tabular-nums">
+            {formatCurrency(total)}
+          </span>
         </div>
       </div>
 
       {mode === 'detail' ? (
-        <div className="space-y-2.5 border-b border-border px-4 py-4">
+        <div className="border-border space-y-2.5 border-b px-4 py-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-foreground-muted">Trạng thái thanh toán</span>
+            <span className="text-foreground-muted text-sm">Trạng thái thanh toán</span>
             <PaymentStatusBadge status={paymentStatus} />
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="shrink-0 text-sm text-foreground-muted">Đã thu</span>
+              <span className="text-foreground-muted shrink-0 text-sm">Đã thu</span>
             </div>
-            <span className="text-sm font-semibold text-success tabular-nums">{formatCurrency(amountPaid)}</span>
+            <span className="text-success text-sm font-semibold tabular-nums">
+              {formatCurrency(amountPaid)}
+            </span>
           </div>
 
           {paidPaymentRows.length > 0 ? (
             <div className="flex flex-col gap-1">
               {paidPaymentRows.map((payment, idx) => (
-                <div key={payment.id || idx} className="flex items-center justify-between gap-4 text-[13px] leading-relaxed">
-                  <span className={`font-medium ${getPaymentTextClass(payment.method, payment.colorKey, payment.label)}`}>
+                <div
+                  key={payment.id || idx}
+                  className="flex items-center justify-between gap-4 text-[13px] leading-relaxed"
+                >
+                  <span
+                    className={`font-medium ${getPaymentTextClass(payment.method, payment.colorKey, payment.label)}`}
+                  >
                     {payment.label}
                   </span>
-                  <span className="shrink-0 text-foreground-muted tabular-nums">{formatCurrency(payment.amount)}</span>
+                  <span className="text-foreground-muted shrink-0 tabular-nums">
+                    {formatCurrency(payment.amount)}
+                  </span>
                 </div>
               ))}
             </div>
           ) : null}
 
           <div className="mt-1 flex items-center justify-between pt-1">
-            <span className="text-sm text-foreground-muted">Còn lại</span>
-            <span className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(displayRemainingAmount)}</span>
+            <span className="text-foreground-muted text-sm">Còn lại</span>
+            <span className="text-foreground text-sm font-semibold tabular-nums">
+              {formatCurrency(displayRemainingAmount)}
+            </span>
           </div>
         </div>
       ) : null}
 
-      <div className="border-b border-border px-4 py-4">
-        <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+      <div className="border-border border-b px-4 py-4">
+        <div className="text-foreground-muted mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]">
           <MessageSquare size={13} />
           Ghi chú
         </div>
@@ -498,7 +567,7 @@ export function OrderRightPanel({
           disabled={!isEditing && mode === 'detail'}
           onChange={(event) => onNotesChange(event.target.value)}
           placeholder="Ghi chú cho đơn hàng..."
-          className="h-11 w-full rounded-2xl border border-border bg-background px-4 text-sm text-foreground outline-none transition-colors disabled:cursor-default disabled:bg-background-secondary disabled:text-foreground-muted"
+          className="border-input-border bg-input text-foreground focus:border-primary-500 focus:ring-primary-500/20 disabled:bg-input-disabled disabled:text-foreground-muted h-9 w-full rounded-lg border px-3 text-sm outline-none transition-colors focus:ring-2 disabled:cursor-default"
         />
       </div>
 
@@ -506,7 +575,7 @@ export function OrderRightPanel({
 
       {mode !== 'detail' ? (
         <div className="px-4 py-4">
-          <div className="flex items-center gap-2 rounded-2xl border border-dashed border-border bg-background px-4 py-4 text-sm text-foreground-muted">
+          <div className="border-border bg-background text-foreground-muted flex items-center gap-2 rounded-2xl border border-dashed px-4 py-4 text-sm">
             <Calendar size={16} />
             Lịch sử đơn hàng sẽ hiển thị sau khi đơn được tạo.
           </div>

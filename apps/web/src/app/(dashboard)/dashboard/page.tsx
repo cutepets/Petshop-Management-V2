@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -17,19 +18,24 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { reportsApi, type ReportsOverview } from '@/lib/api/reports.api'
 import { cn } from '@/lib/utils'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { useAuthStore } from '@/stores/auth.store'
+import { FormSection, uiButtonSecondaryClass, uiSelectClass } from '@/components/ui/form-layout'
+
+const DashboardRevenueChart = dynamic(
+  () =>
+    import('./_components/dashboard-revenue-chart').then((mod) => ({
+      default: mod.DashboardRevenueChart,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="border-border bg-background-tertiary/60 h-full w-full animate-pulse rounded-xl border" />
+    ),
+  },
+)
 
 type RangePreset = 'today' | 'week' | 'month' | 'year' | 'custom'
 
@@ -68,10 +74,16 @@ function getPresetRange(preset: RangePreset) {
   }
 
   if (preset === 'year') {
-    return { dateFrom: toDateInput(new Date(today.getFullYear(), 0, 1)), dateTo: toDateInput(today) }
+    return {
+      dateFrom: toDateInput(new Date(today.getFullYear(), 0, 1)),
+      dateTo: toDateInput(today),
+    }
   }
 
-  return { dateFrom: toDateInput(new Date(today.getFullYear(), today.getMonth(), 1)), dateTo: toDateInput(today) }
+  return {
+    dateFrom: toDateInput(new Date(today.getFullYear(), today.getMonth(), 1)),
+    dateTo: toDateInput(today),
+  }
 }
 
 function formatCurrency(value: number) {
@@ -79,13 +91,6 @@ function formatCurrency(value: number) {
     style: 'currency',
     currency: 'VND',
     maximumFractionDigits: 0,
-  }).format(value)
-}
-
-function formatCompactCurrency(value: number) {
-  return new Intl.NumberFormat('vi-VN', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
   }).format(value)
 }
 
@@ -98,33 +103,6 @@ function formatShortDate(value: string) {
     day: '2-digit',
     month: '2-digit',
   }).format(new Date(value))
-}
-
-function SectionPanel({
-  title,
-  icon: Icon,
-  children,
-  action,
-  className,
-}: {
-  title: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  children: React.ReactNode
-  action?: React.ReactNode
-  className?: string
-}) {
-  return (
-    <section className={cn('glass-panel rounded-2xl p-5', className)}>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-foreground-base">
-          <Icon size={17} className="text-primary-500" />
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
 }
 
 function KpiCard({
@@ -141,52 +119,55 @@ function KpiCard({
   tone: 'primary' | 'blue' | 'emerald' | 'amber' | 'rose'
 }) {
   const tones = {
-    primary: 'bg-primary-500 text-white shadow-primary-500/25',
-    blue: 'bg-blue-500 text-white shadow-blue-500/25',
-    emerald: 'bg-emerald-500 text-white shadow-emerald-500/25',
-    amber: 'bg-amber-500 text-white shadow-amber-500/25',
-    rose: 'bg-rose-500 text-white shadow-rose-500/25',
+    primary: 'bg-primary-500/12 text-primary-600 dark:text-primary-400',
+    blue: 'bg-blue-500/12 text-blue-600 dark:text-blue-400',
+    emerald: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
+    amber: 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
+    rose: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
   }
 
   return (
-    <div className="glass-panel min-h-[128px] rounded-2xl p-5">
-      <div className="flex items-start justify-between gap-4">
+    <div className="border-border bg-background-secondary min-w-0 rounded-xl border p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-4">
+      <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-foreground-muted">{label}</p>
-          <p className="mt-3 truncate text-2xl font-extrabold text-foreground-base">{value}</p>
+          <p className="text-foreground-muted truncate text-[11px] font-semibold uppercase tracking-wider">
+            {label}
+          </p>
+          <p className="text-foreground-base mt-1.5 truncate text-lg font-bold tabular-nums sm:text-xl">
+            {value}
+          </p>
         </div>
-        <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-lg', tones[tone])}>
-          <Icon size={20} />
+        <div
+          className={cn(
+            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+            tones[tone],
+          )}
+        >
+          <Icon size={18} />
         </div>
       </div>
-      <p className="mt-4 text-xs font-semibold text-foreground-secondary">{hint}</p>
+      <p className="text-foreground-muted mt-2 truncate text-[11.5px] font-medium">{hint}</p>
     </div>
   )
 }
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border/50 bg-background-base/60 p-3">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-foreground-muted">{label}</p>
-      <p className="mt-2 text-lg font-extrabold text-foreground-base">{value}</p>
+    <div className="border-border bg-background-base min-w-0 rounded-lg border px-3 py-2.5">
+      <p className="text-foreground-muted truncate text-[10.5px] font-semibold uppercase tracking-wider">
+        {label}
+      </p>
+      <p className="text-foreground-base mt-1 truncate text-[15px] font-bold tabular-nums">
+        {value}
+      </p>
     </div>
   )
 }
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border/60 text-sm text-foreground-muted">
+    <div className="border-border bg-background-base/50 text-foreground-muted flex min-h-28 items-center justify-center rounded-lg border border-dashed px-3 text-center text-[13px]">
       {message}
-    </div>
-  )
-}
-
-function OverviewTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value?: number }>; label?: string }) {
-  if (!active || !payload?.length) return null
-  return (
-    <div className="rounded-xl border border-border/60 bg-background-secondary px-3 py-2 shadow-xl">
-      <p className="text-xs font-semibold text-foreground-muted">{label}</p>
-      <p className="mt-1 text-sm font-bold text-foreground-base">{formatCurrency(Number(payload[0]?.value ?? 0))}</p>
     </div>
   )
 }
@@ -195,13 +176,18 @@ export default function DashboardPage() {
   const { roleCode, hasPermission, isLoading: isAuthLoading } = useAuthorization()
   const allowedBranches = useAuthStore((state) => state.allowedBranches)
   const activeBranchId = useAuthStore((state) => state.activeBranchId)
-  const canUseAllBranches = roleCode === 'SUPER_ADMIN' || roleCode === 'ADMIN' || hasPermission('branch.access.all')
+  const canUseAllBranches =
+    roleCode === 'SUPER_ADMIN' || roleCode === 'ADMIN' || hasPermission('branch.access.all')
   const [rangePreset, setRangePreset] = useState<RangePreset>('month')
-  const presetRange = useMemo(() => getPresetRange(rangePreset === 'custom' ? 'month' : rangePreset), [rangePreset])
+  const presetRange = useMemo(
+    () => getPresetRange(rangePreset === 'custom' ? 'month' : rangePreset),
+    [rangePreset],
+  )
   const [customRange, setCustomRange] = useState(presetRange)
-  const [branchId, setBranchId] = useState(canUseAllBranches ? 'all' : activeBranchId ?? '')
+  const [branchId, setBranchId] = useState(canUseAllBranches ? 'all' : (activeBranchId ?? ''))
   const effectiveRange = rangePreset === 'custom' ? customRange : presetRange
-  const selectedBranchId = canUseAllBranches && branchId === 'all' ? undefined : branchId || activeBranchId || undefined
+  const selectedBranchId =
+    canUseAllBranches && branchId === 'all' ? undefined : branchId || activeBranchId || undefined
 
   useEffect(() => {
     if (rangePreset !== 'custom') {
@@ -221,7 +207,13 @@ export default function DashboardPage() {
   }, [activeBranchId, allowedBranches, branchId, canUseAllBranches])
 
   const overviewQuery = useQuery({
-    queryKey: ['reports', 'overview', selectedBranchId ?? 'all', effectiveRange.dateFrom, effectiveRange.dateTo],
+    queryKey: [
+      'reports',
+      'overview',
+      selectedBranchId ?? 'all',
+      effectiveRange.dateFrom,
+      effectiveRange.dateTo,
+    ],
     queryFn: () =>
       reportsApi.getOverview({
         dateFrom: effectiveRange.dateFrom,
@@ -245,14 +237,34 @@ export default function DashboardPage() {
   const kpis = buildKpis(overview, isStaffView)
 
   return (
-    <div className="flex w-full flex-col gap-3 px-[5px] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="sticky top-0 z-20 -mx-1 flex min-h-[45px] items-center justify-end bg-transparent py-0">
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
-            {(canUseAllBranches || allowedBranches.length > 1) ? (
+    <div className="animate-fade-in mx-auto flex w-full min-w-0 max-w-[2400px] flex-col gap-3 px-3 py-3 sm:px-5 sm:py-4">
+      {/* Compact Plan A Filter Toolbar */}
+      <div className="border-border bg-background-secondary/95 backdrop-blur-xs sticky top-0 z-20 -mx-3 border-b px-3 py-2 sm:-mx-5 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+            {RANGE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setRangePreset(option.value)}
+                className={cn(
+                  'h-8 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-semibold transition-colors',
+                  rangePreset === option.value
+                    ? 'bg-primary-600 shadow-xs text-white'
+                    : 'text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base',
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {canUseAllBranches || allowedBranches.length > 1 ? (
               <select
-                value={canUseAllBranches ? branchId : selectedBranchId ?? ''}
+                value={canUseAllBranches ? branchId : (selectedBranchId ?? '')}
                 onChange={(event) => setBranchId(event.target.value)}
-                className="h-9 rounded-lg border-0 bg-background-secondary px-3 text-sm font-semibold text-foreground-base outline-none"
+                className={cn(uiSelectClass, 'h-8 w-auto min-w-[150px] text-[12.5px] font-medium')}
               >
                 {canUseAllBranches ? <option value="all">Tất cả chi nhánh</option> : null}
                 {allowedBranches.map((branch) => (
@@ -263,33 +275,20 @@ export default function DashboardPage() {
               </select>
             ) : null}
 
-            <div className="flex h-9 flex-wrap items-center bg-transparent">
-              {RANGE_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setRangePreset(option.value)}
-                  className={cn(
-                    'h-9 rounded-lg px-3 text-sm font-semibold transition-colors',
-                    rangePreset === option.value
-                      ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
-                      : 'text-foreground-muted hover:text-foreground-base',
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-
             {rangePreset === 'custom' ? (
-              <div className="flex h-9 items-center gap-2 rounded-lg bg-background-secondary px-3">
-                <CalendarDays size={15} className="text-primary-500" />
+              <div className="border-input-border bg-input flex h-8 items-center gap-1.5 rounded-lg border px-2.5">
+                <CalendarDays
+                  size={14}
+                  className="text-primary-600 dark:text-primary-400 shrink-0"
+                />
                 <input
                   type="date"
                   value={customRange.dateFrom}
                   max={customRange.dateTo}
-                  onChange={(event) => setCustomRange((current) => ({ ...current, dateFrom: event.target.value }))}
-                  className="w-32 bg-transparent text-sm font-semibold outline-none"
+                  onChange={(event) =>
+                    setCustomRange((current) => ({ ...current, dateFrom: event.target.value }))
+                  }
+                  className="text-foreground-base w-[116px] bg-transparent text-[12.5px] font-medium outline-none"
                 />
                 <span className="text-foreground-muted">-</span>
                 <input
@@ -297,8 +296,10 @@ export default function DashboardPage() {
                   value={customRange.dateTo}
                   min={customRange.dateFrom}
                   max={toDateInput(new Date())}
-                  onChange={(event) => setCustomRange((current) => ({ ...current, dateTo: event.target.value }))}
-                  className="w-32 bg-transparent text-sm font-semibold outline-none"
+                  onChange={(event) =>
+                    setCustomRange((current) => ({ ...current, dateTo: event.target.value }))
+                  }
+                  className="text-foreground-base w-[116px] bg-transparent text-[12.5px] font-medium outline-none"
                 />
               </div>
             ) : null}
@@ -306,67 +307,67 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => overviewQuery.refetch()}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border-0 bg-background-secondary px-3 text-sm font-semibold text-foreground-secondary hover:text-foreground-base"
+              className={cn(uiButtonSecondaryClass, 'h-8 px-3 text-[12.5px]')}
             >
-              <RefreshCw size={15} className={cn(overviewQuery.isFetching && 'animate-spin')} />
-              {overviewQuery.isFetching ? 'Đang cập nhật' : 'Cập nhật'}
+              <RefreshCw size={14} className={cn(overviewQuery.isFetching && 'animate-spin')} />
+              <span>{overviewQuery.isFetching ? 'Đang tải' : 'Làm mới'}</span>
             </button>
           </div>
+        </div>
       </div>
 
       {overviewQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           {Array.from({ length: 5 }).map((_, index) => (
-            <div key={index} className="glass-panel h-32 animate-pulse rounded-2xl" />
+            <div
+              key={index}
+              className="border-border bg-background-secondary h-[108px] animate-pulse rounded-xl border"
+            />
           ))}
         </div>
       ) : overviewQuery.isError ? (
-        <SectionPanel title="Không tải được tổng quan" icon={AlertTriangle}>
-          <p className="text-sm text-foreground-secondary">Vui lòng kiểm tra quyền truy cập hoặc thử cập nhật lại.</p>
-        </SectionPanel>
+        <FormSection title="Không tải được tổng quan" icon={<AlertTriangle size={15} />}>
+          <p className="text-foreground-secondary text-[13px]">
+            Vui lòng kiểm tra quyền truy cập hoặc thử làm mới lại.
+          </p>
+        </FormSection>
       ) : overview ? (
         <>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
+          {/* KPI Strip: 2 cols on mobile, 3 on tablet, 5 on desktop */}
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
             {kpis.map((kpi) => (
               <KpiCard key={kpi.label} {...kpi} />
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <SectionPanel title="Doanh thu theo thời gian" icon={TrendingUp} className="xl:col-span-2">
-              <div className="h-[340px]">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+            <FormSection
+              title="Doanh thu theo thời gian"
+              icon={<TrendingUp size={15} />}
+              className="xl:col-span-2"
+            >
+              <div className="h-[300px] sm:h-[320px]">
                 {chartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fill: 'var(--color-foreground-muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
-                      <YAxis
-                        tick={{ fill: 'var(--color-foreground-muted)', fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={(value) => formatCompactCurrency(Number(value))}
-                      />
-                      <Tooltip content={<OverviewTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
-                      <Bar dataKey="revenue" fill="var(--color-primary-500)" radius={[10, 10, 3, 3]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <DashboardRevenueChart data={chartData} />
                 ) : (
                   <EmptyState message="Chưa có doanh thu trong khoảng thời gian này" />
                 )}
               </div>
-            </SectionPanel>
+            </FormSection>
 
-            <SectionPanel title="Cần xử lý ngay" icon={AlertTriangle}>
-              <div className="space-y-3">
+            <FormSection title="Cần xử lý ngay" icon={<AlertTriangle size={15} />}>
+              <div className="space-y-2">
                 {overview.workQueue.length > 0 ? (
                   overview.workQueue.map((item) => (
                     <Link
                       key={item.id}
                       href={item.href}
-                      className="flex items-center justify-between rounded-xl border border-border/50 bg-background-base/60 px-4 py-3 transition-colors hover:border-primary-500/40 hover:bg-primary-500/5"
+                      className="border-border bg-background-base hover:border-primary-500/40 hover:bg-primary-500/5 flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition-colors"
                     >
-                      <span className="text-sm font-semibold text-foreground-base">{item.label}</span>
-                      <span className="rounded-lg bg-primary-500/10 px-2.5 py-1 text-sm font-bold text-primary-500">
+                      <span className="text-foreground-base truncate text-[13px] font-semibold">
+                        {item.label}
+                      </span>
+                      <span className="bg-primary-500/12 text-primary-700 dark:text-primary-400 shrink-0 rounded-md px-2 py-0.5 text-[12.5px] font-bold tabular-nums">
                         {formatNumber(item.value)}
                       </span>
                     </Link>
@@ -375,93 +376,129 @@ export default function DashboardPage() {
                   <EmptyState message="Không có cảnh báo cần xử lý" />
                 )}
               </div>
-            </SectionPanel>
+            </FormSection>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-4">
-            <SectionPanel title="Bán hàng / POS" icon={ReceiptText}>
-              <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <FormSection title="Bán hàng / POS" icon={<ReceiptText size={15} />}>
+              <div className="grid grid-cols-2 gap-2">
                 <MiniStat label="Đơn hàng" value={formatNumber(overview.kpis.orderCount)} />
                 <MiniStat label="TB đơn" value={formatCurrency(overview.kpis.avgOrderValue)} />
               </div>
               <TopProductsList overview={overview} />
-            </SectionPanel>
+            </FormSection>
 
-            <SectionPanel title="Spa & Hotel" icon={Scissors}>
-              <div className="grid grid-cols-2 gap-3">
+            <FormSection title="Spa & Hotel" icon={<Scissors size={15} />}>
+              <div className="grid grid-cols-2 gap-2">
                 <MiniStat label="Spa chờ" value={formatNumber(overview.services.pendingGrooming)} />
-                <MiniStat label="Đang làm" value={formatNumber(overview.services.inProgressGrooming)} />
-                <MiniStat label="Hotel lưu trú" value={formatNumber(overview.services.activeHotelStays)} />
-                <MiniStat label="Hotel đặt trước" value={formatNumber(overview.services.bookedHotelStays)} />
+                <MiniStat
+                  label="Đang làm"
+                  value={formatNumber(overview.services.inProgressGrooming)}
+                />
+                <MiniStat
+                  label="Hotel lưu trú"
+                  value={formatNumber(overview.services.activeHotelStays)}
+                />
+                <MiniStat
+                  label="Hotel đặt trước"
+                  value={formatNumber(overview.services.bookedHotelStays)}
+                />
               </div>
               {overview.services.revenue ? (
-                <p className="mt-4 rounded-xl bg-primary-500/10 px-3 py-2 text-sm font-semibold text-primary-500">
+                <p className="border-primary-500/20 bg-primary-500/8 text-primary-700 dark:text-primary-400 mt-3 rounded-lg border px-3 py-2 text-[12.5px] font-semibold tabular-nums">
                   Doanh thu dịch vụ: {formatCurrency(overview.services.revenue.totalRevenue)}
                 </p>
               ) : null}
-            </SectionPanel>
+            </FormSection>
 
-            <SectionPanel title="Khách hàng" icon={Users}>
-              <div className="grid grid-cols-2 gap-3">
+            <FormSection title="Khách hàng" icon={<Users size={15} />}>
+              <div className="grid grid-cols-2 gap-2">
                 <MiniStat label="Khách mới" value={formatNumber(overview.customers.newCustomers)} />
-                <MiniStat label="Top khách" value={formatNumber(overview.customers.topCustomers.length)} />
+                <MiniStat
+                  label="Top khách"
+                  value={formatNumber(overview.customers.topCustomers.length)}
+                />
               </div>
               <TopCustomersList overview={overview} />
-            </SectionPanel>
+            </FormSection>
 
-            <SectionPanel title="Kho & mua hàng" icon={Package}>
-              <div className="grid grid-cols-2 gap-3">
+            <FormSection title="Kho & mua hàng" icon={<Package size={15} />}>
+              <div className="grid grid-cols-2 gap-2">
                 <MiniStat label="Sắp thiếu" value={formatNumber(overview.inventory.totalItems)} />
-                <MiniStat label="Hết hàng" value={formatNumber(overview.inventory.outOfStockCount)} />
+                <MiniStat
+                  label="Hết hàng"
+                  value={formatNumber(overview.inventory.outOfStockCount)}
+                />
               </div>
               {overview.purchase ? (
-                <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-500">
+                <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[12.5px] font-semibold tabular-nums text-amber-700 dark:text-amber-400">
                   Nợ NCC: {formatCurrency(overview.purchase.totalDebt)}
                 </p>
               ) : (
-                <p className="mt-4 text-sm text-foreground-muted">Ẩn dữ liệu mua hàng theo quyền truy cập.</p>
+                <p className="text-foreground-muted mt-3 text-[12.5px]">
+                  Ẩn dữ liệu mua hàng theo quyền truy cập.
+                </p>
               )}
-            </SectionPanel>
+            </FormSection>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <SectionPanel title="Top sản phẩm / dịch vụ" icon={Package}>
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+            <FormSection title="Top sản phẩm / dịch vụ" icon={<Package size={15} />}>
               <TopProductsList overview={overview} expanded />
-            </SectionPanel>
+            </FormSection>
 
-            <SectionPanel title="Top khách hàng" icon={Users}>
+            <FormSection title="Top khách hàng" icon={<Users size={15} />}>
               <TopCustomersList overview={overview} expanded />
-            </SectionPanel>
+            </FormSection>
 
             {overview.cashbook ? (
-              <SectionPanel title="Sổ quỹ gần nhất" icon={Wallet}>
-                <div className="mb-4 grid grid-cols-2 gap-3">
+              <FormSection title="Sổ quỹ gần nhất" icon={<Wallet size={15} />}>
+                <div className="mb-3 grid grid-cols-2 gap-2">
                   <MiniStat label="Thu" value={formatCurrency(overview.cashbook.totalIncome)} />
                   <MiniStat label="Chi" value={formatCurrency(overview.cashbook.totalExpense)} />
                 </div>
                 <CompactTransactions overview={overview} />
-              </SectionPanel>
+              </FormSection>
             ) : (
-              <SectionPanel title={isStaffView ? 'Việc của tôi' : 'Tóm tắt công nợ'} icon={isStaffView ? ClipboardList : CircleDollarSign}>
+              <FormSection
+                title={isStaffView ? 'Việc của tôi' : 'Tóm tắt công nợ'}
+                icon={isStaffView ? <ClipboardList size={15} /> : <CircleDollarSign size={15} />}
+              >
                 {isStaffView ? (
-                  <div className="space-y-3">
-                    <MiniStat label="Việc vận hành" value={formatNumber(overview.kpis.serviceOpenCount)} />
-                    <MiniStat label="Cảnh báo chi nhánh" value={formatNumber(overview.kpis.alertCount)} />
-                    <p className="text-sm text-foreground-muted">
-                      Dashboard nhân viên đang giới hạn dữ liệu nhạy cảm, tập trung vào việc cần xử lý trong chi nhánh.
+                  <div className="space-y-2.5">
+                    <MiniStat
+                      label="Việc vận hành"
+                      value={formatNumber(overview.kpis.serviceOpenCount)}
+                    />
+                    <MiniStat
+                      label="Cảnh báo chi nhánh"
+                      value={formatNumber(overview.kpis.alertCount)}
+                    />
+                    <p className="text-foreground-muted text-[12.5px]">
+                      Dashboard nhân viên đang giới hạn dữ liệu nhạy cảm, tập trung vào việc cần xử
+                      lý trong chi nhánh.
                     </p>
                   </div>
                 ) : overview.debt ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    <MiniStat label="Nợ khách" value={formatCurrency(overview.debt.totalCustomerDebt)} />
-                    <MiniStat label="Nợ NCC" value={formatCurrency(overview.debt.totalSupplierDebt)} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <MiniStat
+                      label="Nợ khách"
+                      value={formatCurrency(overview.debt.totalCustomerDebt)}
+                    />
+                    <MiniStat
+                      label="Nợ NCC"
+                      value={formatCurrency(overview.debt.totalSupplierDebt)}
+                    />
                     <MiniStat label="KH nợ" value={formatNumber(overview.debt.customersWithDebt)} />
-                    <MiniStat label="NCC nợ" value={formatNumber(overview.debt.suppliersWithDebt)} />
+                    <MiniStat
+                      label="NCC nợ"
+                      value={formatNumber(overview.debt.suppliersWithDebt)}
+                    />
                   </div>
                 ) : (
                   <EmptyState message="Không có quyền xem dữ liệu tài chính" />
                 )}
-              </SectionPanel>
+              </FormSection>
             )}
           </div>
         </>
@@ -474,8 +511,12 @@ function buildKpis(overview: ReportsOverview | undefined, isStaffView: boolean) 
   return [
     {
       label: isStaffView ? 'Đơn trong chi nhánh' : 'Doanh thu kỳ này',
-      value: isStaffView ? formatNumber(overview?.kpis.orderCount ?? 0) : formatCurrency(overview?.kpis.revenue ?? 0),
-      hint: isStaffView ? 'Theo phạm vi chi nhánh được phép' : `${formatNumber(overview?.kpis.orderCount ?? 0)} đơn đã thanh toán`,
+      value: isStaffView
+        ? formatNumber(overview?.kpis.orderCount ?? 0)
+        : formatCurrency(overview?.kpis.revenue ?? 0),
+      hint: isStaffView
+        ? 'Theo phạm vi chi nhánh được phép'
+        : `${formatNumber(overview?.kpis.orderCount ?? 0)} đơn đã thanh toán`,
       icon: isStaffView ? ReceiptText : CircleDollarSign,
       tone: 'primary' as const,
     },
@@ -510,7 +551,13 @@ function buildKpis(overview: ReportsOverview | undefined, isStaffView: boolean) 
   ]
 }
 
-function TopProductsList({ overview, expanded = false }: { overview: ReportsOverview; expanded?: boolean }) {
+function TopProductsList({
+  overview,
+  expanded = false,
+}: {
+  overview: ReportsOverview
+  expanded?: boolean
+}) {
   const products = overview.sales?.topProducts?.slice(0, expanded ? 5 : 3) ?? []
   if (!products.length) {
     return (
@@ -521,23 +568,36 @@ function TopProductsList({ overview, expanded = false }: { overview: ReportsOver
   }
 
   return (
-    <div className="mt-2.5 space-y-3">
+    <div className="mt-2.5 space-y-2">
       {products.map((item, index) => (
-        <div key={item.product?.id ?? index} className="flex items-center justify-between gap-3 rounded-xl bg-background-base/60 px-3 py-2">
+        <div
+          key={item.product?.id ?? index}
+          className="border-border bg-background-base flex items-center justify-between gap-2.5 rounded-lg border px-3 py-2"
+        >
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-foreground-base">
+            <p className="text-foreground-base truncate text-[13px] font-semibold">
               #{index + 1} {item.product?.name ?? 'Sản phẩm đã xóa'}
             </p>
-            <p className="text-xs text-foreground-muted">{item.product?.sku ?? 'N/A'} • {formatNumber(item.totalQuantity)} lượt</p>
+            <p className="text-foreground-muted truncate text-[11.5px]">
+              {item.product?.sku ?? 'N/A'} • {formatNumber(item.totalQuantity)} lượt
+            </p>
           </div>
-          <p className="shrink-0 text-sm font-bold text-primary-500">{formatCurrency(item.totalRevenue)}</p>
+          <p className="text-primary-600 dark:text-primary-400 shrink-0 text-[13px] font-bold tabular-nums">
+            {formatCurrency(item.totalRevenue)}
+          </p>
         </div>
       ))}
     </div>
   )
 }
 
-function TopCustomersList({ overview, expanded = false }: { overview: ReportsOverview; expanded?: boolean }) {
+function TopCustomersList({
+  overview,
+  expanded = false,
+}: {
+  overview: ReportsOverview
+  expanded?: boolean
+}) {
   const customers = overview.customers.topCustomers.slice(0, expanded ? 5 : 3)
   if (!customers.length) {
     return (
@@ -548,16 +608,23 @@ function TopCustomersList({ overview, expanded = false }: { overview: ReportsOve
   }
 
   return (
-    <div className="mt-2.5 space-y-3">
+    <div className="mt-2.5 space-y-2">
       {customers.map((item, index) => (
-        <div key={item.customer?.id ?? index} className="flex items-center justify-between gap-3 rounded-xl bg-background-base/60 px-3 py-2">
+        <div
+          key={item.customer?.id ?? index}
+          className="border-border bg-background-base flex items-center justify-between gap-2.5 rounded-lg border px-3 py-2"
+        >
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-foreground-base">
+            <p className="text-foreground-base truncate text-[13px] font-semibold">
               #{index + 1} {item.customer?.fullName ?? 'Khách lẻ / đã xóa'}
             </p>
-            <p className="text-xs text-foreground-muted">{item.customer?.customerCode ?? 'KH'} • {formatNumber(item.orderCount)} đơn</p>
+            <p className="text-foreground-muted truncate text-[11.5px]">
+              {item.customer?.customerCode ?? 'KH'} • {formatNumber(item.orderCount)} đơn
+            </p>
           </div>
-          <p className="shrink-0 text-sm font-bold text-primary-500">{formatCurrency(item.totalSpent)}</p>
+          <p className="text-primary-600 dark:text-primary-400 shrink-0 text-[13px] font-bold tabular-nums">
+            {formatCurrency(item.totalSpent)}
+          </p>
         </div>
       ))}
     </div>
@@ -569,16 +636,31 @@ function CompactTransactions({ overview }: { overview: ReportsOverview }) {
   if (!transactions.length) return <EmptyState message="Chưa có giao dịch sổ quỹ" />
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {transactions.map((transaction) => (
-        <div key={transaction.id} className="rounded-xl bg-background-base/60 px-3 py-2">
-          <div className="flex items-center justify-between gap-3">
-            <p className="truncate text-sm font-bold text-foreground-base">{transaction.description}</p>
-            <p className={cn('shrink-0 text-sm font-bold', transaction.type === 'INCOME' ? 'text-emerald-500' : 'text-rose-500')}>
-              {transaction.type === 'INCOME' ? '+' : '-'}{formatCurrency(transaction.amount)}
+        <div
+          key={transaction.id}
+          className="border-border bg-background-base rounded-lg border px-3 py-2"
+        >
+          <div className="flex items-center justify-between gap-2.5">
+            <p className="text-foreground-base truncate text-[13px] font-semibold">
+              {transaction.description}
+            </p>
+            <p
+              className={cn(
+                'shrink-0 text-[13px] font-bold tabular-nums',
+                transaction.type === 'INCOME'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-rose-600 dark:text-rose-400',
+              )}
+            >
+              {transaction.type === 'INCOME' ? '+' : '-'}
+              {formatCurrency(transaction.amount)}
             </p>
           </div>
-          <p className="mt-1 text-xs text-foreground-muted">{transaction.voucherNumber} • {formatShortDate(transaction.date)}</p>
+          <p className="text-foreground-muted mt-0.5 text-[11.5px]">
+            {transaction.voucherNumber} • {formatShortDate(transaction.date)}
+          </p>
         </div>
       ))}
     </div>

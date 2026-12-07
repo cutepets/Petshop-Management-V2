@@ -1,23 +1,27 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { buildProductVariantName, resolveProductVariantLabels } from '@petshop/shared'
-import { AnimatePresence, motion } from 'framer-motion'
-import { BarChart3, CalendarDays, ChevronRight, Crown, Download, Landmark, Package, PiggyBank, TrendingUp, Truck, Users, Wallet } from 'lucide-react'
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart as RechartsLineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+  BarChart3,
+  CalendarDays,
+  ChevronRight,
+  Crown,
+  Download,
+  Landmark,
+  Package,
+  PiggyBank,
+  TrendingUp,
+  Truck,
+  Users,
+  Wallet,
+} from 'lucide-react'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import { FormSection, uiButtonPrimaryClass, uiSelectClass } from '@/components/ui/form-layout'
 import { exportMultiSheetToExcel } from '@/lib/excel'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import {
@@ -88,7 +92,9 @@ function formatNumber(value: number) {
 function getLowStockVariantLabel(item: LowStockSuggestion) {
   if (!item.variant) return ''
   const labels = resolveProductVariantLabels(item.product?.name, item.variant)
-  return buildProductVariantName(null, labels.variantLabel, labels.unitLabel) || item.variant.name || ''
+  return (
+    buildProductVariantName(null, labels.variantLabel, labels.unitLabel) || item.variant.name || ''
+  )
 }
 
 function formatCompactCurrency(value: number) {
@@ -135,24 +141,18 @@ function formatDateTimeForExport(value: string) {
   }).format(new Date(value))
 }
 
-function ReportsTooltip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean
-  payload?: Array<{ value?: number }>
-  label?: string
-}) {
-  if (!active || !payload?.length) return null
-
-  return (
-    <div className="rounded-2xl border border-border/60 bg-background-secondary px-3 py-2 shadow-xl">
-      <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{label}</div>
-      <div className="mt-1 text-sm font-bold text-foreground-base">{formatCurrency(Number(payload[0]?.value ?? 0))}</div>
-    </div>
-  )
-}
+const ReportsRevenueChart = dynamic(
+  () =>
+    import('./reports-revenue-chart').then((mod) => ({
+      default: mod.ReportsRevenueChart,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="border-border bg-background-tertiary/60 h-full w-full animate-pulse rounded-xl border" />
+    ),
+  },
+)
 
 function SectionCard({
   title,
@@ -166,16 +166,9 @@ function SectionCard({
   action?: React.ReactNode
 }) {
   return (
-    <section className="rounded-3xl border border-border/60 bg-background-secondary p-[10px] shadow-sm">
-      <div className="mb-[10px] flex items-start justify-between gap-[10px]">
-        <div>
-          <h2 className="text-base font-bold text-foreground-base">{title}</h2>
-          {description ? <p className="mt-1 text-sm text-foreground-muted">{description}</p> : null}
-        </div>
-        {action}
-      </div>
+    <FormSection title={title} description={description} actions={action}>
       {children}
-    </section>
+    </FormSection>
   )
 }
 
@@ -191,30 +184,47 @@ function MetricCard({
   tone?: 'primary' | 'emerald' | 'amber' | 'blue'
 }) {
   const palette = {
-    primary: 'border-primary-500/15 bg-primary-500/8 text-primary-500',
-    emerald: 'border-emerald-500/15 bg-emerald-500/8 text-emerald-500',
-    amber: 'border-amber-500/15 bg-amber-500/8 text-amber-500',
-    blue: 'border-blue-500/15 bg-blue-500/8 text-blue-500',
+    primary: 'border-primary-500/20 bg-primary-500/10 text-primary-700 dark:text-primary-400',
+    emerald: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    amber: 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    blue: 'border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400',
   }
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
-      <div className="text-xs font-bold uppercase tracking-[0.18em] text-foreground-muted">{label}</div>
-      <div className="mt-3 text-2xl font-extrabold text-foreground-base">{value}</div>
-      {hint ? <div className={cn('mt-3 inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold', palette[tone])}>{hint}</div> : null}
+    <div className="border-border bg-background-secondary min-w-0 rounded-xl border p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="text-foreground-muted truncate text-[11px] font-semibold uppercase tracking-wider">
+        {label}
+      </div>
+      <div className="text-foreground-base mt-1.5 truncate text-lg font-bold tabular-nums sm:text-xl">
+        {value}
+      </div>
+      {hint ? (
+        <div
+          className={cn(
+            'mt-2 inline-flex max-w-full truncate rounded-full border px-2 py-0.5 text-[11px] font-semibold',
+            palette[tone],
+          )}
+        >
+          {hint}
+        </div>
+      ) : null}
     </div>
   )
 }
 
 function EmptyState({ message }: { message: string }) {
-  return <div className="flex h-56 items-center justify-center rounded-2xl border border-dashed border-border/60 text-sm text-foreground-muted">{message}</div>
+  return (
+    <div className="border-border bg-background-base/50 text-foreground-muted flex h-40 items-center justify-center rounded-xl border border-dashed px-4 text-center text-[13px]">
+      {message}
+    </div>
+  )
 }
 
 function LoadingPanel({ message }: { message: string }) {
   return (
-    <div className="flex h-64 items-center justify-center rounded-3xl border border-border/60 bg-background-secondary">
-      <div className="flex items-center gap-[10px] text-sm text-foreground-muted">
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary-500" />
+    <div className="border-border bg-background-secondary flex h-52 items-center justify-center rounded-xl border">
+      <div className="text-foreground-muted flex items-center gap-2.5 text-[13px]">
+        <div className="border-border border-t-primary-500 h-4 w-4 animate-spin rounded-full border-2" />
         {message}
       </div>
     </div>
@@ -236,7 +246,13 @@ export function ReportsWorkspace() {
   const canReadInventory = hasPermission('report.inventory')
   const canReadDebt = hasPermission('report.debt')
   const canReadCashbook = hasPermission('report.cashbook')
-  const canAccessReports = canReadSales || canReadCustomers || canReadPurchase || canReadInventory || canReadDebt || canReadCashbook
+  const canAccessReports =
+    canReadSales ||
+    canReadCustomers ||
+    canReadPurchase ||
+    canReadInventory ||
+    canReadDebt ||
+    canReadCashbook
 
   const visibleTabs = useMemo(
     () =>
@@ -257,7 +273,14 @@ export function ReportsWorkspace() {
             return canReadSales
         }
       }),
-    [canReadCashbook, canReadCustomers, canReadDebt, canReadInventory, canReadPurchase, canReadSales],
+    [
+      canReadCashbook,
+      canReadCustomers,
+      canReadDebt,
+      canReadInventory,
+      canReadPurchase,
+      canReadSales,
+    ],
   )
 
   const todayValue = useMemo(() => todayString(), [])
@@ -287,7 +310,11 @@ export function ReportsWorkspace() {
     }
     return activeBranchId ?? ''
   }, [activeBranchId, allowedBranches, requestedBranchId])
-  const isBranchSyncing = Boolean(requestedBranchId && requestedBranchId !== activeBranchId && requestedBranchId === resolvedBranchId)
+  const isBranchSyncing = Boolean(
+    requestedBranchId &&
+    requestedBranchId !== activeBranchId &&
+    requestedBranchId === resolvedBranchId,
+  )
   const currentFilterLabel = useMemo(() => {
     if (isCustomRange) {
       return 'Tùy chọn'
@@ -309,22 +336,25 @@ export function ReportsWorkspace() {
   }, [activeTab, dateFrom, dateTo, isCustomRange, presetRange, resolvedBranchId])
   const detailHref = (path: string) => `${path}?${detailQueryString}`
 
-  const replaceSearchParams = useCallback((updates: Record<string, string | null>) => {
-    const nextParams = new URLSearchParams(searchParams.toString())
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value) {
-        nextParams.set(key, value)
-      } else {
-        nextParams.delete(key)
-      }
-    })
+  const replaceSearchParams = useCallback(
+    (updates: Record<string, string | null>) => {
+      const nextParams = new URLSearchParams(searchParams.toString())
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value) {
+          nextParams.set(key, value)
+        } else {
+          nextParams.delete(key)
+        }
+      })
 
-    const nextQuery = nextParams.toString()
-    const currentQuery = searchParams.toString()
-    if (nextQuery !== currentQuery) {
-      router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false })
-    }
-  }, [pathname, router, searchParams])
+      const nextQuery = nextParams.toString()
+      const currentQuery = searchParams.toString()
+      if (nextQuery !== currentQuery) {
+        router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false })
+      }
+    },
+    [pathname, router, searchParams],
+  )
 
   useEffect(() => {
     if (isAuthLoading) return
@@ -363,9 +393,30 @@ export function ReportsWorkspace() {
         branchId: expectedBranchId,
       })
     }
-  }, [activeTab, canAccessReports, dateFrom, dateTo, isAuthLoading, isCustomRange, presetRange, replaceSearchParams, resolvedBranchId, searchParams])
+  }, [
+    activeTab,
+    canAccessReports,
+    dateFrom,
+    dateTo,
+    isAuthLoading,
+    isCustomRange,
+    presetRange,
+    replaceSearchParams,
+    resolvedBranchId,
+    searchParams,
+  ])
 
-  const [dashboardQuery, revenueQuery, customersQuery, productsQuery, serviceRevenueQuery, cashbookQuery, suppliersQuery, inventoryQuery, customerDebtQuery] = useQueries({
+  const [
+    dashboardQuery,
+    revenueQuery,
+    customersQuery,
+    productsQuery,
+    serviceRevenueQuery,
+    cashbookQuery,
+    suppliersQuery,
+    inventoryQuery,
+    customerDebtQuery,
+  ] = useQueries({
     queries: [
       {
         queryKey: ['reports', 'dashboard', resolvedBranchId || 'all'],
@@ -435,7 +486,8 @@ export function ReportsWorkspace() {
   const topProducts = productsQuery.data ?? []
   const serviceRevenue = (serviceRevenueQuery.data as ServiceRevenueReport | undefined) ?? undefined
   const cashbookSummary = cashbookQuery.data
-  const supplierAnalytics = (suppliersQuery.data as SupplierAnalyticsResponse | undefined) ?? undefined
+  const supplierAnalytics =
+    (suppliersQuery.data as SupplierAnalyticsResponse | undefined) ?? undefined
   const inventorySuggestions = useMemo(
     () => (inventoryQuery.data as LowStockSuggestion[] | undefined) ?? [],
     [inventoryQuery.data],
@@ -443,10 +495,12 @@ export function ReportsWorkspace() {
   const debtSummary = (customerDebtQuery.data as ReportsDebtSummary | undefined) ?? undefined
   const customerDebtRows = useMemo(() => debtSummary?.customers ?? [], [debtSummary?.customers])
   const currentBranchName =
-    allowedBranches.find((branch) => branch.id === resolvedBranchId)?.name ??
-    'Chi nhánh đang chọn'
+    allowedBranches.find((branch) => branch.id === resolvedBranchId)?.name ?? 'Chi nhánh đang chọn'
   const salesKpis = useMemo(() => buildSalesKpis(metrics, revenuePoints), [metrics, revenuePoints])
-  const customerKpis = useMemo(() => buildCustomerKpis(metrics, topCustomers), [metrics, topCustomers])
+  const customerKpis = useMemo(
+    () => buildCustomerKpis(metrics, topCustomers),
+    [metrics, topCustomers],
+  )
   const handleSelectRangePreset = (value: RangePreset) => {
     replaceSearchParams({
       range: String(value),
@@ -477,7 +531,7 @@ export function ReportsWorkspace() {
     switch (activeTab) {
       case 'customers':
         return topCustomers.map((item, index) => ({
-          'Hạng': index + 1,
+          Hạng: index + 1,
           'Mã KH': item.customer?.customerCode ?? 'KH',
           'Khách hàng': item.customer?.fullName ?? 'Khách lẻ / đã xóa',
           'Số đơn': item.orderCount,
@@ -485,7 +539,7 @@ export function ReportsWorkspace() {
         }))
       case 'purchase':
         return (supplierAnalytics?.data ?? []).map((supplier, index) => ({
-          'Hạng': index + 1,
+          Hạng: index + 1,
           'Mã NCC': supplier.code ?? 'NCC',
           'Nhà cung cấp': supplier.name,
           'Tổng phiếu': supplier.stats.totalOrders,
@@ -496,10 +550,10 @@ export function ReportsWorkspace() {
         }))
       case 'inventory':
         return inventorySuggestions.map((item, index) => ({
-          'Hạng': index + 1,
+          Hạng: index + 1,
           'Sản phẩm': item.product?.name ?? 'Sản phẩm',
           'Biến thể': getLowStockVariantLabel(item),
-          'SKU': item.product?.sku ?? 'N/A',
+          SKU: item.product?.sku ?? 'N/A',
           'Chi nhánh': item.branch?.name ?? '',
           'Tồn hiện tại': item.stock,
           'Min tồn': item.minStock,
@@ -508,46 +562,56 @@ export function ReportsWorkspace() {
       case 'debt':
         return [
           ...customerDebtRows.map((item, index) => ({
-            'Loại': 'Khách hàng',
-            'Hạng': index + 1,
-            'Mã': item.customerCode ?? 'KH',
-            'Tên': item.fullName,
+            Loại: 'Khách hàng',
+            Hạng: index + 1,
+            Mã: item.customerCode ?? 'KH',
+            Tên: item.fullName,
             'Giá trị công nợ': Number(item.debt ?? 0),
             'Ghi chú': `${item.phone ?? 'Chưa có SĐT'} • ${formatNumber(item._count?.orders ?? 0)} đơn`,
           })),
           ...(supplierAnalytics?.data ?? [])
             .filter((supplier) => supplier.stats.totalDebt > 0)
             .map((supplier, index) => ({
-              'Loại': 'Nhà cung cấp',
-              'Hạng': index + 1,
-              'Mã': supplier.code ?? 'NCC',
-              'Tên': supplier.name,
+              Loại: 'Nhà cung cấp',
+              Hạng: index + 1,
+              Mã: supplier.code ?? 'NCC',
+              Tên: supplier.name,
               'Giá trị công nợ': supplier.stats.totalDebt,
               'Ghi chú': `${supplier.evaluation.label} • ${formatNumber(supplier.stats.totalOrders)} phiếu`,
             })),
         ]
       case 'cashbook':
         return (cashbookSummary?.transactions ?? []).map((transaction, index) => ({
-          'Hạng': index + 1,
+          Hạng: index + 1,
           'Số phiếu': transaction.voucherNumber,
-          'Loại': transaction.type === 'INCOME' ? 'Thu' : 'Chi',
+          Loại: transaction.type === 'INCOME' ? 'Thu' : 'Chi',
           'Số tiền': transaction.amount,
           'Mô tả': transaction.description,
-          'Nguồn': transaction.source,
+          Nguồn: transaction.source,
           'Thời gian': formatDateTimeForExport(transaction.date),
           'Chi nhánh': transaction.branchName ?? '',
         }))
       case 'sales':
       default:
         return revenuePoints.map((item, index) => ({
-          'Hạng': index + 1,
-          'Ngày': formatShortDate(item.date),
+          Hạng: index + 1,
+          Ngày: formatShortDate(item.date),
           'Doanh thu': item.revenue,
           'Doanh thu hôm nay': metrics?.todayRevenue ?? 0,
           'Doanh thu tháng': metrics?.monthRevenue ?? 0,
         }))
     }
-  }, [activeTab, cashbookSummary?.transactions, customerDebtRows, inventorySuggestions, metrics?.monthRevenue, metrics?.todayRevenue, revenuePoints, supplierAnalytics?.data, topCustomers])
+  }, [
+    activeTab,
+    cashbookSummary?.transactions,
+    customerDebtRows,
+    inventorySuggestions,
+    metrics?.monthRevenue,
+    metrics?.todayRevenue,
+    revenuePoints,
+    supplierAnalytics?.data,
+    topCustomers,
+  ])
 
   const handleExport = async () => {
     if (exportRows.length === 0) return
@@ -560,21 +624,27 @@ export function ReportsWorkspace() {
       .replace(/^-+|-+$/g, '')
     const fileName = `bao-cao-${activeTab}-${branchSlug || 'chi-nhanh'}-${todayString().replaceAll('-', '')}.xlsx`
 
-    const sheets: Array<{ name: string; rows: Record<string, string | number | boolean | null | undefined>[] }> = [
-      { name: 'Báo cáo', rows: exportRows },
-    ]
+    const sheets: Array<{
+      name: string
+      rows: Record<string, string | number | boolean | null | undefined>[]
+    }> = [{ name: 'Báo cáo', rows: exportRows }]
 
     if (activeTab === 'sales' && serviceRevenue?.details?.length) {
       const serviceRows = serviceRevenue.details.map((item, index) => ({
         '#': index + 1,
-        'Order': item.orderNumber,
-        'Date': formatShortDate(item.date),
+        Order: item.orderNumber,
+        Date: formatShortDate(item.date),
         'Service group': item.type === 'HOTEL' ? 'Hotel' : 'Grooming/SPA',
-        'Line': item.label,
-        'Package/day type': item.type === 'HOTEL' ? (item.dayType === 'HOLIDAY' ? 'Holiday' : 'Regular') : (item.packageCode ?? ''),
+        Line: item.label,
+        'Package/day type':
+          item.type === 'HOTEL'
+            ? item.dayType === 'HOLIDAY'
+              ? 'Holiday'
+              : 'Regular'
+            : (item.packageCode ?? ''),
         'Weight band': item.weightBandLabel,
         'Qty/days': item.quantity,
-        'Revenue': item.revenue,
+        Revenue: item.revenue,
       }))
       sheets.push({ name: 'Service revenue', rows: serviceRows })
     }
@@ -582,128 +652,112 @@ export function ReportsWorkspace() {
     await exportMultiSheetToExcel(sheets, fileName)
   }
 
+  const pageTabItems = useMemo<PageTabItem[]>(
+    () => visibleTabs.map((tab) => ({ id: tab.id, label: tab.label, icon: tab.icon })),
+    [visibleTabs],
+  )
+
   if (isAuthLoading) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Đang kiểm tra quyền truy cập...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center">
+        Đang kiểm tra quyền truy cập...
+      </div>
+    )
   }
 
   if (!canAccessReports) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Đang chuyển hướng...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center">
+        Đang chuyển hướng...
+      </div>
+    )
   }
 
   return (
-    <div className="flex w-full flex-col gap-[10px] p-[10px]">
-      <div className="flex shrink-0 justify-end">
-        <div className="flex flex-wrap items-center justify-end gap-[10px]">
-          {allowedBranches.length > 1 ? (
-            <select
-              value={resolvedBranchId}
-              onChange={(event) => {
-                const nextBranchId = event.target.value
-                switchBranch(nextBranchId)
-                replaceSearchParams({ branchId: nextBranchId || null })
-              }}
-              className="rounded-full border border-border/60 bg-background-secondary px-4 py-2 text-sm font-semibold text-foreground-base outline-none transition-colors hover:border-border"
-            >
-              {allowedBranches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          {RANGE_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => handleSelectRangePreset(option.value)}
-              className={cn(
-                'rounded-full border px-4 py-2 text-sm font-semibold transition-colors',
-                !isCustomRange && rangeDays === option.value
-                  ? 'border-primary-500/40 bg-primary-500/10 text-primary-500'
-                  : 'border-border/60 bg-background-secondary text-foreground-muted hover:border-border hover:text-foreground-base',
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-          <div className="flex items-center gap-[10px] rounded-full border border-border/60 bg-background-secondary px-3 py-2">
-            <CalendarDays size={14} className="text-primary-500" />
-            <input
-              type="date"
-              value={dateFrom}
-              max={dateTo}
-              onChange={(event) => handleCustomDateFromChange(event.target.value)}
-              className="min-w-[132px] bg-transparent text-sm font-semibold text-foreground-base outline-none"
-            />
-            <span className="text-foreground-muted">-</span>
-            <input
-              type="date"
-              value={dateTo}
-              min={dateFrom}
-              max={todayValue}
-              onChange={(event) => handleCustomDateToChange(event.target.value)}
-              className="min-w-[132px] bg-transparent text-sm font-semibold text-foreground-base outline-none"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={exportRows.length === 0}
-            className={cn(
-              'inline-flex items-center gap-[10px] rounded-full border px-4 py-2 text-sm font-semibold transition-colors',
-              exportRows.length > 0
-                ? 'border-primary-500/30 bg-primary-500/10 text-primary-500 hover:bg-primary-500/15'
-                : 'cursor-not-allowed border-border/50 bg-background-secondary text-foreground-muted',
-            )}
-          >
-            <Download size={16} />
-            Xuất XLSX
-          </button>
-        </div>
-      </div>
-
+    <div className="flex min-h-full w-full min-w-0 flex-col">
       {visibleTabs.length > 1 ? (
-        <div className="flex flex-wrap items-center gap-[10px] rounded-2xl border border-border/60 bg-background-secondary p-[10px]">
-          {visibleTabs.map((tab) => {
-            const Icon = tab.icon
-            const isActive = activeTab === tab.id
-
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => replaceSearchParams({ tab: tab.id })}
-                className={cn(
-                  'relative flex items-center gap-[10px] rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors',
-                  isActive ? 'text-white' : 'text-foreground-muted hover:text-foreground-base',
-                )}
-              >
-                {isActive ? (
-                  <motion.div
-                    layoutId="reports-tab-bg"
-                    className="absolute inset-0 rounded-xl bg-primary-500 shadow-md shadow-primary-500/20"
-                    transition={{ type: 'spring', bounce: 0.18, duration: 0.35 }}
-                  />
-                ) : null}
-                <span className="relative z-10 flex items-center gap-[10px]">
-                  <Icon size={16} />
-                  {tab.label}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        <PageTabs
+          tabs={pageTabItems}
+          activeTab={activeTab}
+          onChange={(tabId) => replaceSearchParams({ tab: tabId })}
+          rightSlot={
+            <span className="text-foreground-muted text-[11.5px] font-medium">
+              Kỳ lọc: {currentFilterLabel}
+            </span>
+          }
+        />
       ) : null}
 
-      <AnimatePresence mode="popLayout">
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.18 }}
-          className="space-y-[10px]"
-        >
+      <div className="mx-auto flex w-full min-w-0 max-w-[2400px] flex-1 flex-col gap-3 px-3 py-3 sm:px-5 sm:py-4">
+        <div className="border-border bg-background-secondary flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {RANGE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => handleSelectRangePreset(option.value)}
+                className={cn(
+                  'h-8 rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors',
+                  !isCustomRange && rangeDays === option.value
+                    ? 'border-primary-500/40 bg-primary-500/12 text-primary-700 dark:text-primary-400'
+                    : 'border-border bg-background-base text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base',
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+            <div className="border-input-border bg-input flex h-8 items-center gap-1.5 rounded-lg border px-2.5">
+              <CalendarDays size={14} className="text-primary-600 dark:text-primary-400 shrink-0" />
+              <input
+                type="date"
+                value={dateFrom}
+                max={dateTo}
+                onChange={(event) => handleCustomDateFromChange(event.target.value)}
+                className="text-foreground-base w-[114px] bg-transparent text-[12.5px] font-medium outline-none"
+              />
+              <span className="text-foreground-muted">-</span>
+              <input
+                type="date"
+                value={dateTo}
+                min={dateFrom}
+                max={todayValue}
+                onChange={(event) => handleCustomDateToChange(event.target.value)}
+                className="text-foreground-base w-[114px] bg-transparent text-[12.5px] font-medium outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {allowedBranches.length > 1 ? (
+              <select
+                value={resolvedBranchId}
+                onChange={(event) => {
+                  const nextBranchId = event.target.value
+                  switchBranch(nextBranchId)
+                  replaceSearchParams({ branchId: nextBranchId || null })
+                }}
+                className={cn(uiSelectClass, 'h-8 w-auto min-w-[150px] text-[12.5px] font-medium')}
+              >
+                {allowedBranches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exportRows.length === 0}
+              className={cn(uiButtonPrimaryClass, 'h-8 px-3 text-[12.5px]')}
+            >
+              <Download size={14} />
+              Xuất XLSX
+            </button>
+          </div>
+        </div>
+
+        <div key={activeTab} className="animate-fade-in min-w-0 space-y-3">
           {activeTab === 'sales' ? (
             <SalesTab
               metrics={metrics}
@@ -711,7 +765,12 @@ export function ReportsWorkspace() {
               topProducts={topProducts}
               serviceRevenue={serviceRevenue}
               kpis={salesKpis}
-              isLoading={dashboardQuery.isLoading || revenueQuery.isLoading || productsQuery.isLoading || serviceRevenueQuery.isLoading}
+              isLoading={
+                dashboardQuery.isLoading ||
+                revenueQuery.isLoading ||
+                productsQuery.isLoading ||
+                serviceRevenueQuery.isLoading
+              }
             />
           ) : null}
 
@@ -760,8 +819,8 @@ export function ReportsWorkspace() {
               isLoading={cashbookQuery.isLoading}
             />
           ) : null}
-        </motion.div>
-      </AnimatePresence>
+        </div>
+      </div>
     </div>
   )
 }
@@ -778,7 +837,12 @@ function SalesTab({
   revenuePoints: RevenuePoint[]
   topProducts: TopProduct[]
   serviceRevenue?: ServiceRevenueReport
-  kpis: Array<{ label: string; value: string; hint: string; tone: 'primary' | 'emerald' | 'amber' | 'blue' }>
+  kpis: Array<{
+    label: string
+    value: string
+    hint: string
+    tone: 'primary' | 'emerald' | 'amber' | 'blue'
+  }>
   isLoading: boolean
 }) {
   if (isLoading && revenuePoints.length === 0 && topProducts.length === 0) {
@@ -800,10 +864,16 @@ function SalesTab({
     .slice(0, 5)
 
   return (
-    <div className="space-y-[10px]">
-      <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         {kpis.map((item) => (
-          <MetricCard key={item.label} label={item.label} value={item.value} hint={item.hint} tone={item.tone} />
+          <MetricCard
+            key={item.label}
+            label={item.label}
+            value={item.value}
+            hint={item.hint}
+            tone={item.tone}
+          />
         ))}
       </div>
 
@@ -811,25 +881,39 @@ function SalesTab({
 
       <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-5">
         <div className="xl:col-span-3">
-          <SectionCard title="Biểu đồ doanh thu" description="So sánh biến động doanh thu theo ngày trong kỳ đang chọn.">
+          <SectionCard
+            title="Biểu đồ doanh thu"
+            description="So sánh biến động doanh thu theo ngày trong kỳ đang chọn."
+          >
             <RevenueChartPanel data={revenuePoints} variant="line" />
           </SectionCard>
         </div>
 
         <div className="xl:col-span-2">
-          <SectionCard title="Điểm nhấn trong kỳ" description="Những mốc cần xem kỹ hơn khi đọc báo cáo bán hàng.">
+          <SectionCard
+            title="Điểm nhấn trong kỳ"
+            description="Những mốc cần xem kỹ hơn khi đọc báo cáo bán hàng."
+          >
             <div className="space-y-[10px]">
               <InsightRow
                 icon={<TrendingUp size={16} className="text-primary-500" />}
                 title="Ngày cao nhất"
                 value={strongestDay ? `${formatCurrency(strongestDay.revenue)}` : '0'}
-                description={strongestDay ? `Đạt đỉnh vào ngày ${formatShortDate(strongestDay.date)}.` : 'Chưa có dữ liệu để xác định.'}
+                description={
+                  strongestDay
+                    ? `Đạt đỉnh vào ngày ${formatShortDate(strongestDay.date)}.`
+                    : 'Chưa có dữ liệu để xác định.'
+                }
               />
               <InsightRow
                 icon={<BarChart3 size={16} className="text-blue-500" />}
                 title="Ngày thấp nhất"
                 value={weakestDay ? `${formatCurrency(weakestDay.revenue)}` : '0'}
-                description={weakestDay ? `Cần đối chiếu ngày ${formatShortDate(weakestDay.date)} để tìm nguyên nhân.` : 'Chưa có dữ liệu để xác định.'}
+                description={
+                  weakestDay
+                    ? `Cần đối chiếu ngày ${formatShortDate(weakestDay.date)} để tìm nguyên nhân.`
+                    : 'Chưa có dữ liệu để xác định.'
+                }
               />
               <InsightRow
                 icon={<Wallet size={16} className="text-emerald-500" />}
@@ -844,25 +928,40 @@ function SalesTab({
 
       <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-5">
         <div className="xl:col-span-3">
-          <SectionCard title="Sản phẩm / dịch vụ đóng góp doanh thu" description="Xếp hạng theo doanh thu và sản lượng bán.">
+          <SectionCard
+            title="Sản phẩm / dịch vụ đóng góp doanh thu"
+            description="Xếp hạng theo doanh thu và sản lượng bán."
+          >
             <TopProductsList data={topProducts} showRevenueBar />
           </SectionCard>
         </div>
 
         <div className="xl:col-span-2">
-          <SectionCard title="Top ngày doanh thu" description="Danh sách ngày có doanh thu cao nhất trong kỳ.">
+          <SectionCard
+            title="Top ngày doanh thu"
+            description="Danh sách ngày có doanh thu cao nhất trong kỳ."
+          >
             {revenueRows.length > 0 ? (
               <div className="space-y-[10px]">
                 {revenueRows.map((row, index) => (
-                  <div key={`${row.date}-${index}`} className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
+                  <div
+                    key={`${row.date}-${index}`}
+                    className="border-border/50 bg-background-base rounded-2xl border p-[10px]"
+                  >
                     <div className="flex items-center justify-between gap-[10px]">
                       <div>
-                        <div className="text-sm font-bold text-foreground-base">#{index + 1} {formatShortDate(row.date)}</div>
-                        <div className="mt-1 text-xs text-foreground-muted">
-                          {strongestDay?.revenue ? `${Math.round((row.revenue / strongestDay.revenue) * 100)}% so với đỉnh kỳ` : 'Chưa có mốc so sánh'}
+                        <div className="text-foreground-base text-sm font-bold">
+                          #{index + 1} {formatShortDate(row.date)}
+                        </div>
+                        <div className="text-foreground-muted mt-1 text-xs">
+                          {strongestDay?.revenue
+                            ? `${Math.round((row.revenue / strongestDay.revenue) * 100)}% so với đỉnh kỳ`
+                            : 'Chưa có mốc so sánh'}
                         </div>
                       </div>
-                      <div className="text-sm font-bold text-primary-500">{formatCurrency(row.revenue)}</div>
+                      <div className="text-primary-500 text-sm font-bold">
+                        {formatCurrency(row.revenue)}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -889,19 +988,55 @@ function ServiceRevenuePanel({ report }: { report?: ServiceRevenueReport }) {
       {!hasData ? (
         <EmptyState message="Chưa có doanh thu SPA / Hotel trong kỳ đã chọn." />
       ) : (
-        <div className="space-y-[10px]">
-          <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2 xl:grid-cols-4">
-            <MetricCard label="Tổng SPA / Hotel" value={formatCurrency(summary?.totalRevenue ?? 0)} hint={`${formatNumber(summary?.orderCount ?? 0)} đơn có dịch vụ`} tone="primary" />
-            <MetricCard label="Hotel" value={formatCurrency(summary?.hotelRevenue ?? 0)} hint={`${formatNumber(summary?.hotelDays ?? 0)} ngày tính phí`} tone="blue" />
-            <MetricCard label="Grooming / SPA" value={formatCurrency(summary?.groomingRevenue ?? 0)} hint={`${formatNumber(summary?.groomingQuantity ?? 0)} lượt`} tone="emerald" />
-            <MetricCard label="Dòng snapshot" value={formatNumber(summary?.itemCount ?? 0)} hint="Dùng cho đối soát export" tone="amber" />
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+            <MetricCard
+              label="Tổng SPA / Hotel"
+              value={formatCurrency(summary?.totalRevenue ?? 0)}
+              hint={`${formatNumber(summary?.orderCount ?? 0)} đơn có dịch vụ`}
+              tone="primary"
+            />
+            <MetricCard
+              label="Hotel"
+              value={formatCurrency(summary?.hotelRevenue ?? 0)}
+              hint={`${formatNumber(summary?.hotelDays ?? 0)} ngày tính phí`}
+              tone="blue"
+            />
+            <MetricCard
+              label="Grooming / SPA"
+              value={formatCurrency(summary?.groomingRevenue ?? 0)}
+              hint={`${formatNumber(summary?.groomingQuantity ?? 0)} lượt`}
+              tone="emerald"
+            />
+            <MetricCard
+              label="Dòng snapshot"
+              value={formatNumber(summary?.itemCount ?? 0)}
+              hint="Dùng cho đối soát export"
+              tone="amber"
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-2">
-            <ServiceRevenueGroupList title="Hotel theo ngày thường / ngày lễ" rows={report?.hotel.byDayType ?? []} quantityLabel="ngày" />
-            <ServiceRevenueGroupList title="Hotel theo hạng cân" rows={report?.hotel.byWeightBand ?? []} quantityLabel="ngày" />
-            <ServiceRevenueGroupList title="SPA theo gói" rows={report?.grooming.byPackage ?? []} quantityLabel="lượt" />
-            <ServiceRevenueGroupList title="SPA theo hạng cân" rows={report?.grooming.byWeightBand ?? []} quantityLabel="lượt" />
+            <ServiceRevenueGroupList
+              title="Hotel theo ngày thường / ngày lễ"
+              rows={report?.hotel.byDayType ?? []}
+              quantityLabel="ngày"
+            />
+            <ServiceRevenueGroupList
+              title="Hotel theo hạng cân"
+              rows={report?.hotel.byWeightBand ?? []}
+              quantityLabel="ngày"
+            />
+            <ServiceRevenueGroupList
+              title="SPA theo gói"
+              rows={report?.grooming.byPackage ?? []}
+              quantityLabel="lượt"
+            />
+            <ServiceRevenueGroupList
+              title="SPA theo hạng cân"
+              rows={report?.grooming.byWeightBand ?? []}
+              quantityLabel="lượt"
+            />
           </div>
         </div>
       )}
@@ -920,7 +1055,7 @@ function ServiceRevenueGroupList({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-border/60 p-[10px] text-sm text-foreground-muted">
+      <div className="border-border/60 text-foreground-muted rounded-2xl border border-dashed p-[10px] text-sm">
         {title}: chưa có dữ liệu.
       </div>
     )
@@ -929,23 +1064,28 @@ function ServiceRevenueGroupList({
   const maxRevenue = rows.reduce((current, row) => Math.max(current, row.revenue), 0)
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
-      <div className="mb-[10px] text-sm font-bold text-foreground-base">{title}</div>
+    <div className="border-border/50 bg-background-base rounded-2xl border p-[10px]">
+      <div className="text-foreground-base mb-[10px] text-sm font-bold">{title}</div>
       <div className="space-y-[10px]">
         {rows.map((row) => {
           const width = maxRevenue > 0 ? Math.max(6, (row.revenue / maxRevenue) * 100) : 0
           return (
             <div key={row.key}>
               <div className="flex items-center justify-between gap-[10px] text-sm">
-                <span className="font-semibold text-foreground-base">{row.label}</span>
-                <span className="font-bold text-primary-500">{formatCurrency(row.revenue)}</span>
+                <span className="text-foreground-base font-semibold">{row.label}</span>
+                <span className="text-primary-500 font-bold">{formatCurrency(row.revenue)}</span>
               </div>
-              <div className="mt-1 flex items-center justify-between gap-[10px] text-xs text-foreground-muted">
-                <span>{formatNumber(row.quantity)} {quantityLabel}</span>
+              <div className="text-foreground-muted mt-1 flex items-center justify-between gap-[10px] text-xs">
+                <span>
+                  {formatNumber(row.quantity)} {quantityLabel}
+                </span>
                 <span>{formatNumber(row.count)} dòng</span>
               </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/5">
-                <div className="h-full rounded-full bg-primary-500" style={{ width: `${width}%` }} />
+              <div className="bg-background-tertiary mt-2 h-2 overflow-hidden rounded-full">
+                <div
+                  className="bg-primary-500 h-full rounded-full"
+                  style={{ width: `${width}%` }}
+                />
               </div>
             </div>
           )
@@ -964,7 +1104,12 @@ function CustomersTab({
 }: {
   metrics?: DashboardMetrics
   topCustomers: TopCustomer[]
-  kpis: Array<{ label: string; value: string; hint: string; tone: 'primary' | 'emerald' | 'amber' | 'blue' }>
+  kpis: Array<{
+    label: string
+    value: string
+    hint: string
+    tone: 'primary' | 'emerald' | 'amber' | 'blue'
+  }>
   customersHref: string
   isLoading: boolean
 }) {
@@ -978,22 +1123,42 @@ function CustomersTab({
   const averageOrderPerTopCustomer = topCustomers.length > 0 ? totalOrders / topCustomers.length : 0
 
   return (
-    <div className="space-y-[10px]">
-      <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         {kpis.map((item) => (
-          <MetricCard key={item.label} label={item.label} value={item.value} hint={item.hint} tone={item.tone} />
+          <MetricCard
+            key={item.label}
+            label={item.label}
+            value={item.value}
+            hint={item.hint}
+            tone={item.tone}
+          />
         ))}
       </div>
 
       <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-5">
         <div className="xl:col-span-3">
-          <SectionCard title="Top khách hàng" description="Bảng xếp hạng khách hàng có tổng chi tiêu cao nhất." action={<Link href={customersHref} className="text-sm font-semibold text-primary-500 hover:text-primary-400">Mở khách hàng</Link>}>
+          <SectionCard
+            title="Top khách hàng"
+            description="Bảng xếp hạng khách hàng có tổng chi tiêu cao nhất."
+            action={
+              <Link
+                href={customersHref}
+                className="text-primary-500 hover:text-primary-400 text-sm font-semibold"
+              >
+                Mở khách hàng
+              </Link>
+            }
+          >
             <TopCustomersList data={topCustomers} showSpendBar />
           </SectionCard>
         </div>
 
         <div className="xl:col-span-2">
-          <SectionCard title="Góc nhìn nhanh" description="Chỉ số tham khảo để chốt chương trình chăm sóc khách hàng.">
+          <SectionCard
+            title="Góc nhìn nhanh"
+            description="Chỉ số tham khảo để chốt chương trình chăm sóc khách hàng."
+          >
             <div className="space-y-[10px]">
               <InsightRow
                 icon={<Crown size={16} className="text-amber-500" />}
@@ -1020,17 +1185,38 @@ function CustomersTab({
 
       <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-5">
         <div className="xl:col-span-2">
-          <SectionCard title="Tiếp cận nhóm VIP" description="Tập trung vào quy mô và tần suất mua của nhóm đầu bảng.">
+          <SectionCard
+            title="Tiếp cận nhóm VIP"
+            description="Tập trung vào quy mô và tần suất mua của nhóm đầu bảng."
+          >
             <div className="grid grid-cols-1 gap-[10px]">
-              <MetricCard label="Tổng chi tiêu top nhóm" value={formatCurrency(totalSpent)} hint={`${formatNumber(topCustomers.length)} khách được xếp hạng`} tone="primary" />
-              <MetricCard label="Đơn trung bình / khách" value={formatNumber(Math.round(averageOrderPerTopCustomer))} hint={`${formatNumber(totalOrders)} đơn trong nhóm`} tone="blue" />
-              <MetricCard label="Khách dẫn đầu" value={leadingCustomer?.customer?.fullName ?? 'Chưa có'} hint={formatCurrency(leadingCustomer?.totalSpent ?? 0)} tone="amber" />
+              <MetricCard
+                label="Tổng chi tiêu top nhóm"
+                value={formatCurrency(totalSpent)}
+                hint={`${formatNumber(topCustomers.length)} khách được xếp hạng`}
+                tone="primary"
+              />
+              <MetricCard
+                label="Đơn trung bình / khách"
+                value={formatNumber(Math.round(averageOrderPerTopCustomer))}
+                hint={`${formatNumber(totalOrders)} đơn trong nhóm`}
+                tone="blue"
+              />
+              <MetricCard
+                label="Khách dẫn đầu"
+                value={leadingCustomer?.customer?.fullName ?? 'Chưa có'}
+                hint={formatCurrency(leadingCustomer?.totalSpent ?? 0)}
+                tone="amber"
+              />
             </div>
           </SectionCard>
         </div>
 
         <div className="xl:col-span-3">
-          <SectionCard title="Điểm cần hành động" description="Hướng để biến báo cáo thành hành động bán hàng và chăm sóc.">
+          <SectionCard
+            title="Điểm cần hành động"
+            description="Hướng để biến báo cáo thành hành động bán hàng và chăm sóc."
+          >
             <div className="grid grid-cols-1 gap-[10px] md:grid-cols-3">
               <InsightRow
                 icon={<Users size={16} className="text-primary-500" />}
@@ -1047,7 +1233,9 @@ function CustomersTab({
               <InsightRow
                 icon={<PiggyBank size={16} className="text-amber-500" />}
                 title="Giá trị tham chiếu"
-                value={formatCurrency(topCustomers[2]?.totalSpent ?? leadingCustomer?.totalSpent ?? 0)}
+                value={formatCurrency(
+                  topCustomers[2]?.totalSpent ?? leadingCustomer?.totalSpent ?? 0,
+                )}
                 description="Lấy top 3 làm mốc để định tier VIP/thân thiết."
               />
             </div>
@@ -1073,27 +1261,66 @@ function PurchaseTab({
 
   const suppliers = supplierAnalytics?.data ?? []
   const summary = supplierAnalytics?.summary
-  const topSpendSuppliers = suppliers.slice().sort((left, right) => right.stats.totalSpent - left.stats.totalSpent).slice(0, 6)
-  const riskSuppliers = suppliers.slice().sort((left, right) => left.evaluation.score - right.evaluation.score).slice(0, 4)
+  const topSpendSuppliers = suppliers
+    .slice()
+    .sort((left, right) => right.stats.totalSpent - left.stats.totalSpent)
+    .slice(0, 6)
+  const riskSuppliers = suppliers
+    .slice()
+    .sort((left, right) => left.evaluation.score - right.evaluation.score)
+    .slice(0, 4)
 
   return (
-    <div className="space-y-[10px]">
-      <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Tổng nhà cung cấp" value={formatNumber(summary?.totalSuppliers ?? 0)} hint={`${formatNumber(summary?.activeSuppliers ?? 0)} đang hoạt động`} />
-        <MetricCard label="Chi mua theo kỳ" value={formatCurrency(summary?.spendLast30Days ?? 0)} hint="Tổng chi mua trong khoảng ngày đang chọn" tone="blue" />
-        <MetricCard label="NCC còn công nợ" value={formatNumber(summary?.suppliersWithDebt ?? 0)} hint={formatCurrency(summary?.totalDebt ?? 0)} tone="amber" />
-        <MetricCard label="Điểm đánh giá TB" value={formatNumber(summary?.avgEvaluationScore ?? 0)} hint="Chất lượng quan hệ NCC" tone="emerald" />
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <MetricCard
+          label="Tổng nhà cung cấp"
+          value={formatNumber(summary?.totalSuppliers ?? 0)}
+          hint={`${formatNumber(summary?.activeSuppliers ?? 0)} đang hoạt động`}
+        />
+        <MetricCard
+          label="Chi mua theo kỳ"
+          value={formatCurrency(summary?.spendLast30Days ?? 0)}
+          hint="Tổng chi mua trong khoảng ngày đang chọn"
+          tone="blue"
+        />
+        <MetricCard
+          label="NCC còn công nợ"
+          value={formatNumber(summary?.suppliersWithDebt ?? 0)}
+          hint={formatCurrency(summary?.totalDebt ?? 0)}
+          tone="amber"
+        />
+        <MetricCard
+          label="Điểm đánh giá TB"
+          value={formatNumber(summary?.avgEvaluationScore ?? 0)}
+          hint="Chất lượng quan hệ NCC"
+          tone="emerald"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-5">
         <div className="xl:col-span-3">
-          <SectionCard title="Nhà cung cấp chi mua cao nhất" description="Tập trung vào đối tác đang đóng góp chi mua lớn nhất." action={<Link href={suppliersHref} className="text-sm font-semibold text-primary-500 hover:text-primary-400">Mở nhà cung cấp</Link>}>
+          <SectionCard
+            title="Nhà cung cấp chi mua cao nhất"
+            description="Tập trung vào đối tác đang đóng góp chi mua lớn nhất."
+            action={
+              <Link
+                href={suppliersHref}
+                className="text-primary-500 hover:text-primary-400 text-sm font-semibold"
+              >
+                Mở nhà cung cấp
+              </Link>
+            }
+          >
             <SupplierSpendList suppliers={topSpendSuppliers} />
           </SectionCard>
         </div>
 
         <div className="xl:col-span-2">
-          <SectionCard title="NCC cần theo dõi" description="Sắp xếp theo điểm đánh giá thấp để ưu tiên xử lý.">
+          <SectionCard
+            title="NCC cần theo dõi"
+            description="Sắp xếp theo điểm đánh giá thấp để ưu tiên xử lý."
+          >
             {riskSuppliers.length > 0 ? (
               <div className="space-y-[10px]">
                 {riskSuppliers.map((supplier) => (
@@ -1131,43 +1358,81 @@ function InventoryTab({
 
   const totalShortage = suggestions.reduce((sum, item) => sum + Math.max(0, item.shortage), 0)
   const zeroStockCount = suggestions.filter((item) => Number(item.stock) <= 0).length
-  const affectedBranches = new Set(suggestions.map((item) => item.branch?.name).filter(Boolean)).size
-  const sortedSuggestions = suggestions.slice().sort((left, right) => right.shortage - left.shortage)
+  const affectedBranches = new Set(suggestions.map((item) => item.branch?.name).filter(Boolean))
+    .size
+  const sortedSuggestions = suggestions
+    .slice()
+    .sort((left, right) => right.shortage - left.shortage)
 
   return (
-    <div className="space-y-[10px]">
-      <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Mặt hàng cần bổ sung" value={formatNumber(suggestions.length)} hint={`${formatNumber(affectedBranches)} chi nhánh bị ảnh hưởng`} />
-        <MetricCard label="Tổng thiếu hụt" value={formatNumber(totalShortage)} hint="Số lượng cần bổ sung tối thiểu" tone="amber" />
-        <MetricCard label="Hết hàng" value={formatNumber(zeroStockCount)} hint="Cần xử lý ưu tiên" tone="primary" />
-        <MetricCard label="Cảnh báo kho" value={formatNumber(sortedSuggestions[0]?.shortage ?? 0)} hint={sortedSuggestions[0]?.product?.name ?? 'Chưa có'} tone="blue" />
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <MetricCard
+          label="Mặt hàng cần bổ sung"
+          value={formatNumber(suggestions.length)}
+          hint={`${formatNumber(affectedBranches)} chi nhánh bị ảnh hưởng`}
+        />
+        <MetricCard
+          label="Tổng thiếu hụt"
+          value={formatNumber(totalShortage)}
+          hint="Số lượng cần bổ sung tối thiểu"
+          tone="amber"
+        />
+        <MetricCard
+          label="Hết hàng"
+          value={formatNumber(zeroStockCount)}
+          hint="Cần xử lý ưu tiên"
+          tone="primary"
+        />
+        <MetricCard
+          label="Cảnh báo kho"
+          value={formatNumber(sortedSuggestions[0]?.shortage ?? 0)}
+          hint={sortedSuggestions[0]?.product?.name ?? 'Chưa có'}
+          tone="blue"
+        />
       </div>
 
-      <SectionCard title="Danh sách sắp thiếu hàng" description="Xếp theo mức độ thiếu hụt để nhập kho bổ sung." action={<Link href={inventoryHref} className="text-sm font-semibold text-primary-500 hover:text-primary-400">Mở kho</Link>}>
+      <SectionCard
+        title="Danh sách sắp thiếu hàng"
+        description="Xếp theo mức độ thiếu hụt để nhập kho bổ sung."
+        action={
+          <Link
+            href={inventoryHref}
+            className="text-primary-500 hover:text-primary-400 text-sm font-semibold"
+          >
+            Mở kho
+          </Link>
+        }
+      >
         {sortedSuggestions.length > 0 ? (
           <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-2">
             {sortedSuggestions.slice(0, 12).map((item) => {
               const variantLabel = getLowStockVariantLabel(item)
 
               return (
-              <div key={item.id} className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
-                <div className="flex items-start justify-between gap-[10px]">
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-foreground-base">
-                      {item.product?.name ?? 'Sản phẩm'}
-                      {variantLabel ? ` • ${variantLabel}` : ''}
+                <div
+                  key={item.id}
+                  className="border-border/50 bg-background-base rounded-2xl border p-[10px]"
+                >
+                  <div className="flex items-start justify-between gap-[10px]">
+                    <div className="min-w-0">
+                      <div className="text-foreground-base text-sm font-bold">
+                        {item.product?.name ?? 'Sản phẩm'}
+                        {variantLabel ? ` • ${variantLabel}` : ''}
+                      </div>
+                      <div className="text-foreground-muted mt-1 text-xs">
+                        {item.product?.sku ?? 'N/A'} • {item.branch?.name ?? 'Chưa rõ chi nhánh'}
+                      </div>
                     </div>
-                    <div className="mt-1 text-xs text-foreground-muted">
-                      {(item.product?.sku ?? 'N/A')} • {item.branch?.name ?? 'Chưa rõ chi nhánh'}
+                    <div className="text-right text-sm font-bold text-amber-500">
+                      Thiếu {formatNumber(item.shortage)}
                     </div>
                   </div>
-                  <div className="text-right text-sm font-bold text-amber-500">Thiếu {formatNumber(item.shortage)}</div>
+                  <div className="text-foreground-muted mt-3 flex items-center justify-between text-sm">
+                    <span>Tồn hiện tại: {formatNumber(item.stock)}</span>
+                    <span>Min: {formatNumber(item.minStock)}</span>
+                  </div>
                 </div>
-                <div className="mt-3 flex items-center justify-between text-sm text-foreground-muted">
-                  <span>Tồn hiện tại: {formatNumber(item.stock)}</span>
-                  <span>Min: {formatNumber(item.minStock)}</span>
-                </div>
-              </div>
               )
             })}
           </div>
@@ -1200,26 +1465,84 @@ function DebtTab({
     return <LoadingPanel message="Đang tải báo cáo công nợ..." />
   }
 
-  const supplierDebts = (supplierAnalytics?.data ?? []).filter((supplier) => supplier.stats.totalDebt > 0)
+  const supplierDebts = (supplierAnalytics?.data ?? []).filter(
+    (supplier) => supplier.stats.totalDebt > 0,
+  )
   const totalCustomerDebt = customerDebts.reduce((sum, item) => sum + Number(item.debt ?? 0), 0)
   const totalSupplierDebt = supplierDebts.reduce((sum, item) => sum + item.stats.totalDebt, 0)
 
   return (
-    <div className="space-y-[10px]">
-      <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Công nợ khách hàng" value={formatCurrency(totalCustomerDebt)} hint={`${formatNumber(customerDebts.length)} khách đang nợ`} tone="primary" />
-        <MetricCard label="Công nợ nhà cung cấp" value={formatCurrency(totalSupplierDebt)} hint={`${formatNumber(supplierDebts.length)} NCC đang nợ`} tone="amber" />
-        <MetricCard label="Tổng đối tượng cần xử lý" value={formatNumber(customerDebts.length + supplierDebts.length)} hint="Danh sách ưu tiên đối soát" tone="blue" />
-        <MetricCard label="Cảnh báo lớn nhất" value={formatCurrency(Math.max(customerDebts[0]?.debt ?? 0, supplierDebts[0]?.stats.totalDebt ?? 0))} hint="Giá trị nợ cao nhất hiện tại" tone="emerald" />
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <MetricCard
+          label="Công nợ khách hàng"
+          value={formatCurrency(totalCustomerDebt)}
+          hint={`${formatNumber(customerDebts.length)} khách đang nợ`}
+          tone="primary"
+        />
+        <MetricCard
+          label="Công nợ nhà cung cấp"
+          value={formatCurrency(totalSupplierDebt)}
+          hint={`${formatNumber(supplierDebts.length)} NCC đang nợ`}
+          tone="amber"
+        />
+        <MetricCard
+          label="Tổng đối tượng cần xử lý"
+          value={formatNumber(customerDebts.length + supplierDebts.length)}
+          hint="Danh sách ưu tiên đối soát"
+          tone="blue"
+        />
+        <MetricCard
+          label="Cảnh báo lớn nhất"
+          value={formatCurrency(
+            Math.max(customerDebts[0]?.debt ?? 0, supplierDebts[0]?.stats.totalDebt ?? 0),
+          )}
+          hint="Giá trị nợ cao nhất hiện tại"
+          tone="emerald"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-[10px] xl:grid-cols-2">
-        <SectionCard title="Khách hàng còn nợ" description="Danh sách khách đang có công nợ lớn nhất." action={canReadCustomerDebt ? <Link href={customersHref} className="text-sm font-semibold text-primary-500 hover:text-primary-400">Mở khách hàng</Link> : undefined}>
-          {canReadCustomerDebt ? <CustomerDebtList customers={customerDebts.slice(0, 10)} /> : <EmptyState message="Bạn không có quyền đọc dữ liệu khách hàng." />}
+        <SectionCard
+          title="Khách hàng còn nợ"
+          description="Danh sách khách đang có công nợ lớn nhất."
+          action={
+            canReadCustomerDebt ? (
+              <Link
+                href={customersHref}
+                className="text-primary-500 hover:text-primary-400 text-sm font-semibold"
+              >
+                Mở khách hàng
+              </Link>
+            ) : undefined
+          }
+        >
+          {canReadCustomerDebt ? (
+            <CustomerDebtList customers={customerDebts.slice(0, 10)} />
+          ) : (
+            <EmptyState message="Bạn không có quyền đọc dữ liệu khách hàng." />
+          )}
         </SectionCard>
 
-        <SectionCard title="Nhà cung cấp còn nợ" description="Theo dõi NCC đang có công nợ để ưu tiên thanh toán." action={canReadSupplierDebt ? <Link href={suppliersHref} className="text-sm font-semibold text-primary-500 hover:text-primary-400">Mở nhà cung cấp</Link> : undefined}>
-          {canReadSupplierDebt ? <SupplierDebtList suppliers={supplierDebts.slice(0, 10)} /> : <EmptyState message="Bạn không có quyền đọc dữ liệu nhà cung cấp." />}
+        <SectionCard
+          title="Nhà cung cấp còn nợ"
+          description="Theo dõi NCC đang có công nợ để ưu tiên thanh toán."
+          action={
+            canReadSupplierDebt ? (
+              <Link
+                href={suppliersHref}
+                className="text-primary-500 hover:text-primary-400 text-sm font-semibold"
+              >
+                Mở nhà cung cấp
+              </Link>
+            ) : undefined
+          }
+        >
+          {canReadSupplierDebt ? (
+            <SupplierDebtList suppliers={supplierDebts.slice(0, 10)} />
+          ) : (
+            <EmptyState message="Bạn không có quyền đọc dữ liệu nhà cung cấp." />
+          )}
         </SectionCard>
       </div>
     </div>
@@ -1247,7 +1570,7 @@ function CashbookTab({
         action={
           <Link
             href={financeHref}
-            className="inline-flex items-center gap-[10px] rounded-full border border-primary-500/30 bg-primary-500/10 px-4 py-2 text-sm font-semibold text-primary-500 transition-colors hover:bg-primary-500/15"
+            className="border-primary-500/30 bg-primary-500/10 text-primary-500 hover:bg-primary-500/15 inline-flex items-center gap-[10px] rounded-full border px-4 py-2 text-sm font-semibold transition-colors"
           >
             Mở sổ quỹ
             <ChevronRight size={16} />
@@ -1277,38 +1600,8 @@ function RevenueChartPanel({
   }))
 
   return (
-    <div className="h-[320px]">
-      <ResponsiveContainer width="100%" height="100%">
-        {variant === 'bar' ? (
-          <BarChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="currentColor" opacity={0.08} />
-            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: 'currentColor', fontSize: 12 }} className="text-foreground-muted" />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: 'currentColor', fontSize: 12 }}
-              className="text-foreground-muted"
-              tickFormatter={(value) => formatCompactCurrency(Number(value))}
-            />
-            <Tooltip content={<ReportsTooltip />} cursor={{ fill: 'rgba(16, 185, 129, 0.06)' }} />
-            <Bar dataKey="revenue" fill="rgb(16 185 129)" radius={[10, 10, 0, 0]} maxBarSize={48} />
-          </BarChart>
-        ) : (
-          <RechartsLineChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="currentColor" opacity={0.08} />
-            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: 'currentColor', fontSize: 12 }} className="text-foreground-muted" />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: 'currentColor', fontSize: 12 }}
-              className="text-foreground-muted"
-              tickFormatter={(value) => formatCompactCurrency(Number(value))}
-            />
-            <Tooltip content={<ReportsTooltip />} />
-            <Line type="monotone" dataKey="revenue" stroke="rgb(59 130 246)" strokeWidth={3} dot={false} />
-          </RechartsLineChart>
-        )}
-      </ResponsiveContainer>
+    <div className="h-[300px] sm:h-[320px]">
+      <ReportsRevenueChart data={chartData} variant={variant} />
     </div>
   )
 }
@@ -1331,21 +1624,29 @@ function TopCustomersList({
       {data.map((item, index) => {
         const width = maxSpent > 0 ? (item.totalSpent / maxSpent) * 100 : 0
         return (
-          <div key={item.customer?.id ?? `customer-${index}`} className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
+          <div
+            key={item.customer?.id ?? `customer-${index}`}
+            className="border-border/50 bg-background-base rounded-2xl border p-[10px]"
+          >
             <div className="flex items-start justify-between gap-[10px]">
               <div className="min-w-0">
-                <div className="text-sm font-bold text-foreground-base">
+                <div className="text-foreground-base text-sm font-bold">
                   #{index + 1} {item.customer?.fullName ?? 'Khách lẻ / đã xóa'}
                 </div>
-                <div className="mt-1 text-xs text-foreground-muted">
-                  {(item.customer?.customerCode ?? 'KH')} • {formatNumber(item.orderCount)} đơn
+                <div className="text-foreground-muted mt-1 text-xs">
+                  {item.customer?.customerCode ?? 'KH'} • {formatNumber(item.orderCount)} đơn
                 </div>
               </div>
-              <div className="text-right text-sm font-bold text-primary-500">{formatCurrency(item.totalSpent)}</div>
+              <div className="text-primary-500 text-right text-sm font-bold">
+                {formatCurrency(item.totalSpent)}
+              </div>
             </div>
             {showSpendBar ? (
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/5">
-                <div className="h-full rounded-full bg-primary-500" style={{ width: `${width}%` }} />
+              <div className="bg-background-tertiary mt-3 h-2 overflow-hidden rounded-full">
+                <div
+                  className="bg-primary-500 h-full rounded-full"
+                  style={{ width: `${width}%` }}
+                />
               </div>
             ) : null}
           </div>
@@ -1373,21 +1674,29 @@ function TopProductsList({
       {data.map((item, index) => {
         const width = maxRevenue > 0 ? (item.totalRevenue / maxRevenue) * 100 : 0
         return (
-          <div key={item.product?.id ?? `product-${index}`} className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
+          <div
+            key={item.product?.id ?? `product-${index}`}
+            className="border-border/50 bg-background-base rounded-2xl border p-[10px]"
+          >
             <div className="flex items-start justify-between gap-[10px]">
               <div className="min-w-0">
-                <div className="text-sm font-bold text-foreground-base">
+                <div className="text-foreground-base text-sm font-bold">
                   #{index + 1} {item.product?.name ?? 'Sản phẩm đã xóa'}
                 </div>
-                <div className="mt-1 text-xs text-foreground-muted">
-                  {(item.product?.sku ?? 'N/A')} • {formatNumber(item.totalQuantity)} lượt bán
+                <div className="text-foreground-muted mt-1 text-xs">
+                  {item.product?.sku ?? 'N/A'} • {formatNumber(item.totalQuantity)} lượt bán
                 </div>
               </div>
-              <div className="text-right text-sm font-bold text-emerald-500">{formatCurrency(item.totalRevenue)}</div>
+              <div className="text-right text-sm font-bold text-emerald-500">
+                {formatCurrency(item.totalRevenue)}
+              </div>
             </div>
             {showRevenueBar ? (
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/5">
-                <div className="h-full rounded-full bg-emerald-500" style={{ width: `${width}%` }} />
+              <div className="bg-background-tertiary mt-3 h-2 overflow-hidden rounded-full">
+                <div
+                  className="h-full rounded-full bg-emerald-500"
+                  style={{ width: `${width}%` }}
+                />
               </div>
             ) : null}
           </div>
@@ -1409,18 +1718,26 @@ function SupplierSpendList({ suppliers }: { suppliers: SupplierAnalyticsItem[] }
       {suppliers.map((supplier, index) => {
         const width = maxSpent > 0 ? (supplier.stats.totalSpent / maxSpent) * 100 : 0
         return (
-          <div key={supplier.id} className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
+          <div
+            key={supplier.id}
+            className="border-border/50 bg-background-base rounded-2xl border p-[10px]"
+          >
             <div className="flex items-start justify-between gap-[10px]">
               <div className="min-w-0">
-                <div className="text-sm font-bold text-foreground-base">#{index + 1} {supplier.name}</div>
-                <div className="mt-1 text-xs text-foreground-muted">
-                  {(supplier.code ?? 'NCC')} • {formatNumber(supplier.stats.totalOrders)} phiếu • {formatNumber(supplier.stats.uniqueProducts)} mặt hàng
+                <div className="text-foreground-base text-sm font-bold">
+                  #{index + 1} {supplier.name}
+                </div>
+                <div className="text-foreground-muted mt-1 text-xs">
+                  {supplier.code ?? 'NCC'} • {formatNumber(supplier.stats.totalOrders)} phiếu •{' '}
+                  {formatNumber(supplier.stats.uniqueProducts)} mặt hàng
                 </div>
               </div>
-              <div className="text-right text-sm font-bold text-primary-500">{formatCurrency(supplier.stats.totalSpent)}</div>
+              <div className="text-primary-500 text-right text-sm font-bold">
+                {formatCurrency(supplier.stats.totalSpent)}
+              </div>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/5">
-              <div className="h-full rounded-full bg-primary-500" style={{ width: `${width}%` }} />
+            <div className="bg-background-tertiary mt-3 h-2 overflow-hidden rounded-full">
+              <div className="bg-primary-500 h-full rounded-full" style={{ width: `${width}%` }} />
             </div>
           </div>
         )
@@ -1437,15 +1754,23 @@ function CustomerDebtList({ customers }: { customers: CustomerDebtItem[] }) {
   return (
     <div className="space-y-[10px]">
       {customers.map((customer, index) => (
-        <div key={customer.id} className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
+        <div
+          key={customer.id}
+          className="border-border/50 bg-background-base rounded-2xl border p-[10px]"
+        >
           <div className="flex items-start justify-between gap-[10px]">
             <div className="min-w-0">
-              <div className="text-sm font-bold text-foreground-base">#{index + 1} {customer.fullName}</div>
-              <div className="mt-1 text-xs text-foreground-muted">
-                {(customer.customerCode ?? 'KH')} • {customer.phone ?? 'Chưa có SĐT'} • {formatNumber(customer._count?.orders ?? 0)} đơn
+              <div className="text-foreground-base text-sm font-bold">
+                #{index + 1} {customer.fullName}
+              </div>
+              <div className="text-foreground-muted mt-1 text-xs">
+                {customer.customerCode ?? 'KH'} • {customer.phone ?? 'Chưa có SĐT'} •{' '}
+                {formatNumber(customer._count?.orders ?? 0)} đơn
               </div>
             </div>
-            <div className="text-right text-sm font-bold text-rose-500">{formatCurrency(Number(customer.debt ?? 0))}</div>
+            <div className="text-right text-sm font-bold text-rose-500">
+              {formatCurrency(Number(customer.debt ?? 0))}
+            </div>
           </div>
         </div>
       ))}
@@ -1461,15 +1786,23 @@ function SupplierDebtList({ suppliers }: { suppliers: SupplierAnalyticsItem[] })
   return (
     <div className="space-y-[10px]">
       {suppliers.map((supplier, index) => (
-        <div key={supplier.id} className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
+        <div
+          key={supplier.id}
+          className="border-border/50 bg-background-base rounded-2xl border p-[10px]"
+        >
           <div className="flex items-start justify-between gap-[10px]">
             <div className="min-w-0">
-              <div className="text-sm font-bold text-foreground-base">#{index + 1} {supplier.name}</div>
-              <div className="mt-1 text-xs text-foreground-muted">
-                {(supplier.code ?? 'NCC')} • {supplier.evaluation.label} • {formatNumber(supplier.stats.totalOrders)} phiếu
+              <div className="text-foreground-base text-sm font-bold">
+                #{index + 1} {supplier.name}
+              </div>
+              <div className="text-foreground-muted mt-1 text-xs">
+                {supplier.code ?? 'NCC'} • {supplier.evaluation.label} •{' '}
+                {formatNumber(supplier.stats.totalOrders)} phiếu
               </div>
             </div>
-            <div className="text-right text-sm font-bold text-amber-500">{formatCurrency(supplier.stats.totalDebt)}</div>
+            <div className="text-right text-sm font-bold text-amber-500">
+              {formatCurrency(supplier.stats.totalDebt)}
+            </div>
           </div>
         </div>
       ))}
@@ -1489,9 +1822,13 @@ function CashbookSummaryPanel({
   }
 
   return (
-    <div className="space-y-[10px]">
-      <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Số dư đầu kỳ" value={formatCurrency(summary.openingBalance)} tone="blue" />
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <MetricCard
+          label="Số dư đầu kỳ"
+          value={formatCurrency(summary.openingBalance)}
+          tone="blue"
+        />
         <MetricCard label="Tổng thu" value={formatCurrency(summary.totalIncome)} tone="emerald" />
         <MetricCard label="Tổng chi" value={formatCurrency(summary.totalExpense)} tone="amber" />
         <MetricCard label="Số dư cuối kỳ" value={formatCurrency(summary.closingBalance)} />
@@ -1499,19 +1836,31 @@ function CashbookSummaryPanel({
 
       {!compact ? (
         <div className="space-y-[10px]">
-          <div className="text-sm font-bold text-foreground-base">Giao dịch gần nhất</div>
+          <div className="text-foreground-base text-sm font-bold">Giao dịch gần nhất</div>
           {summary.transactions.length > 0 ? (
             summary.transactions.map((transaction) => (
-              <div key={transaction.id} className="flex items-start justify-between gap-[10px] rounded-2xl border border-border/50 bg-background-base p-[10px]">
+              <div
+                key={transaction.id}
+                className="border-border/50 bg-background-base flex items-start justify-between gap-[10px] rounded-2xl border p-[10px]"
+              >
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-foreground-base">{transaction.voucherNumber}</div>
-                  <div className="mt-1 text-sm text-foreground-muted">{transaction.description}</div>
-                  <div className="mt-2 text-xs text-foreground-muted">
+                  <div className="text-foreground-base text-sm font-semibold">
+                    {transaction.voucherNumber}
+                  </div>
+                  <div className="text-foreground-muted mt-1 text-sm">
+                    {transaction.description}
+                  </div>
+                  <div className="text-foreground-muted mt-2 text-xs">
                     {formatShortDate(transaction.date)} • {transaction.source}
                     {transaction.branchName ? ` • ${transaction.branchName}` : ''}
                   </div>
                 </div>
-                <div className={cn('text-sm font-bold', transaction.type === 'INCOME' ? 'text-emerald-500' : 'text-rose-500')}>
+                <div
+                  className={cn(
+                    'text-sm font-bold',
+                    transaction.type === 'INCOME' ? 'text-emerald-500' : 'text-rose-500',
+                  )}
+                >
                   {transaction.type === 'INCOME' ? '+' : '-'}
                   {formatCurrency(transaction.amount)}
                 </div>
@@ -1538,15 +1887,17 @@ function InsightRow({
   description: string
 }) {
   return (
-    <div className="rounded-2xl border border-border/50 bg-background-base p-[10px]">
+    <div className="border-border/50 bg-background-base rounded-2xl border p-[10px]">
       <div className="flex items-center gap-[10px]">
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 dark:bg-white/5">{icon}</div>
+        <div className="bg-background-tertiary flex h-9 w-9 items-center justify-center rounded-full">
+          {icon}
+        </div>
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-foreground-base">{title}</div>
-          <div className="mt-1 text-lg font-bold text-foreground-base">{value}</div>
+          <div className="text-foreground-base text-sm font-semibold">{title}</div>
+          <div className="text-foreground-base mt-1 text-lg font-bold">{value}</div>
         </div>
       </div>
-      <div className="mt-3 text-sm text-foreground-muted">{description}</div>
+      <div className="text-foreground-muted mt-3 text-sm">{description}</div>
     </div>
   )
 }
@@ -1586,7 +1937,8 @@ function buildSalesKpis(metrics: DashboardMetrics | undefined, revenuePoints: Re
 
 function buildCustomerKpis(metrics: DashboardMetrics | undefined, topCustomers: TopCustomer[]) {
   const totalTopCustomerSpent = topCustomers.reduce((sum, item) => sum + item.totalSpent, 0)
-  const averageTopCustomerSpent = topCustomers.length > 0 ? totalTopCustomerSpent / topCustomers.length : 0
+  const averageTopCustomerSpent =
+    topCustomers.length > 0 ? totalTopCustomerSpent / topCustomers.length : 0
   const topCustomerOrders = topCustomers.reduce((sum, item) => sum + item.orderCount, 0)
 
   return [

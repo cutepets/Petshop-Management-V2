@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 
 import Link from 'next/link'
@@ -53,13 +54,26 @@ import {
   getVariantSnapshot,
 } from './receipt/receipt.utils'
 import { StockPopover } from './receipt/stock-popover'
-import { QuickSupplierModal } from './receipt/quick-supplier-modal'
-import { ReceiptPaymentModal } from './receipt/receipt-payment-modal'
-import { ReceiptReturnModal } from './receipt/receipt-return-modal'
-import { ReceiptExcelModal } from './receipt/receipt-excel-modal'
 import { SelectedItem } from './receipt/receipt.types'
 import { useReceiptForm } from './receipt/use-receipt-form'
 import { RECEIPT_ITEM_GRID_COLUMNS } from './receipt/receipt-layout'
+
+const QuickSupplierModal = dynamic(
+  () => import('./receipt/quick-supplier-modal').then((mod) => mod.QuickSupplierModal),
+  { ssr: false },
+)
+const ReceiptPaymentModal = dynamic(
+  () => import('./receipt/receipt-payment-modal').then((mod) => mod.ReceiptPaymentModal),
+  { ssr: false },
+)
+const ReceiptReturnModal = dynamic(
+  () => import('./receipt/receipt-return-modal').then((mod) => mod.ReceiptReturnModal),
+  { ssr: false },
+)
+const ReceiptExcelModal = dynamic(
+  () => import('./receipt/receipt-excel-modal').then((mod) => mod.ReceiptExcelModal),
+  { ssr: false },
+)
 
 export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptFormProps = {}) {
   const {
@@ -226,6 +240,28 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
 
   const [discountEditingReceiptId, setDiscountEditingReceiptId] = useState<string | null>(null)
   const [multiSelectMode, setMultiSelectMode] = useState(false)
+  const discountPopoverRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!discountEditingReceiptId) return
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        discountPopoverRef.current &&
+        !discountPopoverRef.current.contains(event.target as Node)
+      ) {
+        setDiscountEditingReceiptId(null)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDiscountEditingReceiptId(null)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [discountEditingReceiptId])
 
   if (isAuthLoading || (isExistingReceipt && isReceiptLoading)) {
     return (
@@ -537,8 +573,8 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
         onClose={() => setShowReceiptExcelModal(false)}
         onImported={handleExcelImport}
       />
-      <div className="border-border shrink-0 border-b bg-[linear-gradient(135deg,rgba(14,165,233,0.08),rgba(255,255,255,0))]">
-        <div className="grid gap-2.5 px-5 py-3 xl:grid-cols-[minmax(240px,0.68fr)_minmax(420px,1.04fr)_minmax(392px,0.94fr)_minmax(176px,0.38fr)]">
+      <div className="border-border bg-background-secondary shrink-0 border-b">
+        <div className="grid gap-2.5 px-4 py-3 xl:grid-cols-[minmax(240px,0.68fr)_minmax(420px,1.04fr)_minmax(392px,0.94fr)_minmax(176px,0.38fr)]">
           <div className="flex items-start gap-3">
             <Link
               href="/inventory/receipts"
@@ -688,7 +724,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
             </div>
           </div>
 
-          <div className="border-border flex flex-col justify-center rounded-2xl border bg-black/20 px-4 py-2.5">
+          <div className="border-border bg-background-tertiary/50 flex flex-col justify-center rounded-xl border px-4 py-2.5">
             <div className="grid gap-2.5 md:grid-cols-[minmax(0,1fr)_220px]">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -732,7 +768,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
             </div>
           </div>
 
-          <div className="border-border rounded-2xl border bg-black/20 px-5 py-3">
+          <div className="border-border bg-background-tertiary/50 rounded-xl border px-5 py-3">
             <div className="text-foreground-muted mb-2 hidden items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em]">
               <span>Tiến trình đơn nhập</span>
               <span>Giai đoạn 1/4</span>
@@ -747,10 +783,10 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                     <div
                       className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${
                         step.state === 'alert'
-                          ? 'bg-rose-500/12 border-rose-500/50 text-rose-300'
+                          ? 'border-red-500/50 bg-red-500/10 text-red-600 dark:text-red-400'
                           : step.state === 'completed' || step.state === 'active'
-                            ? 'border-primary-500/50 bg-primary-500/10 text-primary-500'
-                            : 'border-border bg-background text-foreground-muted'
+                            ? 'border-primary-500/50 bg-primary-500/10 text-primary-600 dark:text-primary-400'
+                            : 'border-border bg-background-secondary text-foreground-muted'
                       }`}
                     >
                       {index + 1}
@@ -759,7 +795,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                       <div
                         className={`absolute top-1/2 h-px -translate-y-1/2 ${
                           visibleProgressSteps[index + 1]?.state === 'alert'
-                            ? 'bg-rose-500/35'
+                            ? 'bg-red-500/35'
                             : step.state === 'completed'
                               ? 'bg-primary-500/50'
                               : 'bg-border'
@@ -770,12 +806,12 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                   </div>
                   <div className="mt-0.5 flex min-h-[40px] flex-col items-center justify-start space-y-0.5">
                     <div
-                      className={`text-[12px] font-semibold leading-4 ${step.state === 'alert' ? 'text-rose-300' : 'text-foreground'}`}
+                      className={`text-[12px] font-semibold leading-4 ${step.state === 'alert' ? 'text-red-600 dark:text-red-400' : 'text-foreground-base'}`}
                     >
                       {step.title}
                     </div>
                     <div
-                      className={`leading-3.5 whitespace-nowrap text-[10px] ${step.state === 'alert' ? 'text-rose-200/85' : 'text-foreground-muted'}`}
+                      className={`leading-3.5 whitespace-nowrap text-[10px] ${step.state === 'alert' ? 'text-red-600/85 dark:text-red-300/85' : 'text-foreground-muted'}`}
                     >
                       {step.meta}
                     </div>
@@ -837,7 +873,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                   type="button"
                   onClick={openReturnModal}
                   disabled={returnMutation.isPending || !resolvedReceiptId}
-                  className="bg-amber-500/12 hover:bg-amber-500/18 inline-flex min-w-[176px] items-center justify-center rounded-xl border border-amber-500/40 px-4 py-2 text-sm font-semibold text-amber-300 transition-colors hover:border-amber-500/60 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-w-[176px] items-center justify-center rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm font-semibold text-amber-700 transition-colors hover:border-amber-500/60 hover:bg-amber-500/15 disabled:cursor-not-allowed disabled:opacity-50 dark:text-amber-300"
                 >
                   {returnMutation.isPending ? 'Đang xử lý...' : 'Hoàn trả'}
                 </button>
@@ -850,7 +886,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
       {/* ── SEARCH BAR + MAIN BODY IN ONE BLOCK ───────────────────────────── */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {/* ─── TOP BAR ─────────────────────────────────────────────────────────── */}
-        <div className="border-border/60 flex shrink-0 items-center gap-3 border-b px-7 py-3">
+        <div className="border-border/60 bg-background-secondary flex shrink-0 flex-wrap items-center gap-2.5 border-b px-4 py-2.5">
           {/* Search bar */}
           <div ref={searchPanelRef} className="relative max-w-lg flex-1">
             <Search
@@ -1211,14 +1247,14 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
         </div>
 
         {/* ─── MAIN CONTENT ──────────────────────────────────────────────────────── */}
-        <div className="grid flex-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden">
           {/* ── LEFT: Product Table ─────────────────────────────────────────────── */}
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="custom-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-x-auto overflow-y-auto">
             {/* Table header */}
-            <div className="border-border bg-background-secondary/60 shrink-0 border-b">
+            <div className="border-border bg-background-tertiary sticky top-0 z-10 min-w-[980px] shrink-0 border-b">
               <div
-                className="text-foreground-muted grid items-center px-0 py-2.5 text-xs font-semibold uppercase tracking-wide"
+                className="text-foreground-secondary grid items-center px-0 py-2 text-[11.5px] font-bold uppercase tracking-wider"
                 style={{ gridTemplateColumns: cols }}
               >
                 <div className="text-center">Xóa</div>
@@ -1236,7 +1272,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
             </div>
 
             {/* Table body */}
-            <div className="custom-scrollbar flex-1 overflow-y-auto">
+            <div className="min-w-[980px] flex-1">
               {items.length === 0 ? (
                 <div className="text-foreground-muted flex h-full flex-col items-center justify-center gap-3">
                   <div className="bg-background-secondary border-border flex h-16 w-16 items-center justify-center rounded-2xl border">
@@ -1311,7 +1347,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                         className="hover:bg-background-secondary/40 group transition-colors"
                       >
                         <div
-                          className="grid items-center py-3"
+                          className="grid items-center py-2 text-[13px]"
                           style={{ gridTemplateColumns: cols }}
                         >
                           {/* Xóa */}
@@ -1616,116 +1652,110 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
                           {/* Đơn giá */}
                           <div className="relative pr-4">
                             {canViewImportCost && discountEditingReceiptId === item.lineId ? (
-                              <>
-                                <div
-                                  className="fixed inset-0 z-40 cursor-default"
-                                  onClick={() => setDiscountEditingReceiptId(null)}
-                                />
-                                <div className="border-border bg-background animate-in fade-in zoom-in-95 absolute right-0 z-50 mt-1 w-72 rounded-xl border p-4 shadow-2xl shadow-black/20 duration-150">
-                                  <div className="border-border mb-3 flex items-center justify-between border-b pb-2">
-                                    <h4 className="text-foreground text-sm font-bold">
-                                      Giá &amp; Chiết khấu
-                                    </h4>
-                                    <button
-                                      className="text-foreground-muted hover:text-foreground transition-colors"
-                                      onClick={() => setDiscountEditingReceiptId(null)}
-                                    >
-                                      <X size={16} />
-                                    </button>
+                              <div
+                                ref={discountPopoverRef}
+                                className="animate-in fade-in zoom-in-95 border-border bg-background-secondary absolute right-0 z-50 mt-1 w-72 rounded-xl border p-4 shadow-xl duration-150"
+                              >
+                                <div className="border-border mb-3 flex items-center justify-between border-b pb-2">
+                                  <h4 className="text-foreground text-sm font-bold">
+                                    Giá &amp; Chiết khấu
+                                  </h4>
+                                  <button
+                                    type="button"
+                                    className="text-foreground-muted hover:text-foreground transition-colors"
+                                    onClick={() => setDiscountEditingReceiptId(null)}
+                                  >
+                                    <X size={16} />
+                                  </button>
+                                </div>
+                                <div className="space-y-3">
+                                  <div>
+                                    <label className="text-foreground-muted mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em]">
+                                      Đơn giá (VNĐ)
+                                    </label>
+                                    <NumericFormat
+                                      thousandSeparator="."
+                                      decimalSeparator=","
+                                      allowNegative={false}
+                                      className="border-border bg-background-secondary text-foreground focus:border-primary-500 focus:ring-primary-500/20 h-8 w-full rounded-lg border px-2.5 text-right text-sm font-medium outline-none transition-all focus:ring-2"
+                                      value={item.unitCost}
+                                      onValueChange={(values) =>
+                                        updateItem(item.lineId, 'unitCost', values.floatValue || 0)
+                                      }
+                                      autoFocus
+                                    />
                                   </div>
-                                  <div className="space-y-3">
+                                  <div className="grid grid-cols-2 gap-2">
                                     <div>
                                       <label className="text-foreground-muted mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em]">
-                                        Đơn giá (VNĐ)
+                                        CK (VNĐ)
                                       </label>
-                                      <NumericFormat
-                                        thousandSeparator="."
-                                        decimalSeparator=","
-                                        allowNegative={false}
-                                        className="border-border bg-background-secondary text-foreground focus:border-primary-500 focus:ring-primary-500/20 h-8 w-full rounded-lg border px-2.5 text-right text-sm font-medium outline-none transition-all focus:ring-2"
-                                        value={item.unitCost}
-                                        onValueChange={(values) =>
-                                          updateItem(
-                                            item.lineId,
-                                            'unitCost',
-                                            values.floatValue || 0,
-                                          )
-                                        }
-                                        autoFocus
-                                      />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                      <div>
-                                        <label className="text-foreground-muted mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em]">
-                                          CK (VNĐ)
-                                        </label>
-                                        <div className="relative">
-                                          <NumericFormat
-                                            thousandSeparator="."
-                                            decimalSeparator=","
-                                            allowNegative={false}
-                                            className="bg-amber-500/8 h-8 w-full rounded-lg border border-amber-500/30 px-2.5 pr-6 text-right text-sm font-medium text-amber-400 outline-none transition-all placeholder:text-amber-500/40 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20"
-                                            value={item.discount || ''}
-                                            placeholder="0"
-                                            onValueChange={(values) =>
-                                              updateItem(
-                                                item.lineId,
-                                                'discount',
-                                                values.floatValue || 0,
-                                              )
-                                            }
-                                          />
-                                          <span className="absolute right-2 top-1/2 -translate-y-1/2 select-none text-[11px] font-medium text-amber-500">
-                                            đ
-                                          </span>
-                                        </div>
-                                      </div>
-                                      <div>
-                                        <label className="text-foreground-muted mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em]">
-                                          CK (%)
-                                        </label>
-                                        <div className="relative">
-                                          <input
-                                            type="text"
-                                            className="bg-amber-500/8 h-8 w-full rounded-lg border border-amber-500/30 px-2.5 pr-6 text-right text-sm font-medium text-amber-400 outline-none transition-all placeholder:text-amber-500/40 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20"
-                                            placeholder="0"
-                                            value={
-                                              item.discount > 0 && item.unitCost > 0
-                                                ? Math.round((item.discount / item.unitCost) * 100)
-                                                : ''
-                                            }
-                                            onChange={(e) => {
-                                              const pct = parseFloat(
-                                                e.target.value.replace(/[^\d.]/g, ''),
-                                              )
-                                              const val = isNaN(pct)
-                                                ? 0
-                                                : Math.round(
-                                                    (item.unitCost *
-                                                      Math.min(100, Math.max(0, pct))) /
-                                                      100,
-                                                  )
-                                              updateItem(item.lineId, 'discount', val)
-                                            }}
-                                          />
-                                          <span className="absolute right-2 top-1/2 -translate-y-1/2 select-none text-[11px] font-medium text-amber-500">
-                                            %
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </div>
-                                    {(item.discount ?? 0) > 0 && (
-                                      <div className="border-border flex items-center justify-between border-t pt-2 text-xs">
-                                        <span className="text-foreground-muted">Giảm giá:</span>
-                                        <span className="font-bold text-amber-400">
-                                          -{item.discount.toLocaleString('vi-VN')}đ (
-                                          {Math.round((item.discount / item.unitCost) * 100)}%)
+                                      <div className="relative">
+                                        <NumericFormat
+                                          thousandSeparator="."
+                                          decimalSeparator=","
+                                          allowNegative={false}
+                                          className="h-8 w-full rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 pr-6 text-right text-sm font-medium text-amber-700 outline-none transition-all placeholder:text-amber-500/40 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 dark:text-amber-300"
+                                          value={item.discount || ''}
+                                          placeholder="0"
+                                          onValueChange={(values) =>
+                                            updateItem(
+                                              item.lineId,
+                                              'discount',
+                                              values.floatValue || 0,
+                                            )
+                                          }
+                                        />
+                                        <span className="absolute right-2 top-1/2 -translate-y-1/2 select-none text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                          đ
                                         </span>
                                       </div>
-                                    )}
+                                    </div>
+                                    <div>
+                                      <label className="text-foreground-muted mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em]">
+                                        CK (%)
+                                      </label>
+                                      <div className="relative">
+                                        <input
+                                          type="text"
+                                          className="h-8 w-full rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 pr-6 text-right text-sm font-medium text-amber-700 outline-none transition-all placeholder:text-amber-500/40 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 dark:text-amber-300"
+                                          placeholder="0"
+                                          value={
+                                            item.discount > 0 && item.unitCost > 0
+                                              ? Math.round((item.discount / item.unitCost) * 100)
+                                              : ''
+                                          }
+                                          onChange={(e) => {
+                                            const pct = parseFloat(
+                                              e.target.value.replace(/[^\d.]/g, ''),
+                                            )
+                                            const val = isNaN(pct)
+                                              ? 0
+                                              : Math.round(
+                                                  (item.unitCost *
+                                                    Math.min(100, Math.max(0, pct))) /
+                                                    100,
+                                                )
+                                            updateItem(item.lineId, 'discount', val)
+                                          }}
+                                        />
+                                        <span className="absolute right-2 top-1/2 -translate-y-1/2 select-none text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                          %
+                                        </span>
+                                      </div>
+                                    </div>
                                   </div>
+                                  {(item.discount ?? 0) > 0 && (
+                                    <div className="border-border flex items-center justify-between border-t pt-2 text-xs">
+                                      <span className="text-foreground-muted">Giảm giá:</span>
+                                      <span className="font-bold text-amber-700 dark:text-amber-300">
+                                        -{item.discount.toLocaleString('vi-VN')}đ (
+                                        {Math.round((item.discount / item.unitCost) * 100)}%)
+                                      </span>
+                                    </div>
+                                  )}
                                 </div>
-                              </>
+                              </div>
                             ) : null}
                             <div
                               className="group/price relative flex cursor-pointer flex-col items-end"
@@ -1767,7 +1797,7 @@ export function CreateReceiptForm({ mode = 'create', receiptId }: CreateReceiptF
           </div>
 
           {/* ── RIGHT SIDEBAR ──────────────────────────────────────────────────── */}
-          <div className="border-border bg-background flex min-h-0 w-[420px] shrink-0 flex-col overflow-hidden border-l">
+          <div className="border-border bg-background-secondary flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-t lg:w-[420px] lg:border-l lg:border-t-0">
             {/* Totals */}
             <div className="border-border space-y-2.5 border-b px-3 py-3">
               <div className="flex items-center justify-between">

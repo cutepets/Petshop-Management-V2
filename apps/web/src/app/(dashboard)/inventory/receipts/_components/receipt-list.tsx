@@ -24,7 +24,13 @@ import { confirmDialog } from '@/components/ui/confirmation-provider'
 type DisplayColumnId = 'code' | 'date' | 'supplier' | 'total' | 'status'
 type PinFilterId = never
 
-const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boolean; width?: string; minWidth?: string }> = [
+const COLUMN_OPTIONS: Array<{
+  id: DisplayColumnId
+  label: string
+  sortable?: boolean
+  width?: string
+  minWidth?: string
+}> = [
   { id: 'code', label: 'Mã phiếu', sortable: true, width: 'w-44' },
   { id: 'date', label: 'Ngày', sortable: true, width: 'w-44' },
   { id: 'supplier', label: 'Nhà cung cấp', sortable: true, minWidth: 'min-w-[220px]' },
@@ -32,20 +38,42 @@ const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boo
   { id: 'status', label: 'Trạng thái', width: 'w-44' },
 ]
 
-const SORTABLE_COLUMNS = new Set<DisplayColumnId>(COLUMN_OPTIONS.filter((column) => column.sortable).map((column) => column.id))
+const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
+  COLUMN_OPTIONS.filter((column) => column.sortable).map((column) => column.id),
+)
 
 function getReceiptStatusBadge(status?: string | null) {
   switch (status) {
     case 'FULL_RECEIVED':
-      return <span className="badge badge-success"><CheckCircle2 size={11} /> Đã nhập đủ</span>
+      return (
+        <span className="badge badge-success">
+          <CheckCircle2 size={11} /> Đã nhập đủ
+        </span>
+      )
     case 'PARTIAL_RECEIVED':
-      return <span className="badge badge-info"><Clock size={11} /> Nhập dở</span>
+      return (
+        <span className="badge badge-info">
+          <Clock size={11} /> Nhập dở
+        </span>
+      )
     case 'SHORT_CLOSED':
-      return <span className="badge badge-warning"><Clock size={11} /> Chốt thiếu</span>
+      return (
+        <span className="badge badge-warning">
+          <Clock size={11} /> Chốt thiếu
+        </span>
+      )
     case 'CANCELLED':
-      return <span className="badge badge-error"><XCircle size={11} /> Đã hủy</span>
+      return (
+        <span className="badge badge-error">
+          <XCircle size={11} /> Đã hủy
+        </span>
+      )
     default:
-      return <span className="badge badge-warning"><Clock size={11} /> Nháp</span>
+      return (
+        <span className="badge badge-warning">
+          <Clock size={11} /> Nháp
+        </span>
+      )
   }
 }
 
@@ -58,22 +86,34 @@ export function ReceiptList() {
   const { hasPermission, isLoading: isAuthLoading, isSuperAdmin } = useAuthorization()
   const canReadReceipts = hasPermission('stock_receipt.read')
   const canCreateReceipt = hasPermission('stock_receipt.create')
-  const canViewImportCost = hasPermission('stock_receipt.cost.read') || hasPermission('inventory.cost.read')
+  const canViewImportCost =
+    hasPermission('stock_receipt.cost.read') || hasPermission('inventory.cost.read')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
-    initialVisibleColumns: canViewImportCost ? ['code', 'date', 'supplier', 'total', 'status'] : ['code', 'date', 'supplier', 'status'],
+    initialVisibleColumns: canViewImportCost
+      ? ['code', 'date', 'supplier', 'total', 'status']
+      : ['code', 'date', 'supplier', 'status'],
     initialTopFilterVisibility: {},
     storageKey: 'receipt-list-columns-v1',
   })
 
-  const { columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } = dataListState
+  const { columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } =
+    dataListState
 
   const { data, isLoading } = useQuery({
-    queryKey: ['receipts', search, page, pageSize, columnSort.columnId, columnSort.direction, urlProductId],
+    queryKey: [
+      'receipts',
+      search,
+      page,
+      pageSize,
+      columnSort.columnId,
+      columnSort.direction,
+      urlProductId,
+    ],
     queryFn: () =>
       stockApi.getReceipts({
         search,
@@ -92,13 +132,24 @@ export function ReceiptList() {
   }, [data])
   const totalPages = (data as any)?.data?.totalPages ?? 1
   const total = (data as any)?.data?.total ?? receipts.length
-  const visibleRowIds = useMemo(() => receipts.map((receipt: any) => `receipt:${receipt.id}`), [receipts])
+  const visibleRowIds = useMemo(
+    () => receipts.map((receipt: any) => `receipt:${receipt.id}`),
+    [receipts],
+  )
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
   const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + receipts.length)
 
-  const { selectedRowIds, toggleRowSelection, toggleSelectAllVisible, clearSelection, allVisibleSelected } =
-    useDataListSelection(visibleRowIds)
-  const selectedReceiptIds = useMemo(() => Array.from(selectedRowIds).map((rowId) => rowId.replace(/^receipt:/, '')), [selectedRowIds])
+  const {
+    selectedRowIds,
+    toggleRowSelection,
+    toggleSelectAllVisible,
+    clearSelection,
+    allVisibleSelected,
+  } = useDataListSelection(visibleRowIds)
+  const selectedReceiptIds = useMemo(
+    () => Array.from(selectedRowIds).map((rowId) => rowId.replace(/^receipt:/, '')),
+    [selectedRowIds],
+  )
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => stockApi.bulkDeleteReceipts(ids),
@@ -109,7 +160,8 @@ export function ReceiptList() {
   })
 
   const bulkUpdateMutation = useMutation({
-    mutationFn: (payload: { ids: string[]; updates: any }) => stockApi.bulkUpdateReceipts(payload.ids, payload.updates),
+    mutationFn: (payload: { ids: string[]; updates: any }) =>
+      stockApi.bulkUpdateReceipts(payload.ids, payload.updates),
     onSuccess: () => {
       clearSelection()
       queryClient.invalidateQueries({ queryKey: ['receipts'] })
@@ -134,11 +186,19 @@ export function ReceiptList() {
   }, [canReadReceipts, isAuthLoading, router])
 
   if (isAuthLoading) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Dang kiem tra quyen truy cap...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center">
+        Dang kiem tra quyen truy cap...
+      </div>
+    )
   }
 
   if (!canReadReceipts) {
-    return <div className="flex h-64 items-center justify-center text-foreground-muted">Dang chuyen huong...</div>
+    return (
+      <div className="text-foreground-muted flex h-64 items-center justify-center">
+        Dang chuyen huong...
+      </div>
+    )
   }
 
   return (
@@ -160,7 +220,9 @@ export function ReceiptList() {
             sortableColumns={SORTABLE_COLUMNS}
             draggingColumnId={draggingColumnId}
             onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
-            onReorder={(sourceId, targetId) => dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)}
+            onReorder={(sourceId, targetId) =>
+              dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)
+            }
             onToggleSort={(id) => dataListState.toggleColumnSort(id as DisplayColumnId)}
             onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
             onDragEnd={() => dataListState.setDraggingColumnId(null)}
@@ -168,7 +230,11 @@ export function ReceiptList() {
         }
         extraActions={
           canCreateReceipt ? (
-            <button onClick={() => router.push('/inventory/receipts/new')} className="btn-primary liquid-button h-11 rounded-xl px-4 text-sm">
+            <button
+              type="button"
+              onClick={() => router.push('/inventory/receipts/new')}
+              className="bg-primary-600 shadow-xs hover:bg-primary-700 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold text-white transition-colors"
+            >
               <Plus size={15} /> Tạo phiếu nhập
             </button>
           ) : null
@@ -181,7 +247,7 @@ export function ReceiptList() {
           <span className="flex-1">Đang lọc phiếu nhập theo sản phẩm</span>
           <button
             onClick={() => router.push('/inventory/receipts')}
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium hover:bg-amber-500/20 transition-colors"
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors hover:bg-amber-500/20"
           >
             <X size={12} /> Xóa bộ lọc
           </button>
@@ -218,16 +284,22 @@ export function ReceiptList() {
           selectedRowIds.size > 0 ? (
             <DataListBulkBar selectedCount={selectedRowIds.size} onClear={clearSelection}>
               <select
-                className="h-8 rounded-lg border border-border bg-background-secondary px-3 text-xs font-semibold text-foreground"
+                className="border-border bg-background-secondary text-foreground h-8 rounded-lg border px-3 text-xs font-semibold"
                 defaultValue=""
                 disabled={bulkUpdateMutation.isPending}
                 onChange={(event) => {
                   const value = event.target.value
                   event.target.value = ''
-                  if (value) bulkUpdateMutation.mutate({ ids: selectedReceiptIds, updates: { receiptStatus: value, status: value } })
+                  if (value)
+                    bulkUpdateMutation.mutate({
+                      ids: selectedReceiptIds,
+                      updates: { receiptStatus: value, status: value },
+                    })
                 }}
               >
-                <option value="" disabled>Trạng thái</option>
+                <option value="" disabled>
+                  Trạng thái
+                </option>
                 <option value="DRAFT">Nháp</option>
                 <option value="FULL_RECEIVED">Đã nhập đủ</option>
                 <option value="PARTIAL_RECEIVED">Nhập dở</option>
@@ -240,12 +312,16 @@ export function ReceiptList() {
                   aria-label="Xóa DB"
                   title="Xóa DB"
                   onClick={async () => {
-                    if (await confirmDialog(`Xóa vĩnh viễn ${selectedReceiptIds.length} phiếu nhập đã chọn?`)) {
+                    if (
+                      await confirmDialog(
+                        `Xóa vĩnh viễn ${selectedReceiptIds.length} phiếu nhập đã chọn?`,
+                      )
+                    ) {
                       bulkDeleteMutation.mutate(selectedReceiptIds)
                     }
                   }}
                   disabled={bulkDeleteMutation.isPending}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-error/20 bg-error/10 text-error transition-colors hover:bg-error/15 disabled:opacity-50"
+                  className="border-error/20 bg-error/10 text-error hover:bg-error/15 flex h-8 w-8 items-center justify-center rounded-lg border transition-colors disabled:opacity-50"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -260,54 +336,70 @@ export function ReceiptList() {
           return (
             <tr
               key={receipt.id}
-              className={`group cursor-pointer border-b border-border/50 transition-colors hover:bg-background-secondary/50 ${isSelected ? 'bg-primary-500/5' : ''}`}
-              onClick={() => router.push(`/inventory/receipts/${receipt.receiptNumber || receipt.id}`)}
+              className={`border-border/50 hover:bg-background-tertiary/60 group h-9 cursor-pointer border-b text-[13px] transition-colors ${isSelected ? 'bg-primary-500/5' : ''}`}
+              onClick={() =>
+                router.push(`/inventory/receipts/${receipt.receiptNumber || receipt.id}`)
+              }
             >
-              <td className="w-10 px-3 py-3" onClick={(event) => event.stopPropagation()}>
-                <TableCheckbox checked={isSelected} onCheckedChange={(_checked, shiftKey) => toggleRowSelection(rowId, shiftKey)} />
+              <td className="w-10 px-3 py-1.5" onClick={(event) => event.stopPropagation()}>
+                <TableCheckbox
+                  checked={isSelected}
+                  onCheckedChange={(_checked, shiftKey) => toggleRowSelection(rowId, shiftKey)}
+                />
               </td>
               {activeColumns.map(({ id: columnId }) => {
                 switch (columnId) {
                   case 'code':
                     return (
-                      <td key={columnId} className="w-44 px-3 py-3">
-                        <div className="font-mono font-medium text-primary-500 group-hover:underline">
+                      <td key={columnId} className="w-44 px-3 py-1.5">
+                        <div className="text-primary-600 dark:text-primary-400 font-mono font-semibold group-hover:underline">
                           {receipt.receiptNumber || receipt.id.substring(0, 8).toUpperCase()}
                         </div>
                       </td>
                     )
                   case 'date':
                     return (
-                      <td key={columnId} className="w-44 px-3 py-3 text-sm text-foreground">
+                      <td
+                        key={columnId}
+                        className="text-foreground-base w-44 px-3 py-1.5 tabular-nums"
+                      >
                         {dayjs(receipt.receivedAt || receipt.createdAt).format('DD/MM/YYYY HH:mm')}
                       </td>
                     )
                   case 'supplier':
                     return (
-                      <td key={columnId} className="min-w-[220px] px-3 py-3">
-                        <div className="font-medium text-foreground">{receipt.supplier?.name || 'Chưa chọn NCC'}</div>
-                        <div className="mt-1 text-xs text-foreground-muted">{receipt.branch?.name || 'Tổng công ty'}</div>
+                      <td key={columnId} className="min-w-[220px] px-3 py-1.5">
+                        <div className="text-foreground-base font-medium">
+                          {receipt.supplier?.name || 'Chưa chọn NCC'}
+                        </div>
+                        <div className="text-foreground-muted text-[11.5px]">
+                          {receipt.branch?.name || 'Tổng công ty'}
+                        </div>
                       </td>
                     )
                   case 'total':
                     return (
-                      <td key={columnId} className="w-40 px-3 py-3 text-right">
-                        <div className="font-bold text-foreground">
+                      <td key={columnId} className="w-40 px-3 py-1.5 text-right tabular-nums">
+                        <div className="text-foreground-base font-bold">
                           {canViewImportCost
                             ? `${Number(receipt.totalReceivedAmount || receipt.totalAmount || 0).toLocaleString('vi-VN')}đ`
                             : '--'}
                         </div>
                         {canViewImportCost ? (
-                          <div className="mt-1 text-xs text-foreground-muted">Nợ {Number(receipt.debtAmount || 0).toLocaleString('vi-VN')}đ</div>
+                          <div className="text-foreground-muted text-[11.5px]">
+                            Nợ {Number(receipt.debtAmount || 0).toLocaleString('vi-VN')}đ
+                          </div>
                         ) : null}
                       </td>
                     )
                   case 'status':
                     return (
-                      <td key={columnId} className="w-44 px-3 py-3">
-                        <div className="space-y-1">
+                      <td key={columnId} className="w-44 px-3 py-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           {getReceiptStatusBadge(receipt.receiptStatus || receipt.status)}
-                          <div className="text-[11px] text-foreground-muted">{receipt.paymentStatus || 'UNPAID'}</div>
+                          <span className="text-foreground-muted text-[11px]">
+                            {receipt.paymentStatus || 'UNPAID'}
+                          </span>
                         </div>
                       </td>
                     )
@@ -317,7 +409,6 @@ export function ReceiptList() {
           )
         })}
       </DataListTable>
-
     </DataListShell>
   )
 }

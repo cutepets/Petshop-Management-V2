@@ -2,19 +2,32 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ImagePlus, Loader2, Minus, PackagePlus, Plus, RefreshCw, Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
+  DataListBulkBar,
   DataListColumnPanel,
+  DataListPagination,
   DataListShell,
+  DataListTable,
   DataListToolbar,
+  TableCheckbox,
   toolbarSelectClass,
   useDataListCore,
+  useDataListSelection,
 } from '@petshop/ui/data-list'
 import { PageContainer } from '@/components/layout/PageLayout'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { uploadApi } from '@/lib/api'
 import { comboApi, type ComboComponentPayload } from '@/lib/api/combo.api'
@@ -23,13 +36,20 @@ import { inventoryApi } from '@/lib/api/inventory.api'
 import { extractPriceBooks, PRICE_BOOK_QUERY_KEY } from '@/lib/price-books'
 import { ImageCell } from './product-list.cells'
 import { CatalogExcelActionMenu } from '@/components/catalog/CatalogExcelActionMenu'
-import { CatalogExcelImportModal } from '@/components/catalog/CatalogExcelImportModal'
 import {
   downloadComboTemplate,
   exportComboWorkbook,
   parseComboExcel,
   type ParsedComboExcel,
 } from '@/lib/catalog-excel/combo-excel'
+
+const CatalogExcelImportModal = dynamic(
+  () =>
+    import('@/components/catalog/CatalogExcelImportModal').then(
+      (mod) => mod.CatalogExcelImportModal,
+    ),
+  { ssr: false },
+) as typeof import('@/components/catalog/CatalogExcelImportModal').CatalogExcelImportModal
 
 type DraftComponent = ComboComponentPayload & { key: string }
 type ProductChoice = {
@@ -41,13 +61,19 @@ type ProductChoice = {
 }
 type ComboColumn = 'image' | 'code' | 'name' | 'price' | 'availability' | 'status'
 
-const COMBO_COLUMNS: Array<{ id: ComboColumn; label: string }> = [
-  { id: 'image', label: 'Ảnh' },
-  { id: 'code', label: 'Mã Combo' },
-  { id: 'name', label: 'Combo' },
-  { id: 'price', label: 'Giá bán' },
-  { id: 'availability', label: 'Tồn có thể bán' },
-  { id: 'status', label: 'Trạng thái' },
+const COMBO_COLUMNS: Array<{
+  id: ComboColumn
+  label: string
+  width?: string
+  minWidth?: string
+  align?: 'left' | 'center' | 'right'
+}> = [
+  { id: 'image', label: 'Ảnh', width: 'w-16' },
+  { id: 'code', label: 'Mã Combo', minWidth: 'min-w-[120px]' },
+  { id: 'name', label: 'Combo', minWidth: 'min-w-[260px]' },
+  { id: 'price', label: 'Giá bán', minWidth: 'min-w-[120px]', align: 'right' },
+  { id: 'availability', label: 'Tồn có thể bán', minWidth: 'min-w-[130px]', align: 'right' },
+  { id: 'status', label: 'Trạng thái', minWidth: 'min-w-[120px]' },
 ]
 
 function formatMoney(value: number) {
@@ -134,7 +160,7 @@ function ProductSearchBox({
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder={placeholder}
-        className="border-border bg-background focus:border-primary-500 h-10 w-full rounded-lg border pl-9 pr-3 text-sm outline-none"
+        className={`${uiInputClass} pl-9 pr-3`}
       />
       {matches.length > 0 && (
         <div className="border-border bg-background-secondary absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-72 overflow-y-auto rounded-lg border p-1 shadow-xl">
@@ -191,6 +217,8 @@ export function ComboCatalog() {
   const [imageUploading, setImageUploading] = useState(false)
   const [components, setComponents] = useState<DraftComponent[]>([])
   const [showExcelImport, setShowExcelImport] = useState(false)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
 
   const dataListState = useDataListCore<ComboColumn, 'status'>({
     initialColumnOrder: COMBO_COLUMNS.map((column) => column.id),
@@ -251,6 +279,33 @@ export function ComboCatalog() {
       }),
     [combosQuery.data?.items, status],
   )
+  const totalCombos = combos.length
+  const totalPages = Math.max(1, Math.ceil(totalCombos / pageSize))
+  const currentPage = Math.min(page, totalPages)
+  const pagedCombos = useMemo(
+    () => combos.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [combos, currentPage, pageSize],
+  )
+  const visibleRowIds = useMemo(() => pagedCombos.map((combo: any) => combo.id), [pagedCombos])
+  const {
+    selectedRowIds,
+    toggleRowSelection,
+    toggleSelectAllVisible,
+    clearSelection,
+    allVisibleSelected,
+  } = useDataListSelection(visibleRowIds)
+  const visibleTableColumns = useMemo(
+    () =>
+      orderedVisibleColumns.flatMap((columnId) => {
+        const col = COMBO_COLUMNS.find((item) => item.id === columnId)
+        return col ? [col] : []
+      }),
+    [orderedVisibleColumns],
+  )
+
+  useEffect(() => {
+    setPage(1)
+  }, [search, status])
   const availabilityListQuery = useQuery({
     queryKey: ['combo-availability-list', combos.map((combo: any) => combo.id)],
     queryFn: async () => {
@@ -416,7 +471,7 @@ export function ComboCatalog() {
   }
 
   return (
-    <PageContainer maxWidth="full" variant="data-list" className="overflow-auto py-1">
+    <PageContainer maxWidth="full" variant="data-list">
       <DataListShell>
         <DataListToolbar
           searchValue={search}
@@ -458,7 +513,7 @@ export function ComboCatalog() {
               <button
                 type="button"
                 onClick={() => combosQuery.refetch()}
-                className="border-border bg-background-secondary text-foreground-muted hover:border-primary-500/60 inline-flex h-11 w-11 items-center justify-center rounded-xl border"
+                className="border-input-border bg-background-secondary text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors"
                 title="Làm mới"
                 aria-label="Làm mới danh sách Combo"
               >
@@ -468,7 +523,7 @@ export function ComboCatalog() {
                 <button
                   type="button"
                   onClick={() => setShowCreate(true)}
-                  className="btn-primary inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
+                  className={`${uiButtonPrimaryClass} h-9 whitespace-nowrap px-3 text-[12.5px]`}
                 >
                   <Plus size={16} /> Tạo Combo
                 </button>
@@ -477,456 +532,477 @@ export function ComboCatalog() {
           }
         />
 
-        <div className="border-border/70 bg-background-secondary overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-[1000px] text-left text-sm">
-            <thead className="bg-background text-foreground-muted text-xs uppercase">
-              <tr>
-                {orderedVisibleColumns.map((columnId) => (
-                  <th key={columnId} className="whitespace-nowrap px-3 py-3">
-                    {COMBO_COLUMNS.find((column) => column.id === columnId)?.label}
-                  </th>
-                ))}
+        <DataListTable
+          columns={visibleTableColumns}
+          isLoading={combosQuery.isLoading}
+          isEmpty={pagedCombos.length === 0}
+          emptyText="Chưa có Combo"
+          allSelected={allVisibleSelected}
+          onSelectAll={toggleSelectAllVisible}
+          bulkBar={
+            selectedRowIds.size > 0 ? (
+              <DataListBulkBar selectedCount={selectedRowIds.size} onClear={clearSelection}>
+                <span className="text-foreground-muted text-xs font-medium">
+                  Đã chọn {selectedRowIds.size} Combo
+                </span>
+              </DataListBulkBar>
+            ) : undefined
+          }
+          footer={
+            <DataListPagination
+              page={currentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              total={totalCombos}
+              rangeStart={totalCombos === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+              rangeEnd={Math.min(totalCombos, currentPage * pageSize)}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                setPage(1)
+              }}
+              attachedToTable
+              totalItemText={
+                <p className="text-foreground-muted shrink-0 text-xs">
+                  Tổng <strong className="text-foreground-base">{totalCombos}</strong> Combo
+                </p>
+              }
+            />
+          }
+        >
+          {pagedCombos.map((combo: any) => {
+            const version = combo.versions?.[0]
+            const isSelected = selectedRowIds.has(combo.id)
+            return (
+              <tr
+                key={combo.id}
+                className="border-border/60 hover:bg-background-tertiary/50 border-b align-middle transition-colors"
+              >
+                <td className="px-4 py-1.5">
+                  <TableCheckbox
+                    checked={isSelected}
+                    onCheckedChange={(_, shiftKey) => toggleRowSelection(combo.id, shiftKey)}
+                  />
+                </td>
+                {orderedVisibleColumns.map((columnId) => {
+                  switch (columnId) {
+                    case 'image':
+                      return (
+                        <td key={columnId} className="px-3 py-1.5">
+                          <ImageCell image={combo.image} size="sm" />
+                        </td>
+                      )
+                    case 'code':
+                      return (
+                        <td key={columnId} className="px-3 py-1.5 font-mono text-[12.5px]">
+                          {combo.code}
+                        </td>
+                      )
+                    case 'name':
+                      return (
+                        <td
+                          key={columnId}
+                          className="min-w-[260px] px-3 py-1.5 text-[13px] font-semibold"
+                        >
+                          <Link
+                            href={`/products/combos/${combo.id}`}
+                            className="hover:text-primary-500 block truncate transition-colors"
+                          >
+                            {combo.name}
+                          </Link>
+                        </td>
+                      )
+                    case 'price':
+                      return (
+                        <td
+                          key={columnId}
+                          className="text-primary-600 dark:text-primary-400 whitespace-nowrap px-3 py-1.5 text-right text-[13px] font-semibold tabular-nums"
+                        >
+                          {version ? formatMoney(Number(version.basePrice ?? 0)) : '—'}
+                        </td>
+                      )
+                    case 'availability':
+                      return (
+                        <td
+                          key={columnId}
+                          className="px-3 py-1.5 text-right text-[13px] tabular-nums"
+                        >
+                          {version
+                            ? availabilityListQuery.isLoading
+                              ? '...'
+                              : (availabilityListQuery.data?.[combo.id]?.availableCombos ?? '—')
+                            : '—'}
+                        </td>
+                      )
+                    case 'status':
+                      return (
+                        <td key={columnId} className="px-3 py-1.5">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${combo.isActive === false ? 'bg-background-tertiary text-foreground-muted' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}`}
+                          >
+                            {combo.isActive === false ? 'Ngừng bán' : 'Có thể bán'}
+                          </span>
+                        </td>
+                      )
+                  }
+                })}
               </tr>
-            </thead>
-            <tbody className="divide-border/60 divide-y">
-              {combosQuery.isLoading ? (
-                <tr>
-                  <td colSpan={orderedVisibleColumns.length} className="px-4 py-10 text-center">
-                    <Loader2 className="mx-auto animate-spin" size={20} />
-                  </td>
-                </tr>
-              ) : combos.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={orderedVisibleColumns.length}
-                    className="text-foreground-muted px-4 py-10 text-center"
-                  >
-                    Chưa có Combo
-                  </td>
-                </tr>
-              ) : (
-                combos.map((combo: any) => {
-                  const version = combo.versions?.[0]
-                  return (
-                    <tr key={combo.id} className="hover:bg-background/70">
-                      {orderedVisibleColumns.map((columnId) => {
-                        switch (columnId) {
-                          case 'image':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5">
-                                <ImageCell image={combo.image} />
-                              </td>
-                            )
-                          case 'code':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5 font-mono text-xs">
-                                {combo.code}
-                              </td>
-                            )
-                          case 'name':
-                            return (
-                              <td
-                                key={columnId}
-                                className="min-w-[260px] px-3 py-2.5 font-semibold"
-                              >
-                                <Link
-                                  href={`/products/combos/${combo.id}`}
-                                  className="hover:text-primary-500 block truncate transition-colors"
-                                >
-                                  {combo.name}
-                                </Link>
-                              </td>
-                            )
-                          case 'price':
-                            return (
-                              <td key={columnId} className="whitespace-nowrap px-3 py-2.5">
-                                {version ? formatMoney(Number(version.basePrice ?? 0)) : '—'}
-                              </td>
-                            )
-                          case 'availability':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5">
-                                {version
-                                  ? availabilityListQuery.isLoading
-                                    ? '...'
-                                    : (availabilityListQuery.data?.[combo.id]?.availableCombos ??
-                                      '—')
-                                  : '—'}
-                              </td>
-                            )
-                          case 'status':
-                            return (
-                              <td key={columnId} className="px-3 py-2.5">
-                                <span
-                                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${combo.isActive === false ? 'bg-foreground-muted/10 text-foreground-muted' : 'bg-emerald-500/10 text-emerald-600'}`}
-                                >
-                                  {combo.isActive === false ? 'Ngừng bán' : 'Có thể bán'}
-                                </span>
-                              </td>
-                            )
-                        }
-                      })}
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+            )
+          })}
+        </DataListTable>
       </DataListShell>
 
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="border-border bg-background-secondary max-h-[94vh] w-full max-w-6xl overflow-y-auto rounded-2xl border p-5 shadow-xl">
-            <div className="mb-5 flex items-start justify-between">
-              <div>
-                <h2 className="text-lg font-semibold">Tạo Combo</h2>
-                <p className="text-foreground-muted text-sm">
-                  Cấu hình giá, ảnh và thành phần của gói.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCreate(false)}
-                className="text-foreground-muted hover:bg-background inline-flex h-8 w-8 items-center justify-center rounded-lg"
-                title="Đóng"
-                aria-label="Đóng"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="text-sm">
-                Mã Combo
-                <input
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
-                  placeholder="COMBO-001"
-                />
-              </label>
-              <label className="text-sm">
-                Tên Combo
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
-                  placeholder="Gói chăm sóc cơ bản"
-                />
-              </label>
-              <label className="text-sm md:col-span-2">
-                Mô tả
-                <textarea
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  className="border-border bg-background mt-1 min-h-20 w-full rounded-lg border px-3 py-2"
-                  placeholder="Mô tả ngắn về gói Combo"
-                />
-              </label>
-              <div className="text-sm md:col-span-2">
-                <span>Ảnh Combo</span>
-                <div className="border-border bg-background mt-1 flex items-center gap-3 rounded-lg border border-dashed p-3">
-                  {image ? (
-                    <Image
-                      src={image}
-                      alt="Ảnh Combo"
-                      width={72}
-                      height={72}
-                      unoptimized
-                      className="h-[72px] w-[72px] rounded-lg object-cover"
-                    />
-                  ) : (
-                    <div className="bg-background-secondary text-foreground-muted flex h-[72px] w-[72px] items-center justify-center rounded-lg">
-                      <ImagePlus size={24} />
-                    </div>
-                  )}
-                  <label className="border-border hover:border-primary-500/60 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold">
-                    <ImagePlus size={15} /> {imageUploading ? 'Đang tải...' : 'Chọn ảnh'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      disabled={imageUploading}
-                      onChange={async (event) => {
-                        const file = event.target.files?.[0]
-                        event.target.value = ''
-                        if (!file) return
-                        setImageUploading(true)
-                        try {
-                          setImage(
-                            await uploadApi.uploadImage(file, {
-                              scope: 'combos',
-                              ownerType: 'COMBO',
-                              ownerId: 'new-combo',
-                              fieldName: 'image',
-                              displayName: name || 'combo',
-                            }),
-                          )
-                        } catch (error: any) {
-                          toast.error(error?.message || 'Không thể tải ảnh')
-                        } finally {
-                          setImageUploading(false)
-                        }
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-              <label className="flex cursor-pointer items-center gap-3 text-sm md:col-span-2">
-                <span
-                  className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${isActive ? 'bg-primary-500' : 'bg-border'}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(event) => setIsActive(event.target.checked)}
-                    className="sr-only"
-                    role="switch"
-                    aria-checked={isActive}
-                  />
-                  <span
-                    aria-hidden
-                    className={`absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow transition-transform ${isActive ? 'translate-x-5' : ''}`}
-                  />
-                </span>
-                <span>
-                  <span className="block font-medium">{isActive ? 'Có thể bán' : 'Ngừng bán'}</span>
-                  <span className="text-foreground-muted block text-xs">
-                    Cho phép Combo xuất hiện trong các luồng bán hàng.
-                  </span>
-                </span>
-              </label>
-            </div>
-
-            <div className="border-border mt-5 border-t pt-4">
-              <div className="mb-3">
-                <h3 className="font-semibold">Bảng giá Combo</h3>
-                <p className="text-foreground-muted text-xs">
-                  Mỗi bảng giá có một giá riêng; giá bán cơ bản dùng bảng giá bán lẻ.
-                </p>
-              </div>
-              {priceBooks.length > 0 ? (
-                <div className="grid gap-3 md:grid-cols-3">
-                  {priceBooks.map((priceBook: any) => (
-                    <label key={priceBook.id} className="text-sm">
-                      {priceBook.name}
-                      <input
-                        type="number"
-                        min="0"
-                        value={priceBookPrices[priceBook.id] ?? 0}
-                        onChange={(event) =>
-                          setPriceBookPrices((current) => ({
-                            ...current,
-                            [priceBook.id]: Math.max(0, Number(event.target.value) || 0),
-                          }))
-                        }
-                        className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
-                      />
-                    </label>
-                  ))}
-                </div>
+      <AppDialog
+        open={showCreate}
+        onOpenChange={(open) => {
+          if (!open) setShowCreate(false)
+        }}
+        title="Tạo Combo"
+        description="Cấu hình giá, ảnh và thành phần của gói."
+        contentClassName="max-w-6xl"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowCreate(false)}
+              className={uiButtonSecondaryClass}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={createMutation.isPending || imageUploading || !canSave}
+              onClick={() => createMutation.mutate()}
+              className={uiButtonPrimaryClass}
+            >
+              {createMutation.isPending ? (
+                <Loader2 className="animate-spin" size={15} />
               ) : (
-                <label className="text-sm">
-                  Giá bán cơ bản
+                <PackagePlus size={15} />
+              )}{' '}
+              Lưu Combo
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="grid min-w-0 gap-3 md:grid-cols-2">
+            <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+              Mã Combo
+              <input
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                className={`${uiInputClass} mt-1`}
+                placeholder="COMBO-001"
+              />
+            </label>
+            <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+              Tên Combo
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className={`${uiInputClass} mt-1`}
+                placeholder="Gói chăm sóc cơ bản"
+              />
+            </label>
+            <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold md:col-span-2">
+              Mô tả
+              <textarea
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                className={`${uiTextareaClass} mt-1 min-h-20`}
+                placeholder="Mô tả ngắn về gói Combo"
+              />
+            </label>
+            <div className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold md:col-span-2">
+              <span>Ảnh Combo</span>
+              <div className="border-border bg-background-tertiary/50 mt-1 flex items-center gap-3 rounded-xl border border-dashed p-3">
+                {image ? (
+                  <Image
+                    src={image}
+                    alt="Ảnh Combo"
+                    width={72}
+                    height={72}
+                    unoptimized
+                    className="h-[72px] w-[72px] rounded-lg object-cover"
+                  />
+                ) : (
+                  <div className="bg-background-secondary text-foreground-muted flex h-[72px] w-[72px] items-center justify-center rounded-lg">
+                    <ImagePlus size={24} />
+                  </div>
+                )}
+                <label className="border-border bg-background-secondary text-foreground-base hover:border-primary-500/60 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold">
+                  <ImagePlus size={15} /> {imageUploading ? 'Đang tải...' : 'Chọn ảnh'}
                   <input
-                    type="number"
-                    min="0"
-                    value={fallbackPrice}
-                    onChange={(event) => setFallbackPrice(event.target.value)}
-                    className="border-border bg-background mt-1 h-10 w-full rounded-lg border px-3"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={imageUploading}
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
+                      if (!file) return
+                      setImageUploading(true)
+                      try {
+                        setImage(
+                          await uploadApi.uploadImage(file, {
+                            scope: 'combos',
+                            ownerType: 'COMBO',
+                            ownerId: 'new-combo',
+                            fieldName: 'image',
+                            displayName: name || 'combo',
+                          }),
+                        )
+                      } catch (error: any) {
+                        toast.error(error?.message || 'Không thể tải ảnh')
+                      } finally {
+                        setImageUploading(false)
+                      }
+                    }}
                   />
                 </label>
-              )}
-            </div>
-
-            <div className="border-border mt-5 border-t pt-4">
-              <div className="mb-3">
-                <h3 className="font-semibold">Chọn sản phẩm</h3>
               </div>
-              <ProductSearchBox choices={productChoices} onSelect={addComponent} />
-              {productsQuery.isLoading && (
-                <p className="text-foreground-muted mt-2 text-xs">
-                  Đang tải danh sách phiên bản sản phẩm...
-                </p>
-              )}
-              <div className="border-border bg-background mt-3 overflow-x-auto rounded-lg border">
-                <table className="w-full min-w-[920px] text-left text-sm">
-                  <thead className="border-border bg-background-secondary text-foreground-muted border-b text-xs uppercase">
+            </div>
+            <label className="flex cursor-pointer items-center gap-3 text-sm md:col-span-2">
+              <span
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${isActive ? 'bg-primary-500' : 'bg-border'}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={(event) => setIsActive(event.target.checked)}
+                  className="sr-only"
+                  role="switch"
+                  aria-checked={isActive}
+                />
+                <span
+                  aria-hidden
+                  className={`absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow transition-transform ${isActive ? 'translate-x-5' : ''}`}
+                />
+              </span>
+              <span>
+                <span className="text-foreground-base block font-medium">
+                  {isActive ? 'Có thể bán' : 'Ngừng bán'}
+                </span>
+                <span className="text-foreground-muted block text-xs">
+                  Cho phép Combo xuất hiện trong các luồng bán hàng.
+                </span>
+              </span>
+            </label>
+          </div>
+
+          <div className="border-border border-t pt-4">
+            <div className="mb-3">
+              <h3 className="text-foreground-base text-[13.5px] font-semibold">Bảng giá Combo</h3>
+              <p className="text-foreground-muted text-xs">
+                Mỗi bảng giá có một giá riêng; giá bán cơ bản dùng bảng giá bán lẻ.
+              </p>
+            </div>
+            {priceBooks.length > 0 ? (
+              <div className="grid gap-3 md:grid-cols-3">
+                {priceBooks.map((priceBook: any) => (
+                  <label
+                    key={priceBook.id}
+                    className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold"
+                  >
+                    {priceBook.name}
+                    <input
+                      type="number"
+                      min="0"
+                      value={priceBookPrices[priceBook.id] ?? 0}
+                      onChange={(event) =>
+                        setPriceBookPrices((current) => ({
+                          ...current,
+                          [priceBook.id]: Math.max(0, Number(event.target.value) || 0),
+                        }))
+                      }
+                      className={`${uiInputClass} mt-1 tabular-nums`}
+                    />
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <label className="text-foreground-secondary min-w-0 text-[12.5px] font-semibold">
+                Giá bán cơ bản
+                <input
+                  type="number"
+                  min="0"
+                  value={fallbackPrice}
+                  onChange={(event) => setFallbackPrice(event.target.value)}
+                  className={`${uiInputClass} mt-1 tabular-nums`}
+                />
+              </label>
+            )}
+          </div>
+
+          <div className="border-border border-t pt-4">
+            <div className="mb-3">
+              <h3 className="text-foreground-base text-[13.5px] font-semibold">Chọn sản phẩm</h3>
+            </div>
+            <ProductSearchBox choices={productChoices} onSelect={addComponent} />
+            {productsQuery.isLoading && (
+              <p className="text-foreground-muted mt-2 text-xs">
+                Đang tải danh sách phiên bản sản phẩm...
+              </p>
+            )}
+            <div className="border-border bg-background-secondary mt-3 overflow-x-auto rounded-xl border">
+              <table className="w-full min-w-[860px] border-collapse text-left text-[13px]">
+                <thead className="border-border bg-background-tertiary text-foreground-secondary sticky top-0 z-10 border-b text-[11px] font-bold uppercase tracking-wider">
+                  <tr className="h-9">
+                    <th className="w-12 px-3 py-1.5 text-right">#</th>
+                    <th className="min-w-[300px] px-3 py-1.5">Sản phẩm</th>
+                    <th className="w-24 px-3 py-1.5">ĐVT</th>
+                    <th className="w-36 px-3 py-1.5">Số lượng</th>
+                    <th className="w-28 px-3 py-1.5 text-right">Đơn giá</th>
+                    <th className="w-24 px-3 py-1.5 text-right">Chiết khấu</th>
+                    <th className="w-32 px-3 py-1.5 text-right">Thành tiền</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-border bg-background-secondary divide-y">
+                  {components.length === 0 ? (
                     <tr>
-                      <th className="w-12 px-3 py-3">#</th>
-                      <th className="min-w-[320px] px-3 py-3">Sản phẩm</th>
-                      <th className="w-28 px-3 py-3">ĐVT</th>
-                      <th className="w-40 px-3 py-3">Số lượng</th>
-                      <th className="w-32 px-3 py-3 text-right">Đơn giá</th>
-                      <th className="w-28 px-3 py-3 text-right">Chiết khấu</th>
-                      <th className="w-36 px-3 py-3 text-right">Thành tiền</th>
+                      <td
+                        colSpan={7}
+                        className="text-foreground-muted px-4 py-8 text-center text-xs"
+                      >
+                        Tìm và chọn phiên bản sản phẩm để thêm vào Combo.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-border divide-y">
-                    {components.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={7}
-                          className="text-foreground-muted px-4 py-10 text-center text-xs"
-                        >
-                          Tìm và chọn phiên bản sản phẩm để thêm vào Combo.
-                        </td>
-                      </tr>
-                    ) : (
-                      components.map((component, index) => {
-                        const choice = productChoices.find(
-                          (item) =>
-                            item.productId === component.productId &&
-                            item.productVariantId === component.productVariantId,
-                        )
-                        const product =
-                          choice?.product ??
-                          products.find((item) => item.id === component.productId)
-                        const unitPrice = productPrice(
-                          product,
-                          component.productVariantId,
-                          retailPriceBook?.id,
-                        )
-                        const lineTotal = unitPrice * Number(component.quantity || 0)
-                        return (
-                          <tr key={component.key}>
-                            <td className="text-foreground-muted px-3 py-3">{index + 1}</td>
-                            <td className="px-3 py-2">
-                              <div className="flex min-w-0 items-center gap-3">
-                                <ImageCell
-                                  image={choice?.variant?.image ?? product?.image}
-                                  size="sm"
-                                />
-                                <div className="min-w-0">
-                                  <div className="truncate font-semibold">
-                                    {choice ? choiceLabel(choice) : productLabel(product)}
-                                  </div>
-                                  <div className="text-foreground-muted truncate text-xs">
-                                    {choice?.variant?.sku || product?.sku || 'Không có SKU'}
-                                  </div>
+                  ) : (
+                    components.map((component, index) => {
+                      const choice = productChoices.find(
+                        (item) =>
+                          item.productId === component.productId &&
+                          item.productVariantId === component.productVariantId,
+                      )
+                      const product =
+                        choice?.product ?? products.find((item) => item.id === component.productId)
+                      const unitPrice = productPrice(
+                        product,
+                        component.productVariantId,
+                        retailPriceBook?.id,
+                      )
+                      const lineTotal = unitPrice * Number(component.quantity || 0)
+                      return (
+                        <tr key={component.key} className="hover:bg-background-tertiary/40 h-10">
+                          <td className="text-foreground-muted px-3 py-1.5 text-right tabular-nums">
+                            {index + 1}
+                          </td>
+                          <td className="px-3 py-1.5">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <ImageCell
+                                image={choice?.variant?.image ?? product?.image}
+                                size="sm"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-foreground-base truncate font-semibold">
+                                  {choice ? choiceLabel(choice) : productLabel(product)}
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setComponents((current) =>
-                                      current.filter((item) => item.key !== component.key),
-                                    )
-                                  }
-                                  className="text-foreground-muted ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-red-500/10 hover:text-red-600"
-                                  title="Xóa sản phẩm"
-                                  aria-label="Xóa sản phẩm"
-                                >
-                                  <X size={15} />
-                                </button>
+                                <div className="text-foreground-muted truncate font-mono text-xs">
+                                  {choice?.variant?.sku || product?.sku || 'Không có SKU'}
+                                </div>
                               </div>
-                            </td>
-                            <td className="text-foreground-muted px-3 py-3">
-                              {choice?.variant?.unitLabel || product?.unit || 'cái'}
-                            </td>
-                            <td className="px-3 py-2">
-                              <div className="border-border bg-background-secondary inline-flex h-9 items-center rounded-lg border">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateComponent(component.key, {
-                                      quantity: Math.max(1, component.quantity - 1),
-                                    })
-                                  }
-                                  className="text-foreground-muted hover:text-foreground inline-flex h-8 w-8 items-center justify-center"
-                                  title="Giảm số lượng"
-                                  aria-label="Giảm số lượng"
-                                >
-                                  <Minus size={14} />
-                                </button>
-                                <input
-                                  type="number"
-                                  min="1"
-                                  value={component.quantity}
-                                  onChange={(event) =>
-                                    updateComponent(component.key, {
-                                      quantity: Math.max(1, Number(event.target.value) || 1),
-                                    })
-                                  }
-                                  className="border-border h-8 w-14 border-x bg-transparent text-center text-sm font-semibold outline-none"
-                                  aria-label="Số lượng"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateComponent(component.key, {
-                                      quantity: component.quantity + 1,
-                                    })
-                                  }
-                                  className="text-foreground-muted hover:text-foreground inline-flex h-8 w-8 items-center justify-center"
-                                  title="Tăng số lượng"
-                                  aria-label="Tăng số lượng"
-                                >
-                                  <Plus size={14} />
-                                </button>
-                              </div>
-                            </td>
-                            <td className="px-3 py-3 text-right font-medium">
-                              {formatMoney(unitPrice)}
-                            </td>
-                            <td className="text-foreground-muted px-3 py-3 text-right">-</td>
-                            <td className="px-3 py-3 text-right font-semibold">
-                              {formatMoney(lineTotal)}
-                            </td>
-                          </tr>
-                        )
-                      })
-                    )}
-                  </tbody>
-                </table>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setComponents((current) =>
+                                    current.filter((item) => item.key !== component.key),
+                                  )
+                                }
+                                className="text-foreground-muted ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-red-500/10 hover:text-red-600"
+                                title="Xóa sản phẩm"
+                                aria-label="Xóa sản phẩm"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                          </td>
+                          <td className="text-foreground-muted px-3 py-1.5">
+                            {choice?.variant?.unitLabel || product?.unit || 'cái'}
+                          </td>
+                          <td className="px-3 py-1.5">
+                            <div className="border-border bg-background-tertiary inline-flex h-8 items-center rounded-lg border">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateComponent(component.key, {
+                                    quantity: Math.max(1, component.quantity - 1),
+                                  })
+                                }
+                                className="text-foreground-muted hover:text-foreground-base inline-flex h-7 w-7 items-center justify-center"
+                                title="Giảm số lượng"
+                                aria-label="Giảm số lượng"
+                              >
+                                <Minus size={13} />
+                              </button>
+                              <input
+                                type="number"
+                                min="1"
+                                value={component.quantity}
+                                onChange={(event) =>
+                                  updateComponent(component.key, {
+                                    quantity: Math.max(1, Number(event.target.value) || 1),
+                                  })
+                                }
+                                className="border-border h-7 w-12 border-x bg-transparent text-center text-[13px] font-semibold tabular-nums outline-none"
+                                aria-label="Số lượng"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateComponent(component.key, {
+                                    quantity: component.quantity + 1,
+                                  })
+                                }
+                                className="text-foreground-muted hover:text-foreground-base inline-flex h-7 w-7 items-center justify-center"
+                                title="Tăng số lượng"
+                                aria-label="Tăng số lượng"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            </div>
+                          </td>
+                          <td className="px-3 py-1.5 text-right font-medium tabular-nums">
+                            {formatMoney(unitPrice)}
+                          </td>
+                          <td className="text-foreground-muted px-3 py-1.5 text-right">-</td>
+                          <td className="px-3 py-1.5 text-right font-semibold tabular-nums">
+                            {formatMoney(lineTotal)}
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="border-border grid gap-3 border-t pt-4 md:grid-cols-3">
+            <div className="border-border bg-background-tertiary/60 rounded-xl border p-3">
+              <div className="text-foreground-muted text-xs">Tổng giá thành phần</div>
+              <div className="text-foreground-base mt-1 text-base font-semibold tabular-nums">
+                {formatMoney(fixedTotal)}
               </div>
             </div>
-
-            <div className="border-border mt-5 grid gap-3 border-t pt-4 md:grid-cols-3">
-              <div className="border-border bg-background rounded-lg border p-3">
-                <div className="text-foreground-muted text-xs">Tổng giá thành phần</div>
-                <div className="mt-1 text-lg font-semibold">{formatMoney(fixedTotal)}</div>
-              </div>
-              <div className="border-border bg-background rounded-lg border p-3">
-                <div className="text-foreground-muted text-xs">Giá Combo</div>
-                <div className="mt-1 text-lg font-semibold">{formatMoney(comboPrice)}</div>
-              </div>
-              <div className="border-border bg-background rounded-lg border p-3">
-                <div className="text-foreground-muted text-xs">Chênh lệch so với thành phần</div>
-                <div
-                  className={`mt-1 text-lg font-semibold ${priceDifference < 0 ? 'text-red-600' : 'text-emerald-600'}`}
-                >
-                  {priceDifference >= 0 ? '+' : ''}
-                  {formatMoney(priceDifference)}
-                </div>
+            <div className="border-border bg-background-tertiary/60 rounded-xl border p-3">
+              <div className="text-foreground-muted text-xs">Giá Combo</div>
+              <div className="text-foreground-base mt-1 text-base font-semibold tabular-nums">
+                {formatMoney(comboPrice)}
               </div>
             </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowCreate(false)}
-                className="border-border h-10 rounded-lg border px-4 text-sm"
+            <div className="border-border bg-background-tertiary/60 rounded-xl border p-3">
+              <div className="text-foreground-muted text-xs">Chênh lệch so với thành phần</div>
+              <div
+                className={`mt-1 text-base font-semibold tabular-nums ${priceDifference < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}
               >
-                Hủy
-              </button>
-              <button
-                type="button"
-                disabled={createMutation.isPending || imageUploading || !canSave}
-                onClick={() => createMutation.mutate()}
-                className="btn-primary inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm disabled:opacity-50"
-              >
-                {createMutation.isPending ? (
-                  <Loader2 className="animate-spin" size={15} />
-                ) : (
-                  <PackagePlus size={15} />
-                )}{' '}
-                Lưu Combo
-              </button>
+                {priceDifference >= 0 ? '+' : ''}
+                {formatMoney(priceDifference)}
+              </div>
             </div>
           </div>
         </div>
-      )}
+      </AppDialog>
 
       <CatalogExcelImportModal<ParsedComboExcel>
         isOpen={showExcelImport}

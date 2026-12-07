@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,7 +8,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { stockApi } from '@/lib/api/stock.api'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import {
-
   DataListShell,
   DataListToolbar,
   DataListFilterPanel,
@@ -22,22 +21,49 @@ import {
   useDataListCore,
   useDataListSelection,
 } from '@petshop/ui/data-list'
+import { uiButtonSecondaryClass } from '@/components/ui/form-layout'
 
 // Shift label helper
 const SHIFT_LABELS: Record<string, string> = {
-  MON_A: 'T2 | A', MON_B: 'T2 | B', MON_C: 'T2 | C', MON_D: 'T2 | D',
-  TUE_A: 'T3 | A', TUE_B: 'T3 | B', TUE_C: 'T3 | C', TUE_D: 'T3 | D',
-  WED_A: 'T4 | A', WED_B: 'T4 | B', WED_C: 'T4 | C', WED_D: 'T4 | D',
-  THU_A: 'T5 | A', THU_B: 'T5 | B', THU_C: 'T5 | C', THU_D: 'T5 | D',
-  FRI_A: 'T6 | A', FRI_B: 'T6 | B', FRI_C: 'T6 | C', FRI_D: 'T6 | D',
-  SAT_A: 'T7 | A', SAT_B: 'T7 | B', SAT_C: 'T7 | C', SAT_D: 'T7 | D',
+  MON_A: 'T2 | A',
+  MON_B: 'T2 | B',
+  MON_C: 'T2 | C',
+  MON_D: 'T2 | D',
+  TUE_A: 'T3 | A',
+  TUE_B: 'T3 | B',
+  TUE_C: 'T3 | C',
+  TUE_D: 'T3 | D',
+  WED_A: 'T4 | A',
+  WED_B: 'T4 | B',
+  WED_C: 'T4 | C',
+  WED_D: 'T4 | D',
+  THU_A: 'T5 | A',
+  THU_B: 'T5 | B',
+  THU_C: 'T5 | C',
+  THU_D: 'T5 | D',
+  FRI_A: 'T6 | A',
+  FRI_B: 'T6 | B',
+  FRI_C: 'T6 | C',
+  FRI_D: 'T6 | D',
+  SAT_A: 'T7 | A',
+  SAT_B: 'T7 | B',
+  SAT_C: 'T7 | C',
+  SAT_D: 'T7 | D',
 }
 
 function formatShiftLabel(shift: string): string {
   return SHIFT_LABELS[shift] ?? shift
 }
 
-type DisplayColumnId = 'code' | 'name' | 'sellable' | 'monthlySellThrough' | 'minStock' | 'stock' | 'status' | 'countShift'
+type DisplayColumnId =
+  | 'code'
+  | 'name'
+  | 'sellable'
+  | 'monthlySellThrough'
+  | 'minStock'
+  | 'stock'
+  | 'status'
+  | 'countShift'
 type PinFilterId = 'type'
 
 type StockRow = {
@@ -61,7 +87,13 @@ type StockRow = {
   lastCountShift?: string | null
 }
 
-const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boolean; width?: string; minWidth?: string }> = [
+const COLUMN_OPTIONS: Array<{
+  id: DisplayColumnId
+  label: string
+  sortable?: boolean
+  width?: string
+  minWidth?: string
+}> = [
   { id: 'code', label: 'Mã SP', sortable: true, width: 'w-28' },
   { id: 'name', label: 'Sản phẩm / phiên bản', sortable: true, minWidth: 'min-w-[260px]' },
   { id: 'sellable', label: 'Có thể bán', sortable: true, width: 'w-32' },
@@ -72,7 +104,9 @@ const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boo
   { id: 'status', label: 'Trạng thái', sortable: true, width: 'w-32' },
 ]
 
-const SORTABLE_COLUMNS = new Set<DisplayColumnId>(COLUMN_OPTIONS.filter((column) => column.sortable).map((column) => column.id))
+const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
+  COLUMN_OPTIONS.filter((column) => column.sortable).map((column) => column.id),
+)
 
 function renderStatusBadge(status: StockRow['status']) {
   if (status === 'OUT_OF_STOCK') {
@@ -116,10 +150,25 @@ export function StockList() {
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
-    initialVisibleColumns: ['code', 'name', 'sellable', 'monthlySellThrough', 'minStock', 'stock', 'status'],
+    initialVisibleColumns: [
+      'code',
+      'name',
+      'sellable',
+      'monthlySellThrough',
+      'minStock',
+      'stock',
+      'status',
+    ],
     initialTopFilterVisibility: { type: true },
   })
-  const { topFilterVisibility, columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } = dataListState
+  const {
+    topFilterVisibility,
+    columnSort,
+    orderedVisibleColumns,
+    visibleColumns,
+    columnOrder,
+    draggingColumnId,
+  } = dataListState
 
   useEffect(() => {
     const nextSearch = searchParams.get('search') ?? ''
@@ -129,9 +178,23 @@ export function StockList() {
 
     setSearch((current) => (current !== nextSearch ? nextSearch : current))
     setFilterType((current) => (current !== nextFilterType ? nextFilterType : current))
-    setPage((current) => (Number.isFinite(nextPage) && nextPage > 0 ? (current !== nextPage ? nextPage : current) : current !== 1 ? 1 : current))
+    setPage((current) =>
+      Number.isFinite(nextPage) && nextPage > 0
+        ? current !== nextPage
+          ? nextPage
+          : current
+        : current !== 1
+          ? 1
+          : current,
+    )
     setPageSize((current) =>
-      Number.isFinite(nextPageSize) && nextPageSize > 0 ? (current !== nextPageSize ? nextPageSize : current) : current !== 20 ? 20 : current,
+      Number.isFinite(nextPageSize) && nextPageSize > 0
+        ? current !== nextPageSize
+          ? nextPageSize
+          : current
+        : current !== 20
+          ? 20
+          : current,
     )
   }, [searchParams])
 
@@ -153,12 +216,23 @@ export function StockList() {
     const currentQuery = searchParams.toString()
     const nextQuery = nextParams.toString()
     if (currentQuery !== nextQuery) {
-      router.replace(nextQuery ? `/inventory/stock?${nextQuery}` : '/inventory/stock', { scroll: false })
+      router.replace(nextQuery ? `/inventory/stock?${nextQuery}` : '/inventory/stock', {
+        scroll: false,
+      })
     }
   }, [filterType, page, pageSize, router, search, searchParams])
 
   const { data, isLoading } = useQuery({
-    queryKey: ['inventory-stock-products', search, filterType, scopedBranchId || 'all', page, pageSize, columnSort.columnId, columnSort.direction],
+    queryKey: [
+      'inventory-stock-products',
+      search,
+      filterType,
+      scopedBranchId || 'all',
+      page,
+      pageSize,
+      columnSort.columnId,
+      columnSort.direction,
+    ],
     queryFn: () =>
       stockApi.getProducts({
         search,
@@ -179,11 +253,21 @@ export function StockList() {
   const total = (data as any)?.total ?? rows.length
 
   const visibleRowIds = useMemo(() => rows.map((row) => `stock:${row.id}`), [rows])
-  const { selectedRowIds, toggleRowSelection, toggleSelectAllVisible, clearSelection, allVisibleSelected } = useDataListSelection(visibleRowIds)
-  const selectedStockIds = useMemo(() => Array.from(selectedRowIds).map((rowId) => rowId.replace(/^stock:/, '')), [selectedRowIds])
+  const {
+    selectedRowIds,
+    toggleRowSelection,
+    toggleSelectAllVisible,
+    clearSelection,
+    allVisibleSelected,
+  } = useDataListSelection(visibleRowIds)
+  const selectedStockIds = useMemo(
+    () => Array.from(selectedRowIds).map((rowId) => rowId.replace(/^stock:/, '')),
+    [selectedRowIds],
+  )
   const canUpdateStock = hasPermission('stock_receipt.update')
   const bulkUpdateMutation = useMutation({
-    mutationFn: (payload: { ids: string[]; updates: any }) => stockApi.bulkUpdateProducts(payload.ids, payload.updates),
+    mutationFn: (payload: { ids: string[]; updates: any }) =>
+      stockApi.bulkUpdateProducts(payload.ids, payload.updates),
     onSuccess: () => {
       clearSelection()
       queryClient.invalidateQueries({ queryKey: ['inventory-stock-products'] })
@@ -216,15 +300,21 @@ export function StockList() {
   return (
     <DataListShell>
       {reportSource === 'reports' ? (
-        <div className="mx-4 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-primary-500/15 bg-primary-500/5 px-4 py-3 text-sm text-foreground">
-          <span className="font-semibold text-primary-600">Đang mở từ báo cáo</span>
-          {scopedBranchId ? <span className="rounded-full bg-background px-3 py-1 text-xs">Chi nhánh: {scopedBranchId}</span> : null}
+        <div className="border-primary-500/15 bg-primary-500/5 text-foreground mx-4 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-3 text-sm">
+          <span className="text-primary-600 font-semibold">Đang mở từ báo cáo</span>
+          {scopedBranchId ? (
+            <span className="bg-background rounded-full px-3 py-1 text-xs">
+              Chi nhánh: {scopedBranchId}
+            </span>
+          ) : null}
           {scopedDateFrom && scopedDateTo ? (
-            <span className="rounded-full bg-background px-3 py-1 text-xs">
+            <span className="bg-background rounded-full px-3 py-1 text-xs">
               Phạm vi ngày: {scopedDateFrom} đến {scopedDateTo}
             </span>
           ) : null}
-          <span className="rounded-full bg-background px-3 py-1 text-xs">Tồn kho là snapshot hiện tại</span>
+          <span className="bg-background rounded-full px-3 py-1 text-xs">
+            Tồn kho là snapshot hiện tại
+          </span>
         </div>
       ) : null}
 
@@ -261,7 +351,9 @@ export function StockList() {
             sortableColumns={SORTABLE_COLUMNS}
             draggingColumnId={draggingColumnId}
             onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
-            onReorder={(sourceId, targetId) => dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)}
+            onReorder={(sourceId, targetId) =>
+              dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)
+            }
             onToggleSort={(id) => toggleColumnSort(id as DisplayColumnId)}
             onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
             onDragEnd={() => dataListState.setDraggingColumnId(null)}
@@ -269,7 +361,7 @@ export function StockList() {
         }
         extraActions={
           <div className="flex items-center gap-2">
-            <button className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-background-secondary px-4 text-sm font-medium text-foreground transition-colors hover:border-primary-500/60">
+            <button type="button" className={uiButtonSecondaryClass}>
               <Download size={15} /> Xuất kho
             </button>
           </div>
@@ -278,15 +370,18 @@ export function StockList() {
 
       <DataListFilterPanel onClearAll={clearFilters}>
         <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
+          <span className="text-foreground-muted flex items-center justify-between gap-2 text-sm">
             <span className="inline-flex items-center gap-2">
               <PackageCheck size={14} className="text-primary-500" /> Loại tồn kho
             </span>
             <button
               type="button"
               onClick={() => dataListState.toggleTopFilterVisibility('type')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.type ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
+              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+                topFilterVisibility.type
+                  ? 'bg-primary-500/12 text-primary-500'
+                  : 'text-foreground-muted hover:text-foreground'
+              }`}
             >
               {topFilterVisibility.type ? <Pin size={12} /> : <PinOff size={12} />}
             </button>
@@ -312,158 +407,7 @@ export function StockList() {
         emptyText="Không có dữ liệu tồn kho."
         allSelected={allVisibleSelected}
         onSelectAll={toggleSelectAllVisible}
-        bulkBar={
-          selectedRowIds.size > 0 ? (
-            <DataListBulkBar selectedCount={selectedRowIds.size} onClear={clearSelection}>
-              {canUpdateStock ? (
-                <select
-                  className="h-8 rounded-lg border border-border bg-background-secondary px-3 text-xs font-semibold text-foreground"
-                  defaultValue=""
-                  disabled={bulkUpdateMutation.isPending}
-                  onChange={(event) => {
-                    const value = event.target.value
-                    event.target.value = ''
-                    if (value) bulkUpdateMutation.mutate({ ids: selectedStockIds, updates: { lastCountShift: value } })
-                  }}
-                >
-                  <option value="" disabled>Ca kiểm</option>
-                  {Object.keys(SHIFT_LABELS).map((shift) => (
-                    <option key={shift} value={shift}>{formatShiftLabel(shift)}</option>
-                  ))}
-                </select>
-              ) : null}
-            </DataListBulkBar>
-          ) : undefined
-        }
-      >
-        {rows.map((row) => {
-          const rowSelectionId = `stock:${row.id}`
-          const isSelected = selectedRowIds.has(rowSelectionId)
-          const isLowStock = row.status === 'LOW_STOCK' || row.status === 'OUT_OF_STOCK'
-          const stockTone = row.status === 'OUT_OF_STOCK' ? 'text-error' : isLowStock ? 'text-warning' : 'text-emerald-500'
-          const detailHref = buildStockDetailHref(row)
-
-          return (
-            <tr
-              key={row.id}
-              className={`border-b border-border/50 transition-colors hover:bg-background-secondary/40 ${isSelected ? 'bg-primary-500/5' : ''}`}
-            >
-              <td className="w-10 px-3 py-3">
-                <TableCheckbox checked={isSelected} onCheckedChange={(_, shiftKey) => toggleRowSelection(rowSelectionId, shiftKey)} />
-              </td>
-
-              {orderedVisibleColumns.map((columnId) => {
-                switch (columnId) {
-                  case 'code':
-                    return (
-                      <td key={columnId} className="w-28 px-3 py-3">
-                        {row.sku ? (
-                          <span className="w-fit rounded-md bg-primary-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary-500">
-                            {row.sku}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-foreground-muted">-</span>
-                        )}
-                      </td>
-                    )
-
-                  case 'name':
-                    return (
-                      <td key={columnId} className="min-w-[260px] px-3 py-3">
-                        <div className="flex items-center gap-3">
-                          {row.image ? (
-                            <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-background-secondary">
-                              <Image src={row.image} alt={row.displayName} className="h-full w-full object-cover" width={400} height={400} unoptimized />
-                            </div>
-                          ) : (
-                            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-background-secondary text-foreground-muted">
-                              <PackageCheck size={18} />
-                            </div>
-                          )}
-
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => router.push(detailHref)}
-                              title={row.displayName}
-                              className="block truncate text-left font-semibold text-foreground transition-colors hover:text-primary-500"
-                            >
-                              {row.displayName}
-                            </button>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
-                              <span>{row.unit ?? 'cái'}</span>
-                              {row.variantName ? <span className="rounded-full bg-background-secondary px-2 py-0.5">Phiên bản: {row.variantName}</span> : null}
-                              {row.unitLabel ? <span className="rounded-full bg-background-secondary px-2 py-0.5">Đơn vị: {row.unitLabel}</span> : null}
-                              <span>{row.completedBatchCount ? `${row.completedBatchCount} lô đã bán hết` : 'Chưa đủ dữ liệu chu kỳ'}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                    )
-
-                  case 'sellable':
-                    return (
-                      <td key={columnId} className="w-32 px-3 py-3 text-right font-semibold text-primary-500">
-                        {row.sellableStock ?? 0}
-                      </td>
-                    )
-
-                  case 'monthlySellThrough':
-                    return (
-                      <td key={columnId} className="w-40 px-3 py-3 text-right text-sm">
-                        {row.monthlySellThrough != null ? (
-                          <span className="font-semibold text-foreground">{Math.round(row.monthlySellThrough).toLocaleString('vi-VN')}</span>
-                        ) : (
-                          <span className="text-foreground-muted">Chưa đủ dữ liệu</span>
-                        )}
-                      </td>
-                    )
-
-                  case 'minStock':
-                    return (
-                      <td key={columnId} className="w-32 px-3 py-3 text-right text-sm text-foreground-muted">
-                        {row.minStock ?? 0}
-                      </td>
-                    )
-
-                  case 'stock':
-                    return (
-                      <td key={columnId} className={`w-32 px-3 py-3 text-right text-lg font-bold ${stockTone}`}>
-                        {row.currentStock ?? 0}
-                      </td>
-                    )
-
-                  case 'status':
-                    return (
-                      <td key={columnId} className="w-32 px-3 py-3">
-                        {renderStatusBadge(row.status)}
-                      </td>
-                    )
-
-                  case 'countShift':
-                    return (
-                      <td key={columnId} className="w-32 px-3 py-3">
-                        {row.lastCountShift ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-primary-500/10 px-2.5 py-1 text-xs font-medium text-primary-600">
-                            {formatShiftLabel(row.lastCountShift)}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-foreground-muted">—</span>
-                        )}
-                      </td>
-                    )
-
-                  default:
-                    return null
-                }
-              })}
-            </tr>
-          )
-        })}
-      </DataListTable>
-
-      <div className="-mt-1">
-        <div className="rounded-b-2xl border border-t-0 border-border bg-card/95">
+        footer={
           <DataListPagination
             page={page}
             totalPages={totalPages}
@@ -477,12 +421,206 @@ export function StockList() {
             attachedToTable
             totalItemText={
               <span className="text-xs">
-                Tổng <strong className="text-foreground">{total}</strong> mặt hàng
+                Tổng <strong className="text-foreground-base tabular-nums">{total}</strong> mặt hàng
               </span>
             }
           />
-        </div>
-      </div>
+        }
+        bulkBar={
+          selectedRowIds.size > 0 ? (
+            <DataListBulkBar selectedCount={selectedRowIds.size} onClear={clearSelection}>
+              {canUpdateStock ? (
+                <select
+                  className="border-border bg-background-secondary text-foreground h-8 rounded-lg border px-3 text-xs font-semibold"
+                  defaultValue=""
+                  disabled={bulkUpdateMutation.isPending}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    event.target.value = ''
+                    if (value)
+                      bulkUpdateMutation.mutate({
+                        ids: selectedStockIds,
+                        updates: { lastCountShift: value },
+                      })
+                  }}
+                >
+                  <option value="" disabled>
+                    Ca kiểm
+                  </option>
+                  {Object.keys(SHIFT_LABELS).map((shift) => (
+                    <option key={shift} value={shift}>
+                      {formatShiftLabel(shift)}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </DataListBulkBar>
+          ) : undefined
+        }
+      >
+        {rows.map((row) => {
+          const rowSelectionId = `stock:${row.id}`
+          const isSelected = selectedRowIds.has(rowSelectionId)
+          const isLowStock = row.status === 'LOW_STOCK' || row.status === 'OUT_OF_STOCK'
+          const stockTone =
+            row.status === 'OUT_OF_STOCK'
+              ? 'text-error'
+              : isLowStock
+                ? 'text-warning'
+                : 'text-emerald-500'
+          const detailHref = buildStockDetailHref(row)
+
+          return (
+            <tr
+              key={row.id}
+              className={`border-border/50 hover:bg-background-tertiary/60 h-9 border-b text-[13px] transition-colors ${isSelected ? 'bg-primary-500/5' : ''}`}
+            >
+              <td className="w-10 px-3 py-1.5">
+                <TableCheckbox
+                  checked={isSelected}
+                  onCheckedChange={(_, shiftKey) => toggleRowSelection(rowSelectionId, shiftKey)}
+                />
+              </td>
+
+              {orderedVisibleColumns.map((columnId) => {
+                switch (columnId) {
+                  case 'code':
+                    return (
+                      <td key={columnId} className="w-28 px-3 py-1.5">
+                        {row.sku ? (
+                          <span className="bg-primary-500/10 text-primary-600 dark:text-primary-400 w-fit rounded-md px-2 py-0.5 font-mono text-xs font-semibold">
+                            {row.sku}
+                          </span>
+                        ) : (
+                          <span className="text-foreground-muted text-xs">-</span>
+                        )}
+                      </td>
+                    )
+
+                  case 'name':
+                    return (
+                      <td key={columnId} className="min-w-[260px] px-3 py-1.5">
+                        <div className="flex items-center gap-2.5">
+                          {row.image ? (
+                            <div className="border-border bg-background-tertiary h-7 w-7 flex-shrink-0 overflow-hidden rounded-md border">
+                              <Image
+                                src={row.image}
+                                alt={row.displayName}
+                                className="h-full w-full object-cover"
+                                width={400}
+                                height={400}
+                                unoptimized
+                              />
+                            </div>
+                          ) : (
+                            <div className="border-border bg-background-tertiary text-foreground-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-md border">
+                              <PackageCheck size={14} />
+                            </div>
+                          )}
+
+                          <div className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => router.push(detailHref)}
+                              title={row.displayName}
+                              className="text-foreground-base hover:text-primary-600 dark:hover:text-primary-400 block truncate text-left font-semibold transition-colors"
+                            >
+                              {row.displayName}
+                            </button>
+                            <div className="text-foreground-muted flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px]">
+                              <span>{row.unit ?? 'cái'}</span>
+                              {row.variantName ? (
+                                <span className="bg-background-tertiary rounded px-1.5 py-0.5">
+                                  Phiên bản: {row.variantName}
+                                </span>
+                              ) : null}
+                              {row.unitLabel ? (
+                                <span className="bg-background-tertiary rounded px-1.5 py-0.5">
+                                  Đơn vị: {row.unitLabel}
+                                </span>
+                              ) : null}
+                              <span>
+                                {row.completedBatchCount
+                                  ? `${row.completedBatchCount} lô đã bán hết`
+                                  : 'Chưa đủ dữ liệu chu kỳ'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                    )
+
+                  case 'sellable':
+                    return (
+                      <td
+                        key={columnId}
+                        className="text-primary-600 dark:text-primary-400 w-32 px-3 py-1.5 text-right font-semibold tabular-nums"
+                      >
+                        {row.sellableStock ?? 0}
+                      </td>
+                    )
+
+                  case 'monthlySellThrough':
+                    return (
+                      <td key={columnId} className="w-40 px-3 py-1.5 text-right tabular-nums">
+                        {row.monthlySellThrough != null ? (
+                          <span className="text-foreground-base font-semibold">
+                            {Math.round(row.monthlySellThrough).toLocaleString('vi-VN')}
+                          </span>
+                        ) : (
+                          <span className="text-foreground-muted">Chưa đủ dữ liệu</span>
+                        )}
+                      </td>
+                    )
+
+                  case 'minStock':
+                    return (
+                      <td
+                        key={columnId}
+                        className="text-foreground-muted w-32 px-3 py-1.5 text-right tabular-nums"
+                      >
+                        {row.minStock ?? 0}
+                      </td>
+                    )
+
+                  case 'stock':
+                    return (
+                      <td
+                        key={columnId}
+                        className={`w-32 px-3 py-1.5 text-right text-[13.5px] font-bold tabular-nums ${stockTone}`}
+                      >
+                        {row.currentStock ?? 0}
+                      </td>
+                    )
+
+                  case 'status':
+                    return (
+                      <td key={columnId} className="w-32 px-3 py-1.5">
+                        {renderStatusBadge(row.status)}
+                      </td>
+                    )
+
+                  case 'countShift':
+                    return (
+                      <td key={columnId} className="w-32 px-3 py-1.5">
+                        {row.lastCountShift ? (
+                          <span className="bg-primary-500/10 text-primary-600 dark:text-primary-400 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-medium">
+                            {formatShiftLabel(row.lastCountShift)}
+                          </span>
+                        ) : (
+                          <span className="text-foreground-muted text-xs">—</span>
+                        )}
+                      </td>
+                    )
+
+                  default:
+                    return null
+                }
+              })}
+            </tr>
+          )
+        })}
+      </DataListTable>
     </DataListShell>
   )
 }

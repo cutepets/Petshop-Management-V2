@@ -17,6 +17,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { stockCountApi } from '@/lib/api/stock-count.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
+import { uiButtonPrimaryClass, uiButtonSecondaryClass } from '@/components/ui/form-layout'
 import {
   DataListShell,
   DataListToolbar,
@@ -66,10 +67,10 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  DRAFT: 'bg-blue-100 text-blue-700',
-  SUBMITTED: 'bg-amber-100 text-amber-700',
-  APPROVED: 'bg-emerald-100 text-emerald-700',
-  REJECTED: 'bg-red-100 text-red-700',
+  DRAFT: 'border border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300',
+  SUBMITTED: 'border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  APPROVED: 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  REJECTED: 'border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300',
 }
 
 export function CountingDashboard() {
@@ -77,7 +78,7 @@ export function CountingDashboard() {
   const queryClient = useQueryClient()
   const searchParams = useSearchParams()
   const [page, setPage] = useState(1)
-  const pageSize = 10
+  const [pageSize, setPageSize] = useState(10)
 
   const activeBranchId = useAuthStore((state) => state.activeBranchId)
   const allowedBranches = useAuthStore((state) => state.allowedBranches)
@@ -161,31 +162,23 @@ export function CountingDashboard() {
 
   return (
     <DataListShell>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-foreground">Kiểm kho theo Ca</h2>
-        </div>
-        <button
-          onClick={handleCreateSession}
-          disabled={createSessionMutation.isPending || !selectedBranchId}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-600 disabled:opacity-50"
-        >
-          <Plus size={16} /> {createSessionMutation.isPending ? 'Đang tạo...' : 'Tạo phiếu kiểm tuần'}
-        </button>
-      </div>
-
-      {selectedBranchId && (
-        <div className="mb-6 rounded-2xl border border-border bg-card p-5">
+      {selectedBranchId ? (
+        <div className="border-border bg-background-secondary shadow-xs rounded-xl border p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <CalendarDays size={16} className="text-primary-500" />
-                Tuần {currentWeek}/{currentYear} ({formatDate(currentWeekRange.start)} →{' '}
-                {formatDate(currentWeekRange.end)})
+            <div className="min-w-0">
+              <div className="text-foreground-base flex items-center gap-2 text-sm font-semibold">
+                <CalendarDays
+                  size={16}
+                  className="text-primary-600 dark:text-primary-400 shrink-0"
+                />
+                <span className="tabular-nums">
+                  Tuần {currentWeek}/{currentYear} ({formatDate(currentWeekRange.start)} →{' '}
+                  {formatDate(currentWeekRange.end)})
+                </span>
               </div>
-              <div className="mt-1 text-xs text-foreground-muted">
+              <div className="text-foreground-muted mt-1 text-xs">
                 Chi nhánh:{' '}
-                <span className="font-semibold text-foreground">
+                <span className="text-foreground-base font-semibold">
                   {allowedBranches.find((branch) => branch.id === selectedBranchId)?.name ??
                     selectedBranchId}
                 </span>
@@ -194,65 +187,66 @@ export function CountingDashboard() {
 
             {progress?.session ? (
               <button
+                type="button"
                 onClick={() => router.push(`/inventory/counting/${progress.session.id}`)}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-background-secondary"
+                className={uiButtonSecondaryClass}
               >
                 Mở phiếu tuần này <ArrowRight size={14} />
               </button>
             ) : (
-              <div className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-foreground-muted">
+              <div className="border-border bg-background-tertiary/50 text-foreground-muted rounded-lg border border-dashed px-3 py-2 text-xs">
                 Tuần này chưa có phiếu kiểm kho.
               </div>
             )}
           </div>
 
-          {progress?.session && (
-            <div className="mt-4 space-y-4">
+          {progress?.session ? (
+            <div className="mt-3 space-y-3">
               <div className="flex items-center gap-4">
-                <div className="flex-1">
-                  <div className="mb-1 flex items-center justify-between text-xs text-foreground-muted">
+                <div className="min-w-0 flex-1">
+                  <div className="text-foreground-muted mb-1 flex items-center justify-between text-xs">
                     <span>Tiến độ kiểm trong tuần</span>
-                    <span>{progress.session.progressPercent}%</span>
+                    <span className="text-foreground-base font-semibold tabular-nums">
+                      {progress.session.progressPercent}%
+                    </span>
                   </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-background-tertiary">
+                  <div className="bg-background-tertiary h-2.5 w-full overflow-hidden rounded-full">
                     <div
-                      className="h-full rounded-full bg-primary-500 transition-all"
+                      className="bg-primary-500 h-full rounded-full transition-all"
                       style={{ width: `${progress.session.progressPercent}%` }}
                     />
                   </div>
                 </div>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_COLORS[progress.session.status]}`}
+                  className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[progress.session.status]}`}
                 >
                   {STATUS_LABELS[progress.session.status]}
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-4 text-xs">
-                <span className="flex items-center gap-1 text-emerald-600">
+              <div className="flex flex-wrap gap-4 text-xs tabular-nums">
+                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 size={12} /> {progress.summary.completedShifts} ca xong
                 </span>
-                <span className="flex items-center gap-1 text-blue-600">
+                <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
                   <Clock size={12} /> {progress.summary.inProgressShifts} ca đang kiểm
                 </span>
-                <span className="flex items-center gap-1 text-foreground-muted">
-                  <Package size={12} /> {progress.session.countedProducts}/{progress.session.totalProducts}{' '}
-                  dòng hàng
+                <span className="text-foreground-muted flex items-center gap-1">
+                  <Package size={12} /> {progress.session.countedProducts}/
+                  {progress.session.totalProducts} dòng hàng
                 </span>
               </div>
 
               {progress.session.rejectionReason ? (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
                   Lý do từ chối: {progress.session.rejectionReason}
                 </div>
               ) : null}
             </div>
-          )}
+          ) : null}
         </div>
-      )}
-
-      {!selectedBranchId && (
-        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+      ) : (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
           <AlertTriangle size={16} className="mr-2 inline" />
           Chưa chọn chi nhánh. Vui lòng chọn chi nhánh ở menu bên trái để bắt đầu kiểm kho.
         </div>
@@ -264,20 +258,54 @@ export function CountingDashboard() {
         searchPlaceholder="Tìm phiếu kiểm..."
         showColumnToggle={false}
         showFilterToggle={false}
+        extraActions={
+          <button
+            type="button"
+            onClick={handleCreateSession}
+            disabled={createSessionMutation.isPending || !selectedBranchId}
+            className={uiButtonPrimaryClass}
+          >
+            <Plus size={15} />{' '}
+            {createSessionMutation.isPending ? 'Đang tạo...' : 'Tạo phiếu kiểm tuần'}
+          </button>
+        }
       />
 
       <DataListTable
         columns={[
-          { id: 'week', label: 'Tuần' },
-          { id: 'branch', label: 'Chi nhánh' },
-          { id: 'status', label: 'Trạng thái' },
-          { id: 'progress', label: 'Tiến độ' },
-          { id: 'dates', label: 'Thời gian' },
-          { id: 'actions', label: 'Thao tác' },
+          { id: 'week', label: 'Tuần', width: 'w-32' },
+          { id: 'branch', label: 'Chi nhánh', minWidth: 'min-w-[180px]' },
+          { id: 'status', label: 'Trạng thái', width: 'w-32' },
+          { id: 'progress', label: 'Tiến độ', width: 'w-44' },
+          { id: 'dates', label: 'Thời gian', width: 'w-48' },
+          { id: 'actions', label: 'Thao tác', width: 'w-28', align: 'right' },
         ]}
         isLoading={isLoading}
         isEmpty={!isLoading && sessions.length === 0}
         emptyText="Chưa có phiếu kiểm kho nào."
+        footer={
+          <DataListPagination
+            page={page}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            total={total}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
+            pageSizeOptions={[10, 20, 50]}
+            attachedToTable
+            totalItemText={
+              <span className="text-xs">
+                Tổng <strong className="text-foreground-base tabular-nums">{total}</strong> phiếu
+                kiểm
+              </span>
+            }
+          />
+        }
       >
         {sessions.map((session: any) => {
           const percent =
@@ -288,27 +316,29 @@ export function CountingDashboard() {
           return (
             <tr
               key={session.id}
-              className="border-b border-border/50 transition-colors hover:bg-background-secondary/40"
+              onClick={() => router.push(`/inventory/counting/${session.id}`)}
+              className="border-border/50 hover:bg-background-tertiary/60 h-9 cursor-pointer border-b text-[13px] transition-colors"
             >
-              <td className="px-3 py-3">
-                <span className="font-mono text-sm font-semibold text-primary-500">
+              <td className="w-10 px-3 py-1.5" />
+              <td className="w-32 px-3 py-1.5">
+                <span className="text-primary-600 dark:text-primary-400 font-mono font-semibold tabular-nums">
                   Tuần {session.weekNumber}/{session.year}
                 </span>
               </td>
-              <td className="px-3 py-3">
+              <td className="min-w-[180px] px-3 py-1.5">
                 {session.branch ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary-500/10 px-2.5 py-0.5 text-xs font-semibold text-primary-600">
+                  <span className="bg-primary-500/10 text-primary-600 dark:text-primary-400 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold">
                     <MapPin size={11} />
                     {session.branch.name}
                     {session.branch.code ? ` (${session.branch.code})` : ''}
                   </span>
                 ) : (
-                  <span className="text-xs text-foreground-muted">—</span>
+                  <span className="text-foreground-muted text-xs">—</span>
                 )}
               </td>
-              <td className="px-3 py-3">
+              <td className="w-32 px-3 py-1.5">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_COLORS[session.status]}`}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_COLORS[session.status]}`}
                 >
                   {session.status === 'APPROVED' && <CheckCircle2 size={11} />}
                   {session.status === 'REJECTED' && <XCircle size={11} />}
@@ -316,26 +346,30 @@ export function CountingDashboard() {
                   {STATUS_LABELS[session.status]}
                 </span>
               </td>
-              <td className="px-3 py-3">
+              <td className="w-44 px-3 py-1.5">
                 <div className="flex items-center gap-2">
-                  <div className="h-2 w-20 overflow-hidden rounded-full bg-background-tertiary">
+                  <div className="bg-background-tertiary h-2 w-20 overflow-hidden rounded-full">
                     <div
-                      className="h-full rounded-full bg-primary-500"
+                      className="bg-primary-500 h-full rounded-full"
                       style={{ width: `${percent}%` }}
                     />
                   </div>
-                  <span className="text-xs text-foreground-muted">
+                  <span className="text-foreground-muted text-xs tabular-nums">
                     {session.countedProducts}/{session.totalProducts}
                   </span>
                 </div>
               </td>
-              <td className="px-3 py-3 text-sm text-foreground-muted">
+              <td className="text-foreground-muted w-48 px-3 py-1.5 tabular-nums">
                 {formatDate(session.startDate)} → {formatDate(session.endDate)}
               </td>
-              <td className="px-3 py-3">
+              <td
+                className="w-28 px-3 py-1.5 text-right"
+                onClick={(event) => event.stopPropagation()}
+              >
                 <button
+                  type="button"
                   onClick={() => router.push(`/inventory/counting/${session.id}`)}
-                  className="rounded-lg border border-border bg-background-tertiary px-3 py-1.5 text-xs font-medium hover:bg-border"
+                  className="border-border bg-background-secondary text-foreground-base hover:bg-background-tertiary inline-flex h-7 items-center rounded-lg border px-2.5 text-xs font-medium transition-colors"
                 >
                   Chi tiết
                 </button>
@@ -344,28 +378,6 @@ export function CountingDashboard() {
           )
         })}
       </DataListTable>
-
-      <div className="-mt-1">
-        <div className="rounded-b-2xl border border-t-0 border-border bg-card/95">
-          <DataListPagination
-            page={page}
-            totalPages={totalPages}
-            pageSize={pageSize}
-            total={total}
-            rangeStart={rangeStart}
-            rangeEnd={rangeEnd}
-            onPageChange={setPage}
-            onPageSizeChange={() => {}}
-            pageSizeOptions={[10, 20, 50]}
-            attachedToTable
-            totalItemText={
-              <span className="text-xs">
-                Tổng <strong className="text-foreground">{total}</strong> phiếu kiểm
-              </span>
-            }
-          />
-        </div>
-      </div>
     </DataListShell>
   )
 }

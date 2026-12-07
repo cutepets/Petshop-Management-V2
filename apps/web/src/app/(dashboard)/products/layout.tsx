@@ -1,39 +1,39 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { Boxes, Clock3, Package } from 'lucide-react'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
 
-const TABS = [
-  { label: 'Sản phẩm', href: '/products' },
-  { label: 'Dịch vụ', href: '/products/services' },
-  { label: 'Combo', href: '/products/combos' },
+const PRODUCT_TABS: PageTabItem[] = [
+  { id: '/products', label: 'Sản phẩm', icon: Package },
+  { id: '/products/services', label: 'Dịch vụ', icon: Clock3 },
+  { id: '/products/combos', label: 'Combo', icon: Boxes },
 ]
 
 export default function ProductsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? ''
+  const router = useRouter()
+
+  const activeTab = pathname.startsWith('/products/services')
+    ? '/products/services'
+    : pathname.startsWith('/products/combos')
+      ? '/products/combos'
+      : '/products'
 
   return (
-    <div className="flex min-h-full w-full flex-col gap-3">
-      <nav aria-label="Danh mục sản phẩm" className="flex shrink-0 gap-5 border-b border-border px-1 text-sm font-medium">
-        {TABS.map((tab) => {
-          const active = tab.href === '/products'
-            ? pathname === '/products' || pathname.startsWith('/products/') && !pathname.startsWith('/products/services') && !pathname.startsWith('/products/combos')
-            : pathname.startsWith(tab.href)
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className={`border-b-2 px-1 pb-2 transition-colors ${active
-                ? 'border-primary-500 font-semibold text-primary-500'
-                : 'border-transparent text-foreground-muted hover:border-border hover:text-foreground'
-              }`}
-            >
-              {tab.label}
-            </Link>
-          )
-        })}
-      </nav>
-      <div className="min-h-0 flex-1">{children}</div>
+    <div
+      data-datalist-page
+      className="bg-background-base flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden"
+    >
+      <PageTabs
+        tabs={PRODUCT_TABS}
+        activeTab={activeTab}
+        onChange={(tabId) => router.push(tabId)}
+        sticky={false}
+      />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+        {children}
+      </div>
     </div>
   )
 }

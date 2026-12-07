@@ -14,8 +14,14 @@ export const metadata: Metadata = {
 
 export default function ReportsPage() {
   return (
-    <PageContainer maxWidth="full">
-      <Suspense fallback={<div className="flex h-64 items-center justify-center text-foreground-muted">Đang tải báo cáo...</div>}>
+    <PageContainer maxWidth="full" className="gap-0">
+      <Suspense
+        fallback={
+          <div className="text-foreground-muted flex h-64 items-center justify-center text-sm">
+            Đang tải báo cáo...
+          </div>
+        }
+      >
         <ReportsWorkspace />
       </Suspense>
     </PageContainer>

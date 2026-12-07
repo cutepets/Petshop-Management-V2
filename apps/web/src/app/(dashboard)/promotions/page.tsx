@@ -2,36 +2,42 @@
 
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  BadgePercent,
-  BarChart3,
-  CalendarClock,
-  Edit3,
-  Gift,
-  Pin,
-  PinOff,
-  Plus,
-  Power,
-  TicketPercent,
-  X,
-} from 'lucide-react'
-import {
-  DataListBulkBar,
-  DataListColumnPanel,
-  DataListFilterPanel,
-  DataListPagination,
-  DataListShell,
-  DataListTable,
-  DataListToolbar,
-  TableCheckbox,
-  filterSelectClass,
-  toolbarSelectClass,
-  useDataListCore,
-  useDataListSelection,
-} from '@petshop/ui/data-list'
+import { BadgePercent, CalendarClock, Edit3, Plus, Power, RefreshCw } from 'lucide-react'
+import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list'
 import { api } from '@/lib/api'
 import { promotionApi, type Promotion, type PromotionPayload } from '@/lib/api/promotion.api'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  FormField,
+  FormGrid,
+  FormSection,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
+import {
+  ColumnConfigButton,
+  DataListPage,
+  DenseBulkBar,
+  DenseDataTable,
+  DenseStickyCheckboxCell,
+  DenseStickyLeftCell,
+  DenseStickyRightCell,
+  EmptyState,
+  ErrorState,
+  FilterBar,
+  FilterSelectChip,
+  StickyTableFooter,
+  getDenseRowClass,
+  getPriorityCellClass,
+  toolbarIconButtonClass,
+  toolbarPrimaryButtonClass,
+  type DenseColumnDef,
+} from '@/components/ui/dense-data-table'
+import { cn } from '@/lib/utils'
 
 type DisplayColumnId =
   | 'program'
@@ -44,7 +50,7 @@ type DisplayColumnId =
   | 'budget'
   | 'vouchers'
   | 'priority'
-  | 'actions'
+
 type PinFilterId = 'status' | 'type' | 'branch'
 type FormMode = 'create' | 'edit'
 
@@ -100,19 +106,41 @@ type PromotionFormState = {
   voucherExpiresAt: string
 }
 
-const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; align?: 'left' | 'center' | 'right'; minWidth?: string }> = [
-  { id: 'program', label: 'Chương trình', minWidth: 'min-w-[240px]' },
-  { id: 'type', label: 'Loại' },
-  { id: 'status', label: 'Trạng thái' },
-  { id: 'validity', label: 'Hiệu lực', minWidth: 'min-w-[190px]' },
-  { id: 'scope', label: 'Phạm vi', minWidth: 'min-w-[180px]' },
-  { id: 'reward', label: 'Khuyến mãi', minWidth: 'min-w-[220px]' },
-  { id: 'redeemed', label: 'Đã dùng', align: 'right' },
-  { id: 'budget', label: 'Ngân sách', align: 'right', minWidth: 'min-w-[150px]' },
-  { id: 'vouchers', label: 'Voucher', align: 'right' },
-  { id: 'priority', label: 'Ưu tiên', align: 'right' },
-  { id: 'actions', label: 'Thao tác', align: 'right' },
+const STATUS_TABS: PageTabItem[] = [
+  { id: '', label: 'Tất cả' },
+  { id: 'ACTIVE', label: 'Đang chạy' },
+  { id: 'DRAFT', label: 'Nháp' },
+  { id: 'PAUSED', label: 'Tạm dừng' },
+  { id: 'EXPIRED', label: 'Hết hạn' },
+  { id: 'ARCHIVED', label: 'Lưu trữ' },
 ]
+
+const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
+  'program',
+  'type',
+  'status',
+  'validity',
+  'scope',
+  'reward',
+  'redeemed',
+  'budget',
+  'vouchers',
+]
+
+const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
+  { id: 'program', label: 'Chương trình', minWidth: 'min-w-[210px]', priority: 1, sticky: 'left' },
+  { id: 'type', label: 'Loại', width: 'w-[120px]', priority: 2 },
+  { id: 'status', label: 'Trạng thái', width: 'w-[104px]', align: 'center', priority: 1 },
+  { id: 'validity', label: 'Hiệu lực', minWidth: 'min-w-[165px]', priority: 3 },
+  { id: 'scope', label: 'Phạm vi', minWidth: 'min-w-[155px]', priority: 3 },
+  { id: 'reward', label: 'Khuyến mãi', minWidth: 'min-w-[180px]', priority: 2 },
+  { id: 'redeemed', label: 'Đã dùng', width: 'w-[84px]', align: 'right', priority: 2 },
+  { id: 'budget', label: 'Ngân sách', width: 'w-[145px]', align: 'right', priority: 3 },
+  { id: 'vouchers', label: 'Voucher', width: 'w-[80px]', align: 'right', priority: 4 },
+  { id: 'priority', label: 'Ưu tiên', width: 'w-[76px]', align: 'right', priority: 4 },
+]
+
+const LOCKED_COLUMNS = new Set<DisplayColumnId>(['program'])
 
 const TYPE_LABELS: Record<string, string> = {
   DISCOUNT: 'Chiết khấu',
@@ -140,7 +168,8 @@ const WEEKDAYS = [
   { value: 7, label: 'CN' },
 ]
 
-const money = (value: number | null | undefined) => new Intl.NumberFormat('vi-VN').format(Number(value) || 0)
+const money = (value: number | null | undefined) =>
+  new Intl.NumberFormat('vi-VN').format(Number(value) || 0)
 const formatMoneyInput = (value: string) => {
   const digits = value.replace(/\D/g, '')
   return digits ? new Intl.NumberFormat('vi-VN').format(Number(digits)) : ''
@@ -247,7 +276,9 @@ const formFromPromotion = (promotion: Promotion): PromotionFormState => {
     branchIds: promotion.branchIds ?? [],
     allCustomerGroups: !promotion.customerGroupIds?.length,
     customerGroupIds: promotion.customerGroupIds ?? [],
-    customerTier: Array.isArray((conditions as any).customerTiers) ? String((conditions as any).customerTiers[0] ?? '') : '',
+    customerTier: Array.isArray((conditions as any).customerTiers)
+      ? String((conditions as any).customerTiers[0] ?? '')
+      : '',
     minOrderSubtotal: String((conditions as any).minOrderSubtotal ?? ''),
     rewardScope: String((reward as any).scope ?? 'ORDER'),
     rewardType: String((reward as any).type ?? 'PERCENT_OFF'),
@@ -287,10 +318,14 @@ function buildPromotionPayload(form: PromotionFormState): PromotionPayload {
   let reward: Record<string, unknown> = {
     type: form.rewardType,
     scope: form.rewardScope,
-    value: form.rewardType === 'AMOUNT_OFF' ? moneyOrUndefined(form.rewardValue) ?? 0 : numberOrUndefined(form.rewardValue) ?? 0,
+    value:
+      form.rewardType === 'AMOUNT_OFF'
+        ? (moneyOrUndefined(form.rewardValue) ?? 0)
+        : (numberOrUndefined(form.rewardValue) ?? 0),
   }
   const maxDiscount = moneyOrUndefined(form.maxDiscount)
-  if (form.rewardType === 'PERCENT_OFF' && maxDiscount !== undefined) reward.maxDiscount = maxDiscount
+  if (form.rewardType === 'PERCENT_OFF' && maxDiscount !== undefined)
+    reward.maxDiscount = maxDiscount
 
   if (form.type === 'BUY_X_GET_Y') {
     const buyProductIds = parseTextList(form.buyProductIds)
@@ -365,7 +400,9 @@ export default function PromotionsPage() {
   const [validityState, setValidityState] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [modalState, setModalState] = useState<{ mode: FormMode; promotion?: Promotion } | null>(null)
+  const [modalState, setModalState] = useState<{ mode: FormMode; promotion?: Promotion } | null>(
+    null,
+  )
 
   const promotionsQuery = useQuery({
     queryKey: ['promotions'],
@@ -374,6 +411,7 @@ export default function PromotionsPage() {
   const { data: summary } = useQuery({
     queryKey: ['promotions', 'summary'],
     queryFn: promotionApi.reportSummary,
+    staleTime: 60 * 1000,
   })
   const { data: branches = [] } = useQuery({
     queryKey: ['settings', 'branches'],
@@ -381,6 +419,7 @@ export default function PromotionsPage() {
       const response = await api.get('/settings/branches')
       return (response.data.data ?? response.data ?? []) as BranchOption[]
     },
+    staleTime: 5 * 60 * 1000,
   })
   const { data: customerGroups = [] } = useQuery({
     queryKey: ['settings', 'customer-groups'],
@@ -388,13 +427,14 @@ export default function PromotionsPage() {
       const response = await api.get('/customer-groups')
       return (response.data.data ?? []) as CustomerGroupOption[]
     },
+    staleTime: 5 * 60 * 1000,
   })
 
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
-    initialVisibleColumns: ['program', 'type', 'status', 'validity', 'scope', 'reward', 'redeemed', 'budget', 'vouchers', 'actions'],
+    initialVisibleColumns: INITIAL_VISIBLE_COLUMNS,
     initialTopFilterVisibility: { status: true, type: true, branch: true },
-    storageKey: 'promotions-datalist',
+    storageKey: 'promotions-datalist-v2',
   })
 
   const invalidate = () => {
@@ -402,24 +442,41 @@ export default function PromotionsPage() {
   }
 
   const savePromotion = useMutation({
-    mutationFn: ({ mode, promotion, payload }: { mode: FormMode; promotion?: Promotion; payload: PromotionPayload }) =>
-      mode === 'edit' && promotion ? promotionApi.update(promotion.id, payload) : promotionApi.create(payload),
+    mutationFn: ({
+      mode,
+      promotion,
+      payload,
+    }: {
+      mode: FormMode
+      promotion?: Promotion
+      payload: PromotionPayload
+    }) =>
+      mode === 'edit' && promotion
+        ? promotionApi.update(promotion.id, payload)
+        : promotionApi.create(payload),
     onSuccess: () => {
       toast.success('Đã lưu chương trình khuyến mãi')
       setModalState(null)
       invalidate()
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'Không lưu được khuyến mãi'),
+    onError: (error: any) =>
+      toast.error(error?.response?.data?.message || 'Không lưu được khuyến mãi'),
   })
 
   const activate = useMutation({
     mutationFn: (promotion: Promotion) =>
-      promotion.status === 'ACTIVE' ? promotionApi.deactivate(promotion.id) : promotionApi.activate(promotion.id),
+      promotion.status === 'ACTIVE'
+        ? promotionApi.deactivate(promotion.id)
+        : promotionApi.activate(promotion.id),
     onSuccess: invalidate,
   })
 
   const promotions = useMemo(() => promotionsQuery.data ?? [], [promotionsQuery.data])
-  const branchLookup = useMemo(() => new Map(branches.map((branch) => [branch.id, branch.name])), [branches])
+  const branchLookup = useMemo(
+    () => new Map(branches.map((branch) => [branch.id, branch.name])),
+    [branches],
+  )
+
   const filteredPromotions = useMemo(() => {
     const now = Date.now()
     const needle = search.trim().toLowerCase()
@@ -428,7 +485,9 @@ export default function PromotionsPage() {
         !needle ||
         promotion.code.toLowerCase().includes(needle) ||
         promotion.name.toLowerCase().includes(needle) ||
-        String(promotion.description ?? '').toLowerCase().includes(needle)
+        String(promotion.description ?? '')
+          .toLowerCase()
+          .includes(needle)
       const matchesStatus = !status || promotion.status === status
       const matchesType = !type || promotion.type === type
       const matchesBranch = !branchId || promotion.branchIds?.includes(branchId)
@@ -437,7 +496,9 @@ export default function PromotionsPage() {
       const matchesValidity =
         !validityState ||
         (validityState === 'upcoming' && starts != null && starts > now) ||
-        (validityState === 'running' && (starts == null || starts <= now) && (ends == null || ends >= now)) ||
+        (validityState === 'running' &&
+          (starts == null || starts <= now) &&
+          (ends == null || ends >= now)) ||
         (validityState === 'expired' && ends != null && ends < now)
       return matchesSearch && matchesStatus && matchesType && matchesBranch && matchesValidity
     })
@@ -448,16 +509,35 @@ export default function PromotionsPage() {
   const currentPage = Math.min(page, totalPages)
   const rangeStart = total === 0 ? 0 : (currentPage - 1) * pageSize + 1
   const rangeEnd = Math.min(total, currentPage * pageSize)
-  const pagedPromotions = filteredPromotions.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const pagedPromotions = filteredPromotions.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
   const rowIds = pagedPromotions.map((promotion) => promotion.id)
   const selection = useDataListSelection(rowIds)
-  const orderedVisibleColumns = dataListState.orderedVisibleColumns
-  const visibleColumnsForTable = orderedVisibleColumns
-    .map((columnId) => COLUMN_OPTIONS.find((column) => column.id === columnId))
-    .filter(Boolean) as typeof COLUMN_OPTIONS
-  const activeCount = promotions.filter((promotion) => promotion.status === 'ACTIVE').length
+
+  const activeCount = useMemo(
+    () => promotions.filter((promotion) => promotion.status === 'ACTIVE').length,
+    [promotions],
+  )
+
+  const activeColumns = useMemo(() => {
+    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]))
+    const list: DenseColumnDef<DisplayColumnId>[] = []
+    const programCol = colMap.get('program')
+    if (programCol) list.push(programCol)
+    for (const id of dataListState.orderedVisibleColumns) {
+      if (id === 'program') continue
+      const col = colMap.get(id)
+      if (col) list.push(col)
+    }
+    return list
+  }, [dataListState.orderedVisibleColumns])
+
+  const hasActiveFilters = Boolean(search.trim() || status || type || branchId || validityState)
 
   const clearFilters = () => {
+    setSearch('')
     setStatus('')
     setType('')
     setBranchId('')
@@ -465,153 +545,345 @@ export default function PromotionsPage() {
     setPage(1)
   }
 
+  const handleResetColumns = () => {
+    try {
+      window.localStorage.removeItem('promotions-datalist-v2')
+    } catch {
+      // ignore storage errors
+    }
+    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS)
+    COLUMN_OPTIONS.forEach((col) => {
+      const shouldShow = defaultVisible.has(col.id)
+      if (dataListState.visibleColumns.has(col.id) !== shouldShow) {
+        dataListState.toggleColumn(col.id)
+      }
+    })
+  }
+
+  const totalDiscountGiven = (summary?.discountAmount ?? 0) + (summary?.giftValue ?? 0)
+
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-4 p-4 text-foreground">
-      <div className="grid shrink-0 gap-3 lg:grid-cols-4">
-        <Metric icon={BadgePercent} label="Chương trình" value={promotions.length} />
-        <Metric icon={Power} label="Đang chạy" value={activeCount} tone="text-emerald-500" />
-        <Metric icon={TicketPercent} label="Lượt áp dụng" value={summary?.redemptionCount ?? 0} tone="text-sky-500" />
-        <Metric icon={BarChart3} label="Tổng giảm/tặng" value={`${money((summary?.discountAmount ?? 0) + (summary?.giftValue ?? 0))}đ`} tone="text-rose-500" />
-      </div>
-
-      <DataListShell className="flex-1">
-        <DataListToolbar
-          searchValue={search}
-          onSearchChange={(value) => {
-            setSearch(value)
-            setPage(1)
-          }}
-          searchPlaceholder="Tìm mã, tên, mô tả chương trình..."
-          showFilterToggle={true}
-          showColumnToggle={true}
-          filterSlot={
-            <>
-              {dataListState.topFilterVisibility.status ? (
-                <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }} className={toolbarSelectClass}>
-                  <option value="">Tất cả trạng thái</option>
-                  {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              ) : null}
-              {dataListState.topFilterVisibility.type ? (
-                <select value={type} onChange={(event) => { setType(event.target.value); setPage(1) }} className={toolbarSelectClass}>
-                  <option value="">Mọi loại</option>
-                  {Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              ) : null}
-              {dataListState.topFilterVisibility.branch ? (
-                <select value={branchId} onChange={(event) => { setBranchId(event.target.value); setPage(1) }} className={toolbarSelectClass}>
-                  <option value="">Tất cả chi nhánh</option>
-                  {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-                </select>
-              ) : null}
-            </>
-          }
-          columnPanelContent={
-            <DataListColumnPanel
-              columns={COLUMN_OPTIONS}
-              columnOrder={dataListState.columnOrder}
-              visibleColumns={dataListState.visibleColumns}
-              sortInfo={dataListState.columnSort}
-              draggingColumnId={dataListState.draggingColumnId}
-              onToggle={(columnId) => dataListState.toggleColumn(columnId as DisplayColumnId)}
-              onReorder={(sourceId, targetId) => dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)}
-              onDragStart={(columnId) => dataListState.setDraggingColumnId(columnId as DisplayColumnId)}
-              onDragEnd={() => dataListState.setDraggingColumnId(null)}
-            />
-          }
-          extraActions={
-            <button
-              type="button"
-              onClick={() => setModalState({ mode: 'create' })}
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 text-sm font-semibold text-sky-700 shadow-sm transition-colors hover:border-sky-400 hover:bg-sky-100"
-            >
-              <Plus size={16} />
-              Tạo khuyến mãi
-            </button>
-          }
-        />
-
-        <DataListFilterPanel onClearAll={clearFilters}>
-          <PinnedFilter label="Trạng thái" pinned={dataListState.topFilterVisibility.status} onToggle={() => dataListState.toggleTopFilterVisibility('status')}>
-            <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }} className={filterSelectClass}>
-              <option value="">Tất cả trạng thái</option>
-              {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </PinnedFilter>
-          <PinnedFilter label="Loại khuyến mãi" pinned={dataListState.topFilterVisibility.type} onToggle={() => dataListState.toggleTopFilterVisibility('type')}>
-            <select value={type} onChange={(event) => { setType(event.target.value); setPage(1) }} className={filterSelectClass}>
-              <option value="">Mọi loại</option>
-              {Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </PinnedFilter>
-          <PinnedFilter label="Chi nhánh" pinned={dataListState.topFilterVisibility.branch} onToggle={() => dataListState.toggleTopFilterVisibility('branch')}>
-            <select value={branchId} onChange={(event) => { setBranchId(event.target.value); setPage(1) }} className={filterSelectClass}>
-              <option value="">Tất cả chi nhánh</option>
-              {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-            </select>
-          </PinnedFilter>
-          <label className="space-y-2">
-            <span className="text-sm text-foreground-muted">Hiệu lực</span>
-            <select value={validityState} onChange={(event) => { setValidityState(event.target.value); setPage(1) }} className={filterSelectClass}>
-              <option value="">Tất cả</option>
-              <option value="upcoming">Sắp diễn ra</option>
-              <option value="running">Đang hiệu lực</option>
-              <option value="expired">Đã hết hạn</option>
-            </select>
-          </label>
-        </DataListFilterPanel>
-
-        <DataListTable
-          columns={visibleColumnsForTable}
-          isLoading={promotionsQuery.isLoading}
-          isEmpty={!promotionsQuery.isLoading && pagedPromotions.length === 0}
-          emptyText="Chưa có chương trình khuyến mãi phù hợp."
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
+      <DataListPage
+        tabs={
+          <PageTabs
+            fluid
+            sticky={false}
+            tabs={STATUS_TABS.map((t) => {
+              if (t.id === '') return { ...t, badge: promotions.length }
+              if (t.id === 'ACTIVE') return { ...t, badge: activeCount }
+              return t
+            })}
+            activeTab={status}
+            onChange={(nextStatus) => {
+              setStatus(nextStatus)
+              setPage(1)
+              selection.clearSelection()
+            }}
+            rightSlot={
+              <div className="text-foreground-muted flex items-center gap-3 text-[12px]">
+                <span>
+                  Lượt áp dụng:{' '}
+                  <strong className="text-foreground-base font-semibold tabular-nums">
+                    {summary?.redemptionCount ?? 0}
+                  </strong>
+                </span>
+                <span className="text-border">|</span>
+                <span>
+                  Tổng giảm/tặng:{' '}
+                  <strong className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {money(totalDiscountGiven)}đ
+                  </strong>
+                </span>
+              </div>
+            }
+          />
+        }
+        toolbar={
+          <FilterBar
+            searchValue={search}
+            onSearchChange={(value) => {
+              setSearch(value)
+              setPage(1)
+            }}
+            searchPlaceholder="Tìm mã, tên, mô tả chương trình..."
+            filters={
+              <>
+                <FilterSelectChip
+                  ariaLabel="Lọc theo loại khuyến mãi"
+                  value={type}
+                  onChange={(value) => {
+                    setType(value)
+                    setPage(1)
+                  }}
+                  options={[
+                    { value: '', label: 'Loại: Tất cả' },
+                    ...Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label })),
+                  ]}
+                />
+                <FilterSelectChip
+                  ariaLabel="Lọc theo chi nhánh"
+                  value={branchId}
+                  onChange={(value) => {
+                    setBranchId(value)
+                    setPage(1)
+                  }}
+                  options={[
+                    { value: '', label: 'Chi nhánh: Tất cả' },
+                    ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
+                  ]}
+                />
+                <FilterSelectChip
+                  ariaLabel="Lọc theo hiệu lực"
+                  value={validityState}
+                  onChange={(value) => {
+                    setValidityState(value)
+                    setPage(1)
+                  }}
+                  options={[
+                    { value: '', label: 'Hiệu lực: Tất cả' },
+                    { value: 'upcoming', label: 'Sắp diễn ra' },
+                    { value: 'running', label: 'Đang hiệu lực' },
+                    { value: 'expired', label: 'Đã hết hạn' },
+                  ]}
+                />
+              </>
+            }
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={clearFilters}
+            actions={
+              <>
+                <button
+                  type="button"
+                  onClick={() => promotionsQuery.refetch()}
+                  disabled={promotionsQuery.isFetching}
+                  className={toolbarIconButtonClass}
+                  title="Làm mới danh sách"
+                >
+                  <RefreshCw
+                    size={14}
+                    className={cn(promotionsQuery.isFetching && 'animate-spin')}
+                  />
+                  <span className="hidden lg:inline">Làm mới</span>
+                </button>
+                <ColumnConfigButton
+                  columns={COLUMN_OPTIONS}
+                  columnOrder={dataListState.columnOrder}
+                  visibleColumns={dataListState.visibleColumns}
+                  lockedColumnIds={LOCKED_COLUMNS}
+                  onToggle={(columnId) => dataListState.toggleColumn(columnId)}
+                  onReorder={(sourceId, targetId) =>
+                    dataListState.reorderColumn(sourceId, targetId)
+                  }
+                  onReset={handleResetColumns}
+                />
+              </>
+            }
+            primaryAction={
+              <button
+                type="button"
+                onClick={() => setModalState({ mode: 'create' })}
+                className={toolbarPrimaryButtonClass}
+              >
+                <Plus size={14} />
+                Tạo khuyến mãi
+              </button>
+            }
+          />
+        }
+        bulkBar={
+          <DenseBulkBar
+            selectedCount={selection.selectedRowIds.size}
+            onClear={selection.clearSelection}
+          >
+            <span className="text-foreground-muted text-[12px]">
+              Đã chọn {selection.selectedRowIds.size} chương trình khuyến mãi.
+            </span>
+          </DenseBulkBar>
+        }
+      >
+        <DenseDataTable
+          columns={activeColumns}
+          selectable
           allSelected={selection.allVisibleSelected}
           onSelectAll={selection.toggleSelectAllVisible}
-          bulkBar={
-            selection.selectedRowIds.size > 0 ? (
-              <DataListBulkBar selectedCount={selection.selectedRowIds.size} onClear={selection.clearSelection}>
-                <div className="px-4 text-sm text-foreground-muted">Chọn chương trình để thao tác hàng loạt.</div>
-              </DataListBulkBar>
-            ) : null
+          hasActionsColumn
+          actionsLabel="Thao tác"
+          actionsWidth="w-[126px]"
+          isLoading={promotionsQuery.isLoading}
+          isError={promotionsQuery.isError}
+          isEmpty={
+            !promotionsQuery.isLoading && !promotionsQuery.isError && pagedPromotions.length === 0
+          }
+          errorState={<ErrorState onRetry={() => promotionsQuery.refetch()} />}
+          emptyState={
+            <EmptyState
+              icon={<BadgePercent size={18} strokeWidth={1.75} />}
+              title={
+                hasActiveFilters
+                  ? 'Không tìm thấy khuyến mãi phù hợp'
+                  : 'Chưa có chương trình khuyến mãi nào'
+              }
+              description={
+                hasActiveFilters
+                  ? 'Thử điều chỉnh từ khóa hoặc bỏ bớt điều kiện lọc.'
+                  : 'Tạo chương trình chiết khấu, mua tặng hoặc voucher cho khách hàng.'
+              }
+              action={
+                hasActiveFilters ? (
+                  <button type="button" onClick={clearFilters} className={toolbarIconButtonClass}>
+                    Xóa bộ lọc
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setModalState({ mode: 'create' })}
+                    className={toolbarPrimaryButtonClass}
+                  >
+                    <Plus size={14} />
+                    Tạo khuyến mãi
+                  </button>
+                )
+              }
+            />
+          }
+          footer={
+            <StickyTableFooter
+              page={currentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              total={total}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              onPageChange={(nextPage) => {
+                setPage(nextPage)
+                selection.clearSelection()
+              }}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                setPage(1)
+                selection.clearSelection()
+              }}
+              pageSizeOptions={[20, 50, 100]}
+              summarySlot={
+                <>
+                  <span>
+                    Tổng{' '}
+                    <strong className="text-foreground-base font-semibold tabular-nums">
+                      {total}
+                    </strong>{' '}
+                    chương trình
+                  </span>
+                  <span className="text-border hidden sm:inline">|</span>
+                  <span className="hidden sm:inline">
+                    Đang chạy:{' '}
+                    <strong className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                      {activeCount}
+                    </strong>
+                  </span>
+                  <span className="hidden md:inline">
+                    Tổng giảm/tặng:{' '}
+                    <strong className="text-foreground-base font-semibold tabular-nums">
+                      {money(totalDiscountGiven)}đ
+                    </strong>
+                  </span>
+                </>
+              }
+            />
           }
         >
-          {pagedPromotions.map((promotion) => (
-            <tr key={promotion.id} className="border-b border-border/70 last:border-0 hover:bg-background-secondary/40">
-              <td className="px-4 py-3">
-                <TableCheckbox checked={selection.selectedRowIds.has(promotion.id)} onCheckedChange={() => selection.toggleRowSelection(promotion.id)} />
-              </td>
-              {orderedVisibleColumns.map((columnId) => (
-                <td key={`${promotion.id}:${columnId}`} className={`px-3 py-3 align-top text-sm text-foreground ${columnAlignClass(columnId)}`}>
-                  {renderPromotionCell({
-                    columnId,
-                    promotion,
-                    branchLookup,
-                    onEdit: () => setModalState({ mode: 'edit', promotion }),
-                    onToggle: () => activate.mutate(promotion),
-                    isToggling: activate.isPending,
-                  })}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </DataListTable>
+          {pagedPromotions.map((promotion) => {
+            const isSelected = selection.selectedRowIds.has(promotion.id)
+            return (
+              <tr
+                key={promotion.id}
+                onClick={() => setModalState({ mode: 'edit', promotion })}
+                className={getDenseRowClass(isSelected, true)}
+              >
+                <DenseStickyCheckboxCell
+                  checked={isSelected}
+                  selected={isSelected}
+                  onCheckedChange={() => selection.toggleRowSelection(promotion.id)}
+                />
 
-        <DataListPagination
-          page={currentPage}
-          totalPages={totalPages}
-          pageSize={pageSize}
-          total={total}
-          rangeStart={rangeStart}
-          rangeEnd={rangeEnd}
-          onPageChange={setPage}
-          onPageSizeChange={(size) => {
-            setPageSize(size)
-            setPage(1)
-          }}
-          totalItemText={<span>Hiển thị <strong className="px-1 text-foreground">{total}</strong> chương trình.</span>}
-        />
-      </DataListShell>
+                {activeColumns.map((col) => {
+                  if (col.id === 'program') {
+                    return (
+                      <DenseStickyLeftCell
+                        key={col.id}
+                        selected={isSelected}
+                        className={cn('whitespace-nowrap', col.width, col.minWidth)}
+                      >
+                        <div className="min-w-0 max-w-[260px]">
+                          <div className="text-foreground-base group-hover:text-primary-600 dark:group-hover:text-primary-400 truncate text-[13px] font-semibold">
+                            {promotion.name}
+                          </div>
+                          <div className="text-foreground-muted truncate font-mono text-[11px]">
+                            {promotion.code}
+                          </div>
+                        </div>
+                      </DenseStickyLeftCell>
+                    )
+                  }
+
+                  const alignClass =
+                    col.align === 'right'
+                      ? 'text-right'
+                      : col.align === 'center'
+                        ? 'text-center'
+                        : 'text-left'
+
+                  return (
+                    <td
+                      key={`${promotion.id}:${col.id}`}
+                      className={cn(
+                        'border-border/60 text-foreground-base whitespace-nowrap border-b border-r px-2.5 py-1.5 text-[12.5px] last:border-r-0',
+                        alignClass,
+                        getPriorityCellClass(col.priority),
+                        col.width,
+                        col.minWidth,
+                      )}
+                    >
+                      {renderPromotionCell({
+                        columnId: col.id,
+                        promotion,
+                        branchLookup,
+                      })}
+                    </td>
+                  )
+                })}
+
+                <DenseStickyRightCell selected={isSelected} className="w-[126px]">
+                  <div className="flex items-center justify-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setModalState({ mode: 'edit', promotion })}
+                      className="text-foreground-muted hover:bg-background-tertiary hover:text-primary-600 inline-flex h-6 w-6 items-center justify-center rounded transition-colors"
+                      title="Sửa chương trình"
+                    >
+                      <Edit3 size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => activate.mutate(promotion)}
+                      disabled={activate.isPending}
+                      className={cn(
+                        'inline-flex h-6 items-center gap-1 rounded border px-2 text-[11px] font-semibold transition-colors disabled:opacity-50',
+                        promotion.status === 'ACTIVE'
+                          ? 'border-amber-500/35 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                          : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300',
+                      )}
+                    >
+                      <Power size={11} />
+                      {promotion.status === 'ACTIVE' ? 'Dừng' : 'Bật'}
+                    </button>
+                  </div>
+                </DenseStickyRightCell>
+              </tr>
+            )
+          })}
+        </DenseDataTable>
+      </DataListPage>
 
       {modalState ? (
         <PromotionFormModal
@@ -621,36 +893,16 @@ export default function PromotionsPage() {
           customerGroups={customerGroups}
           isSaving={savePromotion.isPending}
           onClose={() => setModalState(null)}
-          onSubmit={(payload) => savePromotion.mutate({ mode: modalState.mode, promotion: modalState.promotion, payload })}
+          onSubmit={(payload) =>
+            savePromotion.mutate({
+              mode: modalState.mode,
+              promotion: modalState.promotion,
+              payload,
+            })
+          }
         />
       ) : null}
     </div>
-  )
-}
-
-function Metric({ icon: Icon, label, value, tone }: { icon: typeof Gift; label: string; value: string | number; tone?: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="mb-2 flex items-center gap-2 text-foreground-secondary">
-        <Icon size={17} />
-        <span className="text-sm font-medium">{label}</span>
-      </div>
-      <div className={`text-2xl font-semibold ${tone ?? 'text-foreground'}`}>{value}</div>
-    </div>
-  )
-}
-
-function PinnedFilter({ label, pinned, onToggle, children }: { label: string; pinned: boolean; onToggle: () => void; children: React.ReactNode }) {
-  return (
-    <label className="space-y-2">
-      <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
-        <span>{label}</span>
-        <button type="button" onClick={onToggle} className="text-foreground-muted hover:text-foreground">
-          {pinned ? <Pin size={14} /> : <PinOff size={14} />}
-        </button>
-      </span>
-      {children}
-    </label>
   )
 }
 
@@ -658,66 +910,59 @@ function renderPromotionCell({
   columnId,
   promotion,
   branchLookup,
-  onEdit,
-  onToggle,
-  isToggling,
 }: {
   columnId: DisplayColumnId
   promotion: Promotion
   branchLookup: Map<string, string>
-  onEdit: () => void
-  onToggle: () => void
-  isToggling: boolean
 }) {
-  if (columnId === 'program') {
+  if (columnId === 'type')
     return (
-      <button type="button" onClick={onEdit} className="text-left">
-        <div className="font-semibold text-foreground hover:text-primary-400">{promotion.name}</div>
-        <div className="text-xs text-foreground-muted">{promotion.code}</div>
-        {promotion.description ? <div className="mt-1 max-w-[260px] truncate text-xs text-foreground-muted">{promotion.description}</div> : null}
-      </button>
+      <span className="text-foreground-secondary">
+        {TYPE_LABELS[promotion.type] ?? promotion.type}
+      </span>
     )
-  }
-  if (columnId === 'type') return <span>{TYPE_LABELS[promotion.type] ?? promotion.type}</span>
   if (columnId === 'status') return <StatusBadge status={promotion.status} />
   if (columnId === 'validity') return <Validity promotion={promotion} />
-  if (columnId === 'scope') return <ScopeSummary promotion={promotion} branchLookup={branchLookup} />
+  if (columnId === 'scope')
+    return <ScopeSummary promotion={promotion} branchLookup={branchLookup} />
   if (columnId === 'reward') return <RewardSummary promotion={promotion} />
-  if (columnId === 'redeemed') return <span>{promotion.redeemedCount ?? promotion._count?.redemptions ?? 0}</span>
+  if (columnId === 'redeemed')
+    return (
+      <span className="font-semibold tabular-nums">
+        {promotion.redeemedCount ?? promotion._count?.redemptions ?? 0}
+      </span>
+    )
   if (columnId === 'budget') {
     return (
-      <span>
-        {money(promotion.budgetUsed)}đ
-        {promotion.budgetLimit ? <span className="text-foreground-muted"> / {money(promotion.budgetLimit)}đ</span> : null}
+      <span className="tabular-nums">
+        <span className="font-semibold">{money(promotion.budgetUsed)}đ</span>
+        {promotion.budgetLimit ? (
+          <span className="text-foreground-muted"> / {money(promotion.budgetLimit)}đ</span>
+        ) : null}
       </span>
     )
   }
-  if (columnId === 'vouchers') return <span>{promotion._count?.voucherCodes ?? 0}</span>
-  if (columnId === 'priority') return <span>{promotion.priority ?? 0}</span>
-  return (
-    <div className="flex justify-end gap-2">
-      <button type="button" onClick={onEdit} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-foreground-muted hover:bg-background-tertiary hover:text-foreground" title="Sửa">
-        <Edit3 size={14} />
-      </button>
-      <button type="button" onClick={onToggle} disabled={isToggling} className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:bg-background-tertiary disabled:opacity-50">
-        {promotion.status === 'ACTIVE' ? 'Tạm dừng' : 'Kích hoạt'}
-      </button>
-    </div>
-  )
-}
-
-function columnAlignClass(columnId: DisplayColumnId) {
-  const column = COLUMN_OPTIONS.find((item) => item.id === columnId)
-  if (column?.align === 'right') return 'text-right'
-  if (column?.align === 'center') return 'text-center'
-  return ''
+  if (columnId === 'vouchers')
+    return <span className="tabular-nums">{promotion._count?.voucherCodes ?? 0}</span>
+  if (columnId === 'priority')
+    return <span className="tabular-nums">{promotion.priority ?? 0}</span>
+  return null
 }
 
 function StatusBadge({ status }: { status: string }) {
   const active = status === 'ACTIVE'
   const paused = status === 'PAUSED'
   return (
-    <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${active ? 'bg-emerald-500/15 text-emerald-400' : paused ? 'bg-amber-500/15 text-amber-400' : 'bg-slate-500/15 text-slate-300'}`}>
+    <span
+      className={cn(
+        'inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+        active
+          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+          : paused
+            ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+            : 'border-border bg-background-tertiary text-foreground-muted',
+      )}
+    >
       {STATUS_LABELS[status] ?? status}
     </span>
   )
@@ -725,28 +970,43 @@ function StatusBadge({ status }: { status: string }) {
 
 function Validity({ promotion }: { promotion: Promotion }) {
   return (
-    <div className="space-y-1 text-xs">
-      <div className="text-foreground">{formatDateTime(promotion.startsAt) || 'Không giới hạn bắt đầu'}</div>
-      <div className="text-foreground-muted">đến {formatDateTime(promotion.endsAt) || 'Không ngày kết thúc'}</div>
+    <div className="space-y-0.5 text-[11.5px] leading-tight">
+      <div className="text-foreground-base tabular-nums">
+        {formatDateTime(promotion.startsAt) || 'Không giới hạn'}
+      </div>
+      <div className="text-foreground-muted tabular-nums">
+        → {formatDateTime(promotion.endsAt) || 'Không hết hạn'}
+      </div>
       {promotion.schedules?.length ? (
-        <div className="inline-flex items-center gap-1 text-sky-400">
-          <CalendarClock size={12} />
-          Có lịch chi tiết
+        <div className="text-primary-600 dark:text-primary-400 inline-flex items-center gap-1 text-[10.5px]">
+          <CalendarClock size={11} />
+          Lịch chi tiết
         </div>
       ) : null}
     </div>
   )
 }
 
-function ScopeSummary({ promotion, branchLookup }: { promotion: Promotion; branchLookup: Map<string, string> }) {
+function ScopeSummary({
+  promotion,
+  branchLookup,
+}: {
+  promotion: Promotion
+  branchLookup: Map<string, string>
+}) {
   const branches = promotion.branchIds?.length
-    ? promotion.branchIds.map((id) => branchLookup.get(id) ?? id).slice(0, 2).join(', ')
+    ? promotion.branchIds
+        .map((id) => branchLookup.get(id) ?? id)
+        .slice(0, 2)
+        .join(', ')
     : 'Toàn bộ chi nhánh'
-  const groups = promotion.customerGroupIds?.length ? `${promotion.customerGroupIds.length} nhóm khách` : 'Mọi khách hàng'
+  const groups = promotion.customerGroupIds?.length
+    ? `${promotion.customerGroupIds.length} nhóm khách`
+    : 'Mọi khách hàng'
   return (
-    <div className="space-y-1 text-xs">
-      <div>{branches}</div>
-      <div className="text-foreground-muted">{groups}</div>
+    <div className="max-w-[180px] space-y-0.5 text-[11.5px] leading-tight">
+      <div className="text-foreground-base truncate">{branches}</div>
+      <div className="text-foreground-muted truncate">{groups}</div>
     </div>
   )
 }
@@ -755,14 +1015,28 @@ function RewardSummary({ promotion }: { promotion: Promotion }) {
   const reward = promotion.reward as any
   const conditions = promotion.conditions as any
   if (reward?.type === 'FREE_ITEM') {
-    return <span>Tặng {reward.quantity ?? 1} {reward.description || reward.productId || reward.serviceId || 'quà'}</span>
+    return (
+      <span className="text-foreground-base text-[12px] font-medium">
+        Tặng {reward.quantity ?? 1}{' '}
+        {reward.description || reward.productId || reward.serviceId || 'quà'}
+      </span>
+    )
   }
-  const value = reward?.type === 'PERCENT_OFF' ? `${reward.value ?? 0}%` : `${money(reward?.value)}đ`
+  const value =
+    reward?.type === 'PERCENT_OFF' ? `${reward.value ?? 0}%` : `${money(reward?.value)}đ`
   return (
-    <div className="space-y-1">
-      <div>{value} trên {reward?.scope ?? 'ORDER'}</div>
-      {reward?.maxDiscount ? <div className="text-xs text-foreground-muted">Tối đa {money(reward.maxDiscount)}đ</div> : null}
-      {conditions?.minOrderSubtotal ? <div className="text-xs text-foreground-muted">Đơn từ {money(conditions.minOrderSubtotal)}đ</div> : null}
+    <div className="space-y-0.5 text-[12px] leading-tight">
+      <div className="text-foreground-base font-semibold tabular-nums">
+        {value}{' '}
+        <span className="text-foreground-muted font-normal">({reward?.scope ?? 'ORDER'})</span>
+      </div>
+      {reward?.maxDiscount || conditions?.minOrderSubtotal ? (
+        <div className="text-foreground-muted text-[11px] tabular-nums">
+          {reward?.maxDiscount ? `Tối đa ${money(reward.maxDiscount)}đ` : ''}
+          {reward?.maxDiscount && conditions?.minOrderSubtotal ? ' · ' : ''}
+          {conditions?.minOrderSubtotal ? `Đơn từ ${money(conditions.minOrderSubtotal)}đ` : ''}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -791,200 +1065,429 @@ function PromotionFormModal({
   onClose: () => void
   onSubmit: (payload: PromotionPayload) => void
 }) {
-  const [form, setForm] = useState<PromotionFormState>(() => (promotion ? formFromPromotion(promotion) : defaultForm()))
-  const setField = <K extends keyof PromotionFormState>(key: K, value: PromotionFormState[K]) => setForm((current) => ({ ...current, [key]: value }))
+  const [form, setForm] = useState<PromotionFormState>(() =>
+    promotion ? formFromPromotion(promotion) : defaultForm(),
+  )
+  const setField = <K extends keyof PromotionFormState>(key: K, value: PromotionFormState[K]) =>
+    setForm((current) => ({ ...current, [key]: value }))
   const canSubmit = form.code.trim().length > 0 && form.name.trim().length > 0
 
   return (
-    <div className="fixed inset-0 z-100 flex items-start justify-center app-modal-overlay p-4">
-      <div className="flex max-h-[calc(100vh-32px)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
-        <header className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-          <div>
-            <h2 className="text-xl font-bold">{mode === 'edit' ? 'Cập nhật chương trình khuyến mãi' : 'Tạo chương trình khuyến mãi'}</h2>
-          </div>
-          <button type="button" onClick={onClose} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground-muted hover:bg-background-tertiary hover:text-foreground">
-            <X size={20} />
-          </button>
-        </header>
-
-        <div className="custom-scrollbar flex-1 overflow-auto px-6 py-5">
-          <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
-            <div className="space-y-5">
-              <FormSection title="Thông tin">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <TextField label="Mã khuyến mãi *" value={form.code} onChange={(value) => setField('code', value.toUpperCase())} />
-                  <TextField label="Tên chương trình *" value={form.name} onChange={(value) => setField('name', value)} />
-                  <SelectField label="Loại" value={form.type} onChange={(value) => setField('type', value)}>
-                    {Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </SelectField>
-                  <SelectField label="Trạng thái" value={form.status} onChange={(value) => setField('status', value)}>
-                    <option value="DRAFT">Nháp</option>
-                    <option value="ACTIVE">Đang kích hoạt</option>
-                    <option value="PAUSED">Tạm dừng</option>
-                  </SelectField>
-                  <TextField label="Ưu tiên" type="number" value={form.priority} onChange={(value) => setField('priority', value)} />
-                  <TextField label="Mô tả" value={form.description} onChange={(value) => setField('description', value)} className="md:col-span-2" />
-                </div>
-              </FormSection>
-
-              <FormSection title="Hiệu lực">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <TextField label="Ngày bắt đầu" type="datetime-local" value={form.startsAt} onChange={(value) => setField('startsAt', value)} />
-                  <TextField label="Ngày kết thúc" type="datetime-local" value={form.endsAt} onChange={(value) => setField('endsAt', value)} disabled={form.noEndDate} />
-                </div>
-                <CheckLine label="Không cần ngày kết thúc" checked={form.noEndDate} onChange={(checked) => setField('noEndDate', checked)} />
-                <CheckLine label="Hiển thị nâng cao" checked={form.useAdvancedSchedule} onChange={(checked) => setField('useAdvancedSchedule', checked)} />
-                {form.useAdvancedSchedule ? (
-                  <div className="grid gap-4 rounded-xl border border-border bg-background-secondary p-4 md:grid-cols-2">
-                    <TextField label="Tháng áp dụng" placeholder="Ví dụ: 1, 5, 12" value={form.scheduleMonths} onChange={(value) => setField('scheduleMonths', value)} />
-                    <TextField label="Ngày trong tháng" placeholder="Ví dụ: 1, 15, 30" value={form.scheduleMonthDays} onChange={(value) => setField('scheduleMonthDays', value)} />
-                    <div className="md:col-span-2">
-                      <span className="text-sm font-medium text-foreground-muted">Thứ áp dụng</span>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {WEEKDAYS.map((day) => (
-                          <button
-                            key={day.value}
-                            type="button"
-                            onClick={() => setField('scheduleWeekdays', form.scheduleWeekdays.includes(day.value) ? form.scheduleWeekdays.filter((item) => item !== day.value) : [...form.scheduleWeekdays, day.value])}
-                            className={`h-9 rounded-lg border px-3 text-sm font-semibold ${form.scheduleWeekdays.includes(day.value) ? 'border-primary-500 bg-primary-500/15 text-primary-400' : 'border-border text-foreground-muted hover:text-foreground'}`}
-                          >
-                            {day.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <TextField label="Giờ bắt đầu" type="time" value={form.scheduleStartTime} onChange={(value) => setField('scheduleStartTime', value)} />
-                    <TextField label="Giờ kết thúc" type="time" value={form.scheduleEndTime} onChange={(value) => setField('scheduleEndTime', value)} />
-                  </div>
-                ) : null}
-              </FormSection>
-
-              <FormSection title="Phạm vi áp dụng">
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <CheckList
-                    title="Chi nhánh áp dụng"
-                    allLabel="Áp dụng toàn bộ chi nhánh"
-                    allChecked={form.allBranches}
-                    onAllChange={(checked) => setField('allBranches', checked)}
-                    options={branches.map((branch) => ({ id: branch.id, label: branch.name }))}
-                    selectedIds={form.branchIds}
-                    onSelectedChange={(ids) => setField('branchIds', ids)}
-                  />
-                  <CheckList
-                    title="Đối tượng khách hàng"
-                    allLabel="Áp dụng toàn bộ khách hàng"
-                    allChecked={form.allCustomerGroups}
-                    onAllChange={(checked) => setField('allCustomerGroups', checked)}
-                    options={customerGroups.map((group) => ({ id: group.id, label: group.name }))}
-                    selectedIds={form.customerGroupIds}
-                    onSelectedChange={(ids) => setField('customerGroupIds', ids)}
-                  />
-                </div>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <SelectField label="Hạng khách" value={form.customerTier} onChange={(value) => setField('customerTier', value)}>
-                    <option value="">Tất cả hạng</option>
-                    <option value="BRONZE">Bronze</option>
-                    <option value="SILVER">Silver</option>
-                    <option value="GOLD">Gold</option>
-                    <option value="PLATINUM">Platinum</option>
-                  </SelectField>
-                  <MoneyField label="Đơn tối thiểu" value={form.minOrderSubtotal} onChange={(value) => setField('minOrderSubtotal', value)} />
-                  <TextField label="Danh mục áp dụng" placeholder="food, toy, grooming" value={form.categories} onChange={(value) => setField('categories', value)} />
-                  <TextField label="Product IDs" placeholder="Cách nhau bằng dấu phẩy" value={form.productIds} onChange={(value) => setField('productIds', value)} />
-                  <TextField label="Service IDs" placeholder="Cách nhau bằng dấu phẩy" value={form.serviceIds} onChange={(value) => setField('serviceIds', value)} />
-                </div>
-              </FormSection>
-
-              <FormSection title="Hình thức khuyến mãi">
-                {form.type === 'BUY_X_GET_Y' ? (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <TextField label="Mua sản phẩm IDs" placeholder="Cách nhau bằng dấu phẩy" value={form.buyProductIds} onChange={(value) => setField('buyProductIds', value)} />
-                    <TextField label="Số lượng mua từ" type="number" value={form.buyQuantity} onChange={(value) => setField('buyQuantity', value)} />
-                    <TextField label="Tặng product ID" value={form.giftProductId} onChange={(value) => setField('giftProductId', value)} />
-                    <TextField label="Hoặc service ID" value={form.giftServiceId} onChange={(value) => setField('giftServiceId', value)} />
-                    <TextField label="Tên quà tặng" value={form.giftDescription} onChange={(value) => setField('giftDescription', value)} />
-                    <TextField label="Số lượng tặng" type="number" value={form.giftQuantity} onChange={(value) => setField('giftQuantity', value)} />
-                    <MoneyField label="Giá trị tham chiếu" value={form.giftUnitPrice} onChange={(value) => setField('giftUnitPrice', value)} />
-                  </div>
-                ) : (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <SelectField label="Khuyến mãi theo" value={form.rewardScope} onChange={(value) => setField('rewardScope', value)}>
-                      <option value="ORDER">Hóa đơn</option>
-                      <option value="ITEM">Dòng hàng</option>
-                      <option value="PRODUCT">Sản phẩm</option>
-                      <option value="SERVICE">Dịch vụ</option>
-                      <option value="CATEGORY">Danh mục</option>
-                    </SelectField>
-                    <SelectField label="Hình thức khuyến mãi" value={form.rewardType} onChange={(value) => setField('rewardType', value)}>
-                      <option value="PERCENT_OFF">Giảm theo %</option>
-                      <option value="AMOUNT_OFF">Giảm số tiền</option>
-                    </SelectField>
-                    {form.rewardType === 'PERCENT_OFF' ? (
-                      <TextField label="Giảm giá (%)" type="number" value={form.rewardValue} onChange={(value) => setField('rewardValue', value)} />
-                    ) : (
-                      <MoneyField label="Giảm giá (VND)" value={form.rewardValue} onChange={(value) => setField('rewardValue', value)} />
-                    )}
-                    <MoneyField label="Giảm tối đa" value={form.maxDiscount} onChange={(value) => setField('maxDiscount', value)} disabled={form.rewardType !== 'PERCENT_OFF'} />
-                  </div>
-                )}
-                {form.type === 'BIRTHDAY' ? (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <SelectField label="Áp dụng sinh nhật" value={form.birthdayTarget} onChange={(value) => setField('birthdayTarget', value)}>
-                      <option value="CUSTOMER">Khách hàng</option>
-                      <option value="PET">Thú cưng</option>
-                      <option value="CUSTOMER_OR_PET">Khách hàng hoặc thú cưng</option>
-                    </SelectField>
-                    <TextField label="Cửa sổ ngày sinh nhật" type="number" value={form.birthdayWindowDays} onChange={(value) => setField('birthdayWindowDays', value)} />
-                  </div>
-                ) : null}
-              </FormSection>
-            </div>
-
-            <aside className="space-y-5">
-              <FormSection title="Giới hạn">
-                <CheckLine label="Cho phép cộng dồn khuyến mãi" checked={form.allowStacking} onChange={(checked) => setField('allowStacking', checked)} />
-                <TextField label="Giới hạn lượt dùng" type="number" value={form.usageLimit} onChange={(value) => setField('usageLimit', value)} />
-                <MoneyField label="Ngân sách tối đa" value={form.budgetLimit} onChange={(value) => setField('budgetLimit', value)} />
-              </FormSection>
-
-              <FormSection title="Voucher">
-                <CheckLine label="Tạo lô mã voucher sau khi lưu" checked={form.createVoucherBatch} onChange={(checked) => setField('createVoucherBatch', checked)} disabled={form.type !== 'VOUCHER'} />
-                <div className={form.createVoucherBatch && form.type === 'VOUCHER' ? 'space-y-4' : 'pointer-events-none space-y-4 opacity-50'}>
-                  <TextField label="Tên lô voucher" value={form.voucherBatchName} onChange={(value) => setField('voucherBatchName', value)} />
-                  <TextField label="Tiền tố mã" value={form.voucherPrefix} onChange={(value) => setField('voucherPrefix', value.toUpperCase())} />
-                  <TextField label="Số lượng mã" type="number" value={form.voucherQuantity} onChange={(value) => setField('voucherQuantity', value)} />
-                  <TextField label="Số lần dùng mỗi mã" type="number" value={form.voucherUsageLimitPerCode} onChange={(value) => setField('voucherUsageLimitPerCode', value)} />
-                  <TextField label="Hạn voucher" type="datetime-local" value={form.voucherExpiresAt} onChange={(value) => setField('voucherExpiresAt', value)} />
-                </div>
-              </FormSection>
-            </aside>
-          </div>
+    <AppDialog
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={mode === 'edit' ? 'Cập nhật chương trình khuyến mãi' : 'Tạo chương trình khuyến mãi'}
+      description="Thiết lập điều kiện áp dụng, hình thức ưu đãi và giới hạn ngân sách."
+      icon={
+        <div className="bg-primary-500/10 text-primary-600 dark:text-primary-400 flex h-9 w-9 items-center justify-center rounded-xl">
+          <BadgePercent size={18} />
         </div>
-
-        <footer className="flex shrink-0 justify-end gap-3 border-t border-border px-6 py-4">
-          <button type="button" onClick={onClose} className="h-11 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-background-tertiary">
+      }
+      maxWidth="3xl"
+      contentClassName="max-w-5xl"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
             Bỏ qua
           </button>
           <button
             type="button"
             disabled={!canSubmit || isSaving}
             onClick={() => onSubmit(buildPromotionPayload(form))}
-            className="h-11 rounded-xl bg-primary-600 px-6 text-sm font-bold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className={uiButtonPrimaryClass}
           >
-            {isSaving ? 'Đang lưu...' : 'Lưu (F9)'}
+            {isSaving ? 'Đang lưu...' : 'Lưu chương trình'}
           </button>
-        </footer>
-      </div>
-    </div>
-  )
-}
+        </>
+      }
+    >
+      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+        <div className="min-w-0 space-y-4">
+          <FormSection title="Thông tin chung">
+            <FormGrid cols={2}>
+              <TextField
+                label="Mã khuyến mãi"
+                required
+                value={form.code}
+                onChange={(value) => setField('code', value.toUpperCase())}
+              />
+              <TextField
+                label="Tên chương trình"
+                required
+                value={form.name}
+                onChange={(value) => setField('name', value)}
+              />
+              <SelectField
+                label="Loại"
+                value={form.type}
+                onChange={(value) => setField('type', value)}
+              >
+                {Object.entries(TYPE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                label="Trạng thái"
+                value={form.status}
+                onChange={(value) => setField('status', value)}
+              >
+                <option value="DRAFT">Nháp</option>
+                <option value="ACTIVE">Đang kích hoạt</option>
+                <option value="PAUSED">Tạm dừng</option>
+              </SelectField>
+              <TextField
+                label="Ưu tiên"
+                type="number"
+                value={form.priority}
+                onChange={(value) => setField('priority', value)}
+              />
+              <TextField
+                label="Mô tả"
+                value={form.description}
+                onChange={(value) => setField('description', value)}
+                className="md:col-span-2"
+              />
+            </FormGrid>
+          </FormSection>
 
-function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl border border-border bg-card p-5">
-      <h3 className="mb-4 text-base font-bold">{title}</h3>
-      <div className="space-y-4">{children}</div>
-    </section>
+          <FormSection title="Thời gian hiệu lực">
+            <div className="space-y-3">
+              <FormGrid cols={2}>
+                <TextField
+                  label="Ngày bắt đầu"
+                  type="datetime-local"
+                  value={form.startsAt}
+                  onChange={(value) => setField('startsAt', value)}
+                />
+                <TextField
+                  label="Ngày kết thúc"
+                  type="datetime-local"
+                  value={form.endsAt}
+                  onChange={(value) => setField('endsAt', value)}
+                  disabled={form.noEndDate}
+                />
+              </FormGrid>
+              <div className="flex flex-wrap gap-4">
+                <CheckLine
+                  label="Không cần ngày kết thúc"
+                  checked={form.noEndDate}
+                  onChange={(checked) => setField('noEndDate', checked)}
+                />
+                <CheckLine
+                  label="Lịch áp dụng nâng cao"
+                  checked={form.useAdvancedSchedule}
+                  onChange={(checked) => setField('useAdvancedSchedule', checked)}
+                />
+              </div>
+              {form.useAdvancedSchedule ? (
+                <div className="border-border bg-background-base space-y-3 rounded-lg border p-3.5">
+                  <FormGrid cols={2}>
+                    <TextField
+                      label="Tháng áp dụng"
+                      placeholder="Ví dụ: 1, 5, 12"
+                      value={form.scheduleMonths}
+                      onChange={(value) => setField('scheduleMonths', value)}
+                    />
+                    <TextField
+                      label="Ngày trong tháng"
+                      placeholder="Ví dụ: 1, 15, 30"
+                      value={form.scheduleMonthDays}
+                      onChange={(value) => setField('scheduleMonthDays', value)}
+                    />
+                  </FormGrid>
+                  <div>
+                    <span className="text-foreground-secondary mb-1.5 block text-[12.5px] font-semibold">
+                      Thứ áp dụng
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {WEEKDAYS.map((day) => (
+                        <button
+                          key={day.value}
+                          type="button"
+                          onClick={() =>
+                            setField(
+                              'scheduleWeekdays',
+                              form.scheduleWeekdays.includes(day.value)
+                                ? form.scheduleWeekdays.filter((item) => item !== day.value)
+                                : [...form.scheduleWeekdays, day.value],
+                            )
+                          }
+                          className={cn(
+                            'h-8 rounded-md border px-2.5 text-[12.5px] font-semibold transition-colors',
+                            form.scheduleWeekdays.includes(day.value)
+                              ? 'border-primary-500 bg-primary-500/12 text-primary-700 dark:text-primary-300'
+                              : 'border-input-border bg-input text-foreground-muted hover:text-foreground-base',
+                          )}
+                        >
+                          {day.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <FormGrid cols={2}>
+                    <TextField
+                      label="Giờ bắt đầu"
+                      type="time"
+                      value={form.scheduleStartTime}
+                      onChange={(value) => setField('scheduleStartTime', value)}
+                    />
+                    <TextField
+                      label="Giờ kết thúc"
+                      type="time"
+                      value={form.scheduleEndTime}
+                      onChange={(value) => setField('scheduleEndTime', value)}
+                    />
+                  </FormGrid>
+                </div>
+              ) : null}
+            </div>
+          </FormSection>
+
+          <FormSection title="Phạm vi áp dụng">
+            <div className="space-y-3.5">
+              <FormGrid cols={2}>
+                <CheckList
+                  title="Chi nhánh áp dụng"
+                  allLabel="Áp dụng toàn bộ chi nhánh"
+                  allChecked={form.allBranches}
+                  onAllChange={(checked) => setField('allBranches', checked)}
+                  options={branches.map((branch) => ({ id: branch.id, label: branch.name }))}
+                  selectedIds={form.branchIds}
+                  onSelectedChange={(ids) => setField('branchIds', ids)}
+                />
+                <CheckList
+                  title="Đối tượng khách hàng"
+                  allLabel="Áp dụng toàn bộ khách hàng"
+                  allChecked={form.allCustomerGroups}
+                  onAllChange={(checked) => setField('allCustomerGroups', checked)}
+                  options={customerGroups.map((group) => ({ id: group.id, label: group.name }))}
+                  selectedIds={form.customerGroupIds}
+                  onSelectedChange={(ids) => setField('customerGroupIds', ids)}
+                />
+              </FormGrid>
+              <FormGrid cols={3}>
+                <SelectField
+                  label="Hạng khách"
+                  value={form.customerTier}
+                  onChange={(value) => setField('customerTier', value)}
+                >
+                  <option value="">Tất cả hạng</option>
+                  <option value="BRONZE">Bronze</option>
+                  <option value="SILVER">Silver</option>
+                  <option value="GOLD">Gold</option>
+                  <option value="PLATINUM">Platinum</option>
+                </SelectField>
+                <MoneyField
+                  label="Đơn tối thiểu"
+                  value={form.minOrderSubtotal}
+                  onChange={(value) => setField('minOrderSubtotal', value)}
+                />
+                <TextField
+                  label="Danh mục áp dụng"
+                  placeholder="food, toy, grooming"
+                  value={form.categories}
+                  onChange={(value) => setField('categories', value)}
+                />
+                <TextField
+                  label="Product IDs"
+                  placeholder="Cách nhau bằng dấu phẩy"
+                  value={form.productIds}
+                  onChange={(value) => setField('productIds', value)}
+                />
+                <TextField
+                  label="Service IDs"
+                  placeholder="Cách nhau bằng dấu phẩy"
+                  value={form.serviceIds}
+                  onChange={(value) => setField('serviceIds', value)}
+                />
+              </FormGrid>
+            </div>
+          </FormSection>
+
+          <FormSection title="Hình thức khuyến mãi">
+            <div className="space-y-3">
+              {form.type === 'BUY_X_GET_Y' ? (
+                <FormGrid cols={2}>
+                  <TextField
+                    label="Mua sản phẩm IDs"
+                    placeholder="Cách nhau bằng dấu phẩy"
+                    value={form.buyProductIds}
+                    onChange={(value) => setField('buyProductIds', value)}
+                  />
+                  <TextField
+                    label="Số lượng mua từ"
+                    type="number"
+                    value={form.buyQuantity}
+                    onChange={(value) => setField('buyQuantity', value)}
+                  />
+                  <TextField
+                    label="Tặng product ID"
+                    value={form.giftProductId}
+                    onChange={(value) => setField('giftProductId', value)}
+                  />
+                  <TextField
+                    label="Hoặc service ID"
+                    value={form.giftServiceId}
+                    onChange={(value) => setField('giftServiceId', value)}
+                  />
+                  <TextField
+                    label="Tên quà tặng"
+                    value={form.giftDescription}
+                    onChange={(value) => setField('giftDescription', value)}
+                  />
+                  <TextField
+                    label="Số lượng tặng"
+                    type="number"
+                    value={form.giftQuantity}
+                    onChange={(value) => setField('giftQuantity', value)}
+                  />
+                  <MoneyField
+                    label="Giá trị tham chiếu"
+                    value={form.giftUnitPrice}
+                    onChange={(value) => setField('giftUnitPrice', value)}
+                  />
+                </FormGrid>
+              ) : (
+                <FormGrid cols={2}>
+                  <SelectField
+                    label="Khuyến mãi theo"
+                    value={form.rewardScope}
+                    onChange={(value) => setField('rewardScope', value)}
+                  >
+                    <option value="ORDER">Hóa đơn</option>
+                    <option value="ITEM">Dòng hàng</option>
+                    <option value="PRODUCT">Sản phẩm</option>
+                    <option value="SERVICE">Dịch vụ</option>
+                    <option value="CATEGORY">Danh mục</option>
+                  </SelectField>
+                  <SelectField
+                    label="Hình thức khuyến mãi"
+                    value={form.rewardType}
+                    onChange={(value) => setField('rewardType', value)}
+                  >
+                    <option value="PERCENT_OFF">Giảm theo %</option>
+                    <option value="AMOUNT_OFF">Giảm số tiền</option>
+                  </SelectField>
+                  {form.rewardType === 'PERCENT_OFF' ? (
+                    <TextField
+                      label="Giảm giá (%)"
+                      type="number"
+                      value={form.rewardValue}
+                      onChange={(value) => setField('rewardValue', value)}
+                    />
+                  ) : (
+                    <MoneyField
+                      label="Giảm giá (VND)"
+                      value={form.rewardValue}
+                      onChange={(value) => setField('rewardValue', value)}
+                    />
+                  )}
+                  <MoneyField
+                    label="Giảm tối đa"
+                    value={form.maxDiscount}
+                    onChange={(value) => setField('maxDiscount', value)}
+                    disabled={form.rewardType !== 'PERCENT_OFF'}
+                  />
+                </FormGrid>
+              )}
+              {form.type === 'BIRTHDAY' ? (
+                <FormGrid cols={2}>
+                  <SelectField
+                    label="Áp dụng sinh nhật"
+                    value={form.birthdayTarget}
+                    onChange={(value) => setField('birthdayTarget', value)}
+                  >
+                    <option value="CUSTOMER">Khách hàng</option>
+                    <option value="PET">Thú cưng</option>
+                    <option value="CUSTOMER_OR_PET">Khách hàng hoặc thú cưng</option>
+                  </SelectField>
+                  <TextField
+                    label="Cửa sổ ngày sinh nhật"
+                    type="number"
+                    value={form.birthdayWindowDays}
+                    onChange={(value) => setField('birthdayWindowDays', value)}
+                  />
+                </FormGrid>
+              ) : null}
+            </div>
+          </FormSection>
+        </div>
+
+        <aside className="min-w-0 space-y-4">
+          <FormSection title="Giới hạn">
+            <div className="space-y-3">
+              <CheckLine
+                label="Cho phép cộng dồn khuyến mãi"
+                checked={form.allowStacking}
+                onChange={(checked) => setField('allowStacking', checked)}
+              />
+              <TextField
+                label="Giới hạn lượt dùng"
+                type="number"
+                value={form.usageLimit}
+                onChange={(value) => setField('usageLimit', value)}
+              />
+              <MoneyField
+                label="Ngân sách tối đa"
+                value={form.budgetLimit}
+                onChange={(value) => setField('budgetLimit', value)}
+              />
+            </div>
+          </FormSection>
+
+          <FormSection title="Voucher">
+            <div className="space-y-3">
+              <CheckLine
+                label="Tạo lô mã voucher sau khi lưu"
+                checked={form.createVoucherBatch}
+                onChange={(checked) => setField('createVoucherBatch', checked)}
+                disabled={form.type !== 'VOUCHER'}
+              />
+              <div
+                className={
+                  form.createVoucherBatch && form.type === 'VOUCHER'
+                    ? 'space-y-3'
+                    : 'pointer-events-none space-y-3 opacity-50'
+                }
+              >
+                <TextField
+                  label="Tên lô voucher"
+                  value={form.voucherBatchName}
+                  onChange={(value) => setField('voucherBatchName', value)}
+                />
+                <TextField
+                  label="Tiền tố mã"
+                  value={form.voucherPrefix}
+                  onChange={(value) => setField('voucherPrefix', value.toUpperCase())}
+                />
+                <TextField
+                  label="Số lượng mã"
+                  type="number"
+                  value={form.voucherQuantity}
+                  onChange={(value) => setField('voucherQuantity', value)}
+                />
+                <TextField
+                  label="Số lần dùng mỗi mã"
+                  type="number"
+                  value={form.voucherUsageLimitPerCode}
+                  onChange={(value) => setField('voucherUsageLimitPerCode', value)}
+                />
+                <TextField
+                  label="Hạn voucher"
+                  type="datetime-local"
+                  value={form.voucherExpiresAt}
+                  onChange={(value) => setField('voucherExpiresAt', value)}
+                />
+              </div>
+            </div>
+          </FormSection>
+        </aside>
+      </div>
+    </AppDialog>
   )
 }
 
@@ -995,6 +1498,7 @@ function TextField({
   type = 'text',
   placeholder,
   disabled,
+  required,
   className,
 }: {
   label: string
@@ -1003,20 +1507,20 @@ function TextField({
   type?: string
   placeholder?: string
   disabled?: boolean
+  required?: boolean
   className?: string
 }) {
   return (
-    <label className={`block space-y-2 ${className ?? ''}`}>
-      <span className="text-sm font-medium text-foreground-muted">{label}</span>
+    <FormField label={label} required={required} className={className}>
       <input
         type={type}
         value={value}
         placeholder={placeholder}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full rounded-xl border border-border bg-background-secondary px-3 text-sm text-foreground outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
+        className={uiInputClass}
       />
-    </label>
+    </FormField>
   )
 }
 
@@ -1034,8 +1538,7 @@ function MoneyField({
   className?: string
 }) {
   return (
-    <label className={`block space-y-2 ${className ?? ''}`}>
-      <span className="text-sm font-medium text-foreground-muted">{label}</span>
+    <FormField label={label} className={className}>
       <div className="relative">
         <input
           type="text"
@@ -1043,30 +1546,66 @@ function MoneyField({
           value={formatMoneyInput(value)}
           disabled={disabled}
           onChange={(event) => onChange(normalizeMoneyInput(event.target.value))}
-          className="h-11 w-full rounded-xl border border-border bg-background-secondary px-3 pr-12 text-sm text-foreground outline-none transition-colors focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className={cn(uiInputClass, 'pr-12 tabular-nums')}
         />
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-foreground-muted">VND</span>
+        <span className="text-foreground-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold">
+          VND
+        </span>
       </div>
-    </label>
+    </FormField>
   )
 }
 
-function SelectField({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) {
+function SelectField({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  children: React.ReactNode
+}) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium text-foreground-muted">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-border bg-background-secondary px-3 text-sm text-foreground outline-none focus:border-primary-500">
+    <FormField label={label}>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={uiSelectClass}
+      >
         {children}
       </select>
-    </label>
+    </FormField>
   )
 }
 
-function CheckLine({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
+function CheckLine({
+  label,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+}) {
   return (
-    <label className={`flex items-center gap-3 text-sm text-foreground ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 rounded border-border bg-background-secondary" />
-      {label}
+    <label
+      className={cn(
+        'text-foreground-base flex items-center gap-2 text-[13px]',
+        disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+      )}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="border-input-border accent-primary-600 h-4 w-4 rounded"
+      />
+      <span>{label}</span>
     </label>
   )
 }
@@ -1089,25 +1628,40 @@ function CheckList({
   onSelectedChange: (ids: string[]) => void
 }) {
   const [query, setQuery] = useState('')
-  const filteredOptions = options.filter((option) => option.label.toLowerCase().includes(query.toLowerCase()))
+  const filteredOptions = options.filter((option) =>
+    option.label.toLowerCase().includes(query.toLowerCase()),
+  )
   return (
-    <div className="rounded-xl border border-border bg-background-secondary p-4">
-      <div className="font-semibold">{title}</div>
-      <div className="mt-3 space-y-3">
+    <div className="border-border bg-background-base rounded-lg border p-3">
+      <div className="text-foreground-base text-[12.5px] font-semibold">{title}</div>
+      <div className="mt-2 space-y-2">
         <CheckLine label={allLabel} checked={allChecked} onChange={onAllChange} />
         {!allChecked ? (
           <>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm nhanh..." className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary-500" />
-            <div className="custom-scrollbar max-h-40 space-y-2 overflow-auto pr-1">
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Tìm nhanh..."
+              className={cn(uiInputClass, 'h-8 text-[12.5px]')}
+            />
+            <div className="custom-scrollbar max-h-36 space-y-1.5 overflow-auto pr-1">
               {filteredOptions.map((option) => (
                 <CheckLine
                   key={option.id}
                   label={option.label}
                   checked={selectedIds.includes(option.id)}
-                  onChange={(checked) => onSelectedChange(checked ? [...selectedIds, option.id] : selectedIds.filter((id) => id !== option.id))}
+                  onChange={(checked) =>
+                    onSelectedChange(
+                      checked
+                        ? [...selectedIds, option.id]
+                        : selectedIds.filter((id) => id !== option.id),
+                    )
+                  }
                 />
               ))}
-              {filteredOptions.length === 0 ? <div className="text-sm text-foreground-muted">Không có dữ liệu.</div> : null}
+              {filteredOptions.length === 0 ? (
+                <div className="text-foreground-muted text-[12px]">Không có dữ liệu.</div>
+              ) : null}
             </div>
           </>
         ) : null}

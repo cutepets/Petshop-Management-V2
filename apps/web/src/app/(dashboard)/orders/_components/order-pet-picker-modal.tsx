@@ -1,6 +1,7 @@
 'use client'
 
-import { PawPrint, X } from 'lucide-react'
+import { PawPrint } from 'lucide-react'
+import { AppDialog } from '@/components/ui/app-dialog'
 
 interface OrderPetPickerModalProps {
   isOpen: boolean
@@ -16,57 +17,52 @@ export function OrderPetPickerModal({
   onClose,
   onConfirm,
   pets,
-  title = 'Chon thu cung',
-  description = 'Don grooming can gan voi thu cung cu the.',
+  title = 'Chọn thú cưng',
+  description = 'Đơn grooming cần gắn với thú cưng cụ thể.',
 }: OrderPetPickerModalProps) {
-  if (!isOpen) return null
-
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center app-modal-overlay p-4">
-      <div className="w-full max-w-lg rounded-3xl border border-border bg-background shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-500">Grooming</p>
-            <h2 className="mt-2 text-xl font-bold text-foreground">{title}</h2>
-            <p className="mt-1 text-sm text-foreground-muted">{description}</p>
-          </div>
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      eyebrow="Grooming"
+      title={title}
+      description={description}
+      maxWidth="lg"
+    >
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {pets.map((pet) => (
           <button
+            key={pet.id}
             type="button"
-            onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-border bg-background-secondary text-foreground-muted transition-colors hover:text-foreground"
+            onClick={() => onConfirm({ petId: pet.id, petName: pet.name })}
+            className="border-border bg-background-base hover:border-primary-500/50 hover:bg-primary-500/[0.04] rounded-xl border p-3.5 text-left transition-colors"
           >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="grid gap-3 px-6 py-5 sm:grid-cols-2">
-          {pets.map((pet) => (
-            <button
-              key={pet.id}
-              type="button"
-              onClick={() => onConfirm({ petId: pet.id, petName: pet.name })}
-              className="rounded-2xl border border-border bg-background-secondary/70 p-4 text-left transition-colors hover:border-primary-500/40 hover:bg-background"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-500/10 text-primary-500">
-                  <PawPrint size={18} />
+            <div className="flex items-center gap-3">
+              <div className="bg-primary-500/12 text-primary-600 dark:text-primary-400 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+                <PawPrint size={17} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-foreground-base truncate text-[13.5px] font-semibold">
+                  {pet.name}
                 </div>
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-foreground">{pet.name}</div>
-                  <div className="mt-1 text-xs text-foreground-muted">
-                    {[pet.species, pet.weight ? `${pet.weight} kg` : null].filter(Boolean).join(' • ') || 'Không co thong tin'}
-                  </div>
+                <div className="text-foreground-muted mt-0.5 text-[12px]">
+                  {[pet.species, pet.weight ? `${pet.weight} kg` : null]
+                    .filter(Boolean)
+                    .join(' • ') || 'Chưa có thông tin'}
                 </div>
               </div>
-            </button>
-          ))}
-          {pets.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-sm text-foreground-muted sm:col-span-2">
-              Khách hàng này chưa có thú cưng de gan voi dịch vụ grooming.
             </div>
-          ) : null}
-        </div>
+          </button>
+        ))}
+
+        {pets.length === 0 ? (
+          <div className="border-border text-foreground-muted rounded-xl border border-dashed px-4 py-6 text-center text-[13px] sm:col-span-2">
+            Khách hàng này chưa có thú cưng để gắn với dịch vụ grooming.
+          </div>
+        ) : null}
       </div>
-    </div>
+    </AppDialog>
   )
 }

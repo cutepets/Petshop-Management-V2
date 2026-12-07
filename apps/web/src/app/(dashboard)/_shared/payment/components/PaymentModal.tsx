@@ -1,11 +1,17 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Banknote, CreditCard, Landmark, Plus, Smartphone, Trash2, X } from 'lucide-react'
-import { getPaymentMethodColorClasses, PAYMENT_METHOD_TYPE_LABELS } from '@/lib/payment-methods'
+import { CreditCard, Plus, Trash2 } from 'lucide-react'
 import { POINTS_REDEMPTION_RATE } from '@petshop/shared'
 import type { PaymentMethod } from '@/lib/api/settings.api'
 import { moneyAmountToInputString, normalizeMoneyAmount } from './payment-modal.utils'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
 
 type MultiPaymentDraft = {
   method: string
@@ -70,6 +76,7 @@ export function PaymentModal({
   initialPayments,
   minimumMethods = 1,
   title = 'Thanh toán nhiều hình thức',
+  description,
   onConfirm,
   onRequestQr,
   loyaltyPointValue = POINTS_REDEMPTION_RATE,
@@ -99,7 +106,10 @@ export function PaymentModal({
     const initialMethodId = initialPayments[0]?.paymentAccountId ?? paymentMethods[0]?.id ?? ''
     setRows(
       minimumMethods > 1
-        ? [createRow(initialMethodId, moneyAmountToInputString(normalizedCartTotal)), createRow('', '')]
+        ? [
+            createRow(initialMethodId, moneyAmountToInputString(normalizedCartTotal)),
+            createRow('', ''),
+          ]
         : [createRow(initialMethodId, moneyAmountToInputString(normalizedCartTotal))],
     )
     setIsPrimaryManual(false)
@@ -119,19 +129,24 @@ export function PaymentModal({
   const remainingAmount = Math.max(0, normalizedCartTotal - allocatedAmount)
   const isOverAllocated = allocatedAmount > normalizedCartTotal
   const usableRows = rowsWithMethods.filter((row) => row.method && row.parsedAmount > 0)
-  const hasDuplicateMethods = new Set(usableRows.map((row) => row.paymentMethodId)).size !== usableRows.length
+  const hasDuplicateMethods =
+    new Set(usableRows.map((row) => row.paymentMethodId)).size !== usableRows.length
 
   const syncPrimaryAmount = (draftRows: MultiPaymentRowState[]) => {
     if (isPrimaryManual || draftRows.length === 0) return draftRows
 
     const restAmount = draftRows.slice(1).reduce((sum, row) => sum + parseMoney(row.amount), 0)
     const nextPrimaryAmount = Math.max(0, normalizedCartTotal - restAmount)
-    return draftRows.map((row, index) => (
-      index === 0 ? { ...row, amount: moneyAmountToInputString(nextPrimaryAmount) } : row
-    ))
+    return draftRows.map((row, index) =>
+      index === 0 ? { ...row, amount: moneyAmountToInputString(nextPrimaryAmount) } : row,
+    )
   }
 
-  const updateRow = (targetKey: string, patch: Partial<MultiPaymentRowState>, manualPrimary = false) => {
+  const updateRow = (
+    targetKey: string,
+    patch: Partial<MultiPaymentRowState>,
+    manualPrimary = false,
+  ) => {
     setRows((current) => {
       const nextRows = current.map((row) => (row.key === targetKey ? { ...row, ...patch } : row))
       return syncPrimaryAmount(nextRows)
@@ -168,7 +183,6 @@ export function PaymentModal({
       paymentAccountLabel: row.method!.name,
     }))
 
-    // Nếu hình thức đầu tiên là Bank/Ví và chỉ 1 hình thức → trigger QR
     const primaryMethod = usableRows[0]?.method
     if (
       onRequestQr &&
@@ -183,157 +197,186 @@ export function PaymentModal({
     onConfirm({ payments })
   }
 
-  if (!isOpen) return null
-
   return (
-    <div className="fixed inset-0 z-90 flex items-center justify-center app-modal-overlay p-4">
-      <div className="w-full max-w-[520px] overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border px-6 py-5">
-          <div>
-            <h2 className="text-xl font-bold text-foreground">{title}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-foreground-muted transition-colors hover:text-foreground"
-          >
-            <X size={18} />
-          </button>
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={title}
+      description={description}
+      icon={
+        <div className="bg-primary-500/12 text-primary-600 dark:text-primary-400 flex h-9 w-9 items-center justify-center rounded-xl">
+          <CreditCard size={17} />
         </div>
-
-        <div className="space-y-4 px-6 py-5">
-          <div className="grid gap-3 rounded-2xl border border-border bg-background-secondary/60 p-4 grid-cols-3 text-center divide-x divide-border">
-            <div>
-              <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-foreground-muted">CẦN THANH TOÁN</div>
-              <div className="mt-1.5 text-lg sm:text-xl font-bold text-foreground">{formatMoney(normalizedCartTotal)}</div>
-            </div>
-            <div>
-              <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-foreground-muted">TỔNG ĐÃ CHIA</div>
-              <div className={`mt-1.5 text-lg sm:text-xl font-bold ${allocatedAmount >= normalizedCartTotal ? 'text-success' : 'text-sky-500'}`}>
-                {formatMoney(allocatedAmount)}
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-foreground-muted">
-                {isOverAllocated ? 'VƯỢT MỨC' : remainingAmount > 0 ? 'CÒN THIẾU' : 'ĐÃ ĐỦ'}
-              </div>
-              <div className={`mt-1.5 text-lg sm:text-xl font-bold ${isOverAllocated ? 'text-error' : remainingAmount > 0 ? 'text-warning' : 'text-success'}`}>
-                {formatMoney(isOverAllocated ? allocatedAmount - normalizedCartTotal : remainingAmount)}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {rowsWithMethods.map((row, index) => {
-              const availableMethods = paymentMethods.filter(
-                (pm) => pm.id === row.paymentMethodId || !rows.some((r) => r.paymentMethodId === pm.id)
-              )
-
-              return (
-                <div key={row.key} className="grid gap-3 items-center md:grid-cols-[minmax(0,1.25fr)_minmax(180px,0.75fr)_auto]">
-                  <div>
-                    <select
-                      value={row.paymentMethodId}
-                      onChange={(event) => updateRow(row.key, { paymentMethodId: event.target.value })}
-                      className="w-full rounded-xl border border-border bg-background-secondary/60 px-4 py-2.5 text-[15px] font-medium text-foreground outline-none transition-colors focus:border-primary-500"
-                    >
-                      <option value="">Chọn phương thức</option>
-                      {availableMethods.map((paymentMethod) => (
-                        <option key={paymentMethod.id} value={paymentMethod.id}>
-                          {paymentMethod.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={formatMoneyInput(row.amount)}
-                      onChange={(event) => {
-                        let valStr = event.target.value.replace(/\D/g, '')
-                        if (row.method?.type === 'POINTS') {
-                          const maxPointsAmount = customerPoints * loyaltyPointValue
-                          const val = Math.min(Number(valStr), maxPointsAmount)
-                          valStr = val > 0 ? val.toString() : ''
-                        }
-                        updateRow(
-                          row.key,
-                          { amount: valStr },
-                          index === 0,
-                        )
-                      }}
-                      placeholder={index === 0 ? new Intl.NumberFormat('vi-VN').format(normalizedCartTotal) : 'Nhập số tiền'}
-                      className="w-full rounded-xl border border-border bg-background-secondary/60 px-4 py-2.5 text-right text-[15px] font-semibold text-foreground outline-none transition-colors focus:border-primary-500"
-                    />
-                    {row.method?.type === 'POINTS' && customerPoints > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const maxAmount = customerPoints * loyaltyPointValue
-                          updateRow(row.key, { amount: maxAmount.toString() }, index === 0)
-                        }}
-                        className="mt-1 text-xs text-primary-500 hover:underline text-right w-full"
-                      >
-                        Tối đa: {new Intl.NumberFormat('vi-VN').format(customerPoints * loyaltyPointValue)}đ ({customerPoints} điểm)
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-end">
-                    <button
-                      type="button"
-                      onClick={() => removeRow(row.key)}
-                      disabled={rows.length <= minimumMethods}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-background text-foreground-muted transition-colors hover:text-error hover:border-error/30 hover:bg-error/8 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="flex flex-col items-start gap-4 pt-2">
-            <button
-              type="button"
-              onClick={addRow}
-              disabled={rows.length >= ROW_LIMIT || rows.length >= paymentMethods.length}
-              className="inline-flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-2 text-sm font-semibold text-foreground-muted transition-colors hover:border-primary-500/40 hover:bg-primary-500/5 hover:text-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Plus size={16} />
-              Thêm hình thức
-            </button>
-            <div className="space-y-1 text-[13px]">
-              {hasDuplicateMethods ? <div className="font-medium text-error">Đã có phương thức trùng lặp.</div> : null}
-              {isOverAllocated ? <div className="font-medium text-error">Tổng số tiền đang vượt quá số cần thanh toán.</div> : null}
-              {!hasDuplicateMethods && !isOverAllocated && remainingAmount > 0 ? (
-                <div className="font-medium text-warning">Bạn có thể lưu thanh toán chưa đủ nếu khách gửi trước một phần.</div>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-border bg-background-secondary/40 px-6 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-outline h-9 px-5"
-          >
+      }
+      maxWidth="lg"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
             Hủy
           </button>
           <button
             type="button"
             onClick={handleConfirm}
             disabled={!canConfirm}
-            className="btn-primary h-9 px-6 disabled:cursor-not-allowed disabled:opacity-50"
+            className={uiButtonPrimaryClass}
           >
             Lưu thanh toán
           </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="divide-border border-border bg-background-base grid grid-cols-3 divide-x rounded-xl border p-3 text-center">
+          <div className="px-1">
+            <div className="text-foreground-muted text-[10.5px] font-semibold uppercase tracking-wider">
+              Cần thanh toán
+            </div>
+            <div className="text-foreground-base mt-1 text-[16px] font-bold tabular-nums sm:text-[18px]">
+              {formatMoney(normalizedCartTotal)}
+            </div>
+          </div>
+          <div className="px-1">
+            <div className="text-foreground-muted text-[10.5px] font-semibold uppercase tracking-wider">
+              Tổng đã chia
+            </div>
+            <div
+              className={`mt-1 text-[16px] font-bold tabular-nums sm:text-[18px] ${
+                allocatedAmount >= normalizedCartTotal ? 'text-success' : 'text-sky-500'
+              }`}
+            >
+              {formatMoney(allocatedAmount)}
+            </div>
+          </div>
+          <div className="px-1">
+            <div className="text-foreground-muted text-[10.5px] font-semibold uppercase tracking-wider">
+              {isOverAllocated ? 'Vượt mức' : remainingAmount > 0 ? 'Còn thiếu' : 'Đã đủ'}
+            </div>
+            <div
+              className={`mt-1 text-[16px] font-bold tabular-nums sm:text-[18px] ${
+                isOverAllocated
+                  ? 'text-error'
+                  : remainingAmount > 0
+                    ? 'text-warning'
+                    : 'text-success'
+              }`}
+            >
+              {formatMoney(
+                isOverAllocated ? allocatedAmount - normalizedCartTotal : remainingAmount,
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          {rowsWithMethods.map((row, index) => {
+            const availableMethods = paymentMethods.filter(
+              (pm) =>
+                pm.id === row.paymentMethodId || !rows.some((r) => r.paymentMethodId === pm.id),
+            )
+
+            return (
+              <div
+                key={row.key}
+                className="grid items-start gap-2.5 sm:grid-cols-[minmax(0,1.25fr)_minmax(160px,0.75fr)_auto]"
+              >
+                <div>
+                  <select
+                    value={row.paymentMethodId}
+                    onChange={(event) =>
+                      updateRow(row.key, { paymentMethodId: event.target.value })
+                    }
+                    className={`${uiSelectClass} h-10`}
+                  >
+                    <option value="">Chọn phương thức</option>
+                    {availableMethods.map((paymentMethod) => (
+                      <option key={paymentMethod.id} value={paymentMethod.id}>
+                        {paymentMethod.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatMoneyInput(row.amount)}
+                    onChange={(event) => {
+                      let valStr = event.target.value.replace(/\D/g, '')
+                      if (row.method?.type === 'POINTS') {
+                        const maxPointsAmount = customerPoints * loyaltyPointValue
+                        const val = Math.min(Number(valStr), maxPointsAmount)
+                        valStr = val > 0 ? val.toString() : ''
+                      }
+                      updateRow(row.key, { amount: valStr }, index === 0)
+                    }}
+                    placeholder={
+                      index === 0
+                        ? new Intl.NumberFormat('vi-VN').format(normalizedCartTotal)
+                        : 'Nhập số tiền'
+                    }
+                    className={`${uiInputClass} h-10 text-right font-semibold tabular-nums`}
+                  />
+                  {row.method?.type === 'POINTS' && customerPoints > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const maxAmount = customerPoints * loyaltyPointValue
+                        updateRow(row.key, { amount: maxAmount.toString() }, index === 0)
+                      }}
+                      className="text-primary-600 dark:text-primary-400 mt-1 w-full text-right text-[11.5px] hover:underline"
+                    >
+                      Tối đa:{' '}
+                      {new Intl.NumberFormat('vi-VN').format(customerPoints * loyaltyPointValue)}đ (
+                      {customerPoints} điểm)
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={() => removeRow(row.key)}
+                    disabled={rows.length <= minimumMethods}
+                    className="border-border bg-background-base text-foreground-muted hover:border-error/30 hover:bg-error/10 hover:text-error inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-col items-start gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={addRow}
+            disabled={rows.length >= ROW_LIMIT || rows.length >= paymentMethods.length}
+            className="border-border text-foreground-muted hover:border-primary-500/50 hover:bg-primary-500/5 hover:text-primary-600 inline-flex h-8 items-center gap-1.5 rounded-lg border border-dashed px-3 text-[12.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus size={14} />
+            Thêm hình thức
+          </button>
+          <div className="space-y-1 text-[12.5px]">
+            {hasDuplicateMethods ? (
+              <div className="text-error font-medium">Đã có phương thức trùng lặp.</div>
+            ) : null}
+            {isOverAllocated ? (
+              <div className="text-error font-medium">
+                Tổng số tiền đang vượt quá số cần thanh toán.
+              </div>
+            ) : null}
+            {!hasDuplicateMethods && !isOverAllocated && remainingAmount > 0 ? (
+              <div className="text-warning font-medium">
+                Bạn có thể lưu thanh toán chưa đủ nếu khách gửi trước một phần.
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
-    </div>
+    </AppDialog>
   )
 }

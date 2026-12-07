@@ -1,8 +1,7 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -24,7 +23,6 @@ import {
   Upload,
   UserCircle2,
   Wallet,
-  X,
 } from 'lucide-react'
 import { stockApi } from '@/lib/api/stock.api'
 import { uploadApi } from '@/lib/api'
@@ -39,11 +37,22 @@ import {
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
 import { useAuthStore } from '@/stores/auth.store'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  FormField,
+  FormGrid,
+  uiButtonDangerClass,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
 import {
   getWorkspaceReceiptDraftKey,
   SUPPLIER_RECEIPT_DRAFT_KEY,
 } from '../../receipts/_components/receipt/receipt.constants'
-
 
 interface SupplierDetailDrawerProps {
   isOpen: boolean
@@ -92,6 +101,12 @@ type QuickReceiptDraftItem = {
   unitCost: number
 }
 
+const SUPPLIER_TABS: PageTabItem[] = [
+  { id: 'overview', label: 'Tổng quan', icon: BarChart3 },
+  { id: 'history', label: 'Lịch sử nhập', icon: CalendarClock },
+  { id: 'products', label: 'Mặt hàng nhập', icon: Package },
+]
+
 function formatCurrency(value: number | null | undefined) {
   const amount = Number(value ?? 0)
   return Math.round(amount).toLocaleString('vi-VN')
@@ -118,20 +133,30 @@ function normalizeText(value?: string | null) {
 }
 
 function getScoreTone(score: number) {
-  if (score >= 85) return 'bg-emerald-500/12 text-emerald-400 border-emerald-500/20'
-  if (score >= 70) return 'bg-sky-500/12 text-sky-400 border-sky-500/20'
-  if (score >= 55) return 'bg-amber-500/12 text-amber-400 border-amber-500/20'
-  return 'bg-red-500/12 text-red-400 border-red-500/20'
+  if (score >= 85)
+    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+  if (score >= 70) return 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400'
+  if (score >= 55) return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+  return 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400'
 }
 
 function formatReceiptStatus(status?: string | null) {
   switch (status) {
     case 'RECEIVED':
-      return { label: 'Đã nhập', tone: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' }
+      return {
+        label: 'Đã nhập',
+        tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+      }
     case 'CANCELLED':
-      return { label: 'Đã hủy', tone: 'border-red-500/20 bg-red-500/10 text-red-400' }
+      return {
+        label: 'Đã hủy',
+        tone: 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
+      }
     default:
-      return { label: 'Nháp', tone: 'border-amber-500/20 bg-amber-500/10 text-amber-400' }
+      return {
+        label: 'Nháp',
+        tone: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      }
   }
 }
 
@@ -150,7 +175,9 @@ function normalizeSupplierDocument(document: any): SupplierDocument | null {
     expiresAt: String(document?.expiresAt ?? '').trim() || null,
     notes: String(document?.notes ?? '').trim() || null,
     remindBeforeDays:
-      Number.isFinite(remindBeforeDaysValue) && remindBeforeDaysValue >= 0 ? Math.round(remindBeforeDaysValue) : null,
+      Number.isFinite(remindBeforeDaysValue) && remindBeforeDaysValue >= 0
+        ? Math.round(remindBeforeDaysValue)
+        : null,
   }
 }
 
@@ -159,7 +186,7 @@ function getRenewalStatus(document: SupplierDocument) {
     return {
       label: 'Không có hạn',
       hint: 'Chưa đặt ngày hết hạn.',
-      tone: 'border-border bg-background-secondary text-foreground-muted',
+      tone: 'border-border bg-background-tertiary text-foreground-muted',
     }
   }
 
@@ -176,7 +203,7 @@ function getRenewalStatus(document: SupplierDocument) {
     return {
       label: 'Đã hết hạn',
       hint: `Quá hạn ${Math.abs(diffDays)} ngày.`,
-      tone: 'border-red-500/20 bg-red-500/10 text-red-400',
+      tone: 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
     }
   }
 
@@ -184,7 +211,7 @@ function getRenewalStatus(document: SupplierDocument) {
     return {
       label: 'Hết hạn hôm nay',
       hint: 'Cần rà soát gia hạn ngay.',
-      tone: 'border-red-500/20 bg-red-500/10 text-red-400',
+      tone: 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
     }
   }
 
@@ -192,14 +219,14 @@ function getRenewalStatus(document: SupplierDocument) {
     return {
       label: 'Đến hạn nhắc',
       hint: `Còn ${diffDays} ngày tới hạn. Nhắc trước ${remindBeforeDays} ngày.`,
-      tone: 'border-amber-500/20 bg-amber-500/10 text-amber-400',
+      tone: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
     }
   }
 
   return {
     label: 'Còn hiệu lực',
     hint: `Còn ${diffDays} ngày tới hạn.`,
-    tone: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400',
+    tone: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   }
 }
 
@@ -213,12 +240,12 @@ function MetricCard({
   icon: typeof Wallet
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card/80 p-4">
-      <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-        <Icon size={14} />
-        {label}
+    <div className="border-border bg-background-tertiary/50 min-w-0 rounded-xl border p-3">
+      <div className="text-foreground-muted mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider">
+        <Icon size={13} />
+        <span className="truncate">{label}</span>
       </div>
-      <p className="text-lg font-bold text-foreground">{value}</p>
+      <p className="text-foreground-base text-base font-bold tabular-nums">{value}</p>
     </div>
   )
 }
@@ -236,7 +263,6 @@ export function SupplierDetailDrawer({
   const queryClient = useQueryClient()
   const addDocumentInputRef = useRef<HTMLInputElement | null>(null)
   const replaceDocumentInputRef = useRef<HTMLInputElement | null>(null)
-  const [mounted, setMounted] = useState(false)
   const [activeTab, setActiveTab] = useState<SupplierTab>('overview')
   const [documents, setDocuments] = useState<SupplierDocument[]>([])
   const [documentDraft, setDocumentDraft] = useState<DocumentDraft>(DEFAULT_DOCUMENT_DRAFT)
@@ -245,10 +271,6 @@ export function SupplierDetailDrawer({
   const [replacementIndex, setReplacementIndex] = useState<number | null>(null)
   const [productSearch, setProductSearch] = useState('')
   const [quickQuantities, setQuickQuantities] = useState<Record<string, string>>({})
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     if (isOpen) setActiveTab('overview')
@@ -260,13 +282,18 @@ export function SupplierDetailDrawer({
     enabled: isOpen && Boolean(supplierId),
   })
 
-  const supplier = useMemo(() => (data as any)?.data?.data ?? supplierPreview ?? null, [data, supplierPreview])
+  const supplier = useMemo(
+    () => (data as any)?.data?.data ?? supplierPreview ?? null,
+    [data, supplierPreview],
+  )
 
   useEffect(() => {
     if (!isOpen) return
 
     const nextDocuments = Array.isArray(supplier?.documents)
-      ? supplier.documents.map((document: any) => normalizeSupplierDocument(document)).filter(Boolean)
+      ? supplier.documents
+          .map((document: any) => normalizeSupplierDocument(document))
+          .filter(Boolean)
       : []
 
     setDocuments(nextDocuments)
@@ -278,7 +305,16 @@ export function SupplierDetailDrawer({
 
   const score = Number(supplier?.evaluation?.score ?? supplierPreview?.evaluation?.score ?? 0)
   const stats = supplier?.stats ?? {}
-  const supplierDebt = Math.max(0, Number(stats.totalDebt ?? supplier?.debt ?? supplierPreview?.stats?.totalDebt ?? supplierPreview?.debt ?? 0))
+  const supplierDebt = Math.max(
+    0,
+    Number(
+      stats.totalDebt ??
+        supplier?.debt ??
+        supplierPreview?.stats?.totalDebt ??
+        supplierPreview?.debt ??
+        0,
+    ),
+  )
   const evaluation = supplier?.evaluation ?? {}
   const receipts = Array.isArray(supplier?.recentReceipts) ? supplier.recentReceipts : []
   const products = useMemo(
@@ -329,8 +365,6 @@ export function SupplierDetailDrawer({
         } satisfies QuickReceiptDraftItem
       })
   }, [filteredProducts, quickQuantities, selectedRowIds])
-
-  if (!mounted || !isOpen || !supplierId) return null
 
   const handleQuickQuantityChange = (productKey: string, rawValue: string) => {
     const normalized = rawValue.replace(/[^\d]/g, '')
@@ -385,6 +419,7 @@ export function SupplierDetailDrawer({
       cleanupUrlsOnError?: string[]
     },
   ) => {
+    if (!supplierId) return
     setSavingDocuments(true)
     try {
       await stockApi.updateSupplier(supplierId, { documents: nextDocuments })
@@ -407,7 +442,11 @@ export function SupplierDetailDrawer({
     }
   }
 
-  const updateDocumentField = <K extends keyof SupplierDocument>(index: number, key: K, value: SupplierDocument[K]) => {
+  const updateDocumentField = <K extends keyof SupplierDocument>(
+    index: number,
+    key: K,
+    value: SupplierDocument[K],
+  ) => {
     setDocuments((current) =>
       current.map((document, currentIndex) => {
         if (currentIndex !== index) return document
@@ -418,7 +457,7 @@ export function SupplierDetailDrawer({
 
   const handleAddDocument = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (!file) return
+    if (!file || !supplier) return
 
     setUploadingDocument(true)
     try {
@@ -474,7 +513,7 @@ export function SupplierDetailDrawer({
     event.target.value = ''
     setReplacementIndex(null)
 
-    if (!file || currentIndex == null) return
+    if (!file || currentIndex == null || !supplier) return
 
     const target = documents[currentIndex]
     if (!target) return
@@ -536,681 +575,704 @@ export function SupplierDetailDrawer({
     window.open(document.url, '_blank', 'noopener,noreferrer')
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center app-modal-overlay p-4" onClick={onClose}>
-      <div
-        className="flex max-h-[92vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-[28px] border border-border bg-background-base shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between border-b border-border px-6 py-5">
-          <div className="flex min-w-0 flex-1 items-center gap-4">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl border border-border bg-background-secondary">
-              {supplier?.avatar ? (
-                <Image src={supplier.avatar} alt={supplier?.name ?? 'NCC'} className="h-full w-full object-cover" width={400} height={400} unoptimized />
-              ) : (
-                <UserCircle2 size={54} className="text-foreground-muted" />
-              )}
-            </div>
-
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${getScoreTone(score)}`}>
-                  Điểm NCC {score}
-                </span>
-                <span
-                  className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${
-                    supplier?.isActive !== false
-                      ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
-                      : 'border-border bg-background-secondary text-foreground-muted'
-                  }`}
-                >
-                  {supplier?.isActive !== false ? 'Đang hoạt động' : 'Tạm ngưng'}
-                </span>
-                <span
-                  className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${
-                    supplierDebt > 0
-                      ? 'border-red-500/20 bg-red-500/10 text-red-400'
-                      : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
-                  }`}
-                >
-                  {supplierDebt > 0 ? `Công nợ ${formatCurrency(supplierDebt)}` : 'Không còn nợ'}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-                <div className="min-w-0">
-                  <h2 className="truncate text-2xl font-bold text-foreground">{supplier?.name ?? 'Nhà cung cấp'}</h2>
-                  {supplier?.code ? (
-                    <div className="mt-1 truncate text-xs text-foreground-muted">{supplier.code}</div>
-                  ) : null}
-                </div>
-                {supplier?.phone ? (
-                  <span className="flex items-center gap-1.5 text-sm text-foreground-muted">
-                    <Phone size={14} />
-                    {supplier.phone}
-                  </span>
-                ) : null}
-                {supplier?.email ? <span className="text-sm text-foreground-muted">{supplier.email}</span> : null}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {canUpdateSupplier && supplier ? (
-              <button
-                type="button"
-                onClick={() => onEdit(supplier)}
-                className="rounded-xl border border-border bg-background-secondary px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary"
-              >
-                Chỉnh sửa
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background-secondary text-foreground-muted transition-colors hover:text-foreground"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </div>
-
-        <div className="border-b border-border px-6">
-          <div className="flex gap-1">
-            {([
-              ['overview', 'Tổng quan'],
-              ['history', 'Lịch sử nhập'],
-              ['products', 'Mặt hàng nhập'],
-            ] as Array<[SupplierTab, string]>).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveTab(key)}
-                className={`border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
-                  activeTab === key ? 'border-primary-500 text-primary-500' : 'border-transparent text-foreground-muted hover:text-foreground'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="custom-scrollbar flex-1 overflow-y-auto px-6 py-5">
-          {isLoading && !supplier ? (
-            <div className="space-y-3">
-              {[1, 2, 3, 4].map((item) => (
-                <div key={item} className="h-24 animate-pulse rounded-2xl border border-border bg-background-secondary" />
-              ))}
-            </div>
-          ) : activeTab === 'overview' ? (
-            <div className="space-y-6">
-              <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                <MetricCard
-                  label="Tổng phiếu"
-                  value={String(stats.totalOrders ?? 0)}
-                  icon={ReceiptText}
-                />
-                <MetricCard
-                  label="Tổng nhập"
-                  value={formatCurrency(stats.totalSpent)}
-                  icon={Wallet}
-                />
-                <MetricCard
-                  label="Công nợ"
-                  value={formatCurrency(supplierDebt)}
-                  icon={BadgeCheck}
-                />
-                <MetricCard
-                  label="Danh mục"
-                  value={String(stats.uniqueProducts ?? 0)}
-                  icon={Package}
-                />
-              </section>
-
-              <section className="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)]">
-                <div className="rounded-2xl border border-border bg-card/80 p-4">
-                  <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                    <BarChart3 size={14} />
-                    Đánh giá vận hành
-                  </div>
-                  <p className="text-sm text-foreground-muted">{evaluation.summary ?? 'Chưa có nhận xét.'}</p>
-                  <div className="mt-4 space-y-3">
-                    {([
-                      ['Tần suất nhập', Number(evaluation?.factors?.frequencyScore ?? 0)],
-                      ['Độ mới giao dịch', Number(evaluation?.factors?.recencyScore ?? 0)],
-                      ['Kiểm soát công nợ', Number(evaluation?.factors?.debtScore ?? 0)],
-                      ['Độ đa dạng mặt hàng', Number(evaluation?.factors?.assortmentScore ?? 0)],
-                    ] as Array<[string, number]>).map(([label, rawValue]) => {
-                      const value = Number(rawValue)
-                      return (
-                        <div key={label}>
-                          <div className="mb-1 flex items-center justify-between text-xs">
-                            <span className="text-foreground-muted">{label}</span>
-                            <span className="font-semibold text-foreground">{value}/100</span>
-                          </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-background">
-                            <div
-                              className={`h-full rounded-full ${
-                                value >= 85 ? 'bg-emerald-500' : value >= 70 ? 'bg-sky-500' : value >= 55 ? 'bg-amber-500' : 'bg-red-500'
-                              }`}
-                              style={{ width: `${Math.max(6, Math.min(100, value))}%` }}
-                            />
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-card/80 p-4">
-                  <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                    <Target size={14} />
-                    Target nhập hàng
-                  </div>
-
-                  <div className="space-y-4">
-                    <div>
-                      <div className="mb-1 flex items-center justify-between text-xs">
-                        <span className="text-foreground-muted">Target tháng</span>
-                        <span className="font-semibold text-foreground">
-                          {stats.monthTarget ? `${stats.monthTargetProgress ?? 0}%` : 'Chưa đặt'}
-                        </span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-background">
-                        <div className="h-full rounded-full bg-primary-500" style={{ width: `${Math.max(0, Math.min(100, Number(stats.monthTargetProgress ?? 0)))}%` }} />
-                      </div>
-                      <p className="mt-2 text-sm text-foreground-muted">
-                        {formatCurrency(stats.currentMonthSpent)} / {stats.monthTarget ? formatCurrency(stats.monthTarget) : 'Chưa đặt'}
-                      </p>
-                    </div>
-
-                    <div>
-                      <div className="mb-1 flex items-center justify-between text-xs">
-                        <span className="text-foreground-muted">Target năm</span>
-                        <span className="font-semibold text-foreground">
-                          {stats.yearTarget ? `${stats.yearTargetProgress ?? 0}%` : 'Chưa đặt'}
-                        </span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-background">
-                        <div className="h-full rounded-full bg-sky-500" style={{ width: `${Math.max(0, Math.min(100, Number(stats.yearTargetProgress ?? 0)))}%` }} />
-                      </div>
-                      <p className="mt-2 text-sm text-foreground-muted">
-                        {formatCurrency(stats.currentYearSpent)} / {stats.yearTarget ? formatCurrency(stats.yearTarget) : 'Chưa đặt'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <section className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(400px,0.9fr)]">
-                <div className="rounded-2xl border border-border bg-card/80 p-4">
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                      <FileText size={14} />
-                      Tài liệu NCC
-                    </div>
-                    {canUpdateSupplier ? (
-                      <button
-                        type="button"
-                        onClick={() => addDocumentInputRef.current?.click()}
-                        disabled={uploadingDocument || savingDocuments}
-                        className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-background-secondary px-3 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary disabled:opacity-60"
-                      >
-                        <Upload size={14} />
-                        {uploadingDocument ? 'Đang tải...' : 'Thêm tài liệu'}
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {canUpdateSupplier ? (
-                    <div className="mb-4 rounded-2xl border border-dashed border-border bg-background-secondary p-4">
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div>
-                          <label className="mb-1.5 block text-sm font-medium text-foreground">Loại tài liệu</label>
-                          <select
-                            value={documentDraft.type}
-                            onChange={(event) => setDocumentDraft((current) => ({ ...current, type: event.target.value }))}
-                            className="form-input h-10"
-                          >
-                            {DOCUMENT_TYPES.map((option) => (
-                              <option key={option} value={option}>
-                                {option}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="mb-1.5 block text-sm font-medium text-foreground">Ngày hết hạn</label>
-                          <input
-                            type="date"
-                            value={documentDraft.expiresAt}
-                            onChange={(event) => setDocumentDraft((current) => ({ ...current, expiresAt: event.target.value }))}
-                            className="form-input"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mb-1.5 block text-sm font-medium text-foreground">Nhắc gia hạn trước</label>
-                          <div className="relative">
-                            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                              <Bell size={16} />
-                            </div>
-                            <input
-                              inputMode="numeric"
-                              value={documentDraft.remindBeforeDays}
-                              onChange={(event) => setDocumentDraft((current) => ({ ...current, remindBeforeDays: event.target.value }))}
-                              className="form-input pl-10"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="md:col-span-2">
-                          <label className="mb-1.5 block text-sm font-medium text-foreground">Ghi chú tài liệu</label>
-                          <textarea
-                            value={documentDraft.notes}
-                            onChange={(event) => setDocumentDraft((current) => ({ ...current, notes: event.target.value }))}
-                            rows={3}
-                            className="form-input resize-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <input
-                    ref={addDocumentInputRef}
-                    type="file"
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
-                    className="hidden"
-                    onChange={handleAddDocument}
-                  />
-                  <input
-                    ref={replaceDocumentInputRef}
-                    type="file"
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
-                    className="hidden"
-                    onChange={handleReplaceDocument}
-                  />
-
-                  {documents.length === 0 ? (
-                    <p className="text-sm text-foreground-muted">Chưa lưu tài liệu nào cho NCC này.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {documents.map((document, index) => {
-                        const renewalStatus = getRenewalStatus(document)
-
-                        return (
-                          <div key={`${document.url}-${index}`} className="rounded-2xl border border-border bg-background-secondary px-4 py-4">
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <p className="truncate font-medium text-foreground">{document.name}</p>
-                                <div className="mt-2 flex flex-wrap items-center gap-2">
-                                  <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground-muted">
-                                    {document.type}
-                                  </span>
-                                  <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${renewalStatus.tone}`}>
-                                    {renewalStatus.label}
-                                  </span>
-                                </div>
-                                <p className="mt-2 text-xs text-foreground-muted">
-                                  Upload {formatDate(document.uploadedAt)}
-                                  {document.expiresAt ? ` • Hết hạn ${formatDate(document.expiresAt)}` : ''}
-                                </p>
-                                <p className="mt-1 text-xs text-foreground-muted">{renewalStatus.hint}</p>
-                                {document.notes ? <p className="mt-2 text-sm text-foreground-muted">{document.notes}</p> : null}
-                              </div>
-
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handlePreviewDocument(document)}
-                                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary"
-                                >
-                                  <Eye size={14} />
-                                  Preview
-                                </button>
-                                <a
-                                  href={document.url}
-                                  download={document.name}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary"
-                                >
-                                  <Download size={14} />
-                                  Tải xuống
-                                </a>
-                                {canUpdateSupplier ? (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleReplaceDocumentClick(index)}
-                                      disabled={uploadingDocument || savingDocuments}
-                                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary disabled:opacity-60"
-                                    >
-                                      <FileUp size={14} />
-                                      Thay file
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteDocument(index)}
-                                      disabled={savingDocuments}
-                                      className="inline-flex h-9 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-medium text-red-400 disabled:opacity-60"
-                                    >
-                                      <Trash2 size={14} />
-                                      Xóa
-                                    </button>
-                                  </>
-                                ) : null}
-                              </div>
-                            </div>
-
-                            {canUpdateSupplier ? (
-                              <div className="mt-4 grid gap-3 border-t border-border pt-4 md:grid-cols-2">
-                                <div>
-                                  <label className="mb-1.5 block text-sm font-medium text-foreground">Loại tài liệu</label>
-                                  <select
-                                    value={document.type}
-                                    onChange={(event) => updateDocumentField(index, 'type', event.target.value)}
-                                    className="form-input h-10"
-                                  >
-                                    {DOCUMENT_TYPES.map((option) => (
-                                      <option key={option} value={option}>
-                                        {option}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-
-                                <div>
-                                  <label className="mb-1.5 block text-sm font-medium text-foreground">Ngày hết hạn</label>
-                                  <input
-                                    type="date"
-                                    value={document.expiresAt ? document.expiresAt.slice(0, 10) : ''}
-                                    onChange={(event) => updateDocumentField(index, 'expiresAt', event.target.value || null)}
-                                    className="form-input"
-                                  />
-                                </div>
-
-                                <div>
-                                  <label className="mb-1.5 block text-sm font-medium text-foreground">Nhắc gia hạn trước</label>
-                                  <div className="relative">
-                                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                                      <Bell size={16} />
-                                    </div>
-                                    <input
-                                      inputMode="numeric"
-                                      value={document.remindBeforeDays ?? ''}
-                                      onChange={(event) => updateDocumentField(index, 'remindBeforeDays', parseOptionalNumber(event.target.value))}
-                                      className="form-input pl-10"
-                                    />
-                                  </div>
-                                </div>
-
-                                <div className="md:col-span-2">
-                                  <label className="mb-1.5 block text-sm font-medium text-foreground">Ghi chú</label>
-                                  <textarea
-                                    value={document.notes ?? ''}
-                                    onChange={(event) => updateDocumentField(index, 'notes', event.target.value)}
-                                    rows={3}
-                                    className="form-input resize-none"
-                                  />
-                                </div>
-
-                                <div className="md:col-span-2 flex justify-end">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSaveDocumentMeta(index)}
-                                    disabled={savingDocuments}
-                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary disabled:opacity-60"
-                                  >
-                                    <FileText size={14} />
-                                    {savingDocuments ? 'Đang lưu...' : 'Lưu metadata'}
-                                  </button>
-                                </div>
-                              </div>
-                            ) : null}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-6">
-                  <div className="rounded-2xl border border-border bg-card/80 p-4">
-                    <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                      <Building2 size={14} />
-                      Ghi chú nội bộ
-                    </div>
-                    <p className="text-sm text-foreground-muted">{supplier?.notes || 'Chưa có ghi chú.'}</p>
-                  </div>
-                </div>
-              </section>
-            </div>
-          ) : activeTab === 'history' ? (
-            <section className="space-y-3">
-              <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                <CalendarClock size={14} />
-                Lịch sử nhập hàng
-              </div>
-              {receipts.length === 0 ? (
-                <p className="text-sm text-foreground-muted">Chưa có lịch sử nhập hàng với NCC này.</p>
-              ) : (
-                <div className="overflow-hidden rounded-2xl border border-border bg-card/80">
-                  <div className="custom-scrollbar overflow-x-auto">
-                    <table className="w-full min-w-[980px]">
-                      <thead className="bg-background-secondary/80">
-                        <tr className="border-b border-border">
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">Phiếu nhập</th>
-                          <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">Trạng thái</th>
-                          <th className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">SL</th>
-                          <th className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">Tổng tiền</th>
-                          <th className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">Đã trả</th>
-                          <th className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">Còn nợ</th>
-                          <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">Ghi chú</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {receipts.map((receipt: any) => {
-                          const status = formatReceiptStatus(receipt.status)
-
-                          return (
-                            <tr
-                              key={`history-table-${receipt.id}`}
-                              onClick={() => router.push(`/inventory/receipts/${receipt.receiptNumber || receipt.id}`)}
-                              className="cursor-pointer border-b border-border/60 transition-colors hover:bg-background-secondary/40 last:border-b-0"
-                            >
-                              <td className="px-4 py-3">
-                                <div className="space-y-1">
-                                  <p className="font-semibold text-foreground">{receipt.receiptNumber}</p>
-                                  <p className="text-xs text-foreground-muted">
-                                    {formatDate(receipt.createdAt)}
-                                    {receipt.branch?.name ? ` • ${receipt.branch.name}` : ''}
-                                  </p>
-                                </div>
-                              </td>
-                              <td className="px-3 py-3">
-                                <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${status.tone}`}>
-                                  {status.label}
-                                </span>
-                              </td>
-                              <td className="px-3 py-3 text-right text-sm font-medium text-foreground">
-                                {(receipt.itemCount ?? 0).toLocaleString('vi-VN')}
-                              </td>
-                              <td className="px-3 py-3 text-right text-sm font-semibold text-foreground">
-                                {formatCurrency(receipt.totalAmount)}
-                              </td>
-                              <td className="px-3 py-3 text-right text-sm text-foreground-muted">
-                                {formatCurrency(receipt.paidAmount)}
-                              </td>
-                              <td className="px-3 py-3 text-right text-sm font-medium text-foreground">
-                                {formatCurrency(receipt.debtAmount)}
-                              </td>
-                              <td className="px-3 py-3 text-sm text-foreground-muted">
-                                <span className="line-clamp-1">{receipt.notes || '—'}</span>
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-              {(!receipts || receipts.length === 0) ? (
-                <p className="text-sm text-foreground-muted">Chưa có lịch sử nhập hàng với NCC này.</p>
-              ) : (
-                receipts.map((receipt: any) => (
-                  <div key={receipt.id} className="rounded-2xl border border-border bg-card/80 px-4 py-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-foreground">{receipt.receiptNumber}</p>
-                        <p className="mt-1 text-sm text-foreground-muted">
-                          {formatDate(receipt.createdAt)}
-                          {receipt.branch?.name ? ` • ${receipt.branch.name}` : ''}
-                        </p>
-                        {receipt.notes ? <p className="mt-2 text-sm text-foreground-muted">{receipt.notes}</p> : null}
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-foreground">{formatCurrency(receipt.totalAmount)}</p>
-                        <p className="mt-1 text-xs text-foreground-muted">Còn nợ {formatCurrency(receipt.debtAmount)}</p>
-                        <p className="mt-1 text-xs text-foreground-muted">{receipt.itemCount ?? 0} đơn vị</p>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </section>
+  return (
+    <AppDialog
+      open={isOpen && Boolean(supplierId)}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      maxWidth="3xl"
+      contentClassName="max-w-[1360px]"
+      icon={
+        <div className="border-border bg-background-tertiary flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border">
+          {supplier?.avatar ? (
+            <Image
+              src={supplier.avatar}
+              alt={supplier?.name ?? 'NCC'}
+              className="h-full w-full object-cover"
+              width={400}
+              height={400}
+              unoptimized
+            />
           ) : (
-            <section className="space-y-3">
-              <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                <Activity size={14} />
-                Mặt hàng nhập từ NCC
-              </div>
-              <DataListShell variant="embedded" className="min-h-0">
-                <DataListToolbar
-                  searchValue={productSearch}
-                  onSearchChange={setProductSearch}
-                  searchPlaceholder="Tìm mặt hàng theo tên, SKU hoặc phiếu gần nhất..."
-                  showFilterToggle={false}
-                  showColumnToggle={false}
-                  totalSlot={
-                    <div className="pt-1 text-xs text-foreground-muted">
-                      {filteredProducts.length} mặt hàng, đã chọn {selectedDraftItems.length} dòng tạo nháp
-                    </div>
-                  }
-                />
-
-                <DataListTable
-                  columns={[
-                    { id: 'product', label: 'Mặt hàng', minWidth: 'min-w-[260px]' },
-                    { id: 'sku', label: 'SKU', width: 'w-32' },
-                    { id: 'receipt', label: 'Phiếu gần nhất', width: 'w-36' },
-                    { id: 'updated', label: 'Cập nhật', width: 'w-28' },
-                    { id: 'qty', label: 'Tổng nhập', width: 'w-28' },
-                    { id: 'price', label: 'Giá gần nhất', width: 'w-32' },
-                    { id: 'quickQty', label: 'SL nhập nhanh', width: 'w-32' },
-                    { id: 'draftTotal', label: 'Thành tiền nháp', width: 'w-36' },
-                  ]}
-                  className="max-h-[540px]"
-                  isEmpty={filteredProducts.length === 0}
-                  emptyText="Chưa có dữ liệu mặt hàng để tạo phiếu nhập nhanh."
-                  allSelected={allVisibleSelected}
-                  onSelectAll={toggleSelectAllVisible}
-                  bulkBar={
-                    selectedDraftItems.length > 0 ? (
-                      <DataListBulkBar selectedCount={selectedDraftItems.length} onClear={clearSelection}>
-                        <button
-                          type="button"
-                          onClick={handleCreateDraftReceipt}
-                          className="inline-flex h-9 items-center gap-2 rounded-xl border border-primary-500/30 bg-primary-500/12 px-4 text-sm font-semibold text-primary-500 transition-colors hover:bg-primary-500/18"
-                        >
-                          <ReceiptText size={14} />
-                          Tạo đơn nhập
-                        </button>
-                      </DataListBulkBar>
-                    ) : undefined
-                  }
-                >
-                  {filteredProducts.map((product: any) => {
-                    const rowId = `supplier-product:${product.key}`
-                    const isSelected = selectedRowIds.has(rowId)
-                    const quickQty = Math.max(1, parseOptionalNumber(quickQuantities[product.key]) ?? 1)
-
-                    return (
-                      <tr
-                        key={product.key}
-                        className={`border-b border-border/60 transition-colors last:border-b-0 hover:bg-background-secondary/40 ${isSelected ? 'bg-primary-500/6' : ''}`}
-                        onClick={() => toggleRowSelection(rowId)}
-                      >
-                        <td className="w-10 px-3 py-3" onClick={(event) => event.stopPropagation()}>
-                          <TableCheckbox
-                            checked={isSelected}
-                            onCheckedChange={(_checked, shiftKey) => toggleRowSelection(rowId, shiftKey)}
-                          />
-                        </td>
-                        <td className="px-3 py-3">
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-foreground">{product.name}</p>
-                            <p className="mt-1 text-xs text-foreground-muted">
-                              {product.unit ? `Đơn vị ${product.unit}` : 'Chưa có đơn vị'}
-                            </p>
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 text-sm text-foreground-muted">{product.sku || '—'}</td>
-                        <td className="px-3 py-3 text-sm font-medium text-foreground">{product.lastReceiptNumber || '—'}</td>
-                        <td className="px-3 py-3 text-sm text-foreground-muted">{formatDate(product.lastOrderAt)}</td>
-                        <td className="px-3 py-3 text-right text-sm font-medium text-foreground">
-                          {Number(product.totalQty ?? 0).toLocaleString('vi-VN')} {product.unit}
-                        </td>
-                        <td className="px-3 py-3 text-right text-sm font-medium text-foreground">
-                          {formatCurrency(product.lastUnitPrice)}
-                        </td>
-                        <td className="px-3 py-3" onClick={(event) => event.stopPropagation()}>
-                          <input
-                            inputMode="numeric"
-                            value={quickQuantities[product.key] ?? '1'}
-                            onChange={(event) => handleQuickQuantityChange(product.key, event.target.value)}
-                            className="form-input h-9 w-24 text-right"
-                          />
-                        </td>
-                        <td className="px-3 py-3 text-right text-sm font-semibold text-foreground">
-                          {formatCurrency(Number(product.lastUnitPrice ?? 0) * quickQty)}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </DataListTable>
-              </DataListShell>
-              {(!products || products.length === 0) ? (
-                <p className="text-sm text-foreground-muted">Chưa có dữ liệu mặt hàng để đánh giá.</p>
-              ) : (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {products.map((product: any) => (
-                    <div key={product.key} className="rounded-2xl border border-border bg-card/80 px-4 py-4">
-                      <p className="truncate font-semibold text-foreground">{product.name}</p>
-                      <p className="mt-1 text-xs text-foreground-muted">{product.sku || 'Không có SKU'}</p>
-                      <div className="mt-3 flex items-center justify-between text-sm">
-                        <span className="text-foreground-muted">Tổng đã nhập</span>
-                        <span className="font-semibold text-foreground">
-                          {Number(product.totalQty ?? 0).toLocaleString('vi-VN')} {product.unit}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-sm">
-                        <span className="text-foreground-muted">Giá gần nhất</span>
-                        <span className="font-semibold text-foreground">{formatCurrency(product.lastUnitPrice)}</span>
-                      </div>
-                      <p className="mt-2 text-xs text-foreground-muted">Cập nhật {formatDate(product.lastOrderAt)}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+            <UserCircle2 size={28} className="text-foreground-muted" />
           )}
         </div>
+      }
+      title={
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="truncate">{supplier?.name ?? 'Nhà cung cấp'}</span>
+          {supplier?.code ? (
+            <span className="bg-background-tertiary text-foreground-muted rounded-md px-2 py-0.5 font-mono text-xs font-semibold">
+              {supplier.code}
+            </span>
+          ) : null}
+          <span
+            className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getScoreTone(score)}`}
+          >
+            Điểm NCC {score}
+          </span>
+          <span
+            className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+              supplier?.isActive !== false
+                ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                : 'border-border bg-background-tertiary text-foreground-muted'
+            }`}
+          >
+            {supplier?.isActive !== false ? 'Đang hoạt động' : 'Tạm ngưng'}
+          </span>
+          <span
+            className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+              supplierDebt > 0
+                ? 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400'
+                : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+            }`}
+          >
+            {supplierDebt > 0 ? `Công nợ ${formatCurrency(supplierDebt)}` : 'Không còn nợ'}
+          </span>
+        </div>
+      }
+      description={
+        supplier?.phone || supplier?.email ? (
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            {supplier?.phone ? (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Phone size={12} />
+                {supplier.phone}
+              </span>
+            ) : null}
+            {supplier?.email ? <span>{supplier.email}</span> : null}
+          </span>
+        ) : undefined
+      }
+      footer={
+        <>
+          {canUpdateSupplier && supplier ? (
+            <button
+              type="button"
+              onClick={() => onEdit(supplier)}
+              className={uiButtonSecondaryClass}
+            >
+              Chỉnh sửa hồ sơ
+            </button>
+          ) : null}
+          <button type="button" onClick={onClose} className={uiButtonPrimaryClass}>
+            Đóng
+          </button>
+        </>
+      }
+    >
+      <div className="-mx-5 -mt-4 mb-4">
+        <PageTabs
+          tabs={SUPPLIER_TABS}
+          activeTab={activeTab}
+          onChange={(id) => setActiveTab(id as SupplierTab)}
+          sticky={false}
+        />
       </div>
-    </div>,
-    document.body,
+
+      {isLoading && !supplier ? (
+        <div className="space-y-3">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="border-border bg-background-tertiary/50 h-20 animate-pulse rounded-xl border"
+            />
+          ))}
+        </div>
+      ) : activeTab === 'overview' ? (
+        <div className="space-y-5">
+          <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <MetricCard
+              label="Tổng phiếu"
+              value={String(stats.totalOrders ?? 0)}
+              icon={ReceiptText}
+            />
+            <MetricCard label="Tổng nhập" value={formatCurrency(stats.totalSpent)} icon={Wallet} />
+            <MetricCard label="Công nợ" value={formatCurrency(supplierDebt)} icon={BadgeCheck} />
+            <MetricCard label="Danh mục" value={String(stats.uniqueProducts ?? 0)} icon={Package} />
+          </section>
+
+          <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+            <div className="border-border bg-background-tertiary/40 min-w-0 rounded-xl border p-4">
+              <div className="text-foreground-muted mb-2.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+                <BarChart3 size={14} />
+                Đánh giá vận hành
+              </div>
+              <p className="text-foreground-secondary text-[13px]">
+                {evaluation.summary ?? 'Chưa có nhận xét.'}
+              </p>
+              <div className="mt-3.5 space-y-2.5">
+                {(
+                  [
+                    ['Tần suất nhập', Number(evaluation?.factors?.frequencyScore ?? 0)],
+                    ['Độ mới giao dịch', Number(evaluation?.factors?.recencyScore ?? 0)],
+                    ['Kiểm soát công nợ', Number(evaluation?.factors?.debtScore ?? 0)],
+                    ['Độ đa dạng mặt hàng', Number(evaluation?.factors?.assortmentScore ?? 0)],
+                  ] as Array<[string, number]>
+                ).map(([label, rawValue]) => {
+                  const value = Number(rawValue)
+                  return (
+                    <div key={label}>
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="text-foreground-muted">{label}</span>
+                        <span className="text-foreground-base font-semibold tabular-nums">
+                          {value}/100
+                        </span>
+                      </div>
+                      <div className="bg-background-secondary h-2 overflow-hidden rounded-full">
+                        <div
+                          className={`h-full rounded-full ${
+                            value >= 85
+                              ? 'bg-emerald-500'
+                              : value >= 70
+                                ? 'bg-sky-500'
+                                : value >= 55
+                                  ? 'bg-amber-500'
+                                  : 'bg-red-500'
+                          }`}
+                          style={{ width: `${Math.max(6, Math.min(100, value))}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="border-border bg-background-tertiary/40 min-w-0 rounded-xl border p-4">
+              <div className="text-foreground-muted mb-2.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+                <Target size={14} />
+                Target nhập hàng
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <span className="text-foreground-muted">Target tháng</span>
+                    <span className="text-foreground-base font-semibold tabular-nums">
+                      {stats.monthTarget ? `${stats.monthTargetProgress ?? 0}%` : 'Chưa đặt'}
+                    </span>
+                  </div>
+                  <div className="bg-background-secondary h-2 overflow-hidden rounded-full">
+                    <div
+                      className="bg-primary-500 h-full rounded-full"
+                      style={{
+                        width: `${Math.max(0, Math.min(100, Number(stats.monthTargetProgress ?? 0)))}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-foreground-muted mt-1.5 text-xs tabular-nums">
+                    {formatCurrency(stats.currentMonthSpent)} /{' '}
+                    {stats.monthTarget ? formatCurrency(stats.monthTarget) : 'Chưa đặt'}
+                  </p>
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <span className="text-foreground-muted">Target năm</span>
+                    <span className="text-foreground-base font-semibold tabular-nums">
+                      {stats.yearTarget ? `${stats.yearTargetProgress ?? 0}%` : 'Chưa đặt'}
+                    </span>
+                  </div>
+                  <div className="bg-background-secondary h-2 overflow-hidden rounded-full">
+                    <div
+                      className="h-full rounded-full bg-sky-500"
+                      style={{
+                        width: `${Math.max(0, Math.min(100, Number(stats.yearTargetProgress ?? 0)))}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-foreground-muted mt-1.5 text-xs tabular-nums">
+                    {formatCurrency(stats.currentYearSpent)} /{' '}
+                    {stats.yearTarget ? formatCurrency(stats.yearTarget) : 'Chưa đặt'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+            <div className="border-border bg-background-tertiary/40 min-w-0 rounded-xl border p-4">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="text-foreground-muted flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+                  <FileText size={14} />
+                  Tài liệu NCC
+                </div>
+                {canUpdateSupplier ? (
+                  <button
+                    type="button"
+                    onClick={() => addDocumentInputRef.current?.click()}
+                    disabled={uploadingDocument || savingDocuments}
+                    className={uiButtonSecondaryClass}
+                  >
+                    <Upload size={14} />
+                    {uploadingDocument ? 'Đang tải...' : 'Thêm tài liệu'}
+                  </button>
+                ) : null}
+              </div>
+
+              {canUpdateSupplier ? (
+                <div className="border-border bg-background-secondary mb-4 rounded-xl border border-dashed p-3.5">
+                  <FormGrid cols={2}>
+                    <FormField label="Loại tài liệu">
+                      <select
+                        value={documentDraft.type}
+                        onChange={(event) =>
+                          setDocumentDraft((current) => ({ ...current, type: event.target.value }))
+                        }
+                        className={uiSelectClass}
+                      >
+                        {DOCUMENT_TYPES.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </FormField>
+
+                    <FormField label="Ngày hết hạn">
+                      <input
+                        type="date"
+                        value={documentDraft.expiresAt}
+                        onChange={(event) =>
+                          setDocumentDraft((current) => ({
+                            ...current,
+                            expiresAt: event.target.value,
+                          }))
+                        }
+                        className={uiInputClass}
+                      />
+                    </FormField>
+
+                    <FormField label="Nhắc gia hạn trước">
+                      <div className="relative">
+                        <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                          <Bell size={15} />
+                        </div>
+                        <input
+                          inputMode="numeric"
+                          value={documentDraft.remindBeforeDays}
+                          onChange={(event) =>
+                            setDocumentDraft((current) => ({
+                              ...current,
+                              remindBeforeDays: event.target.value,
+                            }))
+                          }
+                          className={`${uiInputClass} pl-9`}
+                        />
+                      </div>
+                    </FormField>
+
+                    <FormField label="Ghi chú tài liệu" className="md:col-span-2">
+                      <textarea
+                        value={documentDraft.notes}
+                        onChange={(event) =>
+                          setDocumentDraft((current) => ({ ...current, notes: event.target.value }))
+                        }
+                        rows={2}
+                        className={`${uiTextareaClass} resize-none`}
+                      />
+                    </FormField>
+                  </FormGrid>
+                </div>
+              ) : null}
+
+              <input
+                ref={addDocumentInputRef}
+                type="file"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
+                className="hidden"
+                onChange={handleAddDocument}
+              />
+              <input
+                ref={replaceDocumentInputRef}
+                type="file"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
+                className="hidden"
+                onChange={handleReplaceDocument}
+              />
+
+              {documents.length === 0 ? (
+                <p className="text-foreground-muted text-sm">Chưa lưu tài liệu nào cho NCC này.</p>
+              ) : (
+                <div className="space-y-3">
+                  {documents.map((document, index) => {
+                    const renewalStatus = getRenewalStatus(document)
+
+                    return (
+                      <div
+                        key={`${document.url}-${index}`}
+                        className="border-border bg-background-secondary rounded-xl border p-3.5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-foreground-base truncate font-medium">
+                              {document.name}
+                            </p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              <span className="border-border bg-background-tertiary text-foreground-muted rounded-full border px-2 py-0.5 text-xs font-medium">
+                                {document.type}
+                              </span>
+                              <span
+                                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${renewalStatus.tone}`}
+                              >
+                                {renewalStatus.label}
+                              </span>
+                            </div>
+                            <p className="text-foreground-muted mt-1.5 text-xs">
+                              Upload {formatDate(document.uploadedAt)}
+                              {document.expiresAt
+                                ? ` • Hết hạn ${formatDate(document.expiresAt)}`
+                                : ''}
+                            </p>
+                            <p className="text-foreground-muted mt-0.5 text-xs">
+                              {renewalStatus.hint}
+                            </p>
+                            {document.notes ? (
+                              <p className="text-foreground-secondary mt-1.5 text-[13px]">
+                                {document.notes}
+                              </p>
+                            ) : null}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handlePreviewDocument(document)}
+                              className={uiButtonSecondaryClass}
+                            >
+                              <Eye size={14} />
+                              Preview
+                            </button>
+                            <a
+                              href={document.url}
+                              download={document.name}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={uiButtonSecondaryClass}
+                            >
+                              <Download size={14} />
+                              Tải xuống
+                            </a>
+                            {canUpdateSupplier ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleReplaceDocumentClick(index)}
+                                  disabled={uploadingDocument || savingDocuments}
+                                  className={uiButtonSecondaryClass}
+                                >
+                                  <FileUp size={14} />
+                                  Thay file
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteDocument(index)}
+                                  disabled={savingDocuments}
+                                  className={uiButtonDangerClass}
+                                >
+                                  <Trash2 size={14} />
+                                  Xóa
+                                </button>
+                              </>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {canUpdateSupplier ? (
+                          <div className="border-border mt-3 border-t pt-3">
+                            <FormGrid cols={2}>
+                              <FormField label="Loại tài liệu">
+                                <select
+                                  value={document.type}
+                                  onChange={(event) =>
+                                    updateDocumentField(index, 'type', event.target.value)
+                                  }
+                                  className={uiSelectClass}
+                                >
+                                  {DOCUMENT_TYPES.map((option) => (
+                                    <option key={option} value={option}>
+                                      {option}
+                                    </option>
+                                  ))}
+                                </select>
+                              </FormField>
+
+                              <FormField label="Ngày hết hạn">
+                                <input
+                                  type="date"
+                                  value={document.expiresAt ? document.expiresAt.slice(0, 10) : ''}
+                                  onChange={(event) =>
+                                    updateDocumentField(
+                                      index,
+                                      'expiresAt',
+                                      event.target.value || null,
+                                    )
+                                  }
+                                  className={uiInputClass}
+                                />
+                              </FormField>
+
+                              <FormField label="Nhắc gia hạn trước">
+                                <div className="relative">
+                                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                                    <Bell size={15} />
+                                  </div>
+                                  <input
+                                    inputMode="numeric"
+                                    value={document.remindBeforeDays ?? ''}
+                                    onChange={(event) =>
+                                      updateDocumentField(
+                                        index,
+                                        'remindBeforeDays',
+                                        parseOptionalNumber(event.target.value),
+                                      )
+                                    }
+                                    className={`${uiInputClass} pl-9`}
+                                  />
+                                </div>
+                              </FormField>
+
+                              <FormField label="Ghi chú" className="md:col-span-2">
+                                <textarea
+                                  value={document.notes ?? ''}
+                                  onChange={(event) =>
+                                    updateDocumentField(index, 'notes', event.target.value)
+                                  }
+                                  rows={2}
+                                  className={`${uiTextareaClass} resize-none`}
+                                />
+                              </FormField>
+
+                              <div className="flex justify-end md:col-span-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveDocumentMeta(index)}
+                                  disabled={savingDocuments}
+                                  className={uiButtonSecondaryClass}
+                                >
+                                  <FileText size={14} />
+                                  {savingDocuments ? 'Đang lưu...' : 'Lưu metadata'}
+                                </button>
+                              </div>
+                            </FormGrid>
+                          </div>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="min-w-0 space-y-4">
+              <div className="border-border bg-background-tertiary/40 rounded-xl border p-4">
+                <div className="text-foreground-muted mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+                  <Building2 size={14} />
+                  Ghi chú nội bộ
+                </div>
+                <p className="text-foreground-secondary text-[13px]">
+                  {supplier?.notes || 'Chưa có ghi chú.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      ) : activeTab === 'history' ? (
+        <section className="min-w-0 space-y-3">
+          <div className="text-foreground-muted flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+            <CalendarClock size={14} />
+            Lịch sử nhập hàng
+          </div>
+          {receipts.length === 0 ? (
+            <p className="text-foreground-muted text-sm">Chưa có lịch sử nhập hàng với NCC này.</p>
+          ) : (
+            <div className="border-border bg-background-secondary overflow-hidden rounded-xl border">
+              <div className="custom-scrollbar min-w-0 overflow-x-auto">
+                <table className="w-full min-w-[780px] border-collapse text-[13px]">
+                  <thead className="bg-background-tertiary sticky top-0 z-10 shadow-[0_1px_0_var(--color-border)]">
+                    <tr className="border-border text-foreground-secondary h-9 border-b text-[11.5px] font-bold uppercase tracking-wider">
+                      <th className="px-3 py-2 text-left">Phiếu nhập</th>
+                      <th className="px-3 py-2 text-left">Trạng thái</th>
+                      <th className="px-3 py-2 text-right">SL</th>
+                      <th className="px-3 py-2 text-right">Tổng tiền</th>
+                      <th className="px-3 py-2 text-right">Đã trả</th>
+                      <th className="px-3 py-2 text-right">Còn nợ</th>
+                      <th className="px-3 py-2 text-left">Ghi chú</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-border/60 bg-background-secondary divide-y">
+                    {receipts.map((receipt: any) => {
+                      const status = formatReceiptStatus(receipt.status)
+
+                      return (
+                        <tr
+                          key={`history-table-${receipt.id}`}
+                          onClick={() =>
+                            router.push(
+                              `/inventory/receipts/${receipt.receiptNumber || receipt.id}`,
+                            )
+                          }
+                          className="hover:bg-background-tertiary/60 h-9 cursor-pointer transition-colors"
+                        >
+                          <td className="px-3 py-1.5">
+                            <p className="text-primary-600 dark:text-primary-400 font-mono font-semibold">
+                              {receipt.receiptNumber}
+                            </p>
+                            <p className="text-foreground-muted text-[11.5px] tabular-nums">
+                              {formatDate(receipt.createdAt)}
+                              {receipt.branch?.name ? ` • ${receipt.branch.name}` : ''}
+                            </p>
+                          </td>
+                          <td className="px-3 py-1.5">
+                            <span
+                              className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${status.tone}`}
+                            >
+                              {status.label}
+                            </span>
+                          </td>
+                          <td className="text-foreground-base px-3 py-1.5 text-right font-medium tabular-nums">
+                            {(receipt.itemCount ?? 0).toLocaleString('vi-VN')}
+                          </td>
+                          <td className="text-foreground-base px-3 py-1.5 text-right font-semibold tabular-nums">
+                            {formatCurrency(receipt.totalAmount)}
+                          </td>
+                          <td className="text-foreground-muted px-3 py-1.5 text-right tabular-nums">
+                            {formatCurrency(receipt.paidAmount)}
+                          </td>
+                          <td className="text-foreground-base px-3 py-1.5 text-right font-medium tabular-nums">
+                            {formatCurrency(receipt.debtAmount)}
+                          </td>
+                          <td className="text-foreground-muted px-3 py-1.5">
+                            <span className="line-clamp-1">{receipt.notes || '—'}</span>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="min-w-0 space-y-3">
+          <div className="text-foreground-muted flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+            <Activity size={14} />
+            Mặt hàng nhập từ NCC
+          </div>
+          <DataListShell variant="embedded" className="min-h-0">
+            <DataListToolbar
+              searchValue={productSearch}
+              onSearchChange={setProductSearch}
+              searchPlaceholder="Tìm mặt hàng theo tên, SKU hoặc phiếu gần nhất..."
+              showFilterToggle={false}
+              showColumnToggle={false}
+              totalSlot={
+                <div className="text-foreground-muted pt-1 text-xs">
+                  {filteredProducts.length} mặt hàng, đã chọn {selectedDraftItems.length} dòng tạo
+                  nháp
+                </div>
+              }
+            />
+
+            <DataListTable
+              columns={[
+                { id: 'product', label: 'Mặt hàng', minWidth: 'min-w-[240px]' },
+                { id: 'sku', label: 'SKU', width: 'w-28' },
+                { id: 'receipt', label: 'Phiếu gần nhất', width: 'w-32' },
+                { id: 'updated', label: 'Cập nhật', width: 'w-28' },
+                { id: 'qty', label: 'Tổng nhập', width: 'w-28', align: 'right' },
+                { id: 'price', label: 'Giá gần nhất', width: 'w-32', align: 'right' },
+                { id: 'quickQty', label: 'SL nhập nhanh', width: 'w-28' },
+                { id: 'draftTotal', label: 'Thành tiền nháp', width: 'w-36', align: 'right' },
+              ]}
+              className="max-h-[480px]"
+              isEmpty={filteredProducts.length === 0}
+              emptyText="Chưa có dữ liệu mặt hàng để tạo phiếu nhập nhanh."
+              allSelected={allVisibleSelected}
+              onSelectAll={toggleSelectAllVisible}
+              bulkBar={
+                selectedDraftItems.length > 0 ? (
+                  <DataListBulkBar
+                    selectedCount={selectedDraftItems.length}
+                    onClear={clearSelection}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleCreateDraftReceipt}
+                      className={uiButtonPrimaryClass}
+                    >
+                      <ReceiptText size={14} />
+                      Tạo đơn nhập
+                    </button>
+                  </DataListBulkBar>
+                ) : undefined
+              }
+            >
+              {filteredProducts.map((product: any) => {
+                const rowId = `supplier-product:${product.key}`
+                const isSelected = selectedRowIds.has(rowId)
+                const quickQty = Math.max(1, parseOptionalNumber(quickQuantities[product.key]) ?? 1)
+
+                return (
+                  <tr
+                    key={product.key}
+                    className={`border-border/60 hover:bg-background-tertiary/60 h-9 border-b text-[13px] transition-colors last:border-b-0 ${isSelected ? 'bg-primary-500/5' : ''}`}
+                    onClick={() => toggleRowSelection(rowId)}
+                  >
+                    <td className="w-10 px-3 py-1.5" onClick={(event) => event.stopPropagation()}>
+                      <TableCheckbox
+                        checked={isSelected}
+                        onCheckedChange={(_checked, shiftKey) =>
+                          toggleRowSelection(rowId, shiftKey)
+                        }
+                      />
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <div className="min-w-0">
+                        <p className="text-foreground-base truncate font-medium">{product.name}</p>
+                        <p className="text-foreground-muted text-[11.5px]">
+                          {product.unit ? `Đơn vị ${product.unit}` : 'Chưa có đơn vị'}
+                        </p>
+                      </div>
+                    </td>
+                    <td className="text-foreground-muted px-3 py-1.5 font-mono text-xs">
+                      {product.sku || '—'}
+                    </td>
+                    <td className="text-foreground-base px-3 py-1.5 font-mono text-xs font-medium">
+                      {product.lastReceiptNumber || '—'}
+                    </td>
+                    <td className="text-foreground-muted px-3 py-1.5 tabular-nums">
+                      {formatDate(product.lastOrderAt)}
+                    </td>
+                    <td className="text-foreground-base px-3 py-1.5 text-right font-medium tabular-nums">
+                      {Number(product.totalQty ?? 0).toLocaleString('vi-VN')} {product.unit}
+                    </td>
+                    <td className="text-foreground-base px-3 py-1.5 text-right font-medium tabular-nums">
+                      {formatCurrency(product.lastUnitPrice)}
+                    </td>
+                    <td className="px-3 py-1.5" onClick={(event) => event.stopPropagation()}>
+                      <input
+                        inputMode="numeric"
+                        value={quickQuantities[product.key] ?? '1'}
+                        onChange={(event) =>
+                          handleQuickQuantityChange(product.key, event.target.value)
+                        }
+                        className={`${uiInputClass} h-7 w-20 text-right tabular-nums`}
+                      />
+                    </td>
+                    <td className="text-foreground-base px-3 py-1.5 text-right font-semibold tabular-nums">
+                      {formatCurrency(Number(product.lastUnitPrice ?? 0) * quickQty)}
+                    </td>
+                  </tr>
+                )
+              })}
+            </DataListTable>
+          </DataListShell>
+        </section>
+      )}
+    </AppDialog>
   )
 }

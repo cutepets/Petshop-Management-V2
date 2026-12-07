@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import { use, useEffect, useMemo, useState, useRef, KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -20,7 +20,11 @@ import { useRouter } from 'next/navigation'
 import { stockCountApi } from '@/lib/api/stock-count.api'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
-
+import {
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+} from '@/components/ui/form-layout'
 
 function formatDate(value: string | Date) {
   return new Date(value).toLocaleDateString('vi-VN')
@@ -43,8 +47,6 @@ function safeCalc(expr: unknown): number | null {
     return null
   }
 }
-
-// Không cần calcInputWidth nữa — input tự mở rộng theo container
 
 export default function ShiftCountingPage({ params }: { params: Promise<{ shiftId: string }> }) {
   const { shiftId } = use(params)
@@ -70,7 +72,11 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
   useEffect(() => {
     const saved = localStorage.getItem(`quick-calc-${shiftId}`)
     if (saved) {
-      try { setQuickCalc(JSON.parse(saved)) } catch { /* ignore */ }
+      try {
+        setQuickCalc(JSON.parse(saved))
+      } catch {
+        /* ignore */
+      }
     }
   }, [shiftId])
 
@@ -98,10 +104,18 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
   }, [items])
 
   const submitCountMutation = useMutation({
-    mutationFn: ({ itemId, data }: { itemId: string; data: { variance: number; notes?: string } }) =>
-      stockCountApi.submitCountItem(itemId, data),
+    mutationFn: ({
+      itemId,
+      data,
+    }: {
+      itemId: string
+      data: { variance: number; notes?: string }
+    }) => stockCountApi.submitCountItem(itemId, data),
     onSuccess: (_, variables) => {
-      setSavedVariances((prev) => ({ ...prev, [variables.itemId]: String(variables.data.variance) }))
+      setSavedVariances((prev) => ({
+        ...prev,
+        [variables.itemId]: String(variables.data.variance),
+      }))
       queryClient.invalidateQueries({ queryKey: ['stock-count-session'] })
       queryClient.invalidateQueries({ queryKey: ['stock-count-progress'] })
     },
@@ -166,7 +180,11 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
       toast.error('Vui lòng nhập chênh lệch cho toàn bộ sản phẩm trước khi hoàn thành ca.')
       return
     }
-    if (items.some((item: any) => variances[item.id] !== '' && variances[item.id] !== savedVariances[item.id])) {
+    if (
+      items.some(
+        (item: any) => variances[item.id] !== '' && variances[item.id] !== savedVariances[item.id],
+      )
+    ) {
       toast.error('Bạn đang có dữ liệu chưa lưu! Vui lòng nhấn "Lưu tất cả" trước khi hoàn thành.')
       return
     }
@@ -179,7 +197,6 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
     }
   }
 
-  // ↑↓ chuyển dòng · ←/→ luôn tăng/giảm số (bỏ hẳn di chuyển con trỏ) · Enter lưu & xuống
   const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>, idx: number, itemId: string) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -190,11 +207,9 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
       inputRefs.current[idx - 1]?.focus()
       inputRefs.current[idx - 1]?.select()
     } else if (e.key === 'ArrowRight') {
-      // Luôn tăng số, không di chuyển con trỏ
       e.preventDefault()
       adjustVariance(itemId, 1)
     } else if (e.key === 'ArrowLeft') {
-      // Luôn giảm số, không di chuyển con trỏ
       e.preventDefault()
       adjustVariance(itemId, -1)
     } else if (e.key === 'Enter') {
@@ -205,8 +220,10 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
     }
   }
 
-  if (isLoading) return <div className="p-8 text-center text-foreground-muted">Đang tải ca kiểm...</div>
-  if (!shift) return <div className="p-8 text-center text-error">Không tìm thấy ca kiểm</div>
+  if (isLoading)
+    return <div className="text-foreground-muted p-8 text-center text-sm">Đang tải ca kiểm...</div>
+  if (!shift)
+    return <div className="text-error p-8 text-center text-sm">Không tìm thấy ca kiểm</div>
 
   const completedCount = items.filter((item: any) => variances[item.id] !== '').length
   const dirtyCount = items.filter(
@@ -214,30 +231,41 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
   ).length
 
   return (
-    <div className="space-y-5">
-      {/* ── Header ── */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="space-y-1">
-          <h2 className="text-xl font-bold text-foreground">{shift.shiftLabel ?? shift.shift}</h2>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground-muted">
-            <span>Ngày kiểm: {shift.countDate ? formatDate(shift.countDate) : '—'}</span>
-            {shift.counter?.fullName && <span>· Người kiểm: <strong className="text-foreground">{shift.counter.fullName}</strong></span>}
-            {branch && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary-500/10 px-2.5 py-0.5 text-xs font-semibold text-primary-600">
-                <MapPin size={11} />
-                {branch.name}{branch.code ? ` (${branch.code})` : ''}
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {/* Header */}
+      <div className="border-border bg-background-secondary shadow-xs flex flex-col gap-3 rounded-xl border px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-foreground-base truncate text-lg font-bold">
+            {shift.shiftLabel ?? shift.shift}
+          </h2>
+          <div className="text-foreground-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <span className="tabular-nums">
+              Ngày kiểm: {shift.countDate ? formatDate(shift.countDate) : '—'}
+            </span>
+            {shift.counter?.fullName ? (
+              <span>
+                · Người kiểm:{' '}
+                <strong className="text-foreground-base">{shift.counter.fullName}</strong>
               </span>
-            )}
+            ) : null}
+            {branch ? (
+              <span className="bg-primary-500/10 text-primary-600 dark:text-primary-400 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                <MapPin size={11} />
+                {branch.name}
+                {branch.code ? ` (${branch.code})` : ''}
+              </span>
+            ) : null}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setShowQuickCalc((v) => !v)}
-            className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
+            className={`${uiButtonSecondaryClass} ${
               showQuickCalc
-                ? 'border-primary-500 bg-primary-500/10 text-primary-600'
-                : 'border-border bg-card text-foreground hover:bg-background-secondary'
+                ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:text-primary-400'
+                : ''
             }`}
           >
             <Calculator size={15} />
@@ -245,228 +273,273 @@ export default function ShiftCountingPage({ params }: { params: Promise<{ shiftI
           </button>
 
           <button
+            type="button"
             onClick={handleSaveAll}
             disabled={submitCountMutation.isPending || shift.status !== 'DRAFT' || dirtyCount === 0}
-            className="relative inline-flex h-9 items-center gap-2 rounded-xl bg-blue-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-600 disabled:opacity-50"
+            className={`relative ${uiButtonSecondaryClass} border-blue-500/30 text-blue-600 hover:bg-blue-500/10 dark:text-blue-400`}
           >
             <Save size={15} /> Lưu tất cả
-            {dirtyCount > 0 && (
-              <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
+            {dirtyCount > 0 ? (
+              <span className="ml-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold tabular-nums text-white">
                 {dirtyCount}
               </span>
-            )}
+            ) : null}
           </button>
 
           <button
+            type="button"
             onClick={handleComplete}
             disabled={completeMutation.isPending || shift.status !== 'DRAFT'}
-            className="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600 disabled:opacity-50"
+            className={uiButtonPrimaryClass}
           >
             <Send size={15} /> Hoàn thành ca
           </button>
         </div>
       </div>
 
-      {/* ── Stats ── */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="rounded-xl border border-border bg-card p-4 text-center">
-          <div className="text-2xl font-bold text-foreground">{items.length}</div>
-          <div className="text-xs text-foreground-muted">Tổng dòng hàng</div>
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="border-border bg-background-secondary shadow-xs min-w-0 rounded-xl border px-3 py-2 text-center">
+          <div className="text-foreground-base text-lg font-bold tabular-nums">{items.length}</div>
+          <div className="text-foreground-muted text-[11px]">Tổng dòng hàng</div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 text-center">
-          <div className="text-2xl font-bold text-emerald-500">{completedCount}</div>
-          <div className="text-xs text-foreground-muted">Đã nhập chênh lệch</div>
+        <div className="border-border bg-background-secondary shadow-xs min-w-0 rounded-xl border px-3 py-2 text-center">
+          <div className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+            {completedCount}
+          </div>
+          <div className="text-foreground-muted text-[11px]">Đã nhập chênh lệch</div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 text-center">
-          <div className="text-2xl font-bold text-amber-500">{items.length - completedCount}</div>
-          <div className="text-xs text-foreground-muted">Còn lại</div>
+        <div className="border-border bg-background-secondary shadow-xs min-w-0 rounded-xl border px-3 py-2 text-center">
+          <div className="text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
+            {items.length - completedCount}
+          </div>
+          <div className="text-foreground-muted text-[11px]">Còn lại</div>
         </div>
       </div>
 
-      {/* ── Table ── */}
-      <div className="rounded-2xl border border-border bg-card overflow-x-auto pb-4">
-        <table className="w-full min-w-max">
-          <thead className="border-b border-border bg-background-secondary text-xs font-semibold uppercase text-foreground-muted">
-            <tr>
-              <th className="px-3 py-3 text-center">Ảnh</th>
-              <th className="px-3 py-3 text-left">Mã SP</th>
-              <th className="px-3 py-3 text-left">Tên sản phẩm</th>
-              {showQuickCalc && (
-                <>
-                  {/* w-0 + min-w để browser không tự stretch — kết hợp overflow-hidden trên td */}
-                  <th className="border-l border-border bg-primary-500/5 py-3 pl-2 pr-1 text-left" style={{ width: '1px' }}>Tính nhanh</th>
-                  <th className="border-r border-border bg-primary-500/5 px-2 py-3 text-right" style={{ width: '52px' }}>KQ</th>
-                </>
-              )}
-              <th className="px-3 py-3 text-right">Hệ thống</th>
-              <th className="px-3 py-3 text-center">Chênh lệch</th>
-              <th className="px-3 py-3 text-right">Thực tế</th>
-              <th className="px-3 py-3 text-left">Ghi chú</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item: any, idx: number) => {
-              const varianceValue = variances[item.id]
-              const isDirty = varianceValue !== '' && varianceValue !== savedVariances[item.id]
-              const parsedVariance = varianceValue === '' || varianceValue === undefined ? null : Number(varianceValue)
-              const actualQuantity = parsedVariance === null ? null : Math.max(0, (item.systemQuantity ?? 0) + parsedVariance)
-              const sysQty = item.systemQuantity ?? 0
-              const isLargeVariance = sysQty > 0 && parsedVariance !== null && Math.abs(parsedVariance) / sysQty > 0.1
+      {/* Table */}
+      <div className="border-border bg-background-secondary shadow-xs flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
+        <div className="custom-scrollbar min-w-0 flex-1 overflow-auto">
+          <table className="w-full min-w-[780px] border-collapse text-[13px]">
+            <thead className="bg-background-tertiary sticky top-0 z-10 shadow-[0_1px_0_var(--color-border)]">
+              <tr className="border-border text-foreground-secondary h-9 border-b text-[11.5px] font-bold uppercase tracking-wider">
+                <th className="w-12 px-2.5 py-2 text-center">Ảnh</th>
+                <th className="w-28 px-2.5 py-2 text-left">Mã SP</th>
+                <th className="min-w-[180px] px-2.5 py-2 text-left">Tên sản phẩm</th>
+                {showQuickCalc ? (
+                  <>
+                    <th className="border-border bg-primary-500/5 w-px border-l py-2 pl-2 pr-1 text-left">
+                      Tính nhanh
+                    </th>
+                    <th className="border-border bg-primary-500/5 w-14 border-r px-2 py-2 text-right">
+                      KQ
+                    </th>
+                  </>
+                ) : null}
+                <th className="w-24 px-2.5 py-2 text-right">Hệ thống</th>
+                <th className="w-36 px-2.5 py-2 text-center">Chênh lệch</th>
+                <th className="w-24 px-2.5 py-2 text-right">Thực tế</th>
+                <th className="min-w-[140px] px-2.5 py-2 text-left">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody className="divide-border/60 bg-background-secondary divide-y">
+              {items.map((item: any, idx: number) => {
+                const varianceValue = variances[item.id]
+                const isDirty = varianceValue !== '' && varianceValue !== savedVariances[item.id]
+                const parsedVariance =
+                  varianceValue === '' || varianceValue === undefined ? null : Number(varianceValue)
+                const actualQuantity =
+                  parsedVariance === null
+                    ? null
+                    : Math.max(0, (item.systemQuantity ?? 0) + parsedVariance)
+                const sysQty = item.systemQuantity ?? 0
+                const isLargeVariance =
+                  sysQty > 0 && parsedVariance !== null && Math.abs(parsedVariance) / sysQty > 0.1
 
-              let varianceTone = 'text-foreground-muted'
-              if (parsedVariance !== null) {
-                varianceTone = parsedVariance === 0 ? 'text-emerald-600' : parsedVariance > 0 ? 'text-amber-600' : 'text-red-600'
-              }
+                let varianceTone = 'text-foreground-muted'
+                if (parsedVariance !== null) {
+                  varianceTone =
+                    parsedVariance === 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : parsedVariance > 0
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-red-600 dark:text-red-400'
+                }
 
-              const productImgUrl = item.variant?.image ?? item.product?.image
-              const expr = quickCalc[item.id] ?? ''
-              const calcResult = safeCalc(expr)
-              const canEdit = shift.status === 'DRAFT'
+                const productImgUrl = item.variant?.image ?? item.product?.image
+                const expr = quickCalc[item.id] ?? ''
+                const calcResult = safeCalc(expr)
+                const canEdit = shift.status === 'DRAFT'
 
-              return (
-                <tr
-                  key={item.id}
-                  className={`border-b transition-colors hover:bg-background-secondary/40 ${
-                    isDirty ? 'border-amber-500/30 bg-amber-500/5' : 'border-border/50'
-                  } ${isLargeVariance && !isDirty ? 'bg-red-500/5' : ''}`}
-                >
-                  {/* Ảnh */}
-                  <td className="px-3 py-2">
-                    <div className="relative group/imgcell mx-auto flex h-8 w-8 shrink-0 items-center justify-center rounded bg-background-secondary">
-                      {productImgUrl ? (
-                        <>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <Image src={productImgUrl} alt="" className="h-8 w-8 rounded object-cover" width={400} height={400} unoptimized />
-                          <div className="pointer-events-none absolute left-10 top-0 z-50 hidden group-hover/imgcell:block">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <Image src={productImgUrl} alt="" className="h-44 w-44 max-w-none rounded-xl border-2 border-border bg-card object-cover shadow-2xl" width={400} height={400} unoptimized />
-                          </div>
-                        </>
-                      ) : (
-                        <Package size={16} className="text-foreground-muted" />
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Mã */}
-                  <td className="px-3 py-2">
-                    <span className="rounded-md bg-primary-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary-500">
-                      {item.variant?.sku ?? item.product?.sku ?? '—'}
-                    </span>
-                  </td>
-
-                  {/* Tên */}
-                  <td className="px-3 py-2 min-w-[180px]">
-                    <div className="font-medium text-foreground leading-tight">{item.product?.name ?? 'Sản phẩm'}</div>
-                    {item.variant && (
-                      <div className="text-xs text-foreground-muted">
-                        ↳ {getVariantLabel(item.product?.name, item.variant)}
+                return (
+                  <tr
+                    key={item.id}
+                    className={`hover:bg-background-tertiary/60 h-9 transition-colors ${
+                      isDirty ? 'bg-amber-500/8' : ''
+                    } ${isLargeVariance && !isDirty ? 'bg-red-500/5' : ''}`}
+                  >
+                    <td className="px-2.5 py-1.5">
+                      <div className="group/imgcell border-border bg-background-tertiary relative mx-auto flex h-7 w-7 shrink-0 items-center justify-center rounded border">
+                        {productImgUrl ? (
+                          <>
+                            <Image
+                              src={productImgUrl}
+                              alt=""
+                              className="h-7 w-7 rounded object-cover"
+                              width={400}
+                              height={400}
+                              unoptimized
+                            />
+                            <div className="pointer-events-none absolute left-9 top-0 z-50 hidden group-hover/imgcell:block">
+                              <Image
+                                src={productImgUrl}
+                                alt=""
+                                className="border-border bg-background-secondary h-44 w-44 max-w-none rounded-xl border-2 object-cover shadow-2xl"
+                                width={400}
+                                height={400}
+                                unoptimized
+                              />
+                            </div>
+                          </>
+                        ) : (
+                          <Package size={14} className="text-foreground-muted" />
+                        )}
                       </div>
-                    )}
-                  </td>
+                    </td>
 
-                  {/* Tính nhanh */}
-                  {showQuickCalc && (
-                    <>
-                      {/* overflow-hidden + w-px để cột co nhỏ, input mở rộng theo nội dung bên trong */}
-                      <td className="border-l border-border bg-primary-500/5 px-1 py-2" style={{ width: '1px' }}>
+                    <td className="px-2.5 py-1.5">
+                      <span className="bg-primary-500/10 text-primary-600 dark:text-primary-400 rounded-md px-2 py-0.5 font-mono text-xs font-semibold">
+                        {item.variant?.sku ?? item.product?.sku ?? '—'}
+                      </span>
+                    </td>
+
+                    <td className="min-w-[180px] px-2.5 py-1.5">
+                      <div className="text-foreground-base font-medium leading-tight">
+                        {item.product?.name ?? 'Sản phẩm'}
+                      </div>
+                      {item.variant ? (
+                        <div className="text-foreground-muted text-[11.5px]">
+                          ↳ {getVariantLabel(item.product?.name, item.variant)}
+                        </div>
+                      ) : null}
+                    </td>
+
+                    {showQuickCalc ? (
+                      <>
+                        <td className="border-border bg-primary-500/5 w-px border-l px-1 py-1.5">
+                          <input
+                            type="text"
+                            value={expr}
+                            onChange={(e) =>
+                              setQuickCalc((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            size={Math.max(7, (expr || '').length + 1)}
+                            className="border-input-border bg-input text-foreground-base focus:border-primary-500 block rounded border px-2 py-1 font-mono text-xs focus:outline-none"
+                            disabled={!canEdit}
+                          />
+                        </td>
+                        <td
+                          className={`border-border bg-primary-500/5 w-14 border-r px-2 py-1.5 text-right font-mono text-xs font-semibold tabular-nums ${
+                            calcResult !== null
+                              ? 'text-primary-600 dark:text-primary-400'
+                              : 'text-foreground-muted'
+                          }`}
+                        >
+                          {calcResult !== null ? calcResult : '—'}
+                        </td>
+                      </>
+                    ) : null}
+
+                    <td className="text-foreground-base px-2.5 py-1.5 text-right font-semibold tabular-nums">
+                      {item.systemQuantity ?? 0}
+                    </td>
+
+                    <td className="px-2.5 py-1.5">
+                      <div
+                        className={`mx-auto flex h-7 w-fit items-center overflow-hidden rounded-lg transition-colors ${
+                          isDirty
+                            ? 'border border-amber-500 bg-amber-500/10'
+                            : 'border-input-border bg-input focus-within:border-primary-500 border'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          disabled={!canEdit}
+                          onClick={() => adjustVariance(item.id, -1)}
+                          className="text-foreground-muted hover:bg-background-tertiary flex h-full items-center justify-center px-2 transition-colors disabled:opacity-40"
+                        >
+                          <Minus size={12} />
+                        </button>
                         <input
+                          ref={(el) => {
+                            inputRefs.current[idx] = el
+                          }}
                           type="text"
-                          value={expr}
-                          onChange={(e) => setQuickCalc((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                          size={Math.max(7, (expr || '').length + 1)}
-                          className="block rounded border border-border bg-background px-2 py-1 font-mono text-xs focus:border-primary-500 focus:outline-none"
+                          inputMode="numeric"
+                          value={varianceValue ?? ''}
+                          onChange={(e) => handleVarianceChange(item.id, e.target.value)}
+                          onKeyDown={(e) => handleInputKeyDown(e, idx, item.id)}
+                          onBlur={() => saveItem(item.id)}
+                          className={`w-12 border-none bg-transparent text-center text-[13px] font-bold tabular-nums outline-none ${
+                            isDirty ? 'text-amber-700 dark:text-amber-300' : 'text-foreground-base'
+                          }`}
+                          placeholder="0"
                           disabled={!canEdit}
                         />
-                      </td>
-                      <td className={`border-r border-border bg-primary-500/5 px-2 py-2 text-right font-mono text-sm font-semibold tabular-nums ${calcResult !== null ? 'text-primary-600' : 'text-foreground-muted'}`} style={{ width: '52px' }}>
-                        {calcResult !== null ? calcResult : '—'}
-                      </td>
-                    </>
-                  )}
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          disabled={!canEdit}
+                          onClick={() => adjustVariance(item.id, 1)}
+                          className="text-foreground-muted hover:bg-background-tertiary flex h-full items-center justify-center px-2 transition-colors disabled:opacity-40"
+                        >
+                          <Plus size={12} />
+                        </button>
+                      </div>
+                    </td>
 
-                  {/* Hệ thống */}
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">
-                    {item.systemQuantity ?? 0}
-                  </td>
-
-                  {/* Chênh lệch — POS-style +/- control */}
-                  <td className="px-3 py-2">
-                    <div
-                      className={`flex items-center rounded-lg overflow-hidden h-8 transition-colors w-fit mx-auto ${
-                        isDirty
-                          ? 'border border-amber-500 bg-amber-500/5'
-                          : 'border border-border bg-background focus-within:border-primary-500'
-                      }`}
+                    <td
+                      className={`px-2.5 py-1.5 text-right font-bold tabular-nums ${varianceTone}`}
                     >
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        disabled={!canEdit}
-                        onClick={() => adjustVariance(item.id, -1)}
-                        className="flex h-full items-center justify-center px-2 text-foreground-muted transition-colors hover:bg-background-secondary disabled:opacity-40"
-                      >
-                        <Minus size={13} />
-                      </button>
+                      {parsedVariance === null ? (
+                        <span className="text-foreground-muted">—</span>
+                      ) : (
+                        <span className="inline-flex items-center justify-end gap-1">
+                          {parsedVariance === 0 ? (
+                            <CheckCircle2 size={12} className="shrink-0" />
+                          ) : null}
+                          {parsedVariance > 0 ? (
+                            <AlertTriangle size={12} className="shrink-0" />
+                          ) : null}
+                          {parsedVariance < 0 ? <XCircle size={12} className="shrink-0" /> : null}
+                          {actualQuantity}
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="px-2.5 py-1.5">
                       <input
-                        ref={(el) => { inputRefs.current[idx] = el }}
                         type="text"
-                        inputMode="numeric"
-                        value={varianceValue ?? ''}
-                        onChange={(e) => handleVarianceChange(item.id, e.target.value)}
-                        onKeyDown={(e) => handleInputKeyDown(e, idx, item.id)}
+                        value={notes[item.id] ?? ''}
+                        onChange={(e) => setNotes((cur) => ({ ...cur, [item.id]: e.target.value }))}
                         onBlur={() => saveItem(item.id)}
-                        className={`w-14 border-none bg-transparent text-center text-sm font-bold text-foreground outline-none ${isDirty ? 'text-amber-700' : ''}`}
-                        placeholder="0"
+                        className={`${uiInputClass} h-7 min-w-[110px] px-2 text-xs`}
+                        placeholder="Ghi chú..."
                         disabled={!canEdit}
                       />
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        disabled={!canEdit}
-                        onClick={() => adjustVariance(item.id, 1)}
-                        className="flex h-full items-center justify-center px-2 text-foreground-muted transition-colors hover:bg-background-secondary disabled:opacity-40"
-                      >
-                        <Plus size={13} />
-                      </button>
-                    </div>
-                  </td>
-
-                  {/* Thực tế */}
-                  <td className={`px-3 py-2 text-right font-bold tabular-nums ${varianceTone}`}>
-                    {parsedVariance === null ? (
-                      <span className="text-foreground-muted">—</span>
-                    ) : (
-                      <span className="inline-flex items-center justify-end gap-1">
-                        {parsedVariance === 0 && <CheckCircle2 size={13} className="shrink-0" />}
-                        {parsedVariance > 0 && <AlertTriangle size={13} className="shrink-0" />}
-                        {parsedVariance < 0 && <XCircle size={13} className="shrink-0" />}
-                        {actualQuantity}
-                      </span>
-                    )}
-                  </td>
-
-                  {/* Ghi chú */}
-                  <td className="px-3 py-2">
-                    <input
-                      type="text"
-                      value={notes[item.id] ?? ''}
-                      onChange={(e) => setNotes((cur) => ({ ...cur, [item.id]: e.target.value }))}
-                      onBlur={() => saveItem(item.id)}
-                      className="w-full min-w-[110px] rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground focus:border-primary-500 focus:outline-none"
-                      placeholder="Ghi chú..."
-                      disabled={!canEdit}
-                    />
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <div className="text-xs text-foreground-muted text-right">
-        💡 <strong>↑↓</strong> chuyển dòng &nbsp;·&nbsp; <strong>←→</strong> tăng/giảm chênh lệch &nbsp;·&nbsp; <strong>Enter</strong> lưu &amp; xuống dòng
+      <div className="text-foreground-muted text-right text-xs">
+        <strong>↑↓</strong> chuyển dòng · <strong>←→</strong> tăng/giảm chênh lệch ·{' '}
+        <strong>Enter</strong> lưu &amp; xuống dòng
       </div>
     </div>
   )

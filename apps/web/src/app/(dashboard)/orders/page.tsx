@@ -1,7 +1,6 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 import { OrderList } from './_components/order-list'
-import { PageContainer } from '@/components/layout/PageLayout'
 
 export const metadata: Metadata = {
   title: 'Đơn hàng',
@@ -10,18 +9,20 @@ export const metadata: Metadata = {
 
 function OrderListLoading() {
   return (
-    <div className="flex items-center justify-center h-full">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+    <div className="bg-background-base flex h-full min-h-0 w-full flex-col gap-2 p-3">
+      <div className="bg-background-secondary h-10 w-full animate-pulse rounded-lg" />
+      <div className="bg-background-secondary h-11 w-full animate-pulse rounded-lg" />
+      <div className="bg-background-secondary flex-1 animate-pulse rounded-lg" />
     </div>
   )
 }
 
 export default function OrdersPage() {
   return (
-    <PageContainer maxWidth="full" variant="data-list">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
       <Suspense fallback={<OrderListLoading />}>
         <OrderList />
       </Suspense>
-    </PageContainer>
+    </div>
   )
 }

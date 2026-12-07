@@ -1,10 +1,12 @@
 'use client'
 
 import React, { useState, useRef } from 'react'
-import { FileUp, Download, X, AlertCircle } from 'lucide-react'
-import { downloadReceiptTemplate, parseReceiptExcel, ParsedExcelRow } from './receipt-excel'
+import { FileUp, Download, AlertCircle } from 'lucide-react'
+import { downloadReceiptTemplate, parseReceiptExcel } from './receipt-excel'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { inventoryApi } from '@/lib/api/inventory.api'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { uiButtonSecondaryClass } from '@/components/ui/form-layout'
 import type { SelectedItem } from './receipt.types'
 import { applyVariantSelection, normalizeProduct } from './receipt.utils'
 
@@ -17,8 +19,6 @@ interface ReceiptExcelModalProps {
 export function ReceiptExcelModal({ isOpen, onClose, onImported }: ReceiptExcelModalProps) {
   const [isProcessing, setIsProcessing] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  if (!isOpen) return null
 
   const handleDownloadTemplate = async () => {
     try {
@@ -45,32 +45,29 @@ export function ReceiptExcelModal({ isOpen, onClose, onImported }: ReceiptExcelM
       const skus = Array.from(new Set(parsedRows.map((r) => r.sku)))
 
       // Batch fetch products by SKUs
-      // Use chunks of 10 SKUs to not exceed URL length limits in case of huge files
       const chunkSize = 20
       const matchedProducts: any[] = []
 
       for (let i = 0; i < skus.length; i += chunkSize) {
         const chunk = skus.slice(i, i + chunkSize)
-        const res = await inventoryApi.getProducts({ search: chunk.join(' '), limit: 50 }, { timeout: 30000 })
+        const res = await inventoryApi.getProducts(
+          { search: chunk.join(' '), limit: 50 },
+          { timeout: 30000 },
+        )
         if (res.success && res.data) {
           matchedProducts.push(...res.data)
         }
       }
 
-      // Map rows to SelectedItems
       const newItems: SelectedItem[] = []
       const unknownSkus: string[] = []
 
       for (const row of parsedRows) {
-        // Find matching product or variant
-        // Since getProducts returns products which may have variants
         let matchedProduct = null
         let matchedVariant = null
 
-        // Try to match product Level SKU
-        matchedProduct = matchedProducts.find(p => p.sku === row.sku || p.barcode === row.sku)
+        matchedProduct = matchedProducts.find((p) => p.sku === row.sku || p.barcode === row.sku)
 
-        // If not found at product level, maybe it's a variant SKU
         if (!matchedProduct) {
           for (const p of matchedProducts) {
             const v = p.variants?.find((v: any) => v.sku === row.sku || v.barcode === row.sku)
@@ -105,7 +102,9 @@ export function ReceiptExcelModal({ isOpen, onClose, onImported }: ReceiptExcelM
 
       if (unknownSkus.length > 0) {
         if (newItems.length > 0) {
-          toast.warning(`Đã bỏ qua ${unknownSkus.length} mã SP không tồn tại: ${unknownSkus.slice(0, 5).join(', ')}${unknownSkus.length > 5 ? '...' : ''}`)
+          toast.warning(
+            `Đã bỏ qua ${unknownSkus.length} mã SP không tồn tại: ${unknownSkus.slice(0, 5).join(', ')}${unknownSkus.length > 5 ? '...' : ''}`,
+          )
         } else {
           toast.error('Không tìm thấy bất kỳ mã SP nào trong hệ thống!')
           setIsProcessing(false)
@@ -117,8 +116,7 @@ export function ReceiptExcelModal({ isOpen, onClose, onImported }: ReceiptExcelM
       onImported(newItems)
       onClose()
 
-      const successCount = newItems.length
-      toast.success(`Đã nhập thành công ${successCount} dòng sản phẩm.`)
+      toast.success(`Đã nhập thành công ${newItems.length} dòng sản phẩm.`)
     } catch (error: any) {
       console.error(error)
       toast.error(error.message || 'Lỗi đọc file Excel.')
@@ -129,78 +127,74 @@ export function ReceiptExcelModal({ isOpen, onClose, onImported }: ReceiptExcelM
   }
 
   return (
-    <div className="fixed inset-0 z-110 flex items-center justify-center app-modal-overlay p-4">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div className="flex items-center gap-2 text-base font-bold text-foreground">
-            <FileUp size={18} className="text-primary-500" />
-            Nhập sản phẩm từ Excel
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title="Nhập sản phẩm từ Excel"
+      icon={
+        <div className="bg-primary-500/10 text-primary-600 dark:text-primary-400 flex h-8 w-8 items-center justify-center rounded-lg">
+          <FileUp size={16} />
+        </div>
+      }
+      maxWidth="md"
+      footer={
+        <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
+          Huỷ bỏ
+        </button>
+      }
+    >
+      <div className="space-y-4">
+        <div className="border-primary-500/20 bg-primary-500/5 flex gap-3 rounded-xl border p-3.5">
+          <AlertCircle
+            size={18}
+            className="text-primary-600 dark:text-primary-400 mt-0.5 shrink-0"
+          />
+          <div className="text-foreground-base text-[13px]">
+            <span className="text-primary-600 dark:text-primary-400 font-semibold">
+              Tải file mẫu về
+            </span>{' '}
+            để nhập liệu. Đảm bảo các Mã SP (SKU) chính xác với hệ thống để tự động tìm kiếm và cộng
+            số lượng.
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              className="text-primary-600 hover:text-primary-700 dark:text-primary-400 mt-2 flex items-center gap-1.5 text-xs font-semibold transition-colors"
+            >
+              <Download size={14} /> Tải file excel mẫu (Template)
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1.5 text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
-          >
-            <X size={16} />
-          </button>
         </div>
 
-        <div className="space-y-4 px-4 py-6">
-          <div className="rounded-xl border border-primary-500/20 bg-primary-500/5 p-4 flex gap-3">
-            <AlertCircle size={20} className="text-primary-500 shrink-0 mt-0.5" />
-            <div className="text-sm text-foreground">
-              <span className="font-semibold text-primary-500">Tải file mẫu về</span> để nhập liệu.
-              Đảm bảo các Mã SP (SKU) chính xác với hệ thống để tự động tìm kiếm và cộng số lượng.
-              <button
-                onClick={handleDownloadTemplate}
-                className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-primary-500 hover:text-primary-600 transition-colors"
-              >
-                <Download size={14} /> Tải file excel mẫu (Template)
-              </button>
+        <div
+          className="border-border bg-background-tertiary/40 hover:border-primary-500 hover:bg-primary-500/5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-7 text-center transition-colors"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.xls"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          {isProcessing ? (
+            <div className="text-primary-600 dark:text-primary-400 animate-pulse text-sm font-medium">
+              Đang xử lý dữ liệu...
             </div>
-          </div>
-
-          <div
-            className="border-2 border-dashed border-border rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary-500 hover:bg-primary-500/5 transition-colors relative"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-            {isProcessing ? (
-              <div className="text-sm font-medium text-primary-500 animate-pulse">
-                Đang xử lý dữ liệu...
+          ) : (
+            <>
+              <div className="border-border bg-background-secondary text-foreground-muted mb-2.5 flex h-11 w-11 items-center justify-center rounded-full border">
+                <FileUp size={22} />
               </div>
-            ) : (
-              <>
-                <div className="h-12 w-12 rounded-full bg-background-secondary flex items-center justify-center mb-3 text-foreground-muted border border-border">
-                  <FileUp size={24} />
-                </div>
-                <div className="text-sm font-medium text-foreground">
-                  Bấm chọn để tải lên file Excel
-                </div>
-                <div className="text-xs text-foreground-muted mt-1">
-                  Chỉ nhận định dạng .xlsx
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="flex gap-2 border-t border-border px-4 py-3 bg-background-secondary/50 justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-outline flex-1 rounded-xl py-2.5 text-sm"
-          >
-            Huỷ bỏ
-          </button>
+              <div className="text-foreground-base text-sm font-medium">
+                Bấm chọn để tải lên file Excel
+              </div>
+              <div className="text-foreground-muted mt-1 text-xs">Chỉ nhận định dạng .xlsx</div>
+            </>
+          )}
         </div>
       </div>
-    </div>
+    </AppDialog>
   )
 }

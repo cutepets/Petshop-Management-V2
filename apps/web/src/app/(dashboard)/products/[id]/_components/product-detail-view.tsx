@@ -1,5 +1,6 @@
 'use client'
 import Image from 'next/image'
+import dynamic from 'next/dynamic'
 
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -29,10 +30,25 @@ import {
   parseConversionRate,
 } from '@/lib/inventory-conversion-stock'
 import { buildInventoryHistoryRows } from '@/lib/inventory-history'
-import { ProductFormModal } from '../../_components/product-form-modal'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
 import { settingsApi } from '@/lib/api'
 import { useAuthorization } from '@/hooks/useAuthorization'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+
+const ProductFormModal = dynamic(
+  () => import('../../_components/product-form-modal').then((mod) => mod.ProductFormModal),
+  { ssr: false },
+)
+
+const DETAIL_TABS: PageTabItem[] = [
+  { id: 'inventory', label: 'Tồn kho', icon: Package },
+  { id: 'history', label: 'Lịch sử', icon: History },
+]
 
 type BranchStockRow = {
   id?: string
@@ -193,9 +209,7 @@ function buildDetailTree(product: any) {
       getDisplayBranchStocks(product, variant.id) as BranchStockRow[],
     )
     const { variantLabel, unitLabel } = getResolvedVariantLabels(product.name, variant)
-    const displayUnit = conversionRate
-      ? variant.unit || unitLabel
-      : variant.unit
+    const displayUnit = conversionRate ? variant.unit || unitLabel : variant.unit
     const formula = conversionRate
       ? `${conversionRate} ${parentVariant?.unit || 'đơn vị gốc'} = 1 ${displayUnit || 'đơn vị'}`
       : null
@@ -231,22 +245,17 @@ function buildDetailTree(product: any) {
     kind: 'product',
     name: product.name,
     sku: isSingleProductVariant ? rawVariants[0]?.sku : null,
-    barcode:
-      isSingleProductVariant ? rawVariants[0]?.barcode : null,
+    barcode: isSingleProductVariant ? rawVariants[0]?.barcode : null,
     image: product.image,
     price: product.price,
     priceBookPrices: parsePriceBookPrices(
       product.priceBookPrices ??
         (rawVariants.length === 1 ? rawVariants[0]?.priceBookPrices : null),
     ),
-    displayUnit:
-      isSingleProductVariant ? rawVariants[0]?.unit : null,
-    weight:
-      isSingleProductVariant ? rawVariants[0]?.weight : null,
-    minStock:
-      isSingleProductVariant ? rawVariants[0]?.minStock : null,
-    lastCountShift:
-      isSingleProductVariant ? rawVariants[0]?.lastCountShift : null,
+    displayUnit: isSingleProductVariant ? rawVariants[0]?.unit : null,
+    weight: isSingleProductVariant ? rawVariants[0]?.weight : null,
+    minStock: isSingleProductVariant ? rawVariants[0]?.minStock : null,
+    lastCountShift: isSingleProductVariant ? rawVariants[0]?.lastCountShift : null,
     conversionRate: null,
     formula: null,
     sourceVariantId: null,
@@ -404,20 +413,20 @@ export function ProductDetailView({ productId }: { productId: string }) {
         : 'Sản phẩm'
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-6 pb-20">
-      <div className="flex items-center justify-between">
-        <div className="text-foreground-muted flex items-center gap-2 text-sm">
+    <div className="mx-auto flex w-full min-w-0 max-w-[1520px] flex-col gap-4 px-3 py-3 pb-16 sm:px-5 sm:py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-foreground-muted flex min-w-0 items-center gap-2 text-sm">
           <Link
             href="/products"
-            className="hover:text-primary-500 flex items-center gap-1 transition-colors"
+            className="hover:text-primary-500 flex shrink-0 items-center gap-1 transition-colors"
           >
             <ArrowLeft size={16} /> Kho hàng
           </Link>
           <span className="text-border">/</span>
-          <span className="text-foreground font-semibold">{product.name}</span>
+          <span className="text-foreground-base truncate font-semibold">{product.name}</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {product.deletedAt ? (
             <>
               {canUpdateProduct ? (
@@ -436,10 +445,10 @@ export function ProductDetailView({ productId }: { productId: string }) {
                         .catch(() => toast.error('Lỗi khi khôi phục'))
                     }
                   }}
-                  className="border-border bg-primary-500 hover:bg-primary-600 flex h-9 items-center gap-2 rounded-lg border px-4 text-white transition-colors"
+                  className={uiButtonPrimaryClass}
                   title="Khôi phục"
                 >
-                  <RefreshCw size={15} /> <span className="text-sm font-medium">Khôi phục</span>
+                  <RefreshCw size={15} /> <span>Khôi phục</span>
                 </button>
               ) : null}
             </>
@@ -448,28 +457,25 @@ export function ProductDetailView({ productId }: { productId: string }) {
               {canCreateProduct ? (
                 <button
                   onClick={() => setIsCopyModalOpen(true)}
-                  className="border-border bg-background-secondary hover:bg-background-tertiary text-foreground-muted flex h-9 w-9 items-center justify-center rounded-lg border transition-colors"
+                  className={`${uiButtonSecondaryClass} w-9 px-0`}
                   title="Tạo bản sao sản phẩm này"
                 >
-                  <Copy size={16} />
+                  <Copy size={15} />
                 </button>
               ) : null}
               {canUpdateProduct ? (
-                <button
-                  onClick={() => setIsEditModalOpen(true)}
-                  className="border-border bg-primary-500 hover:bg-primary-600 flex h-9 items-center gap-2 rounded-lg border px-4 text-white transition-colors"
-                >
-                  <Pencil size={15} /> <span className="text-sm font-medium">Sửa thông tin</span>
+                <button onClick={() => setIsEditModalOpen(true)} className={uiButtonPrimaryClass}>
+                  <Pencil size={15} /> <span>Sửa thông tin</span>
                 </button>
               ) : null}
               {canDeleteProduct ? (
                 <button
                   onClick={handleDelete}
                   disabled={deleteMutation.isPending}
-                  className="border-error/30 bg-error/10 hover:bg-error/20 text-error flex h-9 w-9 items-center justify-center rounded-lg border transition-colors disabled:opacity-50"
+                  className="border-error/30 bg-error/10 text-error hover:bg-error/20 inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors disabled:opacity-50"
                   title="Xóa sản phẩm"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={15} />
                 </button>
               ) : null}
             </>
@@ -477,9 +483,9 @@ export function ProductDetailView({ productId }: { productId: string }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* Cột trái - thông tin chung (khoảng 3/10) */}
-        <div className="card border-border bg-background-secondary/30 flex flex-col gap-8 rounded-2xl border p-6 lg:col-span-3">
+        <div className="border-border bg-background-secondary shadow-xs flex min-w-0 flex-col gap-6 rounded-xl border p-5 lg:col-span-3">
           <div className="flex flex-col gap-6">
             <div className="border-border bg-background-tertiary flex aspect-square w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border">
               {activeItem.image ? (
@@ -631,14 +637,14 @@ export function ProductDetailView({ productId }: { productId: string }) {
         </div>
 
         {/* Cột phải - phiên bản và chi tiết (khoảng 7/10) */}
-        <div className="flex flex-col gap-6 lg:col-span-9">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-9">
           {/* Phần phiên bản & quy đổi mới (trên cùng bên phải) */}
-          <div className="card border-border flex flex-col overflow-hidden rounded-2xl border p-0">
-            <div className="border-border text-foreground-muted bg-background-secondary/50 flex items-center justify-between border-b p-4 text-[13px] font-semibold uppercase tracking-wide">
+          <div className="border-border bg-background-secondary shadow-xs flex min-w-0 flex-col overflow-hidden rounded-xl border">
+            <div className="border-border bg-background-tertiary text-foreground-secondary flex items-center justify-between border-b px-4 py-2.5 text-[12px] font-bold uppercase tracking-wider">
               <div className="flex items-center gap-2">
-                <Layers size={16} className="text-primary-500" /> Phiên bản & Quy đổi
+                <Layers size={15} className="text-primary-500" /> Phiên bản & Quy đổi
               </div>
-              <span className="bg-background-tertiary border-border text-foreground flex h-5 w-5 items-center justify-center rounded-full border text-xs">
+              <span className="border-border bg-background-secondary text-foreground-base flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 text-xs tabular-nums">
                 {visualCount}
               </span>
             </div>
@@ -812,9 +818,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                                 {item.name}
                               </div>
                               <div className="text-foreground-muted mt-0.5 truncate text-[10px]">
-                                {[item.sku, item.formula || 'Quy đổi']
-                                  .filter(Boolean)
-                                  .join(' • ')}
+                                {[item.sku, item.formula || 'Quy đổi'].filter(Boolean).join(' • ')}
                               </div>
                             </div>
                           </div>
@@ -843,49 +847,40 @@ export function ProductDetailView({ productId }: { productId: string }) {
           </div>
 
           {/* Phần chi tiết tồn kho/lịch sử (dưới cùng bên phải) */}
-          <div className="card border-border flex flex-1 flex-col overflow-hidden rounded-2xl border">
-            <div className="border-border bg-background-secondary/50 flex items-center justify-between border-b px-2 pt-2">
-              <div className="flex">
-                <button
-                  onClick={() => setActiveTab('inventory')}
-                  className={`flex items-center gap-2 border-b-2 px-5 py-3 text-[13px] font-semibold transition-colors ${activeTab === 'inventory' ? 'border-primary-500 text-primary-500' : 'text-foreground-muted hover:text-foreground border-transparent'}`}
-                >
-                  <Package size={15} /> Tồn kho
-                </button>
-                <button
-                  onClick={() => setActiveTab('history')}
-                  className={`flex items-center gap-2 border-b-2 px-5 py-3 text-[13px] font-semibold transition-colors ${activeTab === 'history' ? 'border-primary-500 text-primary-500' : 'text-foreground-muted hover:text-foreground border-transparent'}`}
-                >
-                  <History size={15} /> Lịch sử
-                </button>
-              </div>
-
-              <div className="flex max-w-[50%] items-center gap-2 py-2 pr-4">
-                <span className="text-foreground-muted bg-background-tertiary border-border shrink-0 rounded-md border px-2 py-1 text-[11px] font-bold uppercase tracking-wider">
-                  {activeItemLabel}
-                </span>
-                <div
-                  className="bg-background shadow-xs flex h-8 items-center truncate rounded-md border border-transparent px-3 text-sm font-medium"
-                  title={activeItem.name}
-                >
-                  {activeItem.name}
+          <div className="border-border bg-background-secondary shadow-xs flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border">
+            <PageTabs
+              tabs={DETAIL_TABS}
+              activeTab={activeTab}
+              onChange={(tabId) => setActiveTab(tabId as 'inventory' | 'history')}
+              sticky={false}
+              rightSlot={
+                <div className="flex max-w-[360px] items-center gap-2">
+                  <span className="border-border bg-background-tertiary text-foreground-muted shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                    {activeItemLabel}
+                  </span>
+                  <div
+                    className="text-foreground-base truncate text-[13px] font-medium"
+                    title={activeItem.name}
+                  >
+                    {activeItem.name}
+                  </div>
                 </div>
-              </div>
-            </div>
+              }
+            />
 
-            <div className="min-h-[300px] w-full flex-1 overflow-auto">
+            <div className="min-h-[300px] w-full flex-1 overflow-x-auto overflow-y-auto">
               {activeTab === 'inventory' && (
-                <table className="data-table">
-                  <thead className="bg-background sticky top-0 z-10">
-                    <tr>
-                      <th className="px-4 py-3 text-[11px]">CHI NHÁNH</th>
-                      <th className="px-4 py-3 text-right text-[11px]">TỒN KHO</th>
-                      <th className="px-4 py-3 text-right text-[11px]">CÓ THỂ BÁN</th>
-                      <th className="px-4 py-3 text-right text-[11px]">ĐANG GIAO DỊCH</th>
-                      <th className="px-4 py-3 text-right text-[11px]">ĐANG VỀ</th>
+                <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
+                  <thead className="border-border bg-background-tertiary text-foreground-secondary sticky top-0 z-10 border-b text-[11px] font-bold uppercase tracking-wider">
+                    <tr className="h-9">
+                      <th className="px-3 py-1.5">Chi nhánh</th>
+                      <th className="px-3 py-1.5 text-right">Tồn kho</th>
+                      <th className="px-3 py-1.5 text-right">Có thể bán</th>
+                      <th className="px-3 py-1.5 text-right">Đang giao dịch</th>
+                      <th className="px-3 py-1.5 text-right">Đang về</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-border bg-background-secondary divide-y">
                     {activeStockRows.length > 0 ? (
                       activeStockRows.map((row, index) => {
                         const stock = row.stock ?? 0
@@ -894,21 +889,24 @@ export function ProductDetailView({ productId }: { productId: string }) {
                         const incoming = getIncomingStock(row)
 
                         return (
-                          <tr key={row.id ?? `${activeItem.key}-${index}`}>
-                            <td className="px-4 py-3 text-sm font-semibold">
+                          <tr
+                            key={row.id ?? `${activeItem.key}-${index}`}
+                            className="hover:bg-background-tertiary/50 h-9 transition-colors"
+                          >
+                            <td className="text-foreground-base px-3 py-1.5 font-semibold">
                               {row.branch?.name || `Chi nhánh ${index + 1}`}
                             </td>
-                            <td className="text-error px-4 py-3 text-right font-semibold">
+                            <td className="text-error px-3 py-1.5 text-right font-semibold tabular-nums">
                               {formatInventoryQuantity(stock)}
                             </td>
-                            <td className="px-4 py-3 text-right text-sm">
+                            <td className="text-foreground-base px-3 py-1.5 text-right tabular-nums">
                               {formatInventoryQuantity(sellable)}
                             </td>
-                            <td className="px-4 py-3 text-right text-sm">
+                            <td className="px-3 py-1.5 text-right tabular-nums">
                               {reservedStock > 0 ? (
                                 <Link
                                   href={`/orders?productId=${productId}&status=PROCESSING`}
-                                  className="font-semibold text-amber-500 hover:underline"
+                                  className="font-semibold text-amber-600 hover:underline dark:text-amber-400"
                                   title="Xem đơn hàng đang xử lý có chứa sản phẩm này"
                                 >
                                   {formatInventoryQuantity(reservedStock)}
@@ -917,10 +915,11 @@ export function ProductDetailView({ productId }: { productId: string }) {
                                 <span className="text-foreground-muted">0</span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-right text-sm">
+                            <td className="px-3 py-1.5 text-right tabular-nums">
                               {incoming > 0 ? (
                                 <Link
                                   href={`/inventory/receipts?productId=${productId}`}
+                                  className="text-primary-600 dark:text-primary-400 font-semibold hover:underline"
                                   title="Xem phiếu nhập đang chờ hàng về có chứa sản phẩm này"
                                 >
                                   {formatInventoryQuantity(incoming)}
@@ -1085,19 +1084,24 @@ function ProductHistoryTab({
   const itemLabel = itemSku ? `${itemName} (${itemSku})` : itemName
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-border/50 bg-background flex items-center justify-between border-b px-4 py-3">
-        <div className="text-foreground-muted flex items-center gap-2 text-sm">
+    <div className="flex h-full min-w-0 flex-col">
+      <div className="border-border bg-background-secondary flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+        <div className="text-foreground-muted flex items-center gap-2 text-[13px]">
           <History className="h-4 w-4" />
-          <span className="text-foreground font-medium">
+          <span className="text-foreground-base font-medium">
             {txs.length > 0 ? `${txs.length} giao dịch` : 'Lịch sử xuất nhập'}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-foreground-muted whitespace-nowrap text-xs">Chi nhánh:</label>
+          <label
+            htmlFor="history-branch-select"
+            className="text-foreground-muted whitespace-nowrap text-xs"
+          >
+            Chi nhánh:
+          </label>
           <select
             id="history-branch-select"
-            className="border-border bg-background focus:ring-primary/30 h-8 min-w-[150px] rounded-md border px-3 text-sm focus:outline-none focus:ring-2"
+            className={`${uiSelectClass} h-8 min-w-[160px] text-[13px]`}
             value={selectedBranchId}
             onChange={(e) => setSelectedBranchId(e.target.value)}
           >
@@ -1111,12 +1115,12 @@ function ProductHistoryTab({
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-x-auto overflow-y-auto">
         {isLoading ? (
           <div className="text-foreground-muted p-10 text-center text-sm">Đang tải lịch sử...</div>
         ) : txs.length === 0 ? (
-          <div className="text-foreground-muted flex flex-col items-center justify-center gap-3 py-16">
-            <History className="h-10 w-10 opacity-30" />
+          <div className="text-foreground-muted flex flex-col items-center justify-center gap-3 py-14">
+            <History className="h-9 w-9 opacity-30" />
             <p className="text-center text-sm">
               {selectedBranchId
                 ? `Chưa có giao dịch cho ${itemLabel} tại ${selectedBranchName ?? 'chi nhánh này'}`
@@ -1125,27 +1129,27 @@ function ProductHistoryTab({
             {selectedBranchId && (
               <button
                 onClick={() => setSelectedBranchId('')}
-                className="text-primary text-xs hover:underline"
+                className="text-primary-600 dark:text-primary-400 text-xs hover:underline"
               >
                 Xem tất cả chi nhánh
               </button>
             )}
           </div>
         ) : (
-          <table className="data-table w-full">
-            <thead>
-              <tr>
-                <th className="whitespace-nowrap px-4 py-3 text-[11px]">THỜI GIAN</th>
-                <th className="whitespace-nowrap px-4 py-3 text-[11px]">NHÂN VIÊN</th>
-                <th className="whitespace-nowrap px-4 py-3 text-[11px]">CHI NHÁNH</th>
-                <th className="whitespace-nowrap px-4 py-3 text-right text-[11px]">NHẬP</th>
-                <th className="whitespace-nowrap px-4 py-3 text-right text-[11px]">XUẤT</th>
-                <th className="whitespace-nowrap px-4 py-3 text-right text-[11px]">TỒN</th>
-                <th className="whitespace-nowrap px-4 py-3 text-[11px]">LOẠI</th>
-                <th className="whitespace-nowrap px-4 py-3 text-[11px]">MÃ ĐƠN</th>
+          <table className="w-full min-w-[780px] border-collapse text-left text-[13px]">
+            <thead className="border-border bg-background-tertiary text-foreground-secondary sticky top-0 z-10 border-b text-[11px] font-bold uppercase tracking-wider">
+              <tr className="h-9">
+                <th className="whitespace-nowrap px-3 py-1.5">Thời gian</th>
+                <th className="whitespace-nowrap px-3 py-1.5">Nhân viên</th>
+                <th className="whitespace-nowrap px-3 py-1.5">Chi nhánh</th>
+                <th className="whitespace-nowrap px-3 py-1.5 text-right">Nhập</th>
+                <th className="whitespace-nowrap px-3 py-1.5 text-right">Xuất</th>
+                <th className="whitespace-nowrap px-3 py-1.5 text-right">Tồn</th>
+                <th className="whitespace-nowrap px-3 py-1.5">Loại</th>
+                <th className="whitespace-nowrap px-3 py-1.5">Mã đơn</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-border bg-background-secondary divide-y">
               {historyRows.map(
                 ({ transaction: tx, inboundQuantity, outboundQuantity, balanceAfter }) => {
                   const txLink = resolveTransactionLink(tx)
@@ -1157,60 +1161,63 @@ function ProductHistoryTab({
                   const balanceText = formatInventoryQuantity(balanceAfter)
 
                   return (
-                    <tr key={tx.id} className="hover:bg-surface/50 transition-colors">
-                      <td className="text-foreground-muted whitespace-nowrap px-4 py-3 text-sm">
+                    <tr
+                      key={tx.id}
+                      className="hover:bg-background-tertiary/50 h-9 transition-colors"
+                    >
+                      <td className="text-foreground-muted whitespace-nowrap px-3 py-1.5 tabular-nums">
                         {dayjs(tx.createdAt).format('DD/MM/YYYY HH:mm')}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm">
+                      <td className="whitespace-nowrap px-3 py-1.5">
                         {tx.staff?.fullName ?? <span className="text-foreground-muted">?</span>}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm">
+                      <td className="whitespace-nowrap px-3 py-1.5">
                         {tx.branch?.name ?? <span className="text-foreground-muted">?</span>}
                       </td>
-                      <td className="text-success whitespace-nowrap px-4 py-3 text-right text-base font-bold tabular-nums">
+                      <td className="text-success whitespace-nowrap px-3 py-1.5 text-right font-semibold tabular-nums">
                         {inboundText}
                         {inboundQuantity > 0 && displayUnit ? (
-                          <span className="text-foreground-muted ml-1 text-sm font-medium">
+                          <span className="text-foreground-muted ml-1 text-xs font-medium">
                             {displayUnit}
                           </span>
                         ) : null}
                       </td>
-                      <td className="text-error whitespace-nowrap px-4 py-3 text-right text-base font-bold tabular-nums">
+                      <td className="text-error whitespace-nowrap px-3 py-1.5 text-right font-semibold tabular-nums">
                         {outboundText}
                         {outboundQuantity > 0 && displayUnit ? (
-                          <span className="text-foreground-muted ml-1 text-sm font-medium">
+                          <span className="text-foreground-muted ml-1 text-xs font-medium">
                             {displayUnit}
                           </span>
                         ) : null}
                       </td>
-                      <td className="text-foreground whitespace-nowrap px-4 py-3 text-right text-base font-bold tabular-nums">
+                      <td className="text-foreground-base whitespace-nowrap px-3 py-1.5 text-right font-semibold tabular-nums">
                         {balanceText}
                         {displayUnit ? (
-                          <span className="text-foreground-muted ml-1 text-sm font-medium">
+                          <span className="text-foreground-muted ml-1 text-xs font-medium">
                             {displayUnit}
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-1.5">
                         <span
-                          className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase ${
                             tx.type === 'IN'
                               ? 'bg-success/10 text-success'
                               : tx.type === 'OUT'
                                 ? 'bg-error/10 text-error'
-                                : 'bg-primary/10 text-primary'
+                                : 'bg-primary-500/10 text-primary-600 dark:text-primary-400'
                           }`}
                         >
                           {typeLabel(tx.type)}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3">
+                      <td className="whitespace-nowrap px-3 py-1.5">
                         {referenceCode ? (
                           txLink ? (
                             <Link
                               href={txLink}
                               target="_blank"
-                              className="text-primary hover:text-primary/80 inline-flex items-center gap-1 font-mono text-xs transition-colors hover:underline"
+                              className="text-primary-600 dark:text-primary-400 inline-flex items-center gap-1 font-mono text-xs transition-colors hover:underline"
                             >
                               {referenceCode}
                             </Link>

@@ -1,8 +1,7 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { createPortal } from 'react-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
@@ -20,14 +19,24 @@ import {
   Trash2,
   Upload,
   UserCircle2,
-  X,
 } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { normalizeBranchCode, suggestBranchCodeFromName } from '@petshop/shared'
 import { stockApi } from '@/lib/api/stock.api'
 import { uploadApi } from '@/lib/api'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
-
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  FormField,
+  FormGrid,
+  FormSection,
+  uiButtonDangerClass,
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+  uiTextareaClass,
+} from '@/components/ui/form-layout'
 
 const supplierSchema = z.object({
   name: z.string().min(1, 'Vui lòng nhập tên nhà cung cấp'),
@@ -102,7 +111,9 @@ function normalizeSupplierDocument(document: any): SupplierDocument | null {
     expiresAt: String(document?.expiresAt ?? '').trim() || null,
     notes: String(document?.notes ?? '').trim() || null,
     remindBeforeDays:
-      Number.isFinite(remindBeforeDaysValue) && remindBeforeDaysValue >= 0 ? Math.round(remindBeforeDaysValue) : null,
+      Number.isFinite(remindBeforeDaysValue) && remindBeforeDaysValue >= 0
+        ? Math.round(remindBeforeDaysValue)
+        : null,
   }
 }
 
@@ -116,7 +127,6 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
   const isEditing = Boolean(initialData)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const documentInputRef = useRef<HTMLInputElement | null>(null)
-  const [mounted, setMounted] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [documents, setDocuments] = useState<SupplierDocument[]>([])
   const [documentDraft, setDocumentDraft] = useState<DocumentDraft>(DEFAULT_DOCUMENT_DRAFT)
@@ -154,10 +164,6 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
   const supplierNameValue = watch('name') ?? ''
 
   useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  useEffect(() => {
     if (!isOpen) return
 
     reset({
@@ -175,7 +181,9 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
     setAvatarUrl(initialData?.avatar || null)
     setDocuments(
       Array.isArray(initialData?.documents)
-        ? initialData.documents.map((document: any) => normalizeSupplierDocument(document)).filter(Boolean)
+        ? initialData.documents
+            .map((document: any) => normalizeSupplierDocument(document))
+            .filter(Boolean)
         : [],
     )
     setDocumentDraft(DEFAULT_DOCUMENT_DRAFT)
@@ -254,7 +262,8 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
         ownerType: 'SUPPLIER_DOCUMENT',
         ownerId: initialData?.id || 'draft',
         fieldName: 'documents',
-        displayName: supplierNameValue || initialData?.name || documentDraft.type || 'supplier-document',
+        displayName:
+          supplierNameValue || initialData?.name || documentDraft.type || 'supplier-document',
       })
       setDocuments((current) => [
         ...current,
@@ -302,341 +311,366 @@ export function SupplierFormModal({ isOpen, onClose, initialData }: Props) {
 
   const isSaving = createMutation.isPending || updateMutation.isPending
 
-  if (!mounted || !isOpen) return null
-
-  return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6">
-      <div className="fixed inset-0 app-modal-overlay" />
-
-      <div className="card relative z-[81] flex max-h-[92vh] w-full max-w-[1440px] flex-col overflow-hidden p-0 shadow-2xl animate-in fade-in zoom-in duration-200">
-        <div className="flex items-center justify-between border-b border-border bg-background-tertiary px-6 py-5">
-          <div>
-            <h2 className="text-xl font-bold text-foreground">{isEditing ? 'Cập nhật hồ sơ nhà cung cấp' : 'Thêm nhà cung cấp mới'}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-background-secondary hover:text-foreground"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <form id="supplier-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto p-6">
-          <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-            <div className="space-y-5 rounded-3xl border border-border bg-background-secondary p-5">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">Avatar NCC</p>
-                <div className="mt-4 flex flex-col items-center gap-4">
-                  <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-3xl border border-border bg-background">
-                    {avatarUrl ? (
-                      <Image src={avatarUrl} alt="Avatar NCC" className="h-full w-full object-cover" width={400} height={400} unoptimized />
-                    ) : (
-                      <UserCircle2 size={72} className="text-foreground-muted" />
-                    )}
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => avatarInputRef.current?.click()}
-                      disabled={uploadingAvatar}
-                      className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary disabled:opacity-60"
-                    >
-                      <Upload size={14} />
-                      {uploadingAvatar ? 'Đang tải...' : 'Tải avatar'}
-                    </button>
-                    {avatarUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => setAvatarUrl(null)}
-                        className="inline-flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-400"
-                      >
-                        <Trash2 size={14} />
-                        Xóa ảnh
-                      </button>
-                    ) : null}
-                  </div>
-                  <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-background p-4">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground-muted">
-                  <FileText size={14} />
-                  Tài liệu NCC
-                </div>
-
-                <div className="mt-4 space-y-3">
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-foreground">Loại tài liệu</label>
-                    <select
-                      value={documentDraft.type}
-                      onChange={(event) => setDocumentDraft((current) => ({ ...current, type: event.target.value }))}
-                      className="form-input h-10"
-                    >
-                      {DOCUMENT_TYPES.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-sm font-medium text-foreground">Ngày hết hạn</label>
-                      <input
-                        type="date"
-                        value={documentDraft.expiresAt}
-                        onChange={(event) => setDocumentDraft((current) => ({ ...current, expiresAt: event.target.value }))}
-                        className="form-input"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-sm font-medium text-foreground">Nhắc gia hạn trước</label>
-                      <div className="relative">
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                          <Bell size={16} />
-                        </div>
-                        <input
-                          inputMode="numeric"
-                          value={documentDraft.remindBeforeDays}
-                          onChange={(event) => setDocumentDraft((current) => ({ ...current, remindBeforeDays: event.target.value }))}
-                          className="form-input pl-10"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-foreground">Ghi chú tài liệu</label>
-                    <textarea
-                      value={documentDraft.notes}
-                      onChange={(event) => setDocumentDraft((current) => ({ ...current, notes: event.target.value }))}
-                      rows={3}
-                      className="form-input resize-none"
-                    />
-                  </div>
-
-                  <div className="flex justify-end rounded-2xl border border-dashed border-border bg-background-secondary px-3 py-3">
-                    <button
-                      type="button"
-                      onClick={() => documentInputRef.current?.click()}
-                      disabled={uploadingDocument}
-                      className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-background-tertiary disabled:opacity-60"
-                    >
-                      <Upload size={14} />
-                      {uploadingDocument ? 'Đang tải...' : 'Thêm file'}
-                    </button>
-                  </div>
-
-                  <input
-                    ref={documentInputRef}
-                    type="file"
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
-                    className="hidden"
-                    onChange={handleDocumentUpload}
-                  />
-                </div>
-
-                <div className="mt-4 space-y-2">
-                  {documents.length === 0 ? (
-                    <p className="text-sm text-foreground-muted">Chưa có tài liệu NCC.</p>
-                  ) : (
-                    documents.map((document, index) => (
-                      <div key={`${document.url}-${index}`} className="rounded-2xl border border-border bg-background-secondary px-3 py-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-foreground">{document.name}</p>
-                            <p className="mt-1 text-xs text-foreground-muted">
-                              {document.type}
-                              {document.expiresAt ? ` • Hết hạn ${formatDate(document.expiresAt)}` : ''}
-                            </p>
-                            {document.remindBeforeDays != null ? (
-                              <p className="mt-1 text-xs text-foreground-muted">Nhắc trước {document.remindBeforeDays} ngày</p>
-                            ) : null}
-                            {document.notes ? <p className="mt-1 text-xs text-foreground-muted">{document.notes}</p> : null}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveDocument(index)}
-                            className="text-foreground-muted transition-colors hover:text-red-400"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="md:col-span-2">
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">
-                    Tên nhà cung cấp <span className="text-error">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                      <Building2 size={18} />
-                    </div>
-                    <input
-                      {...register('name')}
-                      className={`form-input pl-10 ${errors.name ? 'border-error focus:ring-error/20' : ''}`}
-                    />
-                  </div>
-                  {errors.name ? <p className="mt-1.5 text-xs text-error">{errors.name.message}</p> : null}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">
-                    ID NCC <span className="text-error">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                      <Building2 size={18} />
-                    </div>
-                    <input
-                      name={codeField.name}
-                      ref={codeField.ref}
-                      value={watch('code') ?? ''}
-                      onBlur={codeField.onBlur}
-                      onChange={(event) => {
-                        setCodeTouched(true)
-                        setValue('code', normalizeBranchCode(event.target.value), {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        })
-                      }}
-                      maxLength={4}
-                      className={`form-input pl-10 uppercase ${errors.code ? 'border-error focus:ring-error/20' : ''}`}
-                    />
-                  </div>
-                  <p className="mt-1.5 text-xs text-foreground-muted">Gợi ý từ tên NCC, có thể sửa trước khi lưu.</p>
-                  {errors.code ? <p className="mt-1.5 text-xs text-error">{errors.code.message}</p> : null}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">Số điện thoại</label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                      <Phone size={18} />
-                    </div>
-                    <input {...register('phone')} className="form-input pl-10" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">Email</label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                      <Mail size={18} />
-                    </div>
-                    <input {...register('email')} className="form-input pl-10" />
-                  </div>
-                  {errors.email ? <p className="mt-1.5 text-xs text-error">{errors.email.message}</p> : null}
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">Địa chỉ</label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                      <MapPin size={18} />
-                    </div>
-                    <input {...register('address')} className="form-input pl-10" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">Target tháng</label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                      <CalendarRange size={18} />
-                    </div>
-                    <input
-                      name={monthTargetField.name}
-                      ref={monthTargetField.ref}
-                      value={monthTargetValue}
-                      onBlur={monthTargetField.onBlur}
-                      onChange={(event) => setValue('monthTarget', formatMoneyInput(event.target.value), { shouldDirty: true })}
-                      inputMode="numeric"
-                      className="form-input pl-10"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">Target năm</label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                      <CalendarRange size={18} />
-                    </div>
-                    <input
-                      name={yearTargetField.name}
-                      ref={yearTargetField.ref}
-                      value={yearTargetValue}
-                      onBlur={yearTargetField.onBlur}
-                      onChange={(event) => setValue('yearTarget', formatMoneyInput(event.target.value), { shouldDirty: true })}
-                      inputMode="numeric"
-                      className="form-input pl-10"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">Trạng thái</label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted">
-                      <ShieldCheck size={18} />
-                    </div>
-                    <select
-                      {...register('isActive', { setValueAs: (value) => value === 'true' || value === true })}
-                      className="form-input pl-10"
-                    >
-                      <option value="true">Đang hoạt động</option>
-                      <option value="false">Tạm ngưng</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">Ghi chú</label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-3 text-foreground-muted">
-                      <AlignLeft size={18} />
-                    </div>
-                    <textarea
-                      {...register('notes')}
-                      rows={4}
-                      className="form-input block w-full resize-none py-3 pl-10"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </form>
-
-        <div className="flex justify-end gap-3 border-t border-border bg-background-tertiary px-6 py-4">
-          <button type="button" onClick={onClose} className="btn-outline rounded-xl px-6">
+  return (
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={isEditing ? 'Cập nhật hồ sơ nhà cung cấp' : 'Thêm nhà cung cấp mới'}
+      maxWidth="3xl"
+      contentClassName="max-w-[1320px]"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
             Hủy bỏ
           </button>
-          <button type="submit" form="supplier-form" disabled={isSaving} className="btn-primary liquid-button flex items-center gap-2 rounded-xl px-6">
+          <button
+            type="submit"
+            form="supplier-form"
+            disabled={isSaving}
+            className={uiButtonPrimaryClass}
+          >
             {isSaving ? (
               'Đang lưu...'
             ) : (
               <>
-                {!isEditing ? <Plus size={16} /> : null}
+                {!isEditing ? <Plus size={15} /> : null}
                 {isEditing ? 'Lưu thay đổi' : 'Thêm mới'}
               </>
             )}
           </button>
+        </>
+      }
+    >
+      <form id="supplier-form" onSubmit={handleSubmit(onSubmit)}>
+        <div className="grid min-w-0 gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-4">
+            <FormSection title="Avatar NCC">
+              <div className="flex flex-col items-center gap-3.5">
+                <div className="border-border bg-background-tertiary flex h-36 w-36 items-center justify-center overflow-hidden rounded-2xl border">
+                  {avatarUrl ? (
+                    <Image
+                      src={avatarUrl}
+                      alt="Avatar NCC"
+                      className="h-full w-full object-cover"
+                      width={400}
+                      height={400}
+                      unoptimized
+                    />
+                  ) : (
+                    <UserCircle2 size={64} className="text-foreground-muted" />
+                  )}
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={uploadingAvatar}
+                    className={uiButtonSecondaryClass}
+                  >
+                    <Upload size={14} />
+                    {uploadingAvatar ? 'Đang tải...' : 'Tải avatar'}
+                  </button>
+                  {avatarUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => setAvatarUrl(null)}
+                      className={uiButtonDangerClass}
+                    >
+                      <Trash2 size={14} />
+                      Xóa ảnh
+                    </button>
+                  ) : null}
+                </div>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarUpload}
+                />
+              </div>
+            </FormSection>
+
+            <FormSection title="Tài liệu NCC" icon={<FileText size={14} />}>
+              <div className="space-y-3">
+                <FormField label="Loại tài liệu">
+                  <select
+                    value={documentDraft.type}
+                    onChange={(event) =>
+                      setDocumentDraft((current) => ({ ...current, type: event.target.value }))
+                    }
+                    className={uiSelectClass}
+                  >
+                    {DOCUMENT_TYPES.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+
+                <FormGrid cols={2}>
+                  <FormField label="Ngày hết hạn">
+                    <input
+                      type="date"
+                      value={documentDraft.expiresAt}
+                      onChange={(event) =>
+                        setDocumentDraft((current) => ({
+                          ...current,
+                          expiresAt: event.target.value,
+                        }))
+                      }
+                      className={uiInputClass}
+                    />
+                  </FormField>
+
+                  <FormField label="Nhắc gia hạn trước">
+                    <div className="relative">
+                      <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                        <Bell size={15} />
+                      </div>
+                      <input
+                        inputMode="numeric"
+                        value={documentDraft.remindBeforeDays}
+                        onChange={(event) =>
+                          setDocumentDraft((current) => ({
+                            ...current,
+                            remindBeforeDays: event.target.value,
+                          }))
+                        }
+                        className={`${uiInputClass} pl-9`}
+                      />
+                    </div>
+                  </FormField>
+                </FormGrid>
+
+                <FormField label="Ghi chú tài liệu">
+                  <textarea
+                    value={documentDraft.notes}
+                    onChange={(event) =>
+                      setDocumentDraft((current) => ({ ...current, notes: event.target.value }))
+                    }
+                    rows={2}
+                    className={`${uiTextareaClass} resize-none`}
+                  />
+                </FormField>
+
+                <div className="border-border bg-background-tertiary/40 flex justify-end rounded-xl border border-dashed px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => documentInputRef.current?.click()}
+                    disabled={uploadingDocument}
+                    className={uiButtonSecondaryClass}
+                  >
+                    <Upload size={14} />
+                    {uploadingDocument ? 'Đang tải...' : 'Thêm file'}
+                  </button>
+                </div>
+
+                <input
+                  ref={documentInputRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
+                  className="hidden"
+                  onChange={handleDocumentUpload}
+                />
+              </div>
+
+              <div className="mt-3 space-y-2">
+                {documents.length === 0 ? (
+                  <p className="text-foreground-muted text-xs">Chưa có tài liệu NCC.</p>
+                ) : (
+                  documents.map((document, index) => (
+                    <div
+                      key={`${document.url}-${index}`}
+                      className="border-border bg-background-tertiary/50 rounded-xl border px-3 py-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-foreground-base truncate text-[13px] font-medium">
+                            {document.name}
+                          </p>
+                          <p className="text-foreground-muted mt-0.5 text-xs">
+                            {document.type}
+                            {document.expiresAt
+                              ? ` • Hết hạn ${formatDate(document.expiresAt)}`
+                              : ''}
+                          </p>
+                          {document.remindBeforeDays != null ? (
+                            <p className="text-foreground-muted mt-0.5 text-xs">
+                              Nhắc trước {document.remindBeforeDays} ngày
+                            </p>
+                          ) : null}
+                          {document.notes ? (
+                            <p className="text-foreground-muted mt-0.5 text-xs">{document.notes}</p>
+                          ) : null}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveDocument(index)}
+                          className="text-foreground-muted transition-colors hover:text-red-600 dark:hover:text-red-400"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </FormSection>
+          </div>
+
+          <FormSection title="Thông tin cơ bản" className="min-w-0">
+            <FormGrid cols={2}>
+              <FormField
+                label="Tên nhà cung cấp"
+                required
+                error={errors.name?.message}
+                className="md:col-span-2"
+              >
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <Building2 size={16} />
+                  </div>
+                  <input
+                    {...register('name')}
+                    className={`${uiInputClass} pl-9 ${errors.name ? 'border-error focus:ring-error/20' : ''}`}
+                  />
+                </div>
+              </FormField>
+
+              <FormField
+                label="ID NCC"
+                required
+                hint="Gợi ý từ tên NCC, có thể sửa trước khi lưu."
+                error={errors.code?.message}
+              >
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <Building2 size={16} />
+                  </div>
+                  <input
+                    name={codeField.name}
+                    ref={codeField.ref}
+                    value={watch('code') ?? ''}
+                    onBlur={codeField.onBlur}
+                    onChange={(event) => {
+                      setCodeTouched(true)
+                      setValue('code', normalizeBranchCode(event.target.value), {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }}
+                    maxLength={4}
+                    className={`${uiInputClass} pl-9 uppercase ${errors.code ? 'border-error focus:ring-error/20' : ''}`}
+                  />
+                </div>
+              </FormField>
+
+              <FormField label="Số điện thoại">
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <Phone size={16} />
+                  </div>
+                  <input {...register('phone')} className={`${uiInputClass} pl-9`} />
+                </div>
+              </FormField>
+
+              <FormField label="Email" error={errors.email?.message}>
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <Mail size={16} />
+                  </div>
+                  <input {...register('email')} className={`${uiInputClass} pl-9`} />
+                </div>
+              </FormField>
+
+              <FormField label="Trạng thái">
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <ShieldCheck size={16} />
+                  </div>
+                  <select
+                    {...register('isActive', {
+                      setValueAs: (value) => value === 'true' || value === true,
+                    })}
+                    className={`${uiSelectClass} pl-9`}
+                  >
+                    <option value="true">Đang hoạt động</option>
+                    <option value="false">Tạm ngưng</option>
+                  </select>
+                </div>
+              </FormField>
+
+              <FormField label="Địa chỉ" className="md:col-span-2">
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <MapPin size={16} />
+                  </div>
+                  <input {...register('address')} className={`${uiInputClass} pl-9`} />
+                </div>
+              </FormField>
+
+              <FormField label="Target tháng">
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <CalendarRange size={16} />
+                  </div>
+                  <input
+                    name={monthTargetField.name}
+                    ref={monthTargetField.ref}
+                    value={monthTargetValue}
+                    onBlur={monthTargetField.onBlur}
+                    onChange={(event) =>
+                      setValue('monthTarget', formatMoneyInput(event.target.value), {
+                        shouldDirty: true,
+                      })
+                    }
+                    inputMode="numeric"
+                    className={`${uiInputClass} pl-9 tabular-nums`}
+                  />
+                </div>
+              </FormField>
+
+              <FormField label="Target năm">
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <CalendarRange size={16} />
+                  </div>
+                  <input
+                    name={yearTargetField.name}
+                    ref={yearTargetField.ref}
+                    value={yearTargetValue}
+                    onBlur={yearTargetField.onBlur}
+                    onChange={(event) =>
+                      setValue('yearTarget', formatMoneyInput(event.target.value), {
+                        shouldDirty: true,
+                      })
+                    }
+                    inputMode="numeric"
+                    className={`${uiInputClass} pl-9 tabular-nums`}
+                  />
+                </div>
+              </FormField>
+
+              <FormField label="Ghi chú" className="md:col-span-2">
+                <div className="relative">
+                  <div className="text-foreground-muted pointer-events-none absolute left-3 top-2.5">
+                    <AlignLeft size={16} />
+                  </div>
+                  <textarea
+                    {...register('notes')}
+                    rows={4}
+                    className={`${uiTextareaClass} resize-none pl-9`}
+                  />
+                </div>
+              </FormField>
+            </FormGrid>
+          </FormSection>
         </div>
-      </div>
-    </div>,
-    document.body,
+      </form>
+    </AppDialog>
   )
 }

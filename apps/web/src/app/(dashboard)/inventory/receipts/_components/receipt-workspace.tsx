@@ -6,9 +6,7 @@ export interface ReceiptWorkspaceProps {
 
 export function ReceiptWorkspace({ children }: ReceiptWorkspaceProps) {
   return (
-    <div
-      className="mx-0 -mt-2 -mb-6 flex h-[calc(100vh-56px)] flex-col overflow-hidden rounded-[24px] border border-border/70 bg-background shadow-[0_30px_80px_-45px_rgba(15,23,42,0.65)]"
-    >
+    <div className="border-border bg-background-secondary shadow-xs flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
       {children}
     </div>
   )

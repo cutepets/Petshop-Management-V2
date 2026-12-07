@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { useEffect, useMemo, useState } from 'react'
 import { ImagePlus, Package } from 'lucide-react'
+import { uiInputClass, uiSelectClass } from '@/components/ui/form-layout'
 import { PriceInput } from './product-form-modal'
 import type React from 'react'
 import type { ChangeEvent } from 'react'
@@ -63,39 +64,39 @@ export function VariantTable({
 
   if (!selectedVariant) {
     return (
-      <div className="border-border bg-background rounded-xl border p-8 text-center text-sm text-foreground-muted">
+      <div className="border-border bg-background-secondary text-foreground-muted rounded-xl border p-8 text-center text-sm">
         Chưa có phiên bản nào được tạo
       </div>
     )
   }
 
   return (
-    <div className="border-border bg-background grid min-h-[420px] grid-cols-1 overflow-hidden rounded-xl border shadow-sm lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)]">
-      <div className="border-border bg-background-secondary/20 border-b lg:border-b-0 lg:border-r">
-        <div className="border-border flex items-center justify-between border-b px-4 py-3">
+    <div className="border-border bg-background-secondary grid min-h-[400px] min-w-0 grid-cols-1 overflow-hidden rounded-xl border shadow-sm lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)]">
+      <div className="border-border bg-background-tertiary/60 min-w-0 border-b lg:border-b-0 lg:border-r">
+        <div className="border-border flex items-center justify-between border-b px-4 py-2.5">
           <div>
-            <div className="text-foreground text-xs font-bold uppercase tracking-wider">
+            <div className="text-foreground-secondary text-[11px] font-bold uppercase tracking-wider">
               Danh sách phiên bản
             </div>
-            <div className="text-foreground-muted mt-1 text-xs">
+            <div className="text-foreground-muted mt-0.5 text-xs tabular-nums">
               {generatedVariants.length} dòng
             </div>
           </div>
-          <Package size={17} className="text-primary-500" />
+          <Package size={16} className="text-primary-500" />
         </div>
-        <div className="max-h-[520px] overflow-y-auto p-2">
+        <div className="max-h-[480px] overflow-y-auto p-2">
           {generatedVariants.map((variant) => (
             <div
               key={variant.key}
               onClick={() => setSelectedKey(variant.key)}
-              className={`border-border mb-1 flex w-full items-center gap-3 rounded-lg border p-2 text-left transition-colors last:mb-0 ${
+              className={`mb-1 flex w-full cursor-pointer items-center gap-2.5 rounded-lg border p-2 text-left transition-colors last:mb-0 ${
                 selectedVariant.key === variant.key
                   ? 'border-primary-500/40 bg-primary-500/10'
-                  : 'hover:bg-background-tertiary/70'
+                  : 'border-border bg-background-secondary hover:bg-background-tertiary'
               }`}
             >
               <label
-                className="border-border bg-background relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md border"
+                className="border-border bg-background-tertiary relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md border"
                 title="Đổi ảnh phiên bản"
                 onClick={(event) => event.stopPropagation()}
               >
@@ -109,25 +110,27 @@ export function VariantTable({
                     unoptimized
                   />
                 ) : (
-                  <ImagePlus size={15} className="text-foreground-muted" />
+                  <ImagePlus size={14} className="text-foreground-muted" />
                 )}
                 <input
                   type="file"
                   accept="image/*"
                   className="hidden"
                   onChange={(event) =>
-                    handleImageChange(event, (nextImage) =>
-                      setVariantImages((current) => ({
-                        ...current,
-                        [variant.imageKey]: nextImage,
-                      })),
-                    variant.displayName || variant.name,
+                    handleImageChange(
+                      event,
+                      (nextImage) =>
+                        setVariantImages((current) => ({
+                          ...current,
+                          [variant.imageKey]: nextImage,
+                        })),
+                      variant.displayName || variant.name,
                     )
                   }
                 />
               </label>
               <div className="min-w-0 flex-1">
-                <div className="text-foreground truncate text-sm font-semibold">
+                <div className="text-foreground-base truncate text-[13px] font-semibold">
                   {variant.displayName || variant.name}
                 </div>
                 <div className="text-foreground-muted mt-0.5 truncate text-xs">
@@ -160,42 +163,44 @@ export function VariantTable({
       </div>
 
       <div className="min-w-0">
-        <div className="border-border flex items-center justify-between border-b px-5 py-3">
-          <div>
-            <div className="text-foreground text-xs font-bold uppercase tracking-wider">
+        <div className="border-border bg-background-tertiary/40 flex items-center justify-between border-b px-4 py-2.5">
+          <div className="min-w-0">
+            <div className="text-foreground-secondary text-[11px] font-bold uppercase tracking-wider">
               Chi tiết phiên bản
             </div>
-            <div className="text-foreground-muted mt-1 max-w-[42rem] truncate text-sm">
+            <div className="text-foreground-muted mt-0.5 max-w-[42rem] truncate text-[13px] font-medium">
               {selectedVariant.displayName || selectedVariant.name}
             </div>
           </div>
           {selectedVariant.isConversion ? (
-            <span className="bg-primary-500/10 text-primary-500 rounded-md px-2 py-1 text-[11px] font-semibold">
+            <span className="bg-primary-500/10 text-primary-600 dark:text-primary-400 shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold">
               Quy đổi
             </span>
           ) : null}
         </div>
 
-        <div className="grid gap-4 p-5 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-3.5 p-4 sm:grid-cols-2">
           <Field label="SKU">
             <input
               value={selectedVariant.sku}
               onChange={(event) => handleVariantSkuChange(selectedVariant.key, event.target.value)}
-              className="form-input w-full text-sm uppercase"
+              className={`${uiInputClass} uppercase`}
             />
           </Field>
           <Field label="Mã vạch">
             <input
               value={selectedVariant.barcode}
-              onChange={(event) => handleVariantBarcodeChange(selectedVariant.key, event.target.value)}
-              className="form-input w-full text-sm"
+              onChange={(event) =>
+                handleVariantBarcodeChange(selectedVariant.key, event.target.value)
+              }
+              className={uiInputClass}
             />
           </Field>
           <Field label="Đơn vị">
             <input
               value={selectedVariant.unit || selectedVariant.unitLabel || ''}
               onChange={(event) => handleVariantUnitChange(selectedVariant.key, event.target.value)}
-              className="form-input w-full text-sm"
+              className={uiInputClass}
               placeholder="Đơn vị tính"
             />
           </Field>
@@ -204,8 +209,10 @@ export function VariantTable({
               type="number"
               min="0"
               value={selectedVariant.weight || ''}
-              onChange={(event) => handleVariantWeightChange(selectedVariant.key, Number(event.target.value) || 0)}
-              className="form-input w-full text-sm"
+              onChange={(event) =>
+                handleVariantWeightChange(selectedVariant.key, Number(event.target.value) || 0)
+              }
+              className={`${uiInputClass} tabular-nums`}
             />
           </Field>
           <Field label="Tồn tối thiểu">
@@ -214,15 +221,19 @@ export function VariantTable({
               min="0"
               step="0.01"
               value={selectedVariant.minStock ?? 0}
-              onChange={(event) => handleVariantMinStockChange(selectedVariant.key, Number(event.target.value) || 0)}
-              className="form-input w-full text-sm"
+              onChange={(event) =>
+                handleVariantMinStockChange(selectedVariant.key, Number(event.target.value) || 0)
+              }
+              className={`${uiInputClass} tabular-nums`}
             />
           </Field>
           <Field label="Ca kiểm hàng">
             <select
               value={selectedVariant.lastCountShift || ''}
-              onChange={(event) => handleVariantShiftChange(selectedVariant.key, event.target.value)}
-              className="form-input w-full text-sm"
+              onChange={(event) =>
+                handleVariantShiftChange(selectedVariant.key, event.target.value)
+              }
+              className={uiSelectClass}
             >
               <option value="">Không đặt</option>
               {SHIFTS.map((shift) => (
@@ -236,7 +247,7 @@ export function VariantTable({
             <PriceInput
               value={selectedVariant.costPrice || 0}
               onChange={(value: number) => handleVariantCostPriceChange(selectedVariant.key, value)}
-              className="h-10 text-sm"
+              className="text-sm"
             />
           </Field>
           {priceBooks.map((priceBook: any) => (
@@ -246,7 +257,7 @@ export function VariantTable({
                 onChange={(value: number) =>
                   handleVariantPriceBookChange(selectedVariant.key, priceBook.id, value)
                 }
-                className="h-10 text-sm"
+                className="text-sm"
               />
             </Field>
           ))}
@@ -258,8 +269,8 @@ export function VariantTable({
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="text-foreground-muted mb-1.5 block text-xs font-medium">{label}</label>
+    <div className="min-w-0">
+      <label className="text-foreground-secondary mb-1 block text-xs font-semibold">{label}</label>
       {children}
     </div>
   )

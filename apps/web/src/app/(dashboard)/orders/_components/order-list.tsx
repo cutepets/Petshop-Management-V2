@@ -1,81 +1,175 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
+  CheckCircle2,
+  CircleDashed,
+  CopyPlus,
   Download,
-  ImagePlus,
-  Loader2,
-  Trash2,
-  Printer,
-  X,
-  CreditCard,
-  XCircle,
+  ExternalLink,
+  Monitor,
   PackageCheck,
   PackageMinus,
-  CheckCircle2,
   PieChart,
-  CircleDashed,
-  RotateCcw,
-  Pin,
-  PinOff,
-  ShoppingBag,
-  CalendarDays,
   Plus,
+  ReceiptText,
+  RefreshCw,
+  RotateCcw,
+  ShoppingBag,
+  Trash2,
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useDataListCore, useDataListSelection } from '@petshop/ui/data-list'
 import { orderApi } from '@/lib/api/order.api'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { getPaymentMethodColorClasses } from '@/lib/payment-methods'
-import { formatCurrency, formatDateTime } from '@/lib/utils'
-import { exportOrdersToExcel } from '@/lib/order-export'
-import { OrderStatusBadge, PaymentStatusBadge } from './order/order-badges'
+import { cn, formatCurrency, formatDateTime } from '@/lib/utils'
+import { OrderStatusBadge } from './order/order-badges'
 import { buildOrderPaymentBadges as buildSharedOrderPaymentBadges } from './order/order-payment-display'
 import { useAuthorization } from '@/hooks/useAuthorization'
-import {
-  DataListShell,
-  DataListToolbar,
-  DataListFilterPanel,
-  DataListColumnPanel,
-  DataListTable,
-  DataListPagination,
-  DataListBulkBar,
-  TableCheckbox,
-  toolbarSelectClass,
-  filterSelectClass,
-  useDataListCore,
-  useDataListSelection,
-} from '@petshop/ui/data-list'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
+import { PageTabs, type PageTabItem } from '@/components/ui/page-tabs'
+import {
+  ColumnConfigButton,
+  DataListPage,
+  DenseBulkBar,
+  DenseDataTable,
+  DenseStickyCheckboxCell,
+  DenseStickyLeftCell,
+  DenseStickyRightCell,
+  EmptyState,
+  ErrorState,
+  FilterBar,
+  FilterChip,
+  FilterSelectChip,
+  StickyTableFooter,
+  getDenseRowClass,
+  getPriorityCellClass,
+  toolbarIconButtonClass,
+  toolbarPrimaryButtonClass,
+  type DenseColumnDef,
+} from '@/components/ui/dense-data-table'
 
 // ── Types & Constants ────────────────────────────────────────────────────────
-type DisplayColumnId = 'code' | 'customer' | 'customerPhone' | 'items' | 'discount' | 'shippingFee' | 'total' | 'customerPaid' | 'payment' | 'status' | 'orderStatus' | 'stockStatus' | 'linkedCodes' | 'note' | 'branch' | 'creator' | 'created' | 'updated'
-type PinFilterId = 'paymentStatus' | 'orderStatus'
 
-const COLUMN_OPTIONS: Array<{ id: DisplayColumnId; label: string; sortable?: boolean; width?: string; minWidth?: string; align?: 'left' | 'center' | 'right' }> = [
-  { id: 'code', label: 'Mã đơn', sortable: false, width: 'w-24' },
-  { id: 'customer', label: 'Tên khách', sortable: false, minWidth: 'min-w-[150px]' },
-  { id: 'customerPhone', label: 'SĐT Khách', sortable: false, width: 'whitespace-nowrap' },
-  { id: 'items', label: 'Số SP', sortable: false, width: 'w-16' },
-  { id: 'discount', label: 'Tổng CK', sortable: false, width: 'w-28', align: 'right' },
-  { id: 'shippingFee', label: 'Phí ship', sortable: false, width: 'w-28', align: 'right' },
-  { id: 'total', label: 'Tổng tiền', sortable: false, width: 'w-34', align: 'right' },
-  { id: 'customerPaid', label: 'Khách đã trả', sortable: false, width: 'whitespace-nowrap', align: 'right' },
-  { id: 'payment', label: 'Hình thức TT', sortable: false, width: 'whitespace-nowrap' },
-  { id: 'status', label: 'Thanh toán', sortable: false, width: 'w-16', align: 'center' },
-  { id: 'orderStatus', label: 'Trạng thái', sortable: false, width: 'w-32', align: 'center' },
-  { id: 'stockStatus', label: 'Xuất kho', sortable: false, width: 'w-16', align: 'center' },
-  { id: 'linkedCodes', label: 'Mã liên kết', sortable: false, minWidth: 'min-w-[180px]' },
-  { id: 'note', label: 'Ghi chú', sortable: false, minWidth: 'min-w-[150px]' },
-  { id: 'branch', label: 'Chi nhánh', sortable: false, width: 'whitespace-nowrap' },
-  { id: 'creator', label: 'Người tạo', sortable: false, width: 'whitespace-nowrap' },
-  { id: 'created', label: 'Ngày tạo', sortable: false, width: 'whitespace-nowrap' },
-  { id: 'updated', label: 'Cập nhật', sortable: false, width: 'whitespace-nowrap' },
+type DisplayColumnId =
+  | 'code'
+  | 'customer'
+  | 'customerPhone'
+  | 'items'
+  | 'discount'
+  | 'shippingFee'
+  | 'total'
+  | 'customerPaid'
+  | 'payment'
+  | 'status'
+  | 'orderStatus'
+  | 'stockStatus'
+  | 'linkedCodes'
+  | 'note'
+  | 'branch'
+  | 'creator'
+  | 'created'
+  | 'updated'
+
+type PinFilterId = 'paymentStatus' | 'orderStatus'
+type DatePreset = '' | 'today' | '7d' | '30d' | 'month'
+
+const STATUS_TABS: PageTabItem[] = [
+  { id: '', label: 'Tất cả' },
+  { id: 'PENDING', label: 'Chờ duyệt' },
+  { id: 'CONFIRMED', label: 'Đặt hàng' },
+  { id: 'PROCESSING', label: 'Đang xử lý' },
+  { id: 'COMPLETED', label: 'Hoàn thành' },
+  { id: 'CANCELLED', label: 'Đã hủy' },
+  { id: 'REFUNDED', label: 'Đã hoàn tiền' },
 ]
-const SORTABLE_COLUMNS = new Set<DisplayColumnId>(
-  COLUMN_OPTIONS.filter((c) => c.sortable).map((c) => c.id)
-)
+
+const PAYMENT_STATUS_OPTIONS = [
+  { value: '', label: 'Thanh toán: Tất cả' },
+  { value: 'UNPAID', label: 'Chưa thanh toán' },
+  { value: 'PARTIAL', label: 'Thanh toán 1 phần' },
+  { value: 'PAID', label: 'Đã thanh toán đủ' },
+  { value: 'COMPLETED', label: 'Hoàn thành' },
+  { value: 'REFUNDED', label: 'Đã hoàn tiền' },
+]
+
+const DATE_PRESET_OPTIONS = [
+  { value: '', label: 'Thời gian: Tất cả' },
+  { value: 'today', label: 'Hôm nay' },
+  { value: '7d', label: '7 ngày qua' },
+  { value: '30d', label: '30 ngày qua' },
+  { value: 'month', label: 'Tháng này' },
+]
+
+const INITIAL_VISIBLE_COLUMNS: DisplayColumnId[] = [
+  'code',
+  'customer',
+  'items',
+  'total',
+  'customerPaid',
+  'payment',
+  'status',
+  'orderStatus',
+  'stockStatus',
+  'created',
+  'branch',
+  'creator',
+]
+
+const COLUMN_OPTIONS: Array<DenseColumnDef<DisplayColumnId>> = [
+  {
+    id: 'code',
+    label: 'Mã đơn',
+    width: 'w-[126px]',
+    minWidth: 'min-w-[120px]',
+    priority: 1,
+    sticky: 'left',
+  },
+  { id: 'customer', label: 'Khách hàng', minWidth: 'min-w-[155px]', priority: 1 },
+  { id: 'customerPhone', label: 'SĐT', width: 'w-[116px]', priority: 4 },
+  { id: 'items', label: 'SL', width: 'w-[68px]', align: 'center', priority: 3 },
+  { id: 'discount', label: 'Chiết khấu', width: 'w-[104px]', align: 'right', priority: 4 },
+  { id: 'shippingFee', label: 'Phí ship', width: 'w-[96px]', align: 'right', priority: 4 },
+  { id: 'total', label: 'Tổng tiền', width: 'w-[118px]', align: 'right', priority: 1 },
+  { id: 'customerPaid', label: 'Đã thu', width: 'w-[114px]', align: 'right', priority: 2 },
+  { id: 'payment', label: 'Hình thức TT', minWidth: 'min-w-[120px]', priority: 2 },
+  { id: 'status', label: 'TT', width: 'w-[56px]', align: 'center', priority: 2 },
+  { id: 'orderStatus', label: 'Trạng thái', width: 'w-[124px]', align: 'center', priority: 1 },
+  { id: 'stockStatus', label: 'Kho', width: 'w-[56px]', align: 'center', priority: 3 },
+  { id: 'linkedCodes', label: 'Mã liên kết', minWidth: 'min-w-[160px]', priority: 4 },
+  { id: 'note', label: 'Ghi chú', minWidth: 'min-w-[145px]', priority: 4 },
+  { id: 'branch', label: 'Chi nhánh', width: 'w-[120px]', priority: 4 },
+  { id: 'creator', label: 'Nhân viên', width: 'w-[120px]', priority: 4 },
+  { id: 'created', label: 'Ngày tạo', width: 'w-[134px]', priority: 3 },
+  { id: 'updated', label: 'Cập nhật', width: 'w-[134px]', priority: 4 },
+]
+
+const LOCKED_COLUMNS = new Set<DisplayColumnId>(['code'])
+
+function resolveDateRange(preset: DatePreset): { dateFrom?: string; dateTo?: string } {
+  if (!preset) return {}
+  const now = new Date()
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)
+  let start: Date
+
+  if (preset === 'today') {
+    start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
+  } else if (preset === '7d') {
+    start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0)
+  } else if (preset === '30d') {
+    start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29, 0, 0, 0, 0)
+  } else {
+    start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0)
+  }
+
+  return {
+    dateFrom: start.toISOString(),
+    dateTo: endOfDay.toISOString(),
+  }
+}
 
 function getPaymentMethodLabel(value?: string | null) {
   switch (`${value ?? ''}`.trim().toUpperCase()) {
@@ -107,17 +201,11 @@ function getOrderPaymentColorClasses(method?: string | null) {
     case 'CASH':
       return { text: getPaymentMethodColorClasses('CASH').text }
     case 'MIXED':
-      return {
-        text: 'text-amber-500',
-      }
+      return { text: 'text-amber-600 dark:text-amber-400' }
     case 'ORDER_CREDIT':
-      return {
-        text: 'text-slate-400',
-      }
+      return { text: 'text-foreground-muted' }
     default:
-      return {
-        text: 'text-foreground-secondary',
-      }
+      return { text: 'text-foreground-secondary' }
   }
 }
 
@@ -126,19 +214,21 @@ function getOrderPaymentBadges(order: any) {
   if (sharedPaymentBadges.length > 0) return sharedPaymentBadges
   const paymentBadges = Array.isArray(order?.payments)
     ? Array.from(
-      new Map(
-        order.payments
-          .map((payment: any) => {
-            const method = String(payment?.method ?? '').trim().toUpperCase()
-            const paymentAccountLabel = String(payment?.paymentAccountLabel ?? '').trim()
-            const label = paymentAccountLabel || getPaymentMethodLabel(method)
-            if (!label || label === '—') return null
+        new Map(
+          order.payments
+            .map((payment: any) => {
+              const method = String(payment?.method ?? '')
+                .trim()
+                .toUpperCase()
+              const paymentAccountLabel = String(payment?.paymentAccountLabel ?? '').trim()
+              const label = paymentAccountLabel || getPaymentMethodLabel(method)
+              if (!label || label === '—') return null
 
-            return [`${method}:${label}`, { label, method }]
-          })
-          .filter(Boolean) as Array<[string, { label: string; method: string }]>,
-      ).values(),
-    )
+              return [`${method}:${label}`, { label, method }]
+            })
+            .filter(Boolean) as Array<[string, { label: string; method: string }]>,
+        ).values(),
+      )
     : []
 
   if (paymentBadges.length > 0) {
@@ -153,15 +243,7 @@ function getOrderPaymentBadges(order: any) {
   return []
 }
 
-function StockStatusBadge({ stockExportedAt, status }: { stockExportedAt?: string | null; status?: string }) {
-  if (stockExportedAt) {
-    return <span className="badge badge-success badge-sm">Đã xuất</span>
-  }
-  if (status === 'COMPLETED' || status === 'CANCELLED' || status === 'REFUNDED') {
-    return <span className="badge badge-ghost badge-sm">--</span>
-  }
-  return <span className="badge badge-warning badge-sm">Chưa xuất</span>
-}
+// ── Component ────────────────────────────────────────────────────────────────
 
 export function OrderList() {
   const router = useRouter()
@@ -174,47 +256,53 @@ export function OrderList() {
   const [search, setSearch] = useState('')
   const [paymentStatus, setPaymentStatus] = useState('')
   const [orderStatus, setOrderStatus] = useState('')
+  const [datePreset, setDatePreset] = useState<DatePreset>('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
-  // System hook for data-list standard
   const dataListState = useDataListCore<DisplayColumnId, PinFilterId>({
     initialColumnOrder: COLUMN_OPTIONS.map((column) => column.id),
-    initialVisibleColumns: ['code', 'customer', 'items', 'discount', 'total', 'customerPaid', 'payment', 'status', 'orderStatus', 'stockStatus', 'branch', 'creator'],
+    initialVisibleColumns: INITIAL_VISIBLE_COLUMNS,
     initialTopFilterVisibility: { paymentStatus: true, orderStatus: false },
     storageKey: 'petshop:orderList:config_v2',
   })
 
-  const { topFilterVisibility, columnSort, orderedVisibleColumns, visibleColumns, columnOrder, draggingColumnId } = dataListState
+  const { orderedVisibleColumns, visibleColumns, columnOrder } = dataListState
 
-  // ── Queries ──────────────────────────────────────────────────────────────────
-  const { data, isLoading } = useQuery({
-    queryKey: ['orders', search, paymentStatus, orderStatus, page, pageSize, urlProductId, urlStaffId],
-    queryFn: () => orderApi.list({
+  const dateRange = useMemo(() => resolveDateRange(datePreset), [datePreset])
+
+  // ── Queries ────────────────────────────────────────────────────────────────
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    queryKey: [
+      'orders',
       search,
-      paymentStatus: paymentStatus || undefined,
-      status: orderStatus || undefined,
-      productId: urlProductId || undefined,
-      staffId: urlStaffId || undefined,
+      paymentStatus,
+      orderStatus,
+      datePreset,
       page,
-      limit: pageSize,
-    }),
+      pageSize,
+      urlProductId,
+      urlStaffId,
+    ],
+    queryFn: () =>
+      orderApi.list({
+        search: search.trim() || undefined,
+        paymentStatus: paymentStatus || undefined,
+        status: orderStatus || undefined,
+        productId: urlProductId || undefined,
+        staffId: urlStaffId || undefined,
+        dateFrom: dateRange.dateFrom,
+        dateTo: dateRange.dateTo,
+        page,
+        limit: pageSize,
+      }),
   })
 
-  // ── Computation ──────────────────────────────────────────────────────────────
   const rawOrders = useMemo(() => (data as any)?.data ?? [], [data])
-  const total = (data as any)?.total ?? 0
-  const totalPages = (data as any)?.totalPages ?? 1
+  const total = Number((data as any)?.total ?? 0)
+  const totalPages = Math.max(1, Number((data as any)?.totalPages ?? 1))
 
-  // Client side sort if needed, currently API pagination so no complex generic sort.
-  const processedOrders = useMemo(() => {
-    return [...rawOrders];
-  }, [rawOrders])
-
-  const visibleRowIds = useMemo(
-    () => processedOrders.map((o: any) => `o:${o.id}`),
-    [processedOrders]
-  )
+  const visibleRowIds = useMemo(() => rawOrders.map((o: any) => `o:${o.id}`), [rawOrders])
 
   const {
     selectedRowIds,
@@ -229,16 +317,48 @@ export function OrderList() {
     [selectedRowIds],
   )
 
-  const toggleColumnSort = (columnId: DisplayColumnId) => {
-    if (!SORTABLE_COLUMNS.has(columnId)) return
-    dataListState.toggleColumnSort(columnId)
-  }
+  // Quick monetary totals for current page (MISA sticky summary bar)
+  const pageSummary = useMemo(() => {
+    const targetRows =
+      selectedOrderIds.length > 0
+        ? rawOrders.filter((o: any) => selectedOrderIds.includes(o.id))
+        : rawOrders
+    return targetRows.reduce(
+      (acc: { total: number; paid: number }, order: any) => {
+        acc.total += Number(order.total || 0)
+        acc.paid += Number(order.paidAmount || 0)
+        return acc
+      },
+      { total: 0, paid: 0 },
+    )
+  }, [rawOrders, selectedOrderIds])
 
-  const { mutate: exportSelectedOrders } = useMutation({
-    mutationFn: async () => {
-      const selectedIds = Array.from(selectedRowIds).map((id) => id.replace('o:', ''))
-      const ordersToExport = processedOrders.filter((o: any) => selectedIds.includes(o.id))
-      const exportData = ordersToExport.map((o: any) => ({
+  // Ensure sticky-left 'code' column stays first among active columns
+  const activeColumns = useMemo(() => {
+    const colMap = new Map(COLUMN_OPTIONS.map((c) => [c.id, c]))
+    const list: DenseColumnDef<DisplayColumnId>[] = []
+    const codeCol = colMap.get('code')
+    if (codeCol) list.push(codeCol)
+    for (const id of orderedVisibleColumns) {
+      if (id === 'code') continue
+      const col = colMap.get(id)
+      if (col) list.push(col)
+    }
+    return list
+  }, [orderedVisibleColumns])
+
+  // ── Mutations ──────────────────────────────────────────────────────────────
+  const { mutate: exportOrders, isPending: isExporting } = useMutation({
+    mutationFn: async (onlySelected: boolean) => {
+      const targetOrders =
+        onlySelected && selectedOrderIds.length > 0
+          ? rawOrders.filter((o: any) => selectedOrderIds.includes(o.id))
+          : rawOrders
+      if (targetOrders.length === 0) {
+        throw new Error('Không có đơn hàng để xuất Excel')
+      }
+      const { exportOrdersToExcel } = await import('@/lib/order-export')
+      const exportData = targetOrders.map((o: any) => ({
         orderNumber: o.orderNumber,
         createdAt: o.createdAt,
         customerName: o.customer?.name || o.customer?.fullName || 'Khách lẻ',
@@ -257,10 +377,11 @@ export function OrderList() {
         stockExportedAt: o.stockExportedAt,
         settledAt: o.settledAt,
       }))
-      return exportOrdersToExcel(exportData)
+      await exportOrdersToExcel(exportData)
+      return targetOrders.length
     },
-    onSuccess: () => toast.success(`Đã export ${selectedRowIds.size} đơn hàng`),
-    onError: () => toast.error('Lỗi khi export'),
+    onSuccess: (count) => toast.success(`Đã xuất Excel ${count} đơn hàng`),
+    onError: (err: any) => toast.error(err?.message || 'Lỗi khi xuất Excel'),
   })
 
   const bulkDeleteOrdersMutation = useMutation({
@@ -277,431 +398,563 @@ export function OrderList() {
   })
 
   const canDeleteOrders = isSuperAdmin()
+  const hasActiveFilters = Boolean(
+    search || paymentStatus || orderStatus || datePreset || urlProductId || urlStaffId,
+  )
 
   const clearFilters = () => {
     setPaymentStatus('')
     setOrderStatus('')
+    setDatePreset('')
     setSearch('')
     setPage(1)
+    if (urlProductId || urlStaffId) {
+      router.replace('/orders')
+    }
   }
 
-  // ── Layout Components ─────────────────────────────────────────────────────────
-
-  const renderActiveColumns = () => {
-    return orderedVisibleColumns.map((id) => {
-      const col = COLUMN_OPTIONS.find((c) => c.id === id)!
-      return { ...col, id: id as DisplayColumnId }
+  const handleResetColumns = () => {
+    try {
+      window.localStorage.removeItem('petshop:orderList:config_v2')
+    } catch {
+      // ignore storage errors
+    }
+    const defaultVisible = new Set<DisplayColumnId>(INITIAL_VISIBLE_COLUMNS)
+    COLUMN_OPTIONS.forEach((col) => {
+      const shouldShow = defaultVisible.has(col.id)
+      if (visibleColumns.has(col.id) !== shouldShow) {
+        dataListState.toggleColumn(col.id)
+      }
     })
   }
 
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
   const rangeEnd = total === 0 ? 0 : Math.min(total, (page - 1) * pageSize + rawOrders.length)
 
-  // Render────────────────────────────────────────────────────
+  // ── Render Cell Helper ─────────────────────────────────────────────────────
+  const renderCellContent = (o: any, columnId: DisplayColumnId) => {
+    switch (columnId) {
+      case 'customer':
+        return (
+          <div className="min-w-0">
+            <div className="text-foreground-base truncate text-[13px] font-medium">
+              {o.customer?.name || o.customer?.fullName || 'Khách lẻ'}
+            </div>
+            {o.customer?.phone ? (
+              <div className="text-foreground-muted truncate text-[11px] xl:hidden">
+                {o.customer.phone}
+              </div>
+            ) : null}
+          </div>
+        )
+      case 'customerPhone':
+        return (
+          <span className="text-foreground-secondary text-[12.5px] tabular-nums">
+            {o.customer?.phone || '—'}
+          </span>
+        )
+      case 'items':
+        return (
+          <span className="bg-background-tertiary text-foreground-secondary inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px] font-medium tabular-nums">
+            <ShoppingBag size={10} className="text-foreground-muted" />
+            {o.items?.length || 0}
+          </span>
+        )
+      case 'discount':
+        return (
+          <span className="text-foreground-secondary text-[12.5px] tabular-nums">
+            {Number(o.discount || 0) > 0 ? formatCurrency(o.discount) : '—'}
+          </span>
+        )
+      case 'shippingFee':
+        return (
+          <span className="text-foreground-secondary text-[12.5px] tabular-nums">
+            {Number(o.shippingFee || 0) > 0 ? formatCurrency(o.shippingFee) : '—'}
+          </span>
+        )
+      case 'total':
+        return (
+          <span className="text-foreground-base text-[13px] font-semibold tabular-nums">
+            {formatCurrency(o.total || 0)}
+          </span>
+        )
+      case 'customerPaid':
+        return (
+          <span className="text-foreground-secondary text-[12.5px] font-medium tabular-nums">
+            {formatCurrency(o.paidAmount || 0)}
+          </span>
+        )
+      case 'payment': {
+        const badges = getOrderPaymentBadges(o)
+        return (
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[12px]">
+            {badges.length > 0 ? (
+              badges.map((badge, idx) => (
+                <span
+                  key={`${badge.method}-${badge.label}-${idx}`}
+                  className={cn('font-medium', getOrderPaymentColorClasses(badge.method).text)}
+                  title={badge.label}
+                >
+                  {badge.label}
+                  {idx < badges.length - 1 ? ',' : ''}
+                </span>
+              ))
+            ) : (
+              <span className="text-foreground-muted">—</span>
+            )}
+          </div>
+        )
+      }
+      case 'status': {
+        const title =
+          o.paymentStatus === 'PAID'
+            ? 'Đã thanh toán'
+            : o.paymentStatus === 'PARTIAL'
+              ? 'Thanh toán 1 phần'
+              : o.paymentStatus === 'UNPAID'
+                ? 'Chưa thanh toán'
+                : o.paymentStatus === 'REFUNDED'
+                  ? 'Đã hoàn tiền'
+                  : o.paymentStatus || 'Chưa thanh toán'
+        return (
+          <div className="flex justify-center" title={title}>
+            {o.paymentStatus === 'PAID' ? (
+              <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400" />
+            ) : o.paymentStatus === 'PARTIAL' ? (
+              <PieChart size={15} className="text-amber-500" />
+            ) : o.paymentStatus === 'REFUNDED' ? (
+              <RotateCcw size={15} className="text-foreground-muted" />
+            ) : (
+              <CircleDashed size={15} className="text-amber-500" />
+            )}
+          </div>
+        )
+      }
+      case 'orderStatus':
+        return <OrderStatusBadge status={o.status} />
+      case 'stockStatus':
+        return (
+          <div
+            className="flex justify-center"
+            title={o.stockExportedAt ? 'Đã xuất kho' : 'Chưa xuất kho'}
+          >
+            {o.stockExportedAt ? (
+              <PackageCheck size={15} className="text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <PackageMinus size={15} className="text-foreground-muted/60" />
+            )}
+          </div>
+        )
+      case 'linkedCodes': {
+        const hasAny =
+          Boolean(o.transactions?.length) ||
+          Boolean(o.groomingSessions?.length) ||
+          Boolean(o.hotelStays?.length)
+        if (!hasAny) return <span className="text-foreground-muted text-[12px]">—</span>
+        return (
+          <div className="flex flex-wrap gap-1">
+            {o.transactions?.map((t: any, idx: number) => (
+              <span
+                key={`tx-${idx}`}
+                className={cn(
+                  'rounded px-1.5 py-0.5 text-[10.5px] font-medium',
+                  t.type === 'INCOME'
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
+                )}
+              >
+                {t.type === 'INCOME' ? 'PT' : 'PC'}: {t.voucherNumber}
+              </span>
+            ))}
+            {o.groomingSessions?.map((s: any, idx: number) => (
+              <span
+                key={`gr-${idx}`}
+                className="bg-primary-500/10 text-primary-700 dark:text-primary-300 rounded px-1.5 py-0.5 text-[10.5px] font-medium"
+              >
+                SPA: {s.sessionCode}
+              </span>
+            ))}
+            {o.hotelStays?.map((h: any, idx: number) => (
+              <span
+                key={`ht-${idx}`}
+                className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-700 dark:text-amber-300"
+              >
+                HOTEL: {h.stayCode}
+              </span>
+            ))}
+          </div>
+        )
+      }
+      case 'note':
+        return (
+          <div
+            className="text-foreground-secondary max-w-[200px] truncate text-[12px]"
+            title={o.notes || ''}
+          >
+            {o.notes || '—'}
+          </div>
+        )
+      case 'branch':
+        return (
+          <span className="text-foreground-secondary truncate text-[12.5px]">
+            {o.branch?.name || '—'}
+          </span>
+        )
+      case 'creator':
+        return (
+          <span className="text-foreground-secondary truncate text-[12.5px]">
+            {o.staff?.fullName || o.staff?.name || '—'}
+          </span>
+        )
+      case 'created':
+        return (
+          <span className="text-foreground-muted text-[12px] tabular-nums">
+            {o.createdAt ? formatDateTime(o.createdAt) : '—'}
+          </span>
+        )
+      case 'updated':
+        return (
+          <span className="text-foreground-muted text-[12px] tabular-nums">
+            {o.updatedAt ? formatDateTime(o.updatedAt) : '—'}
+          </span>
+        )
+      default:
+        return null
+    }
+  }
+
   return (
-    <DataListShell>
-      {/* Toolbar */}
-      <DataListToolbar
-        searchValue={search}
-        onSearchChange={(v) => { setSearch(v); setPage(1) }}
-        searchPlaceholder="Tìm mã đơn, tên KH, số điện thoại..."
-        showColumnToggle={true}
-        showFilterToggle={true}
-        filterSlot={
-          <>
-            {/* Top filter: Payment Status */}
-            {topFilterVisibility.paymentStatus && (
-              <select
+    <DataListPage
+      tabs={
+        <PageTabs
+          fluid
+          sticky={false}
+          tabs={STATUS_TABS.map((tab) =>
+            tab.id === orderStatus && !isLoading ? { ...tab, badge: total } : tab,
+          )}
+          activeTab={orderStatus}
+          onChange={(tabId) => {
+            setOrderStatus(tabId)
+            setPage(1)
+            clearSelection()
+          }}
+          rightSlot={
+            <Link
+              href="/pos"
+              className="border-primary-500/30 bg-primary-500/10 text-primary-700 hover:bg-primary-500/15 dark:text-primary-300 inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-semibold transition-colors"
+            >
+              <Monitor size={13} />
+              Bán tại quầy (POS)
+            </Link>
+          }
+        />
+      }
+      toolbar={
+        <FilterBar
+          searchValue={search}
+          onSearchChange={(val) => {
+            setSearch(val)
+            setPage(1)
+          }}
+          searchPlaceholder="Tìm mã đơn, tên KH, số điện thoại..."
+          hasActiveFilters={hasActiveFilters}
+          onClearFilters={clearFilters}
+          filters={
+            <>
+              <FilterSelectChip
+                ariaLabel="Lọc trạng thái thanh toán"
                 value={paymentStatus}
-                onChange={(e) => { setPaymentStatus(e.target.value); setPage(1) }}
-                className={toolbarSelectClass}
+                onChange={(val) => {
+                  setPaymentStatus(val)
+                  setPage(1)
+                }}
+                options={PAYMENT_STATUS_OPTIONS}
+              />
+              <FilterSelectChip
+                ariaLabel="Lọc theo thời gian"
+                value={datePreset}
+                onChange={(val) => {
+                  setDatePreset(val as DatePreset)
+                  setPage(1)
+                }}
+                options={DATE_PRESET_OPTIONS}
+              />
+              {urlProductId ? (
+                <FilterChip
+                  label="Đang lọc theo sản phẩm"
+                  onRemove={() => {
+                    const next = new URLSearchParams(searchParams.toString())
+                    next.delete('productId')
+                    router.replace(next.toString() ? `/orders?${next.toString()}` : '/orders')
+                  }}
+                />
+              ) : null}
+              {urlStaffId ? (
+                <FilterChip
+                  label="Đang lọc theo nhân viên"
+                  onRemove={() => {
+                    const next = new URLSearchParams(searchParams.toString())
+                    next.delete('staffId')
+                    router.replace(next.toString() ? `/orders?${next.toString()}` : '/orders')
+                  }}
+                />
+              ) : null}
+            </>
+          }
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                disabled={isFetching}
+                className={toolbarIconButtonClass}
+                title="Làm mới danh sách"
               >
-                <option value="">Tất cả TT thanh toán</option>
-                <option value="UNPAID">Chưa thanh toán</option>
-                <option value="PARTIAL">Thanh toán 1 phần</option>
-                <option value="PAID">Đã thanh toán đủ</option>
-                <option value="COMPLETED">Hoàn thành</option>
-                <option value="REFUNDED">Đã hoàn tiền</option>
-              </select>
-            )}
-            {/* Top filter: Order Status */}
-            {topFilterVisibility.orderStatus && (
-              <select
-                value={orderStatus}
-                onChange={(e) => { setOrderStatus(e.target.value); setPage(1) }}
-                className={toolbarSelectClass}
+                <RefreshCw size={14} className={cn(isFetching && 'animate-spin')} />
+                <span className="hidden lg:inline">Làm mới</span>
+              </button>
+
+              <ColumnConfigButton
+                columns={COLUMN_OPTIONS}
+                columnOrder={columnOrder}
+                visibleColumns={visibleColumns}
+                lockedColumnIds={LOCKED_COLUMNS}
+                onToggle={(id) => dataListState.toggleColumn(id)}
+                onReorder={(sourceId, targetId) => dataListState.reorderColumn(sourceId, targetId)}
+                onReset={handleResetColumns}
+              />
+
+              <button
+                type="button"
+                onClick={() => exportOrders(false)}
+                disabled={isExporting || rawOrders.length === 0}
+                className={toolbarIconButtonClass}
+                title="Xuất Excel danh sách hiện tại"
               >
-                <option value="">Tất cả trạng thái</option>
-                <option value="PENDING">Chờ duyệt</option>
-                <option value="CONFIRMED">Đã duyệt</option>
-                <option value="PROCESSING">Đang xử lý</option>
-                <option value="COMPLETED">Hoàn thành</option>
-                <option value="CANCELLED">Đã hủy</option>
-                <option value="REFUNDED">Đã hoàn tiền</option>
-              </select>
-            )}
-          </>
-        }
-        columnPanelContent={
-          <DataListColumnPanel
-            columns={COLUMN_OPTIONS}
-            columnOrder={columnOrder}
-            visibleColumns={visibleColumns}
-            sortInfo={columnSort}
-            sortableColumns={SORTABLE_COLUMNS}
-            draggingColumnId={draggingColumnId}
-            onToggle={(id) => dataListState.toggleColumn(id as DisplayColumnId)}
-            onReorder={(sourceId, targetId) => dataListState.reorderColumn(sourceId as DisplayColumnId, targetId as DisplayColumnId)}
-            onToggleSort={(id) => toggleColumnSort(id as DisplayColumnId)}
-            onDragStart={(id) => dataListState.setDraggingColumnId(id as DisplayColumnId)}
-            onDragEnd={() => dataListState.setDraggingColumnId(null)}
-          />
-        }
-        extraActions={
-          <div className="flex items-center gap-2">
+                <Download size={14} />
+                <span className="hidden md:inline">Xuất Excel</span>
+              </button>
+            </>
+          }
+          primaryAction={
             <button
               type="button"
               onClick={() => router.push('/orders/new')}
-              className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-600"
+              className={toolbarPrimaryButtonClass}
             >
-              <Plus size={16} />
+              <Plus size={14} />
               Tạo đơn
             </button>
-          </div>
-        }
-      />
-
-      {/* ── Filter Panel ────────────────────────────────── */}
-      <DataListFilterPanel onClearAll={clearFilters}>
-        {/* Filter: Payment Status */}
-        <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
-            <span className="inline-flex items-center gap-2">
-              <CreditCard size={14} className="text-primary-500" />
-              Trạng thái thanh toán
-            </span>
+          }
+        />
+      }
+      bulkBar={
+        <DenseBulkBar selectedCount={selectedRowIds.size} onClear={clearSelection}>
+          <button
+            type="button"
+            disabled={isExporting}
+            onClick={() => exportOrders(true)}
+            className="border-input-border bg-background-secondary text-foreground-base hover:bg-background-tertiary inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
+          >
+            <Download size={12} />
+            Xuất {selectedRowIds.size} đơn
+          </button>
+          {canDeleteOrders ? (
             <button
               type="button"
-              onClick={() => dataListState.toggleTopFilterVisibility('paymentStatus')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.paymentStatus ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
+              disabled={bulkDeleteOrdersMutation.isPending}
+              onClick={async () => {
+                if (
+                  await confirmDialog(
+                    `Xóa vĩnh viễn ${selectedOrderIds.length} đơn hàng đã chọn và toàn bộ chứng từ liên quan?`,
+                  )
+                ) {
+                  bulkDeleteOrdersMutation.mutate(selectedOrderIds)
+                }
+              }}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 text-[12px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/15 disabled:opacity-50 dark:text-rose-400"
             >
-              {topFilterVisibility.paymentStatus ? <Pin size={12} /> : <PinOff size={12} />}
+              <Trash2 size={12} />
+              Xóa ({selectedOrderIds.length})
             </button>
-          </span>
-          <select
-            value={paymentStatus}
-            onChange={(e) => { setPaymentStatus(e.target.value); setPage(1) }}
-            className={filterSelectClass}
-          >
-            <option value="">Tất cả TT thanh toán</option>
-            <option value="UNPAID">Chưa thanh toán</option>
-            <option value="PARTIAL">Thanh toán 1 phần</option>
-            <option value="PAID">Đã thanh toán đủ</option>
-            <option value="COMPLETED">Hoàn thành</option>
-            <option value="REFUNDED">Đã hoàn tiền</option>
-          </select>
-        </label>
-
-        {/* Filter: Order Status */}
-        <label className="space-y-2">
-          <span className="flex items-center justify-between gap-2 text-sm text-foreground-muted">
-            <span className="inline-flex items-center gap-2">
-              <ShoppingBag size={14} className="text-primary-500" />
-              Trạng thái đơn hàng
-            </span>
-            <button
-              type="button"
-              onClick={() => dataListState.toggleTopFilterVisibility('orderStatus')}
-              className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors ${topFilterVisibility.orderStatus ? 'bg-primary-500/12 text-primary-500' : 'text-foreground-muted hover:text-foreground'
-                }`}
-            >
-              {topFilterVisibility.orderStatus ? <Pin size={12} /> : <PinOff size={12} />}
-            </button>
-          </span>
-          <select
-            value={orderStatus}
-            onChange={(e) => { setOrderStatus(e.target.value); setPage(1) }}
-            className={filterSelectClass}
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="PENDING">Chờ duyệt</option>
-            <option value="CONFIRMED">Đặt hàng</option>
-            <option value="PROCESSING">Đang giao dịch</option>
-            <option value="COMPLETED">Hoàn thành</option>
-            <option value="CANCELLED">Đã hủy</option>
-            <option value="REFUNDED">Đã hoàn tiền</option>
-          </select>
-        </label>
-      </DataListFilterPanel>
-
-      {/* Table */}
-      <DataListTable
-        columns={renderActiveColumns()}
-        isLoading={isLoading}
-        isEmpty={!isLoading && processedOrders.length === 0}
-        emptyText="Không tìm thấy đơn hàng nào phù hợp."
+          ) : null}
+        </DenseBulkBar>
+      }
+    >
+      <DenseDataTable
+        columns={activeColumns}
+        selectable
         allSelected={allVisibleSelected}
         onSelectAll={toggleSelectAllVisible}
+        hasActionsColumn
+        actionsLabel="Thao tác"
+        actionsWidth="w-[78px]"
+        isLoading={isLoading}
+        isError={isError}
+        isEmpty={!isLoading && !isError && rawOrders.length === 0}
+        errorState={<ErrorState onRetry={() => refetch()} />}
+        emptyState={
+          <EmptyState
+            icon={<ReceiptText size={18} strokeWidth={1.75} />}
+            title={hasActiveFilters ? 'Không tìm thấy đơn hàng phù hợp' : 'Chưa có đơn hàng nào'}
+            description={
+              hasActiveFilters
+                ? 'Thử điều chỉnh từ khóa tìm kiếm hoặc bỏ bớt điều kiện lọc.'
+                : 'Bắt đầu tạo đơn hàng đầu tiên để quản lý doanh thu và xuất kho.'
+            }
+            action={
+              hasActiveFilters ? (
+                <button type="button" onClick={clearFilters} className={toolbarIconButtonClass}>
+                  Xóa bộ lọc
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => router.push('/orders/new')}
+                  className={toolbarPrimaryButtonClass}
+                >
+                  <Plus size={14} />
+                  Tạo đơn mới
+                </button>
+              )
+            }
+          />
+        }
         footer={
-          <DataListPagination
+          <StickyTableFooter
             page={page}
             totalPages={totalPages}
             pageSize={pageSize}
             total={total}
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
+            onPageChange={(nextPage) => {
+              setPage(nextPage)
+              clearSelection()
+            }}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize)
+              setPage(1)
+              clearSelection()
+            }}
             pageSizeOptions={[20, 50, 100]}
-            attachedToTable
-            totalItemText={
-              <p className="shrink-0 text-xs text-foreground-muted">
-                Tổng <strong className="text-foreground">{total}</strong> đơn hàng
-                {search && <span> · tìm kiếm &quot;{search}&quot;</span>}
-              </p>
+            summarySlot={
+              <>
+                <span>
+                  Tổng{' '}
+                  <strong className="text-foreground-base font-semibold tabular-nums">
+                    {total}
+                  </strong>{' '}
+                  đơn
+                </span>
+                {rawOrders.length > 0 ? (
+                  <>
+                    <span className="text-border hidden sm:inline">|</span>
+                    <span className="hidden sm:inline">
+                      {selectedOrderIds.length > 0
+                        ? `Đã chọn (${selectedOrderIds.length}):`
+                        : 'Tổng trang:'}{' '}
+                      <strong className="text-foreground-base font-semibold tabular-nums">
+                        {formatCurrency(pageSummary.total)}
+                      </strong>
+                    </span>
+                    <span className="hidden md:inline">
+                      Đã thu:{' '}
+                      <strong className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                        {formatCurrency(pageSummary.paid)}
+                      </strong>
+                    </span>
+                  </>
+                ) : null}
+              </>
             }
           />
         }
-        bulkBar={
-          selectedRowIds.size > 0 ? (
-            <DataListBulkBar
-              selectedCount={selectedRowIds.size}
-              onClear={clearSelection}
-            >
-              <button
-                type="button"
-                className="flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background-secondary px-3 text-xs font-semibold text-foreground transition-colors hover:bg-background-tertiary"
-                onClick={() => exportSelectedOrders()}
-              >
-                <Download size={13} /> Export {selectedRowIds.size} đơn
-              </button>
-              {canDeleteOrders ? (
-                <button
-                  type="button"
-                  aria-label="Xóa DB"
-                  title="Xóa DB"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-500/30 bg-red-50 text-red-600 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
-                  disabled={bulkDeleteOrdersMutation.isPending}
-                  onClick={async () => {
-                    if (await confirmDialog(`Xóa vĩnh viễn ${selectedOrderIds.length} đơn hàng đã chọn và toàn bộ chứng từ liên quan?`)) {
-                      bulkDeleteOrdersMutation.mutate(selectedOrderIds)
-                    }
-                  }}
-                >
-                  <Trash2 size={13} />
-                </button>
-              ) : null}
-            </DataListBulkBar>
-          ) : undefined
-        }
       >
-        {processedOrders.map((o: any) => {
+        {rawOrders.map((o: any) => {
           const rowId = `o:${o.id}`
           const isSelected = selectedRowIds.has(rowId)
+          const detailHref = `/orders/${o.orderNumber || o.id}`
 
           return (
             <tr
               key={o.id}
-              onClick={() => router.push(`/orders/${o.orderNumber}`)}
-              className={`border-b border-border/50 cursor-pointer transition-colors hover:bg-background-secondary/40 ${isSelected ? 'bg-primary-500/5' : ''}`}
+              onClick={() => router.push(detailHref)}
+              className={getDenseRowClass(isSelected, true)}
             >
-              <td
-                className="w-12 px-3 py-3"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <TableCheckbox
-                  checked={isSelected}
-                  onCheckedChange={(checked, shiftKey) => toggleRowSelection(rowId, shiftKey)}
-                />
-              </td>
-              {orderedVisibleColumns.map(columnId => {
-                switch (columnId) {
-                  case 'code': return (
-                    <td key={columnId} className="px-3 py-3 w-24">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="font-mono text-xs font-bold text-foreground transition-colors group-hover:text-primary-500"
-                        >
-                          {o.orderNumber || '--'}
-                        </span>
-                      </div>
-                    </td>
-                  );
-                  case 'customer': return (
-                    <td key={columnId} className="px-3 py-3 min-w-[150px]">
-                      <div className="font-semibold text-foreground text-sm">
-                        {o.customer?.name || o.customer?.fullName || 'Khách lẻ'}
-                      </div>
-                    </td>
-                  );
-                  case 'customerPhone': return (
-                    <td key={columnId} className="px-3 py-3 whitespace-nowrap">
-                      <div className="text-sm font-medium text-foreground-secondary">
-                        {o.customer?.phone || '--'}
-                      </div>
-                    </td>
-                  );
-                  case 'discount': return (
-                    <td key={columnId} className="px-3 py-3 w-28 text-right">
-                      <div className="text-sm font-medium text-foreground-secondary">
-                        {formatCurrency(o.discount || 0)}
-                      </div>
-                    </td>
-                  );
-                  case 'shippingFee': return (
-                    <td key={columnId} className="px-3 py-3 w-28 text-right">
-                      <div className="text-sm font-medium text-foreground-secondary">
-                        {formatCurrency(o.shippingFee || 0)}
-                      </div>
-                    </td>
-                  );
-                  case 'linkedCodes': return (
-                    <td key={columnId} className="px-3 py-3 min-w-[180px]">
-                      <div className="flex flex-wrap gap-1">
-                        {o.transactions?.map((t: any, idx: number) => (
-                          <span key={'tx-' + idx} className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium ${t.type === 'INCOME' ? 'bg-success/10 text-success-600' : 'bg-destructive/10 text-destructive-600'}`}>
-                            {t.type === 'INCOME' ? 'PT' : 'PC'}: {t.voucherNumber}
-                          </span>
-                        ))}
-                        {o.groomingSessions?.map((s: any, idx: number) => (
-                          <span key={'gr-' + idx} className="bg-primary/10 text-primary-700 px-1.5 py-0.5 rounded-md text-[10px] font-medium">
-                            SPA: {s.sessionCode}
-                          </span>
-                        ))}
-                        {o.hotelStays?.map((h: any, idx: number) => (
-                          <span key={'ht-' + idx} className="bg-warning/10 text-warning-700 px-1.5 py-0.5 rounded-md text-[10px] font-medium">
-                            HOTEL: {h.stayCode}
-                          </span>
-                        ))}
-                        {!(o.transactions?.length) && !(o.groomingSessions?.length) && !(o.hotelStays?.length) && (
-                          <span className="text-xs text-foreground-muted">--</span>
-                        )}
-                      </div>
-                    </td>
-                  );
-                  case 'note': return (
-                    <td key={columnId} className="px-3 py-3 min-w-[150px]">
-                      <div className="text-xs text-foreground-secondary line-clamp-2" title={o.notes || ''}>
-                        {o.notes || '--'}
-                      </div>
-                    </td>
-                  );
-                  case 'items': return (
-                    <td key={columnId} className="px-3 py-3 whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5 bg-background-tertiary px-2 py-0.5 rounded-md">
-                        <ShoppingBag size={11} className="text-foreground-muted" />
-                        <span className="text-xs font-medium text-foreground-secondary">{o.items?.length || 0} SP</span>
-                      </div>
-                    </td>
-                  );
-                  case 'total': return (
-                    <td key={columnId} className="px-3 py-3 w-28 text-right">
-                      <div className="text-sm font-bold text-foreground">
-                        {formatCurrency(o.total)}
-                      </div>
-                    </td>
-                  );
-                  case 'customerPaid': return (
-                    <td key={columnId} className="px-3 py-3 whitespace-nowrap text-right">
-                      <div className="text-sm font-medium text-foreground">
-                        {formatCurrency(o.paidAmount || 0)}
-                      </div>
-                    </td>
-                  );
-                  case 'payment': return (
-                    <td key={columnId} className="px-3 py-3">
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-                        {getOrderPaymentBadges(o).length > 0 ? (
-                          getOrderPaymentBadges(o).map((badge, idx: number) => (
-                            <span
-                              key={`${badge.method}-${badge.label}-${idx}`}
-                              className={`font-semibold ${getOrderPaymentColorClasses(badge.method).text}`}
-                              title={badge.label}
-                            >
-                              {badge.label}
-                              {idx < getOrderPaymentBadges(o).length - 1 ? ',' : ''}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-xs text-foreground-muted">—</span>
-                        )}
-                      </div>
-                    </td>
-                  );
-                  case 'status': return (
-                    <td key={columnId} className="px-3 py-3 w-16 text-center">
-                      <div className="flex justify-center" title={
-                        o.paymentStatus === 'PAID' ? 'Đã thanh toán' :
-                          o.paymentStatus === 'PARTIAL' ? 'Thanh toán 1 phần' :
-                            o.paymentStatus === 'UNPAID' ? 'Chưa thanh toán' :
-                              o.paymentStatus === 'REFUNDED' ? 'Đã hoàn tiền' : o.paymentStatus || 'Chưa thanh toán'
-                      }>
-                        {o.paymentStatus === 'PAID' ? (
-                          <CheckCircle2 size={18} className="text-success" />
-                        ) : o.paymentStatus === 'PARTIAL' ? (
-                          <PieChart size={18} className="text-accent" />
-                        ) : o.paymentStatus === 'REFUNDED' ? (
-                          <RotateCcw size={18} className="text-foreground-muted" />
-                        ) : (
-                          <CircleDashed size={18} className="text-warning" />
-                        )}
-                      </div>
-                    </td>
-                  );
-                  case 'orderStatus': return (
-                    <td key={columnId} className="px-3 py-3 w-32">
-                      <OrderStatusBadge status={o.status} />
-                    </td>
-                  );
-                  case 'stockStatus': return (
-                    <td key={columnId} className="px-3 py-3 w-16 text-center">
-                      <div className="flex justify-center" title={o.stockExportedAt ? 'Đã xuất kho' : 'Chưa xuất kho'}>
-                        {o.stockExportedAt ? (
-                          <PackageCheck size={18} className="text-success" />
-                        ) : (
-                          <PackageMinus size={18} className="text-foreground-muted" />
-                        )}
-                      </div>
-                    </td>
-                  );
-                  case 'branch': return (
-                    <td key={columnId} className="px-3 py-3 whitespace-nowrap">
-                      <div className="text-xs text-foreground-secondary font-medium">
-                        {o.branch?.name || '--'}
-                      </div>
-                    </td>
-                  );
-                  case 'creator': return (
-                    <td key={columnId} className="px-3 py-3 whitespace-nowrap">
-                      <div className="text-xs text-foreground-secondary">
-                        {o.staff?.fullName || o.staff?.name || '--'}
-                      </div>
-                    </td>
-                  );
-                  case 'created': return (
-                    <td key={columnId} className="px-3 py-3 whitespace-nowrap text-xs text-foreground-muted">
-                      <div className="flex items-center gap-1">
-                        <CalendarDays size={12} />
-                        {o.createdAt ? formatDateTime(o.createdAt) : '--'}
-                      </div>
-                    </td>
-                  );
-                  case 'updated': return (
-                    <td key={columnId} className="px-3 py-3 whitespace-nowrap text-xs text-foreground-muted">
-                      <div className="flex items-center gap-1">
-                        <CalendarDays size={12} />
-                        {o.updatedAt ? formatDateTime(o.updatedAt) : '--'}
-                      </div>
-                    </td>
-                  );
+              <DenseStickyCheckboxCell
+                checked={isSelected}
+                selected={isSelected}
+                onCheckedChange={(_checked, shiftKey) => toggleRowSelection(rowId, shiftKey)}
+              />
 
+              {activeColumns.map((col) => {
+                if (col.id === 'code') {
+                  return (
+                    <DenseStickyLeftCell
+                      key={col.id}
+                      selected={isSelected}
+                      className={cn('whitespace-nowrap', col.width, col.minWidth)}
+                    >
+                      <Link
+                        href={detailHref}
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-primary-700 dark:text-primary-400 font-mono text-[12.5px] font-bold hover:underline"
+                      >
+                        {o.orderNumber || '—'}
+                      </Link>
+                    </DenseStickyLeftCell>
+                  )
                 }
+
+                const alignClass =
+                  col.align === 'right'
+                    ? 'text-right'
+                    : col.align === 'center'
+                      ? 'text-center'
+                      : 'text-left'
+
+                return (
+                  <td
+                    key={col.id}
+                    className={cn(
+                      'border-border/60 whitespace-nowrap border-b border-r px-2.5 py-1.5 last:border-r-0',
+                      alignClass,
+                      getPriorityCellClass(col.priority),
+                      col.width,
+                      col.minWidth,
+                    )}
+                  >
+                    {renderCellContent(o, col.id)}
+                  </td>
+                )
               })}
+
+              <DenseStickyRightCell selected={isSelected} className="w-[78px]">
+                <div className="flex items-center justify-center gap-1">
+                  <Link
+                    href={detailHref}
+                    title="Xem chi tiết"
+                    aria-label={`Xem đơn ${o.orderNumber || o.id}`}
+                    className="text-foreground-muted hover:bg-background-tertiary hover:text-primary-600 inline-flex h-6 w-6 items-center justify-center rounded transition-colors"
+                  >
+                    <ExternalLink size={13} />
+                  </Link>
+                  <button
+                    type="button"
+                    title="Sao chép thành đơn mới"
+                    aria-label={`Sao chép đơn ${o.orderNumber || o.id}`}
+                    onClick={() => router.push(`/orders/new?copyFrom=${o.id}`)}
+                    className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-6 w-6 items-center justify-center rounded transition-colors"
+                  >
+                    <CopyPlus size={13} />
+                  </button>
+                </div>
+              </DenseStickyRightCell>
             </tr>
           )
         })}
-      </DataListTable>
-    </DataListShell>
+      </DenseDataTable>
+    </DataListPage>
   )
 }

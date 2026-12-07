@@ -19,6 +19,13 @@ import { inventoryApi } from '@/lib/api/inventory.api'
 import { uploadApi } from '@/lib/api'
 import { PRICE_BOOK_QUERY_KEY, extractPriceBooks } from '@/lib/price-books'
 import { toast } from 'sonner'
+import { AppDialog } from '@/components/ui/app-dialog'
+import {
+  uiButtonPrimaryClass,
+  uiButtonSecondaryClass,
+  uiInputClass,
+  uiSelectClass,
+} from '@/components/ui/form-layout'
 import { VariantTable } from './variant-table'
 import { COMMON_MEASUREMENT_UNITS } from '@/lib/measurement-units'
 import { parseConversionRate } from '@/lib/inventory-conversion-stock'
@@ -189,12 +196,14 @@ export function ProductFormModal({
 
   const units = useMemo(() => {
     const configuredUnits = unitsRes?.data || []
-    const configuredNames = new Set(configuredUnits.map((unit: any) => unit.name.trim().toLowerCase()))
+    const configuredNames = new Set(
+      configuredUnits.map((unit: any) => unit.name.trim().toLowerCase()),
+    )
     return [
       ...configuredUnits,
-      ...COMMON_MEASUREMENT_UNITS
-        .filter((name) => !configuredNames.has(name.toLowerCase()))
-        .map((name) => ({ id: `common-${name}`, name })),
+      ...COMMON_MEASUREMENT_UNITS.filter((name) => !configuredNames.has(name.toLowerCase())).map(
+        (name) => ({ id: `common-${name}`, name }),
+      ),
     ]
   }, [unitsRes?.data])
   const priceBooks = extractPriceBooks(priceBooksRes)
@@ -259,10 +268,10 @@ export function ProductFormModal({
       )
       const parsedConversions: ParsedConversion[] = Array.isArray(initialData.variants)
         ? initialData.variants
-          .map((variant: any) => parseJson<ParsedConversion | null>(variant.conversions, null))
-          .filter((conversion: ParsedConversion | null): conversion is ParsedConversion =>
-            Boolean(conversion?.unit),
-          )
+            .map((variant: any) => parseJson<ParsedConversion | null>(variant.conversions, null))
+            .filter((conversion: ParsedConversion | null): conversion is ParsedConversion =>
+              Boolean(conversion?.unit),
+            )
         : []
       const uniqueConversions: ConversionDraft[] = Array.from(
         new Map(
@@ -275,7 +284,9 @@ export function ProductFormModal({
                 applyTo: 'all',
                 mainQty,
                 mainUnit:
-                  initialData.variants?.find((variant: any) => !parseConversionRate(variant.conversions))?.unit || '',
+                  initialData.variants?.find(
+                    (variant: any) => !parseConversionRate(variant.conversions),
+                  )?.unit || '',
                 convQty: 1,
                 convUnit,
               },
@@ -319,15 +330,17 @@ export function ProductFormModal({
         uniqueConversions.length > 0
           ? uniqueConversions
           : [
-            {
-              applyTo: 'all',
-              mainQty: 12,
-              mainUnit:
-                initialData.variants?.find((variant: any) => !parseConversionRate(variant.conversions))?.unit || '',
-              convQty: 1,
-              convUnit: '',
-            },
-          ],
+              {
+                applyTo: 'all',
+                mainQty: 12,
+                mainUnit:
+                  initialData.variants?.find(
+                    (variant: any) => !parseConversionRate(variant.conversions),
+                  )?.unit || '',
+                convQty: 1,
+                convUnit: '',
+              },
+            ],
       )
     } else if (isOpen) {
       setFormData({
@@ -483,25 +496,25 @@ export function ProductFormModal({
           exactSkuIndex >= 0 || nameMatchIndex >= 0
             ? -1
             : remainingVariants.findIndex((variant: any) => {
-              const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
-              return (
-                createVariantIdentityKey(
-                  resolvedLabels.variantLabel,
-                  resolvedLabels.unitLabel,
-                ) ===
-                createVariantIdentityKey(
-                  variantDefinition.variantLabel,
-                  variantDefinition.unitLabel,
+                const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
+                return (
+                  createVariantIdentityKey(
+                    resolvedLabels.variantLabel,
+                    resolvedLabels.unitLabel,
+                  ) ===
+                  createVariantIdentityKey(
+                    variantDefinition.variantLabel,
+                    variantDefinition.unitLabel,
+                  )
                 )
-              )
-            })
+              })
         const typeMatchIndex =
           exactSkuIndex >= 0 || nameMatchIndex >= 0 || identityMatchIndex >= 0
             ? -1
             : remainingVariants.findIndex((variant: any) => {
-              const conversion = parseJson<{ unit?: string } | null>(variant.conversions, null)
-              return Boolean(conversion?.unit) === variantDefinition.isConversion
-            })
+                const conversion = parseJson<{ unit?: string } | null>(variant.conversions, null)
+                return Boolean(conversion?.unit) === variantDefinition.isConversion
+              })
         const matchedIndex =
           [exactSkuIndex, nameMatchIndex, identityMatchIndex, typeMatchIndex].find(
             (index) => index >= 0,
@@ -560,12 +573,12 @@ export function ProductFormModal({
       const initialPriceBookPrices = initialVariant?.priceBookPrices ?? {}
       const effectiveInitialPriceBookPrices = variantDefinition.isConversion
         ? Object.fromEntries(
-          Object.entries(initialPriceBookPrices).filter(([priceBookId, value]) => {
-            const parentValue = Number(parentPriceBookPrices[priceBookId] ?? 0)
-            const initialValue = Number(value ?? 0)
-            return !(multiplier !== 1 && parentValue > 0 && initialValue === parentValue)
-          }),
-        )
+            Object.entries(initialPriceBookPrices).filter(([priceBookId, value]) => {
+              const parentValue = Number(parentPriceBookPrices[priceBookId] ?? 0)
+              const initialValue = Number(value ?? 0)
+              return !(multiplier !== 1 && parentValue > 0 && initialValue === parentValue)
+            }),
+          )
         : initialPriceBookPrices
       const initialCostPrice =
         initialVariant?.costPrice === undefined || initialVariant?.costPrice === null
@@ -604,10 +617,11 @@ export function ProductFormModal({
         barcode: override?.barcode ?? initialVariant?.barcode ?? '',
         unit: override?.unit ?? initialVariant?.unit ?? variantDefinition.unit,
         weight: override?.weight ?? initialVariant?.weight ?? variantDefinition.weight,
-        minStock:
-          override?.minStock ?? initialVariant?.minStock ?? variantDefinition.minStock,
+        minStock: override?.minStock ?? initialVariant?.minStock ?? variantDefinition.minStock,
         lastCountShift:
-          override?.lastCountShift ?? initialVariant?.lastCountShift ?? variantDefinition.lastCountShift,
+          override?.lastCountShift ??
+          initialVariant?.lastCountShift ??
+          variantDefinition.lastCountShift,
         image: explicitImage !== undefined ? explicitImage : (initialVariant?.image ?? null),
         priceBookPrices: mergedPriceBookPrices,
         costPrice:
@@ -651,10 +665,10 @@ export function ProductFormModal({
     image: variant.image || undefined,
     conversions: variant.isConversion
       ? JSON.stringify({
-        rate: variant.conversionRate,
-        unit: variant.unit || variant.conversionUnit,
-        sourceSku: variant.parentKey ? variantSkuByKey[variant.parentKey] : undefined,
-      })
+          rate: variant.conversionRate,
+          unit: variant.unit || variant.conversionUnit,
+          sourceSku: variant.parentKey ? variantSkuByKey[variant.parentKey] : undefined,
+        })
       : undefined,
     priceBookPrices:
       Object.keys(variant.priceBookPrices || {}).length > 0
@@ -702,14 +716,14 @@ export function ProductFormModal({
             skuMatchIndex >= 0 || nameMatchIndex >= 0
               ? -1
               : unmatchedExisting.findIndex((variant: any) => {
-                const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
-                return (
-                  createVariantIdentityKey(
-                    resolvedLabels.variantLabel,
-                    resolvedLabels.unitLabel,
-                  ) === createVariantIdentityKey(payload.variantLabel, payload.unitLabel)
-                )
-              })
+                  const resolvedLabels = resolveProductVariantLabels(initialData?.name, variant)
+                  return (
+                    createVariantIdentityKey(
+                      resolvedLabels.variantLabel,
+                      resolvedLabels.unitLabel,
+                    ) === createVariantIdentityKey(payload.variantLabel, payload.unitLabel)
+                  )
+                })
           const matchedIndex =
             skuMatchIndex >= 0
               ? skuMatchIndex
@@ -900,522 +914,505 @@ export function ProductFormModal({
   }
 
   // --- Render Options ---
-  if (!isOpen) return null
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-5">
-      <div className="app-modal-overlay fixed inset-0" />
-      <div className="card animate-in fade-in zoom-in relative flex max-h-[92vh] w-full max-w-300 flex-col overflow-hidden p-0 shadow-2xl duration-200">
-        {/* Header */}
-        <div className="border-border bg-background flex shrink-0 items-center justify-between border-b px-5 py-3">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary-500/10 text-primary-500 flex h-8 w-8 items-center justify-center rounded-lg">
-              <BoxIcon size={18} />
-            </div>
-            <h2 className="text-foreground text-xl font-bold">
-              {isEditing ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm'}
-            </h2>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-outline h-9 rounded-lg px-4 text-sm font-medium"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              form="productForm"
-              disabled={mutation.isPending}
-              className="btn-primary liquid-button shadow-primary-500/20 h-9 rounded-lg px-4 text-sm font-medium shadow-lg"
-            >
-              {mutation.isPending ? 'Đang lưu...' : isEditing ? 'Cập nhật' : 'Thêm mới'}
-            </button>
-          </div>
+    <AppDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={isEditing ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm'}
+      icon={
+        <div className="border-primary-500/20 bg-primary-500/10 text-primary-500 flex h-8 w-8 items-center justify-center rounded-lg border">
+          <BoxIcon size={18} />
         </div>
-
-        {/* Scrollable Body */}
-        <div className="bg-background-secondary/30 relative flex-1 overflow-y-auto">
-          <form
-            id="productForm"
-            onSubmit={handleSubmit}
-            className="flex w-full flex-col gap-3 p-2.5"
+      }
+      contentClassName="max-w-6xl"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={uiButtonSecondaryClass}>
+            Hủy
+          </button>
+          <button
+            type="submit"
+            form="productForm"
+            disabled={mutation.isPending}
+            className={uiButtonPrimaryClass}
           >
-            {/* SECTION: THÔNG TIN CHUNG */}
-            <div className="border-border bg-background relative z-20 rounded-xl border shadow-sm">
-              <div className="border-border bg-background-tertiary/50 text-foreground-muted border-b px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider">
-                Thông tin chung
-              </div>
-              <div className="flex flex-col gap-3 p-2.5">
-                <div className="flex gap-3">
-                  {/* Left: Avatar */}
-                  <div className="w-24 shrink-0">
-                    <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                      Ảnh Sản phẩm
-                    </label>
-                    <label className="border-border bg-background-secondary hover:border-primary-500 hover:bg-background-tertiary group relative flex h-24 w-24 cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors">
-                      {productImage ? (
-                        <Image
-                          src={productImage}
-                          alt={formData.name || 'Sản phẩm'}
-                          className="h-full w-full object-cover"
-                          width={400}
-                          height={400}
-                          unoptimized
-                        />
-                      ) : (
-                        <div className="text-foreground-muted flex h-full w-full flex-col items-center justify-center">
-                          <ImagePlus size={20} className="mb-1.5" />
-                          <span className="text-[10px] font-bold uppercase tracking-wider">
-                            Tải ảnh
-                          </span>
-                        </div>
-                      )}
-                      <div className="bg-background-base/65 absolute inset-0 hidden items-center justify-center text-[10px] font-bold uppercase tracking-wider text-white group-hover:flex">
-                        {productImage ? 'Đổi ảnh' : 'Chọn ảnh'}
-                      </div>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) =>
-                          handleImageChange(
-                            e,
-                            setProductImage,
-                            formData.name || initialData?.name || 'product',
-                          )
-                        }
-                      />
-                    </label>
-                    {productImage && (
-                      <button
-                        type="button"
-                        onClick={() => setProductImage(null)}
-                        className="text-foreground-muted hover:text-error mt-2 text-xs font-medium transition-colors"
-                      >
-                        Xóa ảnh
-                      </button>
-                    )}
+            {mutation.isPending ? 'Đang lưu...' : isEditing ? 'Cập nhật' : 'Thêm mới'}
+          </button>
+        </>
+      }
+    >
+      <form
+        id="productForm"
+        onSubmit={handleSubmit}
+        className="flex w-full min-w-0 flex-col gap-3.5"
+      >
+        {/* SECTION: THÔNG TIN CHUNG */}
+        <div className="border-border bg-background-secondary relative z-20 min-w-0 rounded-xl border shadow-sm">
+          <div className="border-border bg-background-tertiary text-foreground-secondary border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wider">
+            Thông tin chung
+          </div>
+          <div className="flex flex-col gap-3 p-3.5">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {/* Left: Avatar */}
+              <div className="w-24 shrink-0">
+                <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                  Ảnh Sản phẩm
+                </label>
+                <label className="border-border bg-background-tertiary hover:border-primary-500 group relative flex h-24 w-24 cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors">
+                  {productImage ? (
+                    <Image
+                      src={productImage}
+                      alt={formData.name || 'Sản phẩm'}
+                      className="h-full w-full object-cover"
+                      width={400}
+                      height={400}
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="text-foreground-muted flex h-full w-full flex-col items-center justify-center">
+                      <ImagePlus size={20} className="mb-1.5" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider">
+                        Tải ảnh
+                      </span>
+                    </div>
+                  )}
+                  <div className="absolute inset-0 hidden items-center justify-center bg-slate-900/60 text-[10px] font-bold uppercase tracking-wider text-white group-hover:flex">
+                    {productImage ? 'Đổi ảnh' : 'Chọn ảnh'}
                   </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) =>
+                      handleImageChange(
+                        e,
+                        setProductImage,
+                        formData.name || initialData?.name || 'product',
+                      )
+                    }
+                  />
+                </label>
+                {productImage && (
+                  <button
+                    type="button"
+                    onClick={() => setProductImage(null)}
+                    className="text-foreground-muted hover:text-error mt-2 text-xs font-medium transition-colors"
+                  >
+                    Xóa ảnh
+                  </button>
+                )}
+              </div>
 
-                  {/* Right: Info */}
-                  <div className="flex flex-1 flex-col gap-3">
-                    {/* Hàng 1: Tên sản phẩm + Dùng cho + Danh mục */}
-                    <div className="grid grid-cols-[minmax(0,1fr)_112px_200px] gap-3">
-                      <div className="min-w-0 flex-1">
-                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                          Tên sản phẩm <span className="text-error">*</span>
-                        </label>
-                        <input
-                          required
-                          name="name"
-                          value={formData.name}
-                          onChange={handleChange}
-                          className="form-input w-full font-semibold"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                          Dùng cho
-                        </label>
-                        <select
-                          name="targetSpecies"
-                          value={formData.targetSpecies}
-                          onChange={handleChange}
-                          className="form-input text-foreground-base bg-background-secondary border-border w-full px-3"
-                        >
-                          <option value="" disabled hidden>
-                            -- Chọn --
-                          </option>
-                          <option value="DOG">Chó</option>
-                          <option value="CAT">Mèo</option>
-                          <option value="BOTH">Chó & Mèo</option>
-                          <option value="OTHER">Khác</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                          Danh mục
-                        </label>
-                        <SearchableCreatableSelect
-                          options={(categories?.data || [])
-                            .filter((c: any) => {
-                              if (!formData.targetSpecies) return true
-                              const cTarget = c.targetSpecies || 'OTHER'
-                              if (formData.targetSpecies === cTarget) return true
-                              if (
-                                formData.targetSpecies === 'DOG' ||
-                                formData.targetSpecies === 'CAT'
-                              )
-                                return cTarget === 'BOTH' || cTarget === 'OTHER'
-                              if (formData.targetSpecies === 'BOTH')
-                                return cTarget === 'DOG' || cTarget === 'CAT' || cTarget === 'OTHER'
-                              return true
-                            })
-                            .filter(
-                              (c: any, index: number, self: any[]) =>
-                                index ===
-                                self.findIndex(
-                                  (t) =>
-                                    t.name.trim().toLowerCase() === c.name.trim().toLowerCase(),
-                                ),
-                            )}
-                          value={formData.category}
-                          onChange={(v) => setFormData((f) => ({ ...f, category: v }))}
-                          placeholder="Tìm hoặc thêm..."
-                          addLabel={
-                            formData.targetSpecies === 'DOG'
-                              ? 'cho Chó'
-                              : formData.targetSpecies === 'CAT'
-                                ? 'cho Mèo'
-                                : formData.targetSpecies === 'BOTH'
-                                  ? 'cho Chó & Mèo'
-                                  : undefined
-                          }
-                          onAdd={async (search) => {
-                            await inventoryApi.createCategory({
-                              name: search,
-                              targetSpecies: formData.targetSpecies || 'OTHER',
-                            })
-                            queryClient.invalidateQueries({ queryKey: ['categories'] })
-                          }}
-                        />
-                      </div>
-                    </div>
-                    {/* Hàng 2: Tên nhập hàng + Nhãn hiệu */}
-                    <div className="grid grid-cols-[minmax(0,1fr)_324px] gap-3">
-                      <div className="col-span-1">
-                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                          Tên nhập hàng <span className="font-normal italic">(không bắt buộc)</span>
-                        </label>
-                        <input
-                          name="importName"
-                          value={formData.importName}
-                          onChange={handleChange}
-                          className="form-input w-full"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                          Nhãn hiệu
-                        </label>
-                        <SearchableCreatableSelect
-                          options={brands?.data || []}
-                          value={formData.brand}
-                          onChange={(v) => setFormData((f) => ({ ...f, brand: v }))}
-                          placeholder="Tìm hoặc thêm..."
-                          onAdd={async (search) => {
-                            await inventoryApi.createBrand({ name: search })
-                            queryClient.invalidateQueries({ queryKey: ['brands'] })
-                          }}
-                        />
-                      </div>
-                    </div>
+              {/* Right: Info */}
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                {/* Hàng 1: Tên sản phẩm + Dùng cho + Danh mục */}
+                <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_120px_200px]">
+                  <div className="min-w-0 flex-1">
+                    <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                      Tên sản phẩm <span className="text-error">*</span>
+                    </label>
+                    <input
+                      required
+                      name="name"
+                      value={formData.name}
+                      onChange={handleChange}
+                      className={`${uiInputClass} font-semibold`}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                      Dùng cho
+                    </label>
+                    <select
+                      name="targetSpecies"
+                      value={formData.targetSpecies}
+                      onChange={handleChange}
+                      className={uiSelectClass}
+                    >
+                      <option value="" disabled hidden>
+                        -- Chọn --
+                      </option>
+                      <option value="DOG">Chó</option>
+                      <option value="CAT">Mèo</option>
+                      <option value="BOTH">Chó & Mèo</option>
+                      <option value="OTHER">Khác</option>
+                    </select>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                      Danh mục
+                    </label>
+                    <SearchableCreatableSelect
+                      options={(categories?.data || [])
+                        .filter((c: any) => {
+                          if (!formData.targetSpecies) return true
+                          const cTarget = c.targetSpecies || 'OTHER'
+                          if (formData.targetSpecies === cTarget) return true
+                          if (formData.targetSpecies === 'DOG' || formData.targetSpecies === 'CAT')
+                            return cTarget === 'BOTH' || cTarget === 'OTHER'
+                          if (formData.targetSpecies === 'BOTH')
+                            return cTarget === 'DOG' || cTarget === 'CAT' || cTarget === 'OTHER'
+                          return true
+                        })
+                        .filter(
+                          (c: any, index: number, self: any[]) =>
+                            index ===
+                            self.findIndex(
+                              (t) => t.name.trim().toLowerCase() === c.name.trim().toLowerCase(),
+                            ),
+                        )}
+                      value={formData.category}
+                      onChange={(v) => setFormData((f) => ({ ...f, category: v }))}
+                      placeholder="Tìm hoặc thêm..."
+                      addLabel={
+                        formData.targetSpecies === 'DOG'
+                          ? 'cho Chó'
+                          : formData.targetSpecies === 'CAT'
+                            ? 'cho Mèo'
+                            : formData.targetSpecies === 'BOTH'
+                              ? 'cho Chó & Mèo'
+                              : undefined
+                      }
+                      onAdd={async (search) => {
+                        await inventoryApi.createCategory({
+                          name: search,
+                          targetSpecies: formData.targetSpecies || 'OTHER',
+                        })
+                        queryClient.invalidateQueries({ queryKey: ['categories'] })
+                      }}
+                    />
+                  </div>
+                </div>
+                {/* Hàng 2: Tên nhập hàng + Nhãn hiệu */}
+                <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_324px]">
+                  <div className="min-w-0">
+                    <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                      Tên nhập hàng <span className="font-normal italic">(không bắt buộc)</span>
+                    </label>
+                    <input
+                      name="importName"
+                      value={formData.importName}
+                      onChange={handleChange}
+                      className={uiInputClass}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                      Nhãn hiệu
+                    </label>
+                    <SearchableCreatableSelect
+                      options={brands?.data || []}
+                      value={formData.brand}
+                      onChange={(v) => setFormData((f) => ({ ...f, brand: v }))}
+                      placeholder="Tìm hoặc thêm..."
+                      onAdd={async (search) => {
+                        await inventoryApi.createBrand({ name: search })
+                        queryClient.invalidateQueries({ queryKey: ['brands'] })
+                      }}
+                    />
                   </div>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
 
-            <div className="px-2.5 py-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="w-40">
-                  <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                    Giá nhập
+        <div className="px-1 py-0.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="w-40 min-w-0">
+              <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                Giá nhập
+              </label>
+              <PriceInput
+                value={formData.costPrice}
+                onChange={(val: number) => setFormData((f) => ({ ...f, costPrice: val }))}
+              />
+            </div>
+            {priceBooks.map((pb: any) => {
+              const isGiaLe = pb.name.toLowerCase().includes('lẻ')
+              return (
+                <div className="w-40 min-w-0" key={pb.id}>
+                  <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                    {pb.name} {isGiaLe && <span className="text-error">*</span>}
                   </label>
                   <PriceInput
-                    value={formData.costPrice}
-                    onChange={(val: number) => setFormData((f) => ({ ...f, costPrice: val }))}
+                    required={isGiaLe}
+                    value={formData.priceBookPrices[pb.id] || 0}
+                    onChange={(val: number) =>
+                      setFormData((f) => ({
+                        ...f,
+                        priceBookPrices: { ...f.priceBookPrices, [pb.id]: val },
+                      }))
+                    }
                   />
                 </div>
-                {priceBooks.map((pb: any) => {
-                  const isGiaLe = pb.name.toLowerCase().includes('lẻ')
-                  return (
-                    <div className="w-40" key={pb.id}>
-                      <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                        {pb.name} {isGiaLe && <span className="text-error">*</span>}
-                      </label>
-                      <PriceInput
-                        required={isGiaLe}
-                        value={formData.priceBookPrices[pb.id] || 0}
-                        onChange={(val: number) =>
-                          setFormData((f) => ({
-                            ...f,
-                            priceBookPrices: { ...f.priceBookPrices, [pb.id]: val },
-                          }))
-                        }
-                      />
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* SECTION: THUỘC TÍNH PHIÊN BẢN */}
-            <div className="grid w-full grid-cols-2 items-start gap-4">
-              <div
-                className={`border ${hasAttributes ? 'border-primary-500/50 ring-primary-500/20 shadow-md ring-1' : 'border-border'} bg-background overflow-hidden rounded-xl transition-all duration-300`}
-              >
-                <div
-                  className="bg-background flex cursor-pointer items-center justify-between px-4 py-2.5"
-                  onClick={() => setHasAttributes(!hasAttributes)}
-                >
-                  <div className="flex items-center gap-3">
-                    <Tag
-                      size={16}
-                      className={hasAttributes ? 'text-primary-500' : 'text-foreground-muted'}
-                    />
-                    <span
-                      className={`text-[12px] font-bold uppercase tracking-wider ${hasAttributes ? 'text-primary-500' : 'text-foreground-muted'}`}
-                    >
-                      Phiên bản sản phẩm
-                    </span>
-                    {!hasAttributes && (
-                      <span className="text-foreground-muted text-xs font-normal normal-case">
-                        — Màu sắc, kích thước, hương vị...
-                      </span>
-                    )}
-                  </div>
-                  <CustomToggle
-                    checked={hasAttributes}
-                    onChange={(e) => {
-                      e.stopPropagation()
-                      setHasAttributes(!hasAttributes)
-                    }}
-                  />
-                </div>
-
-                {hasAttributes && (
-                  <div className="border-border bg-background-secondary/10 relative flex flex-col gap-3 border-t p-4">
-                    {attributes.map((attr, index) => (
-                      <div
-                        key={index}
-                        className="border-border/50 relative flex items-start gap-3 border-b pb-3 last:border-b-0 last:pb-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setAttributes((a) => a.filter((_, i) => i !== index))}
-                          className="text-foreground-muted hover:text-error absolute right-0 top-6"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                        <div className="w-1/3">
-                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                            Tên thuộc tính
-                          </label>
-                          <input
-                            className="form-input w-full font-medium"
-                            value={attr.name}
-                            onChange={(e) => {
-                              const next = [...attributes]
-                              next[index].name = e.target.value
-                              setAttributes(next)
-                            }}
-                            placeholder=""
-                          />
-                        </div>
-                        <div className="w-2/3 pr-6">
-                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                            Giá trị - Bấm Tab, phẩy hoặc Enter để thêm giá trị
-                          </label>
-                          <TagInput
-                            values={attr.values}
-                            onChange={(newVals) => {
-                              const next = [...attributes]
-                              next[index].values = newVals
-                              setAttributes(next)
-                            }}
-                            placeholder=""
-                          />
-                        </div>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setAttributes((a) => [...a, { name: '', values: [] }])}
-                      className="text-primary-500 hover:text-primary-600 mt-2 flex w-max items-center gap-1 text-sm font-semibold"
-                    >
-                      <Plus size={16} /> Thêm thuộc tính
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* SECTION: ĐƠN VỊ QUY ĐỔI */}
-              <div
-                className={`border ${hasConversions ? 'border-success/50 ring-success/20 shadow-md ring-1' : 'border-border'} bg-background relative z-10 rounded-xl transition-all duration-300`}
-              >
-                <div
-                  className={`bg-background flex cursor-pointer items-center justify-between px-4 py-2.5 ${hasConversions ? 'rounded-t-xl' : 'rounded-xl'}`}
-                  onClick={() => setHasConversions(!hasConversions)}
-                >
-                  <div className="flex items-center gap-3">
-                    <RefreshIcon
-                      size={16}
-                      className={hasConversions ? 'text-success' : 'text-foreground-muted'}
-                    />
-                    <span
-                      className={`text-[12px] font-bold uppercase tracking-wider ${hasConversions ? 'text-success' : 'text-foreground-muted'}`}
-                    >
-                      Đơn vị quy đổi
-                    </span>
-                    {!hasConversions && (
-                      <span className="text-foreground-muted text-xs font-normal normal-case">
-                        — Túi {'->'} Thùng...
-                      </span>
-                    )}
-                  </div>
-                  <CustomToggle
-                    variant="success"
-                    checked={hasConversions}
-                    onChange={(e) => {
-                      e.stopPropagation()
-                      setHasConversions(!hasConversions)
-                    }}
-                  />
-                </div>
-
-                {hasConversions && (
-                  <div className="border-border bg-background-secondary/10 relative flex flex-col gap-3 rounded-b-xl border-t p-4">
-                    {conversions.map((conv, index) => (
-                      <div
-                        key={index}
-                        className="border-border/50 relative grid grid-cols-[minmax(160px,1fr)_45px_70px_20px_45px_90px_24px] items-end gap-3 border-b pb-3 last:border-b-0 last:pb-0"
-                      >
-                        <div className="min-w-0">
-                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                            Áp dụng
-                          </label>
-                          <select
-                            className="form-input w-full"
-                            value={conv.applyTo}
-                            onChange={(e) => {
-                              const n = [...conversions]
-                              n[index].applyTo = e.target.value
-                              setConversions(n)
-                            }}
-                          >
-                            <option value="all">Tất cả phiên bản</option>
-                            {hasAttributes &&
-                              attributes
-                                .flatMap((a) => a.values)
-                                .map((v) => (
-                                  <option key={v} value={v}>
-                                    {v}
-                                  </option>
-                                ))}
-                          </select>
-                        </div>
-                        <div className="min-w-0">
-                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                            SL
-                          </label>
-                          <input
-                            type="number"
-                            className="form-input w-full text-center font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                            value={conv.mainQty}
-                            onChange={(e) => {
-                              const n = [...conversions]
-                              n[index].mainQty = Number(e.target.value)
-                              setConversions(n)
-                            }}
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                            Đơn vị
-                          </label>
-                          <input
-                            className="form-input bg-background-tertiary w-full"
-                            readOnly
-                            value={formData.unit}
-                          />
-                        </div>
-                        <div className="text-foreground-muted mb-2 text-center text-lg">=</div>
-                        <div className="min-w-0">
-                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                            SL
-                          </label>
-                          <input
-                            type="number"
-                            className="form-input w-full text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                            value={conv.convQty}
-                            readOnly
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <label className="text-foreground-muted mb-1.5 block text-xs font-medium">
-                            Đơn vị <span className="text-error">*</span>
-                          </label>
-                          <SearchableCreatableSelect
-                            options={units}
-                            value={conv.convUnit}
-                            onChange={(v) => {
-                              const n = [...conversions]
-                              n[index].convUnit = v
-                              setConversions(n)
-                            }}
-                            placeholder=""
-                            onAdd={async (search) => {
-                              await inventoryApi.createUnit({ name: search })
-                              queryClient.invalidateQueries({ queryKey: ['units'] })
-                            }}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setConversions((c) => c.filter((_, i) => i !== index))}
-                          className="text-foreground-muted hover:text-error mb-2 justify-self-end"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setConversions((c) => [
-                          ...c,
-                          {
-                            applyTo: 'all',
-                            mainQty: 12,
-                            mainUnit: formData.unit,
-                            convQty: 1,
-                            convUnit: '',
-                          },
-                        ])
-                      }
-                      className="text-success hover:text-success/80 mt-2 flex w-max items-center gap-1 text-sm font-semibold"
-                    >
-                      <Plus size={16} /> Thêm Quy đổi
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <VariantTable
-              generatedVariants={generatedVariants}
-              priceBooks={priceBooks}
-              formData={formData}
-              productImage={productImage}
-              handleImageChange={handleImageChange}
-              setVariantImages={setVariantImages}
-              clearVariantImage={clearVariantImage}
-              handleVariantSkuChange={handleVariantSkuChange}
-              handleVariantBarcodeChange={handleVariantBarcodeChange}
-              handleVariantUnitChange={handleVariantUnitChange}
-              handleVariantWeightChange={handleVariantWeightChange}
-              handleVariantMinStockChange={handleVariantMinStockChange}
-              handleVariantShiftChange={handleVariantShiftChange}
-              handleVariantCostPriceChange={handleVariantCostPriceChange}
-              handleVariantPriceBookChange={handleVariantPriceBookChange}
-            />
-          </form>
+              )
+            })}
+          </div>
         </div>
 
-      </div>
-    </div>
+        {/* SECTION: THUỘC TÍNH PHIÊN BẢN */}
+        <div className="grid w-full min-w-0 grid-cols-1 items-start gap-3.5 lg:grid-cols-2">
+          <div
+            className={`min-w-0 overflow-hidden rounded-xl border transition-colors ${hasAttributes ? 'border-primary-500/50 ring-primary-500/20 ring-1' : 'border-border'} bg-background-secondary`}
+          >
+            <div
+              className="bg-background-secondary flex cursor-pointer items-center justify-between px-4 py-2.5"
+              onClick={() => setHasAttributes(!hasAttributes)}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Tag
+                  size={15}
+                  className={hasAttributes ? 'text-primary-500' : 'text-foreground-muted'}
+                />
+                <span
+                  className={`text-[12px] font-bold uppercase tracking-wider ${hasAttributes ? 'text-primary-500' : 'text-foreground-muted'}`}
+                >
+                  Phiên bản sản phẩm
+                </span>
+                {!hasAttributes && (
+                  <span className="text-foreground-muted truncate text-xs font-normal normal-case">
+                    — Màu sắc, kích thước, hương vị...
+                  </span>
+                )}
+              </div>
+              <CustomToggle
+                checked={hasAttributes}
+                onChange={(e) => {
+                  e.stopPropagation()
+                  setHasAttributes(!hasAttributes)
+                }}
+              />
+            </div>
+
+            {hasAttributes && (
+              <div className="border-border bg-background-tertiary/40 relative flex flex-col gap-3 border-t p-3.5">
+                {attributes.map((attr, index) => (
+                  <div
+                    key={index}
+                    className="border-border/60 relative flex items-start gap-3 border-b pb-3 last:border-b-0 last:pb-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setAttributes((a) => a.filter((_, i) => i !== index))}
+                      className="text-foreground-muted hover:text-error absolute right-0 top-6"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                    <div className="w-1/3 min-w-0">
+                      <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                        Tên thuộc tính
+                      </label>
+                      <input
+                        className={`${uiInputClass} font-medium`}
+                        value={attr.name}
+                        onChange={(e) => {
+                          const next = [...attributes]
+                          next[index].name = e.target.value
+                          setAttributes(next)
+                        }}
+                        placeholder=""
+                      />
+                    </div>
+                    <div className="w-2/3 min-w-0 pr-6">
+                      <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                        Giá trị - Bấm Tab, phẩy hoặc Enter để thêm giá trị
+                      </label>
+                      <TagInput
+                        values={attr.values}
+                        onChange={(newVals) => {
+                          const next = [...attributes]
+                          next[index].values = newVals
+                          setAttributes(next)
+                        }}
+                        placeholder=""
+                      />
+                    </div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setAttributes((a) => [...a, { name: '', values: [] }])}
+                  className="text-primary-600 hover:text-primary-700 dark:text-primary-400 mt-1 flex w-max items-center gap-1 text-[13px] font-semibold"
+                >
+                  <Plus size={15} /> Thêm thuộc tính
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* SECTION: ĐƠN VỊ QUY ĐỔI */}
+          <div
+            className={`relative z-10 min-w-0 rounded-xl border transition-colors ${hasConversions ? 'border-success/50 ring-success/20 ring-1' : 'border-border'} bg-background-secondary`}
+          >
+            <div
+              className={`bg-background-secondary flex cursor-pointer items-center justify-between px-4 py-2.5 ${hasConversions ? 'rounded-t-xl' : 'rounded-xl'}`}
+              onClick={() => setHasConversions(!hasConversions)}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <RefreshIcon
+                  size={15}
+                  className={hasConversions ? 'text-success' : 'text-foreground-muted'}
+                />
+                <span
+                  className={`text-[12px] font-bold uppercase tracking-wider ${hasConversions ? 'text-success' : 'text-foreground-muted'}`}
+                >
+                  Đơn vị quy đổi
+                </span>
+                {!hasConversions && (
+                  <span className="text-foreground-muted truncate text-xs font-normal normal-case">
+                    — Túi {'->'} Thùng...
+                  </span>
+                )}
+              </div>
+              <CustomToggle
+                variant="success"
+                checked={hasConversions}
+                onChange={(e) => {
+                  e.stopPropagation()
+                  setHasConversions(!hasConversions)
+                }}
+              />
+            </div>
+
+            {hasConversions && (
+              <div className="border-border bg-background-tertiary/40 relative flex flex-col gap-3 rounded-b-xl border-t p-3.5">
+                {conversions.map((conv, index) => (
+                  <div
+                    key={index}
+                    className="border-border/60 relative grid min-w-0 grid-cols-2 items-end gap-2.5 border-b pb-3 last:border-b-0 last:pb-0 sm:grid-cols-[minmax(120px,1fr)_48px_68px_16px_48px_90px_24px]"
+                  >
+                    <div className="col-span-2 min-w-0 sm:col-span-1">
+                      <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                        Áp dụng
+                      </label>
+                      <select
+                        className={uiSelectClass}
+                        value={conv.applyTo}
+                        onChange={(e) => {
+                          const n = [...conversions]
+                          n[index].applyTo = e.target.value
+                          setConversions(n)
+                        }}
+                      >
+                        <option value="all">Tất cả phiên bản</option>
+                        {hasAttributes &&
+                          attributes
+                            .flatMap((a) => a.values)
+                            .map((v) => (
+                              <option key={v} value={v}>
+                                {v}
+                              </option>
+                            ))}
+                      </select>
+                    </div>
+                    <div className="min-w-0">
+                      <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                        SL
+                      </label>
+                      <input
+                        type="number"
+                        className={`${uiInputClass} text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+                        value={conv.mainQty}
+                        onChange={(e) => {
+                          const n = [...conversions]
+                          n[index].mainQty = Number(e.target.value)
+                          setConversions(n)
+                        }}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                        Đơn vị
+                      </label>
+                      <input className={uiInputClass} readOnly value={formData.unit} />
+                    </div>
+                    <div className="text-foreground-muted mb-2 hidden text-center text-base sm:block">
+                      =
+                    </div>
+                    <div className="min-w-0">
+                      <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                        SL
+                      </label>
+                      <input
+                        type="number"
+                        className={`${uiInputClass} text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+                        value={conv.convQty}
+                        readOnly
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
+                        Đơn vị <span className="text-error">*</span>
+                      </label>
+                      <SearchableCreatableSelect
+                        options={units}
+                        value={conv.convUnit}
+                        onChange={(v) => {
+                          const n = [...conversions]
+                          n[index].convUnit = v
+                          setConversions(n)
+                        }}
+                        placeholder=""
+                        onAdd={async (search) => {
+                          await inventoryApi.createUnit({ name: search })
+                          queryClient.invalidateQueries({ queryKey: ['units'] })
+                        }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setConversions((c) => c.filter((_, i) => i !== index))}
+                      className="text-foreground-muted hover:text-error mb-2 justify-self-end"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConversions((c) => [
+                      ...c,
+                      {
+                        applyTo: 'all',
+                        mainQty: 12,
+                        mainUnit: formData.unit,
+                        convQty: 1,
+                        convUnit: '',
+                      },
+                    ])
+                  }
+                  className="text-success hover:text-success/80 mt-1 flex w-max items-center gap-1 text-[13px] font-semibold"
+                >
+                  <Plus size={15} /> Thêm Quy đổi
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <VariantTable
+          generatedVariants={generatedVariants}
+          priceBooks={priceBooks}
+          formData={formData}
+          productImage={productImage}
+          handleImageChange={handleImageChange}
+          setVariantImages={setVariantImages}
+          clearVariantImage={clearVariantImage}
+          handleVariantSkuChange={handleVariantSkuChange}
+          handleVariantBarcodeChange={handleVariantBarcodeChange}
+          handleVariantUnitChange={handleVariantUnitChange}
+          handleVariantWeightChange={handleVariantWeightChange}
+          handleVariantMinStockChange={handleVariantMinStockChange}
+          handleVariantShiftChange={handleVariantShiftChange}
+          handleVariantCostPriceChange={handleVariantCostPriceChange}
+          handleVariantPriceBookChange={handleVariantPriceBookChange}
+        />
+      </form>
+    </AppDialog>
   )
 }
 
@@ -1474,7 +1471,7 @@ function CustomToggle({
     <div className="relative inline-flex cursor-pointer items-center" onClick={onChange}>
       <input type="checkbox" checked={checked} readOnly className="peer sr-only" />
       <div
-        className="relative h-6 w-11 rounded-full transition-colors duration-200 after:absolute after:left-1.25 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"
+        className="after:left-1.25 relative h-6 w-11 rounded-full transition-colors duration-200 after:absolute after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"
         style={{
           backgroundColor: checked
             ? variant === 'success'
@@ -1525,7 +1522,7 @@ function TagInput({
   }
 
   return (
-    <div className="form-input focus-within:ring-primary-500/20 focus-within:border-primary-500 flex min-h-10.5 flex-wrap items-center gap-2 p-1.5 transition-all focus-within:ring-2">
+    <div className="border-input-border bg-input focus-within:border-primary-500 focus-within:ring-primary-500/20 flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border p-1.5 transition-all focus-within:ring-2">
       {values.map((v) => (
         <span
           key={v}
@@ -1575,7 +1572,7 @@ export function PriceInput({ value, onChange, placeholder, className, required =
     <div className="relative">
       <input
         type="text"
-        className={`form-input text-primary-500 w-full pr-9 text-right font-semibold ${className || ''}`}
+        className={`${uiInputClass} text-primary-600 dark:text-primary-400 pr-8 text-right font-semibold tabular-nums ${className || ''}`}
         placeholder={placeholder}
         required={required}
         value={displayValue}
@@ -1645,21 +1642,25 @@ function SearchableCreatableSelect({
   return (
     <div className="relative" ref={ref}>
       <div
-        className="form-input flex min-h-10.5 cursor-pointer items-center justify-between text-sm"
+        className="border-input-border bg-input hover:border-foreground-muted/50 flex h-9 cursor-pointer items-center justify-between rounded-lg border px-3 text-[13.5px] transition-colors"
         onClick={() => setIsOpen(!isOpen)}
       >
-        <span className={value ? 'text-foreground font-semibold' : 'text-foreground-muted'}>
+        <span
+          className={
+            value ? 'text-foreground-base truncate font-semibold' : 'text-foreground-muted truncate'
+          }
+        >
           {value || placeholder || 'Chọn...'}
         </span>
-        <ChevronDown size={14} className="text-foreground-muted" />
+        <ChevronDown size={14} className="text-foreground-muted shrink-0" />
       </div>
 
       {isOpen && (
-        <div className="bg-background border-border absolute left-0 right-0 top-full z-50 mt-1 flex flex-col overflow-hidden rounded-xl border shadow-lg">
+        <div className="border-border bg-background-secondary absolute left-0 right-0 top-full z-50 mt-1 flex flex-col overflow-hidden rounded-xl border shadow-lg">
           <div className="border-border border-b p-2">
             <input
               autoFocus
-              className="form-input bg-background-secondary h-8 w-full border-none text-sm"
+              className={`${uiInputClass} h-8 text-sm`}
               placeholder="Tìm hoặc thêm..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -1669,7 +1670,7 @@ function SearchableCreatableSelect({
             {filtered.map((opt) => (
               <div
                 key={opt.id}
-                className="hover:bg-background-secondary cursor-pointer px-3 py-2 text-sm"
+                className="text-foreground-base hover:bg-background-tertiary cursor-pointer px-3 py-2 text-[13px]"
                 onClick={() => {
                   onChange(opt.name)
                   setIsOpen(false)

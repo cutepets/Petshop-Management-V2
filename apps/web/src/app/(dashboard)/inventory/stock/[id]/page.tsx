@@ -11,15 +11,23 @@ type StockTransactionPageProps = {
   searchParams: Promise<{ variantId?: string; branchId?: string; variantScope?: 'base' }>
 }
 
-export default async function StockTransactionPage({ params, searchParams }: StockTransactionPageProps) {
+export default async function StockTransactionPage({
+  params,
+  searchParams,
+}: StockTransactionPageProps) {
   const [{ id }, query] = await Promise.all([params, searchParams])
   const variantId = typeof query?.variantId === 'string' ? query.variantId : undefined
   const branchId = typeof query?.branchId === 'string' ? query.branchId : undefined
   const variantScope = query?.variantScope === 'base' ? 'base' : undefined
 
   return (
-    <PageContainer maxWidth="xl">
-      <StockTransactionHistory productId={id} productVariantId={variantId} branchId={branchId} variantScope={variantScope} />
+    <PageContainer maxWidth="full">
+      <StockTransactionHistory
+        productId={id}
+        productVariantId={variantId}
+        branchId={branchId}
+        variantScope={variantScope}
+      />
     </PageContainer>
   )
 }

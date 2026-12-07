@@ -12,84 +12,99 @@ interface StockPopoverProps {
 
 export function StockPopover({ item, branches }: StockPopoverProps) {
   const snapshot = getVariantSnapshot(item)
-  const branchStocks: BranchStock[] = Array.isArray(snapshot.branchStocks) ? snapshot.branchStocks : []
+  const branchStocks: BranchStock[] = Array.isArray(snapshot.branchStocks)
+    ? snapshot.branchStocks
+    : []
   const productHref = item.productId ? `/products/${item.productId}` : null
   const fallback = '—'
 
   return (
-    <div className="group/stock relative z-60 flex shrink-0">
+    <div className="group/stock z-60 relative flex shrink-0">
       <Info
         size={15}
-        className="text-foreground-muted opacity-0 group-hover:opacity-100 group-hover/stock:text-primary-500 cursor-help transition-all"
+        className="text-foreground-muted group-hover/stock:text-primary-500 cursor-help opacity-0 transition-all group-hover:opacity-100"
       />
 
-      <div className="absolute top-full left-1/2 -translate-x-[40%] mt-2 w-[340px] opacity-0 invisible group-hover/stock:opacity-100 group-hover/stock:visible transition-all duration-200 pointer-events-none group-hover/stock:pointer-events-auto before:absolute before:-top-4 before:left-0 before:w-full before:h-4 z-100">
-        <div className="bg-background-secondary border border-border shadow-2xl rounded-xl overflow-hidden">
-          <div className="bg-background-tertiary px-4 py-3 border-b border-border">
+      <div className="z-100 pointer-events-none invisible absolute left-1/2 top-full mt-2 w-[340px] -translate-x-[40%] opacity-0 transition-all duration-200 before:absolute before:-top-4 before:left-0 before:h-4 before:w-full group-hover/stock:pointer-events-auto group-hover/stock:visible group-hover/stock:opacity-100">
+        <div className="border-border bg-background-secondary overflow-hidden rounded-xl border shadow-xl">
+          <div className="border-border bg-background-tertiary border-b px-3.5 py-2.5">
             {productHref ? (
               <Link
                 href={productHref}
                 target="_blank"
-                className="font-bold text-[13px] text-foreground hover:text-primary-500 hover:underline leading-tight block cursor-pointer transition-colors"
+                className="text-foreground-base hover:text-primary-500 block cursor-pointer text-[13px] font-bold leading-tight transition-colors hover:underline"
               >
                 {snapshot.displayName}
               </Link>
             ) : (
-              <div className="font-bold text-[13px] leading-tight text-foreground">
+              <div className="text-foreground-base text-[13px] font-bold leading-tight">
                 {snapshot.displayName}
               </div>
             )}
-            <div className="text-[10px] text-foreground-muted mt-0.5 font-medium tracking-wide uppercase">
+            <div className="text-foreground-muted mt-0.5 text-[10px] font-medium uppercase tracking-wide">
               {snapshot.displaySku || snapshot.displayBarcode || 'N/A'}
             </div>
           </div>
 
-          <div className="px-4 py-3">
-            <table className="w-full text-xs text-right whitespace-nowrap">
-              <thead>
-                <tr className="border-b border-border text-foreground-muted">
-                  <th className="text-left font-semibold pb-2"></th>
-                  <th className="font-semibold pb-2 px-2">TỒN</th>
-                  <th className="font-semibold pb-2 px-2 text-primary-500">KHẢ DỤNG</th>
-                  <th className="font-semibold pb-2 pl-2">ĐÃ BÁN</th>
+          <div className="overflow-x-auto p-2.5">
+            <table className="w-full border-collapse whitespace-nowrap text-right text-[12.5px] tabular-nums">
+              <thead className="bg-background-tertiary">
+                <tr className="border-border text-foreground-secondary border-b text-[11px] font-semibold uppercase tracking-wider">
+                  <th className="px-2 py-1.5 text-left">Chi nhánh</th>
+                  <th className="px-2 py-1.5">Tồn</th>
+                  <th className="text-primary-600 dark:text-primary-400 px-2 py-1.5">Khả dụng</th>
+                  <th className="px-2 py-1.5">Đã bán</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr className="border-b border-border/50">
-                  <td className="text-left py-2.5 font-semibold text-foreground">Tổng tồn kho</td>
-                  <td className="px-2 py-2.5">{snapshot.totalStock ?? fallback}</td>
-                  <td className="px-2 py-2.5 text-primary-500 font-bold">
+              <tbody className="divide-border/60 divide-y">
+                <tr className="bg-background-tertiary/30 h-8">
+                  <td className="text-foreground-base px-2 py-1.5 text-left font-semibold">
+                    Tổng tồn kho
+                  </td>
+                  <td className="text-foreground-base px-2 py-1.5 font-medium">
+                    {snapshot.totalStock ?? fallback}
+                  </td>
+                  <td className="text-primary-600 dark:text-primary-400 px-2 py-1.5 font-bold">
                     {snapshot.totalAvailableStock ?? fallback}
                   </td>
-                  <td className="pl-2 py-2.5 text-foreground-muted">
+                  <td className="text-foreground-muted px-2 py-1.5">
                     {snapshot.totalTradingStock ?? fallback}
                   </td>
                 </tr>
 
-                {branches.filter((b: any) => b.isActive !== false).map((b: any) => {
-                  const bs = branchStocks.find(
-                    (s) => s.branchId === b.id || s.branch?.id === b.id,
-                  )
-                  const stock = bs ? (bs.stock ?? 0) : 0
-                  const reserved = bs ? (bs.reservedStock ?? (bs as any).reserved ?? 0) : 0
-                  const available =
-                    bs !== undefined && bs !== null && bs.availableStock !== undefined && bs.availableStock !== null
-                      ? bs.availableStock
-                      : stock - reserved
+                {branches
+                  .filter((b: any) => b.isActive !== false)
+                  .map((b: any) => {
+                    const bs = branchStocks.find(
+                      (s) => s.branchId === b.id || s.branch?.id === b.id,
+                    )
+                    const stock = bs ? (bs.stock ?? 0) : 0
+                    const reserved = bs ? (bs.reservedStock ?? (bs as any).reserved ?? 0) : 0
+                    const available =
+                      bs !== undefined &&
+                      bs !== null &&
+                      bs.availableStock !== undefined &&
+                      bs.availableStock !== null
+                        ? bs.availableStock
+                        : stock - reserved
 
-                  return (
-                    <tr key={b.id} className="border-b border-border/30 border-dashed last:border-0">
-                      <td className="text-left py-2 font-medium text-foreground-secondary truncate max-w-[120px]">
-                        {b.name}
-                      </td>
-                      <td className="px-2 py-2">{stock}</td>
-                      <td className={`px-2 py-2 font-semibold ${available <= 0 ? 'text-error' : 'text-primary-500/80'}`}>
-                        {available}
-                      </td>
-                      <td className="pl-2 py-2 text-foreground-muted">{fallback}</td>
-                    </tr>
-                  )
-                })}
+                    return (
+                      <tr key={b.id} className="hover:bg-background-tertiary/40 h-8">
+                        <td className="text-foreground-secondary max-w-[120px] truncate px-2 py-1.5 text-left font-medium">
+                          {b.name}
+                        </td>
+                        <td className="text-foreground-base px-2 py-1.5">{stock}</td>
+                        <td
+                          className={`px-2 py-1.5 font-semibold ${
+                            available <= 0 ? 'text-error' : 'text-primary-600 dark:text-primary-400'
+                          }`}
+                        >
+                          {available}
+                        </td>
+                        <td className="text-foreground-muted px-2 py-1.5">{fallback}</td>
+                      </tr>
+                    )
+                  })}
               </tbody>
             </table>
           </div>
