@@ -32,9 +32,10 @@ if [ -z "$STAGED_FILES" ]; then
 fi
 
 # 2. Biome check on staged JS/TS/JSON/CSS/MD files (<1.5s)
+#    Format + parse + error-level lint rules hard-block; brownfield warnings & assist actions do not block format-only commits.
 if [ -x "./node_modules/.bin/biome" ] || [ -f "./node_modules/.bin/biome.cmd" ]; then
   echo "[pre-commit] Running Biome check on staged files..."
-  npx biome check --staged --no-errors-on-unmatched
+  npx biome check --staged --no-errors-on-unmatched --enforce-assist=false
 fi
 
 # 3. Gitleaks secret check on staged diff (if gitleaks installed)
