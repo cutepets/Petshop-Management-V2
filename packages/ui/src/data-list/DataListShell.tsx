@@ -39,7 +39,10 @@ export function DataListShell({ children, className, variant = 'page' }: DataLis
 
   return (
     <DataListContext.Provider value={{ activePanel, variant, openPanel, closePanel, togglePanel }}>
-      <div className={`relative flex h-full min-h-0 flex-col gap-3 ${className ?? ''}`}>
+      <div
+        data-datalist-page={variant === 'page' ? '' : undefined}
+        className={`relative flex h-full min-h-0 w-full min-w-0 flex-col gap-2 overflow-hidden ${className ?? ''}`}
+      >
         {children}
       </div>
     </DataListContext.Provider>

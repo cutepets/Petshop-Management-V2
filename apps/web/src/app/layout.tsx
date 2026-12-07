@@ -1,16 +1,23 @@
-import type { Metadata } from 'next'
-import { Inter, Geist } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Inter } from 'next/font/google'
 import { clsx } from 'clsx'
 import { Providers } from '@/components/providers'
 import { FaviconUpdater } from '@/components/layout/favicon-updater'
 import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme-palette'
 import './globals.css'
-import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
-
-const inter = Inter({ subsets: ['latin', 'vietnamese'] })
+const inter = Inter({
+  subsets: ['latin', 'vietnamese'],
+  display: 'swap',
+  variable: '--font-sans',
+})
 const FALLBACK_SHOP_NAME = 'PetShop'
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+}
 
 type PublicBrandingResponse = {
   success?: boolean
@@ -63,14 +70,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
+    <html lang="vi" suppressHydrationWarning className={inter.variable}>
       <head>
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }}
         />
       </head>
-      <body className={clsx(inter.className, "bg-background-base text-foreground-base transition-colors duration-300")}>
+      <body
+        className={clsx(
+          inter.className,
+          'bg-background-base text-foreground-base transition-colors duration-300',
+        )}
+      >
         <Providers>
           <FaviconUpdater />
           {children}

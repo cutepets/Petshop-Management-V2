@@ -1,11 +1,7 @@
 'use client'
 
 import { ReactNode } from 'react'
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsRight,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { useDataList } from './DataListShell'
 
 interface DataListPaginationProps {
@@ -37,28 +33,36 @@ export function DataListPagination({
 }: DataListPaginationProps) {
   const { variant } = useDataList()
   const isPageVariant = variant === 'page'
+  const safeTotalPages = Math.max(1, totalPages)
 
   return (
     <div
       className={
         isPageVariant
-          ? `${attachedToTable ? '' : '-mt-3 border-x border-b shadow-sm'} flex h-[50px] shrink-0 items-center justify-between gap-5 rounded-b-2xl border-t border-border bg-background-secondary px-4 py-0 text-sm`
-          : 'flex shrink-0 flex-col gap-2 border-t border-border px-4 py-2.5 text-sm md:flex-row md:items-center md:justify-between md:gap-5'
+          ? `${attachedToTable ? '' : '-mt-2 rounded-b-lg border-x border-b shadow-[0_1px_2px_rgba(15,23,42,0.04)]'} border-border bg-background-secondary text-foreground-muted flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5 text-[12px]`
+          : 'border-border bg-background-secondary text-foreground-muted flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5 text-[12px]'
       }
     >
-      {/* Left side: Total Info */}
-      <div className="flex items-center text-foreground-muted">
-        {totalItemText}
+      {/* Left: Total summary */}
+      <div className="text-foreground-muted flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        {totalItemText ?? (
+          <span>
+            Tổng{' '}
+            <strong className="text-foreground-base font-semibold tabular-nums">{total}</strong> bản
+            ghi
+          </span>
+        )}
       </div>
 
-      <div className={isPageVariant ? 'flex items-center justify-center gap-5' : 'flex flex-col gap-2 md:flex-row md:items-center md:justify-center md:gap-5'}>
-        {/* Page size */}
-        <div className="flex items-center justify-center gap-2 text-foreground-muted">
+      {/* Right: Compact pagination aligned 1:1 with StickyTableFooter */}
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        <div className="hidden items-center gap-1.5 sm:flex">
           <span>Hiển thị</span>
           <select
+            aria-label="Số dòng mỗi trang"
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-9 min-w-[78px] rounded-xl border border-border bg-background-secondary px-3 text-sm text-foreground outline-none focus:border-primary-500"
+            className="border-input-border bg-input text-foreground-base focus:border-primary-600 h-7 cursor-pointer rounded-md border px-2 text-[12px] font-medium outline-none"
           >
             {pageSizeOptions.map((size) => (
               <option key={size} value={size}>
@@ -66,52 +70,53 @@ export function DataListPagination({
               </option>
             ))}
           </select>
-          <span>/ trang</span>
         </div>
 
-        {/* Range info */}
-        <div className="text-center text-foreground-muted">
-          {rangeStart}-{rangeEnd} / {total}
-        </div>
+        <span className="tabular-nums">
+          {rangeStart}–{rangeEnd} / {total}
+        </span>
 
-        {/* Page controls */}
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
+            aria-label="Trang đầu"
             onClick={() => onPageChange(1)}
-            disabled={page === 1}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors disabled:cursor-not-allowed disabled:opacity-30 hover:text-foreground"
+            disabled={page <= 1}
+            className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-35"
           >
-            <ChevronsRight size={14} className="rotate-180" />
+            <ChevronsLeft size={14} />
           </button>
 
           <button
             type="button"
+            aria-label="Trang trước"
             onClick={() => onPageChange(Math.max(1, page - 1))}
-            disabled={page === 1}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors disabled:cursor-not-allowed disabled:opacity-30 hover:text-foreground"
+            disabled={page <= 1}
+            className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft size={14} />
           </button>
 
-          <span className="inline-flex h-9 min-w-[38px] items-center justify-center rounded-2xl bg-primary-500 px-3 font-semibold text-white">
+          <span className="bg-primary-600 inline-flex h-7 min-w-[28px] items-center justify-center rounded-md px-2 text-[12px] font-semibold tabular-nums text-white">
             {page}
           </span>
 
           <button
             type="button"
-            onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-            disabled={page === totalPages}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors disabled:cursor-not-allowed disabled:opacity-30 hover:text-foreground"
+            aria-label="Trang sau"
+            onClick={() => onPageChange(Math.min(safeTotalPages, page + 1))}
+            disabled={page >= safeTotalPages}
+            className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight size={14} />
           </button>
 
           <button
             type="button"
-            onClick={() => onPageChange(totalPages)}
-            disabled={page === totalPages}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors disabled:cursor-not-allowed disabled:opacity-30 hover:text-foreground"
+            aria-label="Trang cuối"
+            onClick={() => onPageChange(safeTotalPages)}
+            disabled={page >= safeTotalPages}
+            className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronsRight size={14} />
           </button>

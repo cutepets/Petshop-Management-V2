@@ -46,15 +46,15 @@ export function DataListColumnPanel({
   const columnMap = Object.fromEntries(columns.map((col) => [col.id, col]))
 
   return (
-    <div className="w-[calc(100vw-24px)] max-w-[320px] rounded-xl border border-border bg-background-secondary p-3 shadow-xl">
+    <div className="border-border bg-background-secondary w-[calc(100vw-24px)] max-w-[320px] rounded-xl border p-3 shadow-xl">
       <div className="flex items-start justify-between gap-3 px-1">
         <div>
-          <div className="text-sm font-semibold text-foreground">Tùy chỉnh hiển thị cột</div>
+          <div className="text-foreground text-sm font-semibold">Tùy chỉnh hiển thị cột</div>
         </div>
         <button
           type="button"
           onClick={closePanel}
-          className="text-xs text-foreground-muted hover:text-foreground"
+          className="text-foreground-muted hover:text-foreground text-xs"
         >
           Đóng
         </button>
@@ -80,26 +80,28 @@ export function DataListColumnPanel({
                 onReorder(draggingColumnId, columnId)
                 onDragEnd?.()
               }}
-              className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${draggingColumnId === columnId
+              className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
+                draggingColumnId === columnId
                   ? 'border-primary-500 bg-primary-500/10'
                   : 'border-border bg-background hover:bg-background-tertiary'
-                }`}
+              }`}
             >
               <TableCheckbox
                 checked={visibleColumns.has(columnId)}
                 onCheckedChange={() => onToggle(columnId)}
               />
-              <span className="flex-1 text-sm font-semibold text-foreground">{col.label}</span>
+              <span className="text-foreground flex-1 text-sm font-semibold">{col.label}</span>
 
               {onToggleSort && (
                 <button
                   type="button"
                   onClick={() => onToggleSort(columnId)}
                   disabled={!isSortable}
-                  className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors ${isSorted
-                      ? 'border-primary-500 bg-primary-500/10 text-primary-400'
-                      : 'border-border text-foreground-muted hover:border-primary-500/60 hover:text-foreground'
-                    } disabled:cursor-not-allowed disabled:opacity-30`}
+                  className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-semibold transition-colors ${
+                    isSorted
+                      ? 'border-primary-600/45 bg-primary-50 text-primary-700 dark:border-primary-400/40 dark:bg-primary-500/15 dark:text-primary-300'
+                      : 'border-input-border text-foreground-muted hover:border-primary-600/45 hover:text-foreground-base'
+                  } disabled:cursor-not-allowed disabled:opacity-30`}
                 >
                   {sortInfo?.columnId === columnId ? (
                     <>
@@ -118,7 +120,10 @@ export function DataListColumnPanel({
                 </button>
               )}
 
-              <GripVertical size={18} className="text-foreground-muted cursor-grab active:cursor-grabbing" />
+              <GripVertical
+                size={18}
+                className="text-foreground-muted cursor-grab active:cursor-grabbing"
+              />
             </div>
           )
         })}

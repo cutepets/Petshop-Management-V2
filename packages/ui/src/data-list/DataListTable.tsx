@@ -39,8 +39,10 @@ function inferColumnAlign(col: ColDef): ColDef['align'] {
   if (col.align) return col.align
 
   const token = normalizeColumnToken(`${col.id} ${col.label}`)
-  const looksLikeMoney = /(amount|price|cost|debt|salary|spent|paid|total|revenue|commission|discount|fee)/.test(token)
-    || /(gia|tien|luong|no|công nợ|chi tieu|doanh thu|hoa hong|tong tien|thanh tien)/.test(token)
+  const looksLikeMoney =
+    /(amount|price|cost|debt|salary|spent|paid|total|revenue|commission|discount|fee)/.test(
+      token,
+    ) || /(gia|tien|luong|no|cong no|chi tieu|doanh thu|hoa hong|tong tien|thanh tien)/.test(token)
 
   return looksLikeMoney ? 'right' : undefined
 }
@@ -62,45 +64,47 @@ export function DataListTable({
   const colSpan = columns.length + 1
   const isPageVariant = variant === 'page'
   const tableScopeClass = `data-list-table-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const bodyColumnOffset = onSelectAll ? 1 : 0
+  const bodyColumnOffset = 1
   const rightAlignedBodySelectors = columns
-    .map((col, index) => inferColumnAlign(col) === 'right' ? `.${tableScopeClass} tbody tr > td:nth-child(${index + 1 + bodyColumnOffset})` : null)
+    .map((col, index) =>
+      inferColumnAlign(col) === 'right'
+        ? `.${tableScopeClass} tbody tr > td:nth-child(${index + 1 + bodyColumnOffset})`
+        : null,
+    )
     .filter(Boolean)
     .join(', ')
 
+  const scopedStyles = [
+    rightAlignedBodySelectors ? `${rightAlignedBodySelectors}{text-align:right}` : '',
+    `.${tableScopeClass} tbody tr:hover{background-color:var(--table-row-hover-bg,#f8fafc)}`,
+    `.${tableScopeClass} tbody tr[data-selected="true"]{background-color:var(--table-row-selected-bg,#edf7f1)}`,
+    `.${tableScopeClass} tbody tr[data-selected="true"]:hover{background-color:var(--table-row-selected-hover-bg,#e2f2e8)}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+
   return (
     <div
-      className={`${tableScopeClass} flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border shadow-sm ${
-        isPageVariant ? 'flex-1 bg-background-secondary' : 'flex-1 bg-card'
+      className={`${tableScopeClass} border-border flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded-lg border shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${
+        isPageVariant ? 'bg-background-secondary' : 'bg-card'
       } ${className ?? ''}`}
     >
-      {rightAlignedBodySelectors ? (
-        <style>{`${rightAlignedBodySelectors}{text-align:right}`}</style>
-      ) : null}
-      <div className={`custom-scrollbar min-h-0 flex-1 overflow-auto ${isPageVariant ? 'bg-background-secondary' : ''}`}>
-        <table className={`w-full min-w-[1040px] ${isPageVariant ? 'border-separate border-spacing-0' : ''}`}>
-          <thead
-            className={
-              isPageVariant
-                ? 'sticky top-0 z-20 bg-background-tertiary shadow-[0_1px_0_var(--color-border),0_8px_18px_rgba(15,23,42,0.06)]'
-                : 'sticky top-0 z-20 bg-background-secondary'
-            }
-          >
+      <style>{scopedStyles}</style>
+      <div className="custom-scrollbar bg-background-secondary min-h-0 w-full min-w-0 flex-1 overflow-auto">
+        <table className="w-full border-separate border-spacing-0 text-left text-[13px]">
+          <thead className="sticky top-0 z-20">
             {bulkBar ? (
-              <tr className={`border-b border-border ${isPageVariant ? 'h-[50px]' : ''}`}>
-                <th colSpan={colSpan} className="border-b border-border p-0 text-left">
+              <tr className="bg-table-row-selected h-[36px]">
+                <th colSpan={Math.max(colSpan, 1)} className="border-border border-b p-0 text-left">
                   {bulkBar}
                 </th>
               </tr>
             ) : (
-              <tr className={`border-b border-border ${isPageVariant ? 'h-[50px]' : ''}`}>
-                <th className={`${isPageVariant ? 'w-10 border-b border-border py-0' : 'w-12 py-3'} px-4 text-left`}>
-                  {onSelectAll && (
-                    <TableCheckbox
-                      checked={allSelected}
-                      onCheckedChange={onSelectAll}
-                    />
-                  )}
+              <tr className="bg-table-header text-table-header-fg h-[36px] text-[11.5px] font-semibold uppercase tracking-[0.03em]">
+                <th className="border-border/75 bg-table-header w-10 whitespace-nowrap border-b border-r px-3 py-0 text-center">
+                  {onSelectAll ? (
+                    <TableCheckbox checked={allSelected} onCheckedChange={onSelectAll} />
+                  ) : null}
                 </th>
 
                 {columns.map((col) => {
@@ -108,11 +112,13 @@ export function DataListTable({
                   return (
                     <th
                       key={col.id}
-                      className={`px-3 ${
-                        isPageVariant
-                          ? 'border-b border-border py-0 text-xs font-bold uppercase tracking-[0.12em] text-foreground-secondary'
-                          : 'py-3 text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted'
-                      } ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${col.width ?? ''} ${col.minWidth ?? ''}`}
+                      className={`border-border/75 bg-table-header whitespace-nowrap border-b border-r px-3 py-0 last:border-r-0 ${
+                        align === 'right'
+                          ? 'text-right'
+                          : align === 'center'
+                            ? 'text-center'
+                            : 'text-left'
+                      } ${col.width ?? ''} ${col.minWidth ?? ''}`}
                     >
                       {col.label}
                     </th>
@@ -122,16 +128,22 @@ export function DataListTable({
             )}
           </thead>
 
-          <tbody className={isPageVariant ? 'divide-y divide-border bg-background-secondary' : undefined}>
+          <tbody className="divide-border/60 bg-background-secondary divide-y">
             {isLoading ? (
               <tr>
-                <td colSpan={colSpan} className="px-4 py-16 text-center text-foreground-muted">
+                <td
+                  colSpan={Math.max(colSpan, 1)}
+                  className="text-foreground-muted px-4 py-12 text-center text-[13px]"
+                >
                   {loadingText}
                 </td>
               </tr>
             ) : isEmpty ? (
               <tr>
-                <td colSpan={colSpan} className="px-4 py-16 text-center text-foreground-muted">
+                <td
+                  colSpan={Math.max(colSpan, 1)}
+                  className="text-foreground-muted px-4 py-12 text-center text-[13px]"
+                >
                   {emptyText}
                 </td>
               </tr>

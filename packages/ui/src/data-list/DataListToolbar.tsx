@@ -3,17 +3,8 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  ArrowUpDown,
-  ChevronDown,
-  Columns3,
-  GripVertical,
-  Plus,
-  Search,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { Columns3, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useDataList } from './DataListShell'
-import { TableCheckbox } from './TableCheckbox'
 
 interface DataListToolbarProps {
   // Search
@@ -51,10 +42,12 @@ export function DataListToolbar({
   showFilterToggle = true,
   showColumnToggle = true,
 }: DataListToolbarProps) {
-  const { activePanel, variant, togglePanel } = useDataList()
-  const isPageVariant = variant === 'page'
+  const { activePanel, togglePanel } = useDataList()
   const columnButtonRef = useRef<HTMLButtonElement | null>(null)
-  const [columnPanelPosition, setColumnPanelPosition] = useState<{ top: number; right: number } | null>(null)
+  const [columnPanelPosition, setColumnPanelPosition] = useState<{
+    top: number
+    right: number
+  } | null>(null)
 
   useEffect(() => {
     if (activePanel !== 'column') {
@@ -67,7 +60,7 @@ export function DataListToolbar({
       if (!rect) return
 
       setColumnPanelPosition({
-        top: rect.bottom + 10,
+        top: rect.bottom + 8,
         right: Math.max(12, window.innerWidth - rect.right),
       })
     }
@@ -82,80 +75,96 @@ export function DataListToolbar({
     }
   }, [activePanel])
 
+  const hasRightControls = showFilterToggle || showColumnToggle || Boolean(extraActions)
+
   return (
-    <div className="shrink-0">
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        {/* Search */}
-        {onSearchChange && (
-          <div className={`relative flex-1 ${searchClassName ?? ''}`}>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" size={18} />
-            <input
-              value={searchValue}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={searchPlaceholder}
-              className={`h-11 w-full border border-border bg-background-secondary pl-10 pr-4 text-sm text-foreground outline-none transition-colors focus:border-primary-500 ${
-                isPageVariant ? 'rounded-xl' : 'rounded-xl'
-              }`}
-            />
-          </div>
-        )}
-
-        {/* Actions row */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Inline filter pills */}
-          {filterSlot}
-
-          {/* Filter toggle */}
-          {showFilterToggle && (
-            <button
-              type="button"
-              onClick={() => togglePanel('filter')}
-              className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors ${
-                activePanel === 'filter'
-                  ? 'border-primary-500 bg-primary-500/10 text-primary-500'
-                  : 'border-border bg-background-secondary text-foreground hover:border-primary-500/60'
-              }`}
+    <div className="w-full min-w-0 shrink-0">
+      <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        {/* Left: Search (single crisp border) + inline filter selects */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          {onSearchChange ? (
+            <div
+              className={`relative w-full min-w-0 sm:w-[250px] lg:w-[290px] ${searchClassName ?? ''}`}
             >
-              <SlidersHorizontal size={16} />
-              Lọc
-            </button>
-          )}
+              <Search
+                size={14}
+                className="text-foreground-muted pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2"
+              />
+              <input
+                type="text"
+                value={searchValue ?? ''}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder={searchPlaceholder}
+                className="border-input-border bg-input text-foreground-base placeholder:text-foreground-muted/75 hover:border-foreground-muted/45 focus:border-primary-600 focus:ring-primary-500/15 h-9 w-full rounded-lg border pl-8 pr-7 text-[13px] outline-none transition-colors focus:ring-2"
+              />
+              {searchValue ? (
+                <button
+                  type="button"
+                  aria-label="Xóa từ khóa"
+                  onClick={() => onSearchChange('')}
+                  className="text-foreground-muted hover:bg-background-tertiary hover:text-foreground-base absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 transition-colors"
+                >
+                  <X size={12} />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
-          {/* Column toggle + panel */}
-          {showColumnToggle && (
-            <div className="relative">
+          {filterSlot}
+        </div>
+
+        {/* Right: Utility buttons + primary actions */}
+        {hasRightControls ? (
+          <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto">
+            {showFilterToggle ? (
               <button
-                ref={columnButtonRef}
                 type="button"
-                onClick={() => togglePanel('column')}
-                className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors ${
-                  activePanel === 'column'
-                    ? 'border-primary-500 bg-primary-500/10 text-primary-500'
-                    : 'border-border bg-background-secondary text-foreground hover:border-primary-500/60'
+                onClick={() => togglePanel('filter')}
+                className={`inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors ${
+                  activePanel === 'filter'
+                    ? 'border-primary-600/45 bg-primary-50 text-primary-700 dark:border-primary-400/40 dark:bg-primary-500/15 dark:text-primary-300'
+                    : 'border-input-border bg-background-secondary text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base'
                 }`}
               >
-                <Columns3 size={16} />
-                Cột
+                <SlidersHorizontal size={14} />
+                <span>Lọc</span>
               </button>
+            ) : null}
 
-              {activePanel === 'column' && columnPanelContent && columnPanelPosition
-                ? createPortal(
-                    <div
-                      className="fixed z-50"
-                      style={{ top: columnPanelPosition.top, right: columnPanelPosition.right }}
-                      onMouseDown={(e) => e.stopPropagation()}
-                    >
-                      {columnPanelContent}
-                    </div>,
-                    document.body,
-                  )
-                : null}
-            </div>
-          )}
+            {showColumnToggle ? (
+              <div className="relative">
+                <button
+                  ref={columnButtonRef}
+                  type="button"
+                  onClick={() => togglePanel('column')}
+                  className={`inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors ${
+                    activePanel === 'column'
+                      ? 'border-primary-600/45 bg-primary-50 text-primary-700 dark:border-primary-400/40 dark:bg-primary-500/15 dark:text-primary-300'
+                      : 'border-input-border bg-background-secondary text-foreground-secondary hover:bg-background-tertiary hover:text-foreground-base'
+                  }`}
+                >
+                  <Columns3 size={14} />
+                  <span className="hidden sm:inline">Cột</span>
+                </button>
 
-          {/* Extra actions (e.g. Add button) */}
-          {extraActions}
-        </div>
+                {activePanel === 'column' && columnPanelContent && columnPanelPosition
+                  ? createPortal(
+                      <div
+                        className="fixed z-50"
+                        style={{ top: columnPanelPosition.top, right: columnPanelPosition.right }}
+                        onMouseDown={(e) => e.stopPropagation()}
+                      >
+                        {columnPanelContent}
+                      </div>,
+                      document.body,
+                    )
+                  : null}
+              </div>
+            ) : null}
+
+            {extraActions}
+          </div>
+        ) : null}
       </div>
       {totalSlot}
     </div>
@@ -163,7 +172,7 @@ export function DataListToolbar({
 }
 
 // ─── Toolbar Select Helper ────────────────────────────────────────────────────
-// For pinnable inline filter selects in the toolbar filterSlot
+// Aligned 1:1 with FilterSelectChip in DenseDataTable
 
 export const toolbarSelectClass =
-  'h-11 min-w-[128px] rounded-xl border border-border bg-background-secondary px-3 text-sm text-foreground outline-none focus:border-primary-500'
+  'h-9 min-w-0 max-w-full sm:max-w-[185px] cursor-pointer rounded-lg border border-input-border bg-input px-2.5 text-[12.5px] font-medium text-foreground-secondary outline-none transition-colors hover:border-foreground-muted/45 hover:text-foreground-base focus:border-primary-600 focus:ring-2 focus:ring-primary-500/15'

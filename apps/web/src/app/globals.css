@@ -1,26 +1,30 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 @source "../";
+@source "../../../../packages/ui/src";
 
 @theme {
-  --color-primary-50: rgb(236 253 245);
-  --color-primary-100: rgb(209 250 229);
-  --color-primary-200: rgb(167 243 208);
-  --color-primary-300: rgb(110 231 183);
-  --color-primary-400: rgb(52 211 153);
-  --color-primary-500: rgb(16 185 129);
-  --color-primary-600: rgb(5 150 105);
-  --color-primary-700: rgb(4 120 87);
-  --color-primary-800: rgb(6 95 70);
-  --color-primary-900: rgb(6 78 59);
+  /* Enterprise Forest Emerald — calm, high-contrast SaaS/ERP palette (no neon glare) */
+  --color-primary-50: #f2f9f5;
+  --color-primary-100: #e0f2e7;
+  --color-primary-200: #c0e4cf;
+  --color-primary-300: #8ecba8;
+  --color-primary-400: #4fa879;
+  --color-primary-500: #1f8552;
+  --color-primary-600: #196d43;
+  --color-primary-700: #145836;
+  --color-primary-800: #11462c;
+  --color-primary-900: #0d3723;
 
-  --color-accent-400: #fb923c;
-  --color-accent-500: #f97316;
-  --color-accent-600: #ea580c;
+  --color-accent-400: #e08e45;
+  --color-accent-500: #c97228;
+  --color-accent-600: #a95a1b;
 
   --color-background-base: hsl(var(--bg));
   --color-background: hsl(var(--bg));
   --color-background-secondary: hsl(var(--bg2));
   --color-background-tertiary: hsl(var(--bg3));
+  --color-background-elevated: hsl(var(--bg-elevated));
   --color-card: hsl(var(--bg2));
   --color-foreground-base: hsl(var(--fg));
   --color-foreground: hsl(var(--fg));
@@ -28,15 +32,27 @@
   --color-foreground-muted: hsl(var(--fg3));
   --color-border: hsl(var(--bd));
 
+  /* Plan A Form Input Tokens */
+  --color-input: hsl(var(--input-bg));
+  --color-input-disabled: hsl(var(--input-disabled-bg));
+  --color-input-border: hsl(var(--bd-input));
+
+  /* Shared Table Surface Tokens (used across DenseDataTable & @petshop/ui DataListTable) */
+  --color-table-header: var(--table-header-bg);
+  --color-table-header-fg: var(--table-header-text);
+  --color-table-row-hover: var(--table-row-hover-bg);
+  --color-table-row-selected: var(--table-row-selected-bg);
+  --color-table-row-selected-hover: var(--table-row-selected-hover-bg);
+
   /* Surface aliases — bg-surface/bg-surface-secondary/bg-surface-hover */
   --color-surface: hsl(var(--bg2));
   --color-surface-secondary: hsl(var(--bg3));
   --color-surface-hover: hsl(var(--bg3));
 
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-error: #ef4444;
-  --color-info: #3b82f6;
+  --color-success: #196d43;
+  --color-warning: #b45309;
+  --color-error: #dc2626;
+  --color-info: #1d4ed8;
 
   --animate-fade-in: fadeIn 0.3s ease-in-out;
   --animate-slide-in: slideIn 0.3s ease-out;
@@ -80,48 +96,63 @@
 
 @layer base {
   :root {
-    --bg: 220 20% 96%;
-    --bg2: 210 20% 99%;
-    --bg3: 220 14% 91%;
-    --fg: 220 25% 12%;
-    --fg2: 220 15% 32%;
-    --fg3: 220 10% 48%;
-    --bd: 220 15% 82%;
+    /* Plan A: Flat Crisp Enterprise Light Surfaces (#F8FAFC canvas, #FFFFFF surface) */
+    --bg: 210 40% 98%;
+    --bg2: 0 0% 100%;
+    --bg3: 210 40% 96%;
+    --bg-elevated: 210 40% 98%;
+    --fg: 222 47% 11%;
+    --fg2: 215 25% 27%;
+    --fg3: 215 16% 47%;
+    --bd: 214 32% 91%;
+    --bd-input: 213 27% 84%;
+    --input-bg: 0 0% 100%;
+    --input-disabled-bg: 210 40% 96%;
+    --table-header-bg: #f4f6f8;
+    --table-header-text: #475569;
+    --table-row-hover-bg: #f8fafc;
+    --table-row-selected-bg: #edf7f1;
+    --table-row-selected-hover-bg: #e2f2e8;
     --radius: 0.75rem;
+    --layout-touch-target: 48px;
+    --bottom-nav-height: 56px;
 
     /* ── Animation duration variables (controlled by AnimationProvider) ── */
-    --dur-page: 300ms;
-    /* page / tab fade-in, slide-in */
-    --dur-modal: 200ms;
-    /* modal / drawer zoom-in */
-    --dur-hover: 150ms;
-    /* button, row hover transitions */
-    --dur-theme: 500ms;
-    /* body background-color (dark/light) */
+    --dur-page: 200ms;
+    --dur-modal: 180ms;
+    --dur-hover: 140ms;
+    --dur-theme: 300ms;
   }
 
-  /* Dark mode - Pro Max Solid Dark Slate */
+  /* Dark mode - Pro Max Solid Dark Slate (preserved & aligned with Plan A tokens) */
   .dark {
     --bg: 222 47% 11%;
-    /* #0B1121 -> Deep Slate Background */
     --bg2: 222 47% 13%;
-    /* #0f172a -> Sidebar / Card Background */
     --bg3: 222 47% 16%;
-    /* #1e293b -> Secondary Card Background */
+    --bg-elevated: 222 47% 15%;
     --fg: 210 40% 98%;
-    /* Clean white-blue text */
     --fg2: 215 20.2% 65.1%;
-    /* Muted text */
     --fg3: 215 16.3% 46.9%;
-    /* Very muted text */
-    --bd: 217 32.6% 17.5%;
-    /* Clean subtle border */
+    --bd: 217 32.6% 19%;
+    --bd-input: 217 25% 28%;
+    --input-bg: 222 47% 10%;
+    --input-disabled-bg: 222 40% 15%;
+    --table-header-bg: #16202c;
+    --table-header-text: #94a3b8;
+    --table-row-hover-bg: #1a2535;
+    --table-row-selected-bg: #132b22;
+    --table-row-selected-hover-bg: #18362b;
+    --color-table-header: #16202c;
+    --color-table-header-fg: #94a3b8;
+    --color-table-row-hover: #1a2535;
+    --color-table-row-selected: #132b22;
+    --color-table-row-selected-hover: #18362b;
   }
 
   /* Dark-theme overrides for native browser inputs */
-  .dark input[type="date"],
-  .dark input[type="time"],
-  .dark input[type="datetime-local"],
+  .dark input[type='date'],
+  .dark input[type='time'],
+  .dark input[type='datetime-local'],
   .dark select {
     color-scheme: dark;
   }
@@ -136,54 +167,70 @@
      IMPORTANT: Tailwind v4 @theme resolves hsl(var(--bg)) into static values on :root.
      So overriding --bg alone is NOT enough — must override the computed --color-* vars.
   */
-  body[data-pos-theme="dark"] {
+  body[data-pos-theme='dark'] {
     color-scheme: dark;
     /* raw tokens */
     --bg: 222 47% 11%;
     --bg2: 222 47% 13%;
     --bg3: 222 47% 16%;
+    --bg-elevated: 222 47% 15%;
     --fg: 210 40% 98%;
     --fg2: 215 20.2% 65.1%;
     --fg3: 215 16.3% 46.9%;
     --bd: 217 32.6% 17.5%;
+    --bd-input: 217 25% 28%;
+    --input-bg: 222 47% 10%;
+    --input-disabled-bg: 222 40% 15%;
     /* computed --color-* overrides (Tailwind v4 @theme tokens) */
     --color-background: hsl(222 47% 11%);
     --color-background-base: hsl(222 47% 11%);
     --color-background-secondary: hsl(222 47% 13%);
     --color-background-tertiary: hsl(222 47% 16%);
+    --color-background-elevated: hsl(222 47% 15%);
     --color-foreground: hsl(210 40% 98%);
     --color-foreground-base: hsl(210 40% 98%);
     --color-foreground-secondary: hsl(215 20.2% 65.1%);
     --color-foreground-muted: hsl(215 16.3% 46.9%);
     --color-border: hsl(217 32.6% 17.5%);
+    --color-input: hsl(222 47% 10%);
+    --color-input-disabled: hsl(222 40% 15%);
+    --color-input-border: hsl(217 25% 28%);
     --color-surface: hsl(222 47% 13%);
     --color-surface-secondary: hsl(222 47% 16%);
     --color-surface-hover: hsl(222 47% 16%);
   }
 
-  body[data-pos-theme="light"] {
+  body[data-pos-theme='light'] {
     color-scheme: light;
     /* raw tokens */
-    --bg: 220 20% 96%;
-    --bg2: 210 20% 99%;
-    --bg3: 220 14% 91%;
-    --fg: 220 25% 12%;
-    --fg2: 220 15% 32%;
-    --fg3: 220 10% 48%;
-    --bd: 220 15% 82%;
+    --bg: 210 40% 98%;
+    --bg2: 0 0% 100%;
+    --bg3: 210 40% 96%;
+    --bg-elevated: 210 40% 98%;
+    --fg: 222 47% 11%;
+    --fg2: 215 25% 27%;
+    --fg3: 215 16% 47%;
+    --bd: 214 32% 91%;
+    --bd-input: 213 27% 84%;
+    --input-bg: 0 0% 100%;
+    --input-disabled-bg: 210 40% 96%;
     /* computed --color-* overrides (Tailwind v4 @theme tokens) */
-    --color-background: hsl(220 20% 96%);
-    --color-background-base: hsl(220 20% 96%);
-    --color-background-secondary: hsl(210 20% 99%);
-    --color-background-tertiary: hsl(220 14% 91%);
-    --color-foreground: hsl(220 25% 12%);
-    --color-foreground-base: hsl(220 25% 12%);
-    --color-foreground-secondary: hsl(220 15% 32%);
-    --color-foreground-muted: hsl(220 10% 48%);
-    --color-border: hsl(220 15% 82%);
-    --color-surface: hsl(210 20% 99%);
-    --color-surface-secondary: hsl(220 14% 91%);
-    --color-surface-hover: hsl(220 14% 91%);
+    --color-background: hsl(210 40% 98%);
+    --color-background-base: hsl(210 40% 98%);
+    --color-background-secondary: hsl(0 0% 100%);
+    --color-background-tertiary: hsl(210 40% 96%);
+    --color-background-elevated: hsl(210 40% 98%);
+    --color-foreground: hsl(222 47% 11%);
+    --color-foreground-base: hsl(222 47% 11%);
+    --color-foreground-secondary: hsl(215 25% 27%);
+    --color-foreground-muted: hsl(215 16% 47%);
+    --color-border: hsl(214 32% 91%);
+    --color-input: hsl(0 0% 100%);
+    --color-input-disabled: hsl(210 40% 96%);
+    --color-input-border: hsl(213 27% 84%);
+    --color-surface: hsl(0 0% 100%);
+    --color-surface-secondary: hsl(210 40% 96%);
+    --color-surface-hover: hsl(210 40% 96%);
   }
 
   * {
@@ -234,88 +281,99 @@
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     border: 1px solid var(--color-border);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
   .liquid-button {
-    background: linear-gradient(135deg, var(--color-primary-500), var(--color-primary-600));
+    background-color: var(--color-primary-600);
     color: white;
-    box-shadow: 0 4px 15px 0 color-mix(in srgb, var(--color-primary-500) 40%, transparent);
-    transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    transition:
+      background-color 0.16s ease,
+      box-shadow 0.16s ease;
   }
 
   .liquid-button:hover {
-    box-shadow: 0 6px 20px 0 color-mix(in srgb, var(--color-primary-500) 60%, transparent);
-    transform: translateY(-2px);
+    background-color: var(--color-primary-700);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
   }
 
   .liquid-button:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 10px 0 color-mix(in srgb, var(--color-primary-500) 40%, transparent);
+    background-color: var(--color-primary-800);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
   }
 
-  /* Retro Grid Pattern */
+  /* Plan A: Neutralized retro grid pattern -> crisp flat canvas */
   .bg-grid-pattern {
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--color-foreground-muted) 10%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--color-foreground-muted) 10%, transparent) 1px, transparent 1px);
-    background-size: 32px 32px;
+    background-image: none;
+    background-color: var(--color-background-base);
+  }
+
+  /* Mobile Safe-Area Utilities (SMART-ERP-POS pattern) */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .adaptive-bottom-nav {
+    min-height: var(--bottom-nav-height, 56px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 
 @utility app-modal-overlay {
-  background-color: rgb(0 0 0 / 0.2);
+  background-color: rgb(15 23 42 / 0.45);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
 
 @layer components {
   .card {
-    @apply bg-background-secondary border border-border rounded-xl p-5;
+    @apply bg-background-secondary border-border rounded-xl border p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)];
   }
 
   .badge {
-    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap text-center;
+    @apply inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-center text-xs font-medium;
   }
 
   .badge-success {
-    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap text-center bg-success/15 text-success;
+    @apply bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300 inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-center text-xs font-medium;
   }
 
   .badge-warning {
-    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap text-center bg-warning/15 text-warning;
+    @apply inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-center text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300;
   }
 
   .badge-error {
-    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap text-center bg-error/15 text-error;
+    @apply inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2.5 py-0.5 text-center text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-300;
   }
 
   .badge-info {
-    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap text-center bg-info/15 text-info;
+    @apply inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full bg-sky-50 px-2.5 py-0.5 text-center text-xs font-medium text-sky-700 dark:bg-sky-500/15 dark:text-sky-300;
   }
 
   .badge-gray {
-    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap text-center bg-foreground-muted/15 text-foreground-muted;
+    @apply bg-background-tertiary text-foreground-secondary inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-center text-xs font-medium;
   }
 
   .badge-primary {
-    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap text-center bg-primary-500/15 text-primary-500;
+    @apply bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300 inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-center text-xs font-medium;
   }
 
   .badge-accent {
-    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap text-center bg-accent-500/15 text-accent-500;
+    @apply bg-accent-500/12 text-accent-600 dark:text-accent-400 inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-center text-xs font-medium;
   }
 
   .btn-primary {
-    @apply bg-primary-500 hover:bg-primary-600 text-white font-semibold rounded-lg flex items-center gap-1.5 transition-all;
+    @apply bg-primary-600 hover:bg-primary-700 flex items-center gap-1.5 rounded-lg font-semibold text-white transition-all;
   }
 
   .btn-outline {
-    @apply border border-border bg-background-secondary hover:bg-background-tertiary rounded-lg text-foreground font-medium flex items-center gap-1.5 transition-all;
+    @apply border-input-border bg-background-secondary hover:bg-background-tertiary text-foreground flex items-center gap-1.5 rounded-lg border font-medium transition-all;
   }
 
+  /* Plan A Standard Input: Crisp white surface, slate-300 border, brand green focus ring, clear disabled state */
   .form-input {
-    @apply w-full px-3 py-2.5 rounded-lg bg-background-tertiary border border-border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all text-sm;
+    @apply bg-input border-input-border text-foreground-base placeholder:text-foreground-muted/75 hover:border-foreground-muted/50 focus:ring-primary-500/20 focus:border-primary-500 disabled:bg-input-disabled disabled:text-foreground-muted read-only:bg-input-disabled read-only:text-foreground-secondary h-9 w-full rounded-lg border px-3 text-[13.5px] transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed;
   }
 
   .data-table {
@@ -323,35 +381,40 @@
   }
 
   .data-table thead tr {
-    @apply border-b border-border;
+    @apply border-border border-b;
   }
 
   .data-table thead th {
-    @apply px-4 py-3 text-left text-xs font-semibold text-foreground-muted uppercase tracking-wider;
+    @apply whitespace-nowrap px-3 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.03em];
     position: sticky;
     top: 0;
     z-index: 10;
-    background-color: hsl(var(--bg2));
+    background-color: var(--table-header-bg);
+    color: var(--table-header-text);
   }
 
   .data-table tbody tr {
-    @apply border-b border-border last:border-0 hover:bg-background-tertiary/50 transition-colors;
+    @apply border-border border-b transition-colors last:border-0;
+  }
+
+  .data-table tbody tr:hover {
+    background-color: var(--table-row-hover-bg);
   }
 
   .data-table tbody td {
-    @apply px-4 py-3 text-foreground;
+    @apply text-foreground px-4 py-3;
   }
 
   .page-header {
-    @apply flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6;
+    @apply mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center;
   }
 
   .page-title {
-    @apply text-2xl font-bold text-foreground;
+    @apply text-foreground text-2xl font-bold;
   }
 
   .page-subtitle {
-    @apply text-sm text-foreground-secondary mt-0.5;
+    @apply text-foreground-secondary mt-0.5 text-sm;
   }
 }
 
@@ -367,50 +430,80 @@
 
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--color-primary-500) 55%, var(--color-background-tertiary)) color-mix(in srgb, var(--color-background-secondary) 92%, transparent);
+    scrollbar-color: color-mix(
+        in srgb,
+        var(--color-primary-500) 45%,
+        var(--color-background-tertiary)
+      )
+      transparent;
   }
 
   .custom-scrollbar::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 7px;
+    height: 7px;
   }
 
   .custom-scrollbar::-webkit-scrollbar-track {
-    background: color-mix(in srgb, var(--color-background-secondary) 92%, transparent);
-    border-radius: 999px;
+    background: transparent;
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--color-primary-500) 55%, var(--color-background-tertiary));
+    background: color-mix(in srgb, var(--color-foreground-muted) 35%, transparent);
     border-radius: 999px;
-    border: 2px solid color-mix(in srgb, var(--color-background-secondary) 92%, transparent);
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--color-primary-500) 75%, var(--color-background-elevated));
+    background: color-mix(in srgb, var(--color-foreground-muted) 55%, transparent);
   }
 
   .custom-scrollbar::-webkit-scrollbar-corner {
-    background: color-mix(in srgb, var(--color-background-secondary) 92%, transparent);
+    background: transparent;
   }
 
   .text-gradient {
-    @apply bg-linear-to-r from-primary-400 to-accent-400 bg-clip-text text-transparent;
+    color: var(--color-primary-700);
+  }
+
+  .dark .text-gradient {
+    color: var(--color-primary-300);
   }
 
   .glow-primary {
-    box-shadow: 0 0 20px color-mix(in srgb, var(--color-primary-500) 25%, transparent);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
   }
 }
 
-/* POS Fullscreen overrides */
+/* Data-list viewport containment: pin PageTabs, FilterBar, thead & footer; scroll ONLY table body */
+main:has([data-datalist-page]) {
+  overflow: hidden !important;
+}
+
+main:has([data-datalist-page]) > [data-page-transition] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* POS Fullscreen overrides — MUST stay intact for /pos isolation */
 body:has([data-pos-viewport]) aside,
-body.pos-fullscreen aside {
+body.pos-fullscreen aside,
+body:has([data-pos-viewport]) [data-app-shell-sidebar],
+body.pos-fullscreen [data-app-shell-sidebar] {
   display: none !important;
 }
 
 body:has([data-pos-viewport]) header.glass-panel,
-body.pos-fullscreen header.glass-panel {
+body.pos-fullscreen header.glass-panel,
+body:has([data-pos-viewport]) [data-app-shell-header],
+body.pos-fullscreen [data-app-shell-header] {
+  display: none !important;
+}
+
+body:has([data-pos-viewport]) [data-mobile-bottom-nav],
+body.pos-fullscreen [data-mobile-bottom-nav] {
   display: none !important;
 }
 
@@ -427,11 +520,11 @@ body.pos-fullscreen main {
   }
 
   20% {
-    background-color: rgb(16 185 129 / 0.18);
+    background-color: color-mix(in srgb, var(--color-primary-500) 16%, transparent);
   }
 
   60% {
-    background-color: rgb(16 185 129 / 0.12);
+    background-color: color-mix(in srgb, var(--color-primary-500) 10%, transparent);
   }
 
   100% {
