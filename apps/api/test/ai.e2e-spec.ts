@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { CanActivate, ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -35,19 +36,19 @@ class AuthenticatedJwtGuard implements CanActivate {
 describe('AI authenticated API (e2e)', () => {
   let app: INestApplication;
   const aiService = {
-    chat: jest.fn(),
-    stream: jest.fn(),
-    executeTool: jest.fn(),
-    getRun: jest.fn(),
-    cancelRun: jest.fn(),
-    resumeRun: jest.fn(),
-    getConversations: jest.fn(),
+    chat: vi.fn(),
+    stream: vi.fn(),
+    executeTool: vi.fn(),
+    getRun: vi.fn(),
+    cancelRun: vi.fn(),
+    resumeRun: vi.fn(),
+    getConversations: vi.fn(),
   };
   const toolRegistry = {
-    list: jest.fn().mockReturnValue([{ name: 'search_products', riskLevel: 'low' }]),
+    list: vi.fn().mockReturnValue([{ name: 'search_products', riskLevel: 'low' }]),
   };
   const assignments = {
-    listActiveDefinitions: jest.fn().mockResolvedValue([]),
+    listActiveDefinitions: vi.fn().mockResolvedValue([]),
   };
 
   beforeAll(async () => {
@@ -59,9 +60,9 @@ describe('AI authenticated API (e2e)', () => {
         { provide: AiAssignmentService, useValue: assignments },
         {
           provide: AiCredentialsService,
-          useValue: { listActiveDefinitions: jest.fn().mockResolvedValue([]) },
+          useValue: { listActiveDefinitions: vi.fn().mockResolvedValue([]) },
         },
-        { provide: AiDefinitionService, useValue: { list: jest.fn().mockResolvedValue([]) } },
+        { provide: AiDefinitionService, useValue: { list: vi.fn().mockResolvedValue([]) } },
       ],
     })
       .overrideGuard(JwtGuard)
@@ -72,7 +73,7 @@ describe('AI authenticated API (e2e)', () => {
     await app.init();
   });
 
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => vi.clearAllMocks());
   afterAll(async () => app.close());
 
   it('passes the authenticated actor into chat and does not expose credentials', async () => {

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { INestApplication, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -52,18 +53,18 @@ class MockJwtGuard implements CanActivate {
 describe('AuthController (e2e)', () => {
   let app: INestApplication;
   const authService = {
-    login: jest.fn().mockResolvedValue(authResponse),
-    createSessionForUserId: jest.fn().mockResolvedValue(authResponse),
-    refreshTokens: jest.fn().mockResolvedValue({
+    login: vi.fn().mockResolvedValue(authResponse),
+    createSessionForUserId: vi.fn().mockResolvedValue(authResponse),
+    refreshTokens: vi.fn().mockResolvedValue({
       ...authResponse,
       accessToken: 'refreshed-access-token',
       refreshToken: 'refreshed-refresh-token',
     }),
-    logout: jest.fn().mockResolvedValue(undefined),
-    getMe: jest.fn().mockResolvedValue(authUser),
+    logout: vi.fn().mockResolvedValue(undefined),
+    getMe: vi.fn().mockResolvedValue(authUser),
   };
   const googleAuthService = {
-    getPublicConfig: jest.fn().mockResolvedValue({
+    getPublicConfig: vi.fn().mockResolvedValue({
       enabled: true,
       configured: true,
       clientId: 'google-client-id',
@@ -72,24 +73,24 @@ describe('AuthController (e2e)', () => {
       webAppBaseUrl: 'http://localhost:3000',
       callbackUrl: 'http://localhost:3001/api/auth/google/callback',
     }),
-    createAuthorizationUrl: jest
+    createAuthorizationUrl: vi
       .fn()
       .mockResolvedValue('https://accounts.google.com/o/oauth2/v2/auth'),
-    loginWithAuthorizationCode: jest.fn().mockResolvedValue(authResponse),
-    loginWithPopupAuthorizationCode: jest.fn().mockResolvedValue(authResponse),
-    linkUserWithAuthorizationCode: jest.fn().mockResolvedValue({
+    loginWithAuthorizationCode: vi.fn().mockResolvedValue(authResponse),
+    loginWithPopupAuthorizationCode: vi.fn().mockResolvedValue(authResponse),
+    linkUserWithAuthorizationCode: vi.fn().mockResolvedValue({
       id: 'user-1',
       googleId: 'google-1',
       googleEmail: 'admin@example.com',
       googleAvatar: 'https://avatar.test/a.png',
     }),
-    linkUserWithPopupAuthorizationCode: jest.fn().mockResolvedValue({
+    linkUserWithPopupAuthorizationCode: vi.fn().mockResolvedValue({
       id: 'user-1',
       googleId: 'google-1',
       googleEmail: 'admin@example.com',
       googleAvatar: 'https://avatar.test/a.png',
     }),
-    getWebAppBaseUrl: jest.fn().mockReturnValue('http://localhost:3000'),
+    getWebAppBaseUrl: vi.fn().mockReturnValue('http://localhost:3000'),
   };
 
   beforeAll(async () => {
@@ -115,7 +116,7 @@ describe('AuthController (e2e)', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     authService.login.mockResolvedValue(authResponse);
     authService.createSessionForUserId.mockResolvedValue(authResponse);
     authService.refreshTokens.mockResolvedValue({

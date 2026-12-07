@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { CanActivate, ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -47,28 +48,28 @@ describe('Tenant isolation HTTP contract (e2e)', () => {
   let app: INestApplication;
   const db = {
     promotion: {
-      findMany: jest.fn(({ where }: { where: { workspaceId?: string } }) =>
+      findMany: vi.fn(({ where }: { where: { workspaceId?: string } }) =>
         Promise.resolve([{ id: `${where.workspaceId}-promotion`, workspaceId: where.workspaceId }]),
       ),
-      findUnique: jest.fn(({ where }: { where: { id: string } }) =>
+      findUnique: vi.fn(({ where }: { where: { id: string } }) =>
         Promise.resolve(
           where.id === 'promotion-a' ? { id: 'promotion-a', workspaceId: 'workspace-a' } : null,
         ),
       ),
-      findFirst: jest.fn(({ where }: { where: { id: string; workspaceId?: string } }) =>
+      findFirst: vi.fn(({ where }: { where: { id: string; workspaceId?: string } }) =>
         Promise.resolve(
           where.id === 'promotion-a' && where.workspaceId === 'workspace-a'
             ? { id: 'promotion-a' }
             : null,
         ),
       ),
-      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+      create: vi.fn(({ data }: { data: Record<string, unknown> }) =>
         Promise.resolve({ id: 'promotion-b', ...data }),
       ),
-      update: jest.fn(),
+      update: vi.fn(),
     },
     promotionSchedule: {
-      createMany: jest.fn(),
+      createMany: vi.fn(),
     },
   };
 
@@ -86,7 +87,7 @@ describe('Tenant isolation HTTP contract (e2e)', () => {
     await app.init();
   });
 
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => vi.clearAllMocks());
   afterAll(async () => app.close());
 
   it('keeps list and create operations in the authenticated workspace', async () => {
