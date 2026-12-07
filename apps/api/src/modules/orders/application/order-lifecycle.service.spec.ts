@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { OrderLifecycleService } from './order-lifecycle.service.js';
 
@@ -5,33 +6,33 @@ describe('OrderLifecycleService', () => {
   const buildService = () => {
     const prisma = {
       order: {
-        findFirst: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: vi.fn(),
+        findUnique: vi.fn(),
       },
-      $transaction: jest.fn(),
-      groomingSession: { findUnique: jest.fn() },
-      hotelStay: { findUnique: jest.fn() },
+      $transaction: vi.fn(),
+      groomingSession: { findUnique: vi.fn() },
+      hotelStay: { findUnique: vi.fn() },
     };
-    const accessService = { assertOrderScope: jest.fn() };
-    const queryService = { findOne: jest.fn().mockResolvedValue({ id: 'order-1' }) };
+    const accessService = { assertOrderScope: vi.fn() };
+    const queryService = { findOne: vi.fn().mockResolvedValue({ id: 'order-1' }) };
     const paymentService = {
-      normalizePayments: jest.fn().mockResolvedValue([]),
-      buildOrderServiceTraceParts: jest.fn().mockReturnValue([]),
-      recordOrderPayments: jest.fn(),
-      resolvePaymentAccount: jest.fn(),
-      createOrderTransaction: jest.fn(),
-      updateCustomerDebt: jest.fn(),
-      incrementCustomerStats: jest.fn(),
+      normalizePayments: vi.fn().mockResolvedValue([]),
+      buildOrderServiceTraceParts: vi.fn().mockReturnValue([]),
+      recordOrderPayments: vi.fn(),
+      resolvePaymentAccount: vi.fn(),
+      createOrderTransaction: vi.fn(),
+      updateCustomerDebt: vi.fn(),
+      incrementCustomerStats: vi.fn(),
     };
-    const paymentIntentService = { expirePendingPaymentIntents: jest.fn() };
+    const paymentIntentService = { expirePendingPaymentIntents: vi.fn() };
     const inventoryService = {
-      deductProductBranchStock: jest.fn(),
-      restoreProductBranchStock: jest.fn(),
-      applyCompletedProductSalesDelta: jest.fn(),
+      deductProductBranchStock: vi.fn(),
+      restoreProductBranchStock: vi.fn(),
+      applyCompletedProductSalesDelta: vi.fn(),
     };
     const timelineService = {
-      createTimelineEntry: jest.fn(),
-      createStockExportTimelineEntry: jest.fn(),
+      createTimelineEntry: vi.fn(),
+      createStockExportTimelineEntry: vi.fn(),
     };
 
     return {
@@ -77,7 +78,7 @@ describe('OrderLifecycleService', () => {
     });
     prisma.$transaction.mockImplementation(async (callback: any) =>
       callback({
-        order: { update: jest.fn() },
+        order: { update: vi.fn() },
       }),
     );
 
@@ -116,11 +117,11 @@ describe('OrderLifecycleService', () => {
         },
       ],
     });
-    const orderUpdate = jest.fn();
+    const orderUpdate = vi.fn();
     prisma.$transaction.mockImplementation(async (callback: any) =>
       callback({
         order: { update: orderUpdate },
-        orderItem: { update: jest.fn() },
+        orderItem: { update: vi.fn() },
       }),
     );
 
@@ -165,11 +166,11 @@ describe('OrderLifecycleService', () => {
         },
       ],
     });
-    const orderUpdate = jest.fn();
+    const orderUpdate = vi.fn();
     prisma.$transaction.mockImplementation(async (callback: any) =>
       callback({
         order: { update: orderUpdate },
-        orderItem: { update: jest.fn() },
+        orderItem: { update: vi.fn() },
       }),
     );
 
@@ -245,10 +246,10 @@ describe('OrderLifecycleService', () => {
         },
       ],
     });
-    const orderUpdate = jest.fn();
-    const orderItemUpdate = jest.fn();
-    const groomingUpdate = jest.fn();
-    const hotelUpdate = jest.fn();
+    const orderUpdate = vi.fn();
+    const orderItemUpdate = vi.fn();
+    const groomingUpdate = vi.fn();
+    const hotelUpdate = vi.fn();
     prisma.$transaction.mockImplementation(async (callback: any) =>
       callback({
         order: { update: orderUpdate },
@@ -297,13 +298,13 @@ describe('OrderLifecycleService', () => {
         },
       ],
     });
-    const orderUpdate = jest.fn();
-    const groomingUpdate = jest.fn();
-    const hotelUpdate = jest.fn();
+    const orderUpdate = vi.fn();
+    const groomingUpdate = vi.fn();
+    const hotelUpdate = vi.fn();
     prisma.$transaction.mockImplementation(async (callback: any) =>
       callback({
         order: { update: orderUpdate },
-        orderItem: { update: jest.fn() },
+        orderItem: { update: vi.fn() },
         groomingSession: { update: groomingUpdate },
         hotelStay: { update: hotelUpdate },
       }),
@@ -380,12 +381,12 @@ describe('OrderLifecycleService', () => {
         },
       ],
     });
-    const groomingUpdate = jest.fn();
-    const hotelUpdate = jest.fn();
+    const groomingUpdate = vi.fn();
+    const hotelUpdate = vi.fn();
     prisma.$transaction.mockImplementation(async (callback: any) =>
       callback({
-        order: { update: jest.fn() },
-        orderItem: { update: jest.fn() },
+        order: { update: vi.fn() },
+        orderItem: { update: vi.fn() },
         groomingSession: { update: groomingUpdate },
         hotelStay: { update: hotelUpdate },
       }),
@@ -441,10 +442,10 @@ describe('OrderLifecycleService', () => {
         },
       ],
     });
-    const orderUpdate = jest.fn();
-    const groomingUpdate = jest.fn();
-    const hotelUpdate = jest.fn();
-    const orderItemUpdate = jest.fn();
+    const orderUpdate = vi.fn();
+    const groomingUpdate = vi.fn();
+    const hotelUpdate = vi.fn();
+    const orderItemUpdate = vi.fn();
     prisma.$transaction.mockImplementation(async (callback: any) =>
       callback({
         order: { update: orderUpdate },

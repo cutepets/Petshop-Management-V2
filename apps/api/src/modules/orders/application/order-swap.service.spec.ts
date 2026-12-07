@@ -1,31 +1,32 @@
+import { vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { OrderSwapService } from './order-swap.service.js';
 
 describe('OrderSwapService', () => {
   const buildService = () => {
     const prisma = {
-      order: { findUnique: jest.fn(), findFirst: jest.fn() },
-      productVariant: { findUnique: jest.fn() },
-      pet: { findUnique: jest.fn() },
-      spaPriceRule: { findUnique: jest.fn() },
-      service: { findFirst: jest.fn() },
-      $transaction: jest.fn(),
+      order: { findUnique: vi.fn(), findFirst: vi.fn() },
+      productVariant: { findUnique: vi.fn() },
+      pet: { findUnique: vi.fn() },
+      spaPriceRule: { findUnique: vi.fn() },
+      service: { findFirst: vi.fn() },
+      $transaction: vi.fn(),
     };
-    const accessService = { assertOrderScope: jest.fn() };
+    const accessService = { assertOrderScope: vi.fn() };
     const orderItemService = {
-      getGroomingOrderItemRole: jest.fn().mockReturnValue('MAIN'),
-      getGroomingOrderItemSnapshot: jest
+      getGroomingOrderItemRole: vi.fn().mockReturnValue('MAIN'),
+      getGroomingOrderItemSnapshot: vi
         .fn()
         .mockReturnValue({ pricingRuleId: 'rule-1', weightAtBooking: 5 }),
     };
     const paymentHelperService = {
-      calculatePaymentStatus: jest.fn().mockReturnValue('PAID'),
-      calculateRemainingAmount: jest.fn().mockReturnValue(0),
+      calculatePaymentStatus: vi.fn().mockReturnValue('PAID'),
+      calculateRemainingAmount: vi.fn().mockReturnValue(0),
     };
-    const paymentService = { resolvePaymentAccount: jest.fn(), createOrderTransaction: jest.fn() };
-    const queryService = { findOne: jest.fn().mockResolvedValue({ id: 'order-1' }) };
-    const syncService = { refreshGroomingSessionFromOrderItems: jest.fn() };
-    const timelineService = { createTimelineEntry: jest.fn() };
+    const paymentService = { resolvePaymentAccount: vi.fn(), createOrderTransaction: vi.fn() };
+    const queryService = { findOne: vi.fn().mockResolvedValue({ id: 'order-1' }) };
+    const syncService = { refreshGroomingSessionFromOrderItems: vi.fn() };
+    const timelineService = { createTimelineEntry: vi.fn() };
 
     return {
       prisma,

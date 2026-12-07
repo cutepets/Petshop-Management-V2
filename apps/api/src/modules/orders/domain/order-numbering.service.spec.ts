@@ -1,16 +1,17 @@
+import { vi } from 'vitest';
 import { OrderNumberingService } from './order-numbering.service.js';
 
 describe('OrderNumberingService', () => {
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('generates the next order number from the highest existing daily sequence', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-04-28T10:00:00.000Z'));
+    vi.useFakeTimers().setSystemTime(new Date('2026-04-28T10:00:00.000Z'));
 
     const prisma = {
       order: {
-        findFirst: jest.fn().mockResolvedValue({ orderNumber: 'DH260428009' }),
+        findFirst: vi.fn().mockResolvedValue({ orderNumber: 'DH260428009' }),
       },
     };
     const service = new OrderNumberingService();

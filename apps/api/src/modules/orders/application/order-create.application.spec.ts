@@ -1,16 +1,17 @@
+import { vi } from 'vitest';
 import { applyCreateOrderPostActions } from './order-create.application';
 
 describe('order-create.application', () => {
   it('delegates create-order side effects to injected handlers', async () => {
     const deps = {
-      handleQuickProductItem: jest.fn().mockResolvedValue(undefined),
-      syncGroomingSession: jest.fn().mockResolvedValue('session-1'),
-      syncHotelStay: jest.fn().mockResolvedValue('stay-1'),
-      syncGroupedHotelStay: jest.fn().mockResolvedValue(undefined),
-      recordInitialPayments: jest.fn().mockResolvedValue(undefined),
-      incrementCustomerStats: jest.fn().mockResolvedValue(undefined),
-      applyCompletedProductSalesDelta: jest.fn().mockResolvedValue(undefined),
-      createQuickStockExportTimeline: jest.fn().mockResolvedValue(undefined),
+      handleQuickProductItem: vi.fn().mockResolvedValue(undefined),
+      syncGroomingSession: vi.fn().mockResolvedValue('session-1'),
+      syncHotelStay: vi.fn().mockResolvedValue('stay-1'),
+      syncGroupedHotelStay: vi.fn().mockResolvedValue(undefined),
+      recordInitialPayments: vi.fn().mockResolvedValue(undefined),
+      incrementCustomerStats: vi.fn().mockResolvedValue(undefined),
+      applyCompletedProductSalesDelta: vi.fn().mockResolvedValue(undefined),
+      createQuickStockExportTimeline: vi.fn().mockResolvedValue(undefined),
     };
 
     await applyCreateOrderPostActions(

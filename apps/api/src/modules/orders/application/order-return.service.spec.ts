@@ -1,3 +1,4 @@
+import { vi, type Mock } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { OrderReturnService } from './order-return.service.js';
 
@@ -5,35 +6,35 @@ describe('OrderReturnService', () => {
   const buildService = () => {
     const prisma = {
       order: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn(),
+        findUnique: vi.fn(),
+        findFirst: vi.fn(),
       },
-      $transaction: jest.fn(),
-      systemConfig: { findFirst: jest.fn() },
+      $transaction: vi.fn(),
+      systemConfig: { findFirst: vi.fn() },
     };
-    const accessService = { assertOrderScope: jest.fn() };
-    const numberingService = { generateOrderNumber: jest.fn() };
+    const accessService = { assertOrderScope: vi.fn() };
+    const numberingService = { generateOrderNumber: vi.fn() };
     const orderItemService = {
-      validateAndNormalizeCreateItems: jest.fn(),
-      buildOrderItemData: jest.fn(),
+      validateAndNormalizeCreateItems: vi.fn(),
+      buildOrderItemData: vi.fn(),
     };
     const inventoryService = {
-      restoreProductBranchStock: jest.fn(),
-      deductProductBranchStock: jest.fn(),
+      restoreProductBranchStock: vi.fn(),
+      deductProductBranchStock: vi.fn(),
     };
     const timelineService = {
-      createTimelineEntry: jest.fn(),
-      createStockExportTimelineEntry: jest.fn(),
+      createTimelineEntry: vi.fn(),
+      createStockExportTimelineEntry: vi.fn(),
     };
     const paymentService = {
-      resolvePaymentAccount: jest.fn().mockResolvedValue({
+      resolvePaymentAccount: vi.fn().mockResolvedValue({
         paymentMethod: 'CASH',
         paymentAccountId: null,
         paymentAccountLabel: null,
       }),
-      getPaymentLabel: jest.fn().mockReturnValue('Tiền mặt'),
-      createOrderTransaction: jest.fn().mockResolvedValue({ id: 'tx-1' }),
-      updateCustomerDebt: jest.fn().mockResolvedValue(undefined),
+      getPaymentLabel: vi.fn().mockReturnValue('Tiền mặt'),
+      createOrderTransaction: vi.fn().mockResolvedValue({ id: 'tx-1' }),
+      updateCustomerDebt: vi.fn().mockResolvedValue(undefined),
     };
 
     return {
@@ -80,11 +81,11 @@ describe('OrderReturnService', () => {
     });
     prisma.$transaction.mockImplementation(async (callback: any) =>
       callback({
-        groomingSession: { update: jest.fn() },
-        hotelStay: { findUnique: jest.fn(), update: jest.fn() },
-        orderItem: { delete: jest.fn() },
+        groomingSession: { update: vi.fn() },
+        hotelStay: { findUnique: vi.fn(), update: vi.fn() },
+        orderItem: { delete: vi.fn() },
         order: {
-          update: jest
+          update: vi
             .fn()
             .mockResolvedValue({ id: 'order-1', total: 19_000, remainingAmount: 9_000 }),
         },
@@ -123,15 +124,15 @@ describe('OrderReturnService', () => {
       ],
     };
     prisma.order.findFirst.mockResolvedValue(order);
-    (prisma.systemConfig.findFirst as jest.Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
+    (prisma.systemConfig.findFirst as Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
     const tx = {
       orderReturnRequest: {
-        findMany: jest.fn().mockResolvedValue([]),
-        create: jest.fn().mockResolvedValue({ id: 'return-1', items: [] }),
+        findMany: vi.fn().mockResolvedValue([]),
+        create: vi.fn().mockResolvedValue({ id: 'return-1', items: [] }),
       },
-      order: { update: jest.fn().mockResolvedValue({ id: 'order-1' }) },
+      order: { update: vi.fn().mockResolvedValue({ id: 'order-1' }) },
     };
-    (prisma as any).orderReturnRequest = { findMany: jest.fn().mockResolvedValue([]) };
+    (prisma as any).orderReturnRequest = { findMany: vi.fn().mockResolvedValue([]) };
     prisma.$transaction.mockImplementation(async (callback: any) => callback(tx));
 
     await service.createReturnRequest(
@@ -193,15 +194,15 @@ describe('OrderReturnService', () => {
       ],
     };
     prisma.order.findFirst.mockResolvedValue(order);
-    (prisma.systemConfig.findFirst as jest.Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
+    (prisma.systemConfig.findFirst as Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
     const tx = {
       orderReturnRequest: {
-        findMany: jest.fn().mockResolvedValue([]),
-        create: jest.fn().mockResolvedValue({ id: 'return-1', items: [] }),
+        findMany: vi.fn().mockResolvedValue([]),
+        create: vi.fn().mockResolvedValue({ id: 'return-1', items: [] }),
       },
-      order: { update: jest.fn().mockResolvedValue({ id: 'order-1' }) },
+      order: { update: vi.fn().mockResolvedValue({ id: 'order-1' }) },
     };
-    (prisma as any).orderReturnRequest = { findMany: jest.fn().mockResolvedValue([]) };
+    (prisma as any).orderReturnRequest = { findMany: vi.fn().mockResolvedValue([]) };
     prisma.$transaction.mockImplementation(async (callback: any) => callback(tx));
 
     await service.createReturnRequest(
@@ -235,7 +236,7 @@ describe('OrderReturnService', () => {
       items: [],
     });
     (prisma as any).orderReturnRequest = {
-      findFirst: jest.fn().mockResolvedValue(existingRequest),
+      findFirst: vi.fn().mockResolvedValue(existingRequest),
     };
 
     const result = await service.createReturnRequest(
@@ -288,14 +289,14 @@ describe('OrderReturnService', () => {
       ],
     };
     prisma.order.findFirst.mockResolvedValue(order);
-    (prisma.systemConfig.findFirst as jest.Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
-    (prisma as any).orderReturnRequest = { findMany: jest.fn().mockResolvedValue([]) };
+    (prisma.systemConfig.findFirst as Mock).mockResolvedValue({ orderReturnWindowDays: 7 });
+    (prisma as any).orderReturnRequest = { findMany: vi.fn().mockResolvedValue([]) };
     const tx = {
       orderReturnRequest: {
-        create: jest.fn().mockResolvedValue({ id: 'return-1', items: [] }),
+        create: vi.fn().mockResolvedValue({ id: 'return-1', items: [] }),
       },
       order: {
-        update: jest.fn().mockResolvedValue({ id: 'order-1', status: 'PARTIALLY_REFUNDED' }),
+        update: vi.fn().mockResolvedValue({ id: 'order-1', status: 'PARTIALLY_REFUNDED' }),
       },
     };
     prisma.$transaction.mockImplementation(async (callback: any) => callback(tx));

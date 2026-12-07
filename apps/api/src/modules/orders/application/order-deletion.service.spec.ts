@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import { OrderDeletionService } from './order-deletion.service.js';
 
@@ -11,7 +12,7 @@ describe('OrderDeletionService', () => {
 
   it('uses the shared bulk delete runner through deleteOrderCascade', async () => {
     const service = new OrderDeletionService({} as any, {} as any);
-    jest.spyOn(service, 'deleteOrderCascade').mockResolvedValue({
+    vi.spyOn(service, 'deleteOrderCascade').mockResolvedValue({
       success: true,
       deletedIds: ['order-1'],
       deletedOrderNumbers: ['DH1'],

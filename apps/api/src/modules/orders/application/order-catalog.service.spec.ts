@@ -1,21 +1,22 @@
+import { vi } from 'vitest';
 import { OrderCatalogService } from './order-catalog.service.js';
 
 describe('OrderCatalogService', () => {
   const buildDb = () => ({
     product: {
-      findMany: jest.fn(),
+      findMany: vi.fn(),
     },
     service: {
-      findMany: jest.fn(),
+      findMany: vi.fn(),
     },
     productSalesDaily: {
-      groupBy: jest.fn(),
+      groupBy: vi.fn(),
     },
     combo: {
-      findMany: jest.fn(),
+      findMany: vi.fn(),
     },
     branchStock: {
-      findMany: jest.fn(),
+      findMany: vi.fn(),
     },
   });
 

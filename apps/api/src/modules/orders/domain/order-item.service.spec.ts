@@ -1,15 +1,16 @@
+import { vi } from 'vitest';
 import { OrderItemService } from './order-item.service.js';
 
 describe('OrderItemService Combo snapshots', () => {
   it('normalizes a legacy product-shaped combo before product validation', async () => {
     const tx = {
-      product: { findMany: jest.fn().mockResolvedValue([]) },
-      productVariant: { findMany: jest.fn().mockResolvedValue([]) },
-      service: { findMany: jest.fn().mockResolvedValue([]) },
-      serviceVariant: { findMany: jest.fn().mockResolvedValue([]) },
-      combo: { findMany: jest.fn().mockResolvedValue([{ id: 'combo-1' }]) },
+      product: { findMany: vi.fn().mockResolvedValue([]) },
+      productVariant: { findMany: vi.fn().mockResolvedValue([]) },
+      service: { findMany: vi.fn().mockResolvedValue([]) },
+      serviceVariant: { findMany: vi.fn().mockResolvedValue([]) },
+      combo: { findMany: vi.fn().mockResolvedValue([{ id: 'combo-1' }]) },
       comboVersion: {
-        findMany: jest
+        findMany: vi
           .fn()
           .mockResolvedValue([{ id: 'version-1', comboId: 'combo-1', version: 1, components: [] }]),
       },
@@ -35,10 +36,10 @@ describe('OrderItemService Combo snapshots', () => {
   });
 
   it('snapshots fixed component quantities per Combo line', async () => {
-    const createMany = jest.fn();
+    const createMany = vi.fn();
     const tx = {
       comboVersion: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'version-1',
             components: [

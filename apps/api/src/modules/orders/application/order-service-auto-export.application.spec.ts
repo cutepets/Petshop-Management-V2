@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { autoExportPaidServiceOnlyOrder } from './order-service-auto-export.application';
 
 describe('autoExportPaidServiceOnlyOrder', () => {
@@ -5,7 +6,7 @@ describe('autoExportPaidServiceOnlyOrder', () => {
     const now = new Date('2026-04-28T10:00:00.000Z');
     const db = {
       order: {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: vi.fn().mockResolvedValue({
           id: 'order-1',
           status: 'PROCESSING',
           paymentStatus: 'PAID',
@@ -20,10 +21,10 @@ describe('autoExportPaidServiceOnlyOrder', () => {
             },
           ],
         }),
-        update: jest.fn(),
+        update: vi.fn(),
       },
       orderTimeline: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     };
 
@@ -66,7 +67,7 @@ describe('autoExportPaidServiceOnlyOrder', () => {
   it('does not auto-export when the order still has physical products', async () => {
     const db = {
       order: {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: vi.fn().mockResolvedValue({
           id: 'order-1',
           status: 'PROCESSING',
           paymentStatus: 'PAID',
@@ -76,10 +77,10 @@ describe('autoExportPaidServiceOnlyOrder', () => {
             { id: 'item-2', type: 'product', productId: 'product-1', isTemp: false },
           ],
         }),
-        update: jest.fn(),
+        update: vi.fn(),
       },
       orderTimeline: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     };
 

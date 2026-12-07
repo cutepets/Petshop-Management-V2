@@ -1,9 +1,10 @@
+import { vi } from 'vitest';
 import { PromotionsService } from './promotions.service';
 
 describe('PromotionsService', () => {
   it('scopes promotion listing to the actor workspace', async () => {
     const db: any = {
-      promotion: { findMany: jest.fn().mockResolvedValue([]) },
+      promotion: { findMany: vi.fn().mockResolvedValue([]) },
     };
     const service = new PromotionsService(db, {} as any);
 
@@ -17,20 +18,20 @@ describe('PromotionsService', () => {
   it('creates promotion schedules and optional voucher batch after creating a voucher promotion', async () => {
     const db: any = {
       promotion: {
-        create: jest.fn().mockResolvedValue({ id: 'promo-1', code: 'PET10' }),
-        findUnique: jest.fn().mockResolvedValue({ id: 'promo-1' }),
-        findFirst: jest.fn().mockResolvedValue({ id: 'promo-1' }),
+        create: vi.fn().mockResolvedValue({ id: 'promo-1', code: 'PET10' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'promo-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'promo-1' }),
       },
       promotionSchedule: {
-        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        createMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
-      $transaction: jest.fn(async (callback: any) =>
+      $transaction: vi.fn(async (callback: any) =>
         callback({
           promotionVoucherBatch: {
-            create: jest.fn().mockResolvedValue({ id: 'batch-1' }),
+            create: vi.fn().mockResolvedValue({ id: 'batch-1' }),
           },
           promotionVoucherCode: {
-            createMany: jest.fn().mockResolvedValue({ count: 2 }),
+            createMany: vi.fn().mockResolvedValue({ count: 2 }),
           },
         }),
       ),

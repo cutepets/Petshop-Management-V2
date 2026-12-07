@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { OrderUpdateService } from './order-update.service.js';
 
@@ -5,24 +6,24 @@ describe('OrderUpdateService', () => {
   const buildService = () => {
     const prisma = {
       order: {
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
-      $transaction: jest.fn(),
+      $transaction: vi.fn(),
     };
-    const accessService = { assertOrderScope: jest.fn() };
+    const accessService = { assertOrderScope: vi.fn() };
     const orderItemService = {
-      calculateOrderSubtotal: jest.fn().mockReturnValue(10_000),
-      validateAndNormalizeCreateItems: jest.fn(),
-      buildOrderItemData: jest.fn(),
-      buildHotelOrderItemPricingSnapshot: jest.fn(),
+      calculateOrderSubtotal: vi.fn().mockReturnValue(10_000),
+      validateAndNormalizeCreateItems: vi.fn(),
+      buildOrderItemData: vi.fn(),
+      buildHotelOrderItemPricingSnapshot: vi.fn(),
     };
-    const numberingService = { generateHotelStayCode: jest.fn() };
-    const paymentHelperService = { calculatePaymentStatus: jest.fn().mockReturnValue('UNPAID') };
-    const queryService = { findOne: jest.fn().mockResolvedValue({ id: 'order-1' }) };
+    const numberingService = { generateHotelStayCode: vi.fn() };
+    const paymentHelperService = { calculatePaymentStatus: vi.fn().mockReturnValue('UNPAID') };
+    const queryService = { findOne: vi.fn().mockResolvedValue({ id: 'order-1' }) };
     const syncService = {
-      syncGroomingSession: jest.fn(),
-      syncHotelStay: jest.fn(),
-      syncGroupedHotelStay: jest.fn(),
+      syncGroomingSession: vi.fn(),
+      syncHotelStay: vi.fn(),
+      syncGroupedHotelStay: vi.fn(),
     };
 
     return {
@@ -84,31 +85,31 @@ describe('OrderUpdateService', () => {
     });
     const tx = {
       branch: {
-        findUnique: jest
+        findUnique: vi
           .fn()
           .mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1', isMain: false }),
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
       },
       hotelStay: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'stay-1' }),
-        update: jest.fn(),
+        findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'stay-1' }),
+        update: vi.fn(),
       },
       orderItem: {
-        findMany: jest.fn().mockResolvedValue([]),
-        create: jest
+        findMany: vi.fn().mockResolvedValue([]),
+        create: vi
           .fn()
           .mockResolvedValueOnce({ id: 'item-1' })
           .mockResolvedValueOnce({ id: 'item-2' }),
-        update: jest.fn(),
-        delete: jest.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
       },
       order: {
-        update: jest.fn().mockResolvedValue({ id: 'order-1' }),
+        update: vi.fn().mockResolvedValue({ id: 'order-1' }),
       },
     };
     prisma.$transaction.mockImplementation(async (callback: any) => callback(tx));
@@ -203,16 +204,16 @@ describe('OrderUpdateService', () => {
     });
     const tx = {
       branch: {
-        findUnique: jest
+        findUnique: vi
           .fn()
           .mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1', isMain: false }),
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Gogi' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Gogi' }),
       },
       hotelStay: {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: vi.fn().mockResolvedValue({
           id: 'stay-1',
           status: 'CHECKED_IN',
           chargeLines: [
@@ -227,21 +228,21 @@ describe('OrderUpdateService', () => {
             },
           ],
         }),
-        findFirst: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
+        findFirst: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
       },
       orderItem: {
-        findMany: jest
+        findMany: vi
           .fn()
           .mockResolvedValueOnce([{ id: 'item-1', hotelStayId: 'stay-1' }])
           .mockResolvedValueOnce([{ subtotal: 245_000 }]),
-        create: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
       },
       order: {
-        update: jest.fn().mockResolvedValue({ id: 'order-1' }),
+        update: vi.fn().mockResolvedValue({ id: 'order-1' }),
       },
     };
     prisma.$transaction.mockImplementation(async (callback: any) => callback(tx));

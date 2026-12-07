@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { OrdersService } from './orders.service';
 
 describe('OrdersService facade', () => {
@@ -16,55 +17,55 @@ describe('OrdersService facade', () => {
 
   beforeEach(() => {
     catalog = {
-      getProducts: jest.fn().mockResolvedValue(['product']),
-      getServices: jest.fn().mockResolvedValue(['service']),
+      getProducts: vi.fn().mockResolvedValue(['product']),
+      getServices: vi.fn().mockResolvedValue(['service']),
     };
     query = {
-      findAll: jest.fn().mockResolvedValue({ data: [] }),
-      findOne: jest.fn().mockResolvedValue({ id: 'order-1' }),
+      findAll: vi.fn().mockResolvedValue({ data: [] }),
+      findOne: vi.fn().mockResolvedValue({ id: 'order-1' }),
     };
     createService = {
-      createOrder: jest.fn().mockResolvedValue({ id: 'order-created' }),
+      createOrder: vi.fn().mockResolvedValue({ id: 'order-created' }),
     };
     updateService = {
-      updateOrder: jest.fn().mockResolvedValue({ id: 'order-updated' }),
+      updateOrder: vi.fn().mockResolvedValue({ id: 'order-updated' }),
     };
     payments = {
-      payOrder: jest.fn().mockResolvedValue({ id: 'order-paid' }),
+      payOrder: vi.fn().mockResolvedValue({ id: 'order-paid' }),
     };
     paymentIntents = {
-      listPaymentIntents: jest.fn().mockResolvedValue([]),
-      getPaymentIntentByCode: jest.fn().mockResolvedValue({ code: 'PI1' }),
-      createPaymentIntent: jest.fn().mockResolvedValue({ code: 'PI2' }),
-      confirmPaymentIntentPaidFromWebhook: jest.fn().mockResolvedValue({ outcome: 'APPLIED' }),
+      listPaymentIntents: vi.fn().mockResolvedValue([]),
+      getPaymentIntentByCode: vi.fn().mockResolvedValue({ code: 'PI1' }),
+      createPaymentIntent: vi.fn().mockResolvedValue({ code: 'PI2' }),
+      confirmPaymentIntentPaidFromWebhook: vi.fn().mockResolvedValue({ outcome: 'APPLIED' }),
     };
     lifecycle = {
-      completeOrder: jest.fn().mockResolvedValue({ id: 'order-completed' }),
-      cancelOrder: jest.fn().mockResolvedValue({ id: 'order-cancelled' }),
-      approveOrder: jest.fn().mockResolvedValue({ id: 'order-approved' }),
-      exportStock: jest.fn().mockResolvedValue({ id: 'order-exported' }),
-      settleOrder: jest.fn().mockResolvedValue({ id: 'order-settled' }),
+      completeOrder: vi.fn().mockResolvedValue({ id: 'order-completed' }),
+      cancelOrder: vi.fn().mockResolvedValue({ id: 'order-cancelled' }),
+      approveOrder: vi.fn().mockResolvedValue({ id: 'order-approved' }),
+      exportStock: vi.fn().mockResolvedValue({ id: 'order-exported' }),
+      settleOrder: vi.fn().mockResolvedValue({ id: 'order-settled' }),
     };
     returns = {
-      refundOrder: jest.fn().mockResolvedValue({ id: 'order-refunded' }),
-      removeOrderItem: jest.fn().mockResolvedValue({ id: 'order-item-removed' }),
-      createReturnRequest: jest.fn().mockResolvedValue({ returnRequest: { id: 'return-1' } }),
+      refundOrder: vi.fn().mockResolvedValue({ id: 'order-refunded' }),
+      removeOrderItem: vi.fn().mockResolvedValue({ id: 'order-item-removed' }),
+      createReturnRequest: vi.fn().mockResolvedValue({ returnRequest: { id: 'return-1' } }),
     };
     deletions = {
-      deleteOrderCascade: jest.fn().mockResolvedValue({
+      deleteOrderCascade: vi.fn().mockResolvedValue({
         success: true,
         deletedIds: ['order-1'],
         deletedOrderNumbers: ['DH1'],
       }),
-      bulkDeleteOrders: jest.fn().mockResolvedValue({ success: true }),
+      bulkDeleteOrders: vi.fn().mockResolvedValue({ success: true }),
     };
     swaps = {
-      swapTempItem: jest.fn().mockResolvedValue({ id: 'order-swapped-temp' }),
-      swapGroomingService: jest.fn().mockResolvedValue({ id: 'order-swapped-grooming' }),
+      swapTempItem: vi.fn().mockResolvedValue({ id: 'order-swapped-temp' }),
+      swapGroomingService: vi.fn().mockResolvedValue({ id: 'order-swapped-grooming' }),
     };
     timeline = {
-      getOrderTimeline: jest.fn().mockResolvedValue([]),
-      getTimeline: jest.fn().mockResolvedValue([]),
+      getOrderTimeline: vi.fn().mockResolvedValue([]),
+      getTimeline: vi.fn().mockResolvedValue([]),
     };
 
     service = new OrdersService(

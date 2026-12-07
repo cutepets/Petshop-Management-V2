@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ShiftsService } from './shifts.service';
 
@@ -24,19 +25,19 @@ function makeShift(overrides: Record<string, any> = {}) {
 function makeDb(shift: Record<string, any>) {
   return {
     shiftSession: {
-      findUnique: jest.fn().mockResolvedValue(shift),
-      update: jest.fn().mockImplementation(async ({ data }) => ({ ...shift, ...data })),
+      findUnique: vi.fn().mockResolvedValue(shift),
+      update: vi.fn().mockImplementation(async ({ data }) => ({ ...shift, ...data })),
     },
     paymentMethod: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'cash-method', name: 'CASH', type: 'CASH' }]),
+      findMany: vi.fn().mockResolvedValue([{ id: 'cash-method', name: 'CASH', type: 'CASH' }]),
     },
     transaction: {
-      findMany: jest.fn().mockResolvedValue([]),
+      findMany: vi.fn().mockResolvedValue([]),
     },
     cashVaultEntry: {
-      findUnique: jest.fn().mockResolvedValue(null),
-      findFirst: jest.fn().mockResolvedValue(null),
-      upsert: jest.fn().mockResolvedValue({ id: 'vault-1' }),
+      findUnique: vi.fn().mockResolvedValue(null),
+      findFirst: vi.fn().mockResolvedValue(null),
+      upsert: vi.fn().mockResolvedValue({ id: 'vault-1' }),
     },
   };
 }

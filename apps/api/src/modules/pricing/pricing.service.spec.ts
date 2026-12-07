@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { PricingService } from './pricing.service';
 
 describe('PricingService pricing configuration', () => {
@@ -6,25 +7,25 @@ describe('PricingService pricing configuration', () => {
 
   beforeEach(() => {
     db = {
-      $executeRawUnsafe: jest.fn(),
-      $queryRawUnsafe: jest.fn(),
+      $executeRawUnsafe: vi.fn(),
+      $queryRawUnsafe: vi.fn(),
       serviceWeightBand: {
-        findMany: jest.fn(),
+        findMany: vi.fn(),
       },
       spaPriceRule: {
-        findMany: jest.fn(),
-        updateMany: jest.fn(),
+        findMany: vi.fn(),
+        updateMany: vi.fn(),
       },
       hotelPriceRule: {
-        findMany: jest.fn(),
+        findMany: vi.fn(),
       },
       holidayCalendarDate: {
-        findMany: jest.fn(),
+        findMany: vi.fn(),
       },
       systemConfig: {
-        findFirst: jest.fn(),
-        update: jest.fn(),
-        create: jest.fn(),
+        findFirst: vi.fn(),
+        update: vi.fn(),
+        create: vi.fn(),
       },
     };
     db.serviceWeightBand.findMany.mockResolvedValue([]);
@@ -438,11 +439,11 @@ describe('PricingService pricing configuration', () => {
       sortOrder: 0,
       isActive: true,
     };
-    db.$transaction = jest.fn(async (callback) => callback(db));
+    db.$transaction = vi.fn(async (callback) => callback(db));
     db.serviceWeightBand.findMany.mockResolvedValue([existingBand]);
-    db.serviceWeightBand.update = jest.fn().mockResolvedValue(existingBand);
-    db.serviceWeightBand.create = jest.fn().mockResolvedValue(createdCatBand);
-    db.serviceWeightBand.updateMany = jest.fn();
+    db.serviceWeightBand.update = vi.fn().mockResolvedValue(existingBand);
+    db.serviceWeightBand.create = vi.fn().mockResolvedValue(createdCatBand);
+    db.serviceWeightBand.updateMany = vi.fn();
     db.spaPriceRule.findMany.mockResolvedValue([
       {
         id: 'old-dog-bath',
@@ -463,13 +464,13 @@ describe('PricingService pricing configuration', () => {
         isActive: true,
       },
     ]);
-    db.spaPriceRule.update = jest.fn().mockResolvedValue({ id: 'old-dog-bath' });
-    db.spaPriceRule.create = jest.fn();
-    db.spaPriceRule.updateMany = jest.fn();
+    db.spaPriceRule.update = vi.fn().mockResolvedValue({ id: 'old-dog-bath' });
+    db.spaPriceRule.create = vi.fn();
+    db.spaPriceRule.updateMany = vi.fn();
     db.systemConfig.findFirst.mockResolvedValue({ id: 'config-1' });
-    jest
-      .spyOn(service, 'createPricingBackupSnapshot')
-      .mockResolvedValue({ createdAt: 'backup' } as any);
+    vi.spyOn(service, 'createPricingBackupSnapshot').mockResolvedValue({
+      createdAt: 'backup',
+    } as any);
 
     const workbook = new ExcelJS.default.Workbook();
     const dog = workbook.addWorksheet('Grooming Chó');

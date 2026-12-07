@@ -1,28 +1,29 @@
+import { vi } from 'vitest';
 import { OrderPaymentService } from './order-payment.service.js';
 
 describe('OrderPaymentService', () => {
   const buildService = (prismaOverrides: Record<string, unknown> = {}) => {
     const prisma = {
       paymentIntent: {
-        updateMany: jest.fn(),
+        updateMany: vi.fn(),
       },
       order: {
-        findFirst: jest.fn(),
-        update: jest.fn(),
+        findFirst: vi.fn(),
+        update: vi.fn(),
       },
       ...prismaOverrides,
     };
     const accessService = {
-      assertOrderScope: jest.fn(),
+      assertOrderScope: vi.fn(),
     };
     const numberingService = {
-      generateFinanceVoucherNumber: jest.fn().mockResolvedValue('PT260428001'),
+      generateFinanceVoucherNumber: vi.fn().mockResolvedValue('PT260428001'),
     };
     const paymentHelperService = {
-      getPaymentLabel: jest.fn((method: string) => method),
+      getPaymentLabel: vi.fn((method: string) => method),
     };
     const inventoryService = {
-      deductProductBranchStock: jest.fn(),
+      deductProductBranchStock: vi.fn(),
     };
 
     return {
@@ -56,12 +57,12 @@ describe('OrderPaymentService', () => {
     };
     const prisma = {
       order: {
-        findFirst: jest.fn().mockResolvedValue(order),
+        findFirst: vi.fn().mockResolvedValue(order),
       },
-      $transaction: jest.fn().mockImplementation(async (callback: any) => callback({})),
+      $transaction: vi.fn().mockImplementation(async (callback: any) => callback({})),
     };
     const accessService = {
-      assertOrderScope: jest.fn(),
+      assertOrderScope: vi.fn(),
     };
     const service = new OrderPaymentService(
       prisma as any,
@@ -71,10 +72,11 @@ describe('OrderPaymentService', () => {
       {} as any,
     );
     const normalizedPayments = [{ method: 'CARD', amount: 1_490_000 }];
-    jest.spyOn(service, 'normalizePayments').mockResolvedValue(normalizedPayments as any);
-    jest
-      .spyOn(service, 'applyPaymentsToOrder')
-      .mockResolvedValue({ id: 'order-1', paymentStatus: 'PAID' } as any);
+    vi.spyOn(service, 'normalizePayments').mockResolvedValue(normalizedPayments as any);
+    vi.spyOn(service, 'applyPaymentsToOrder').mockResolvedValue({
+      id: 'order-1',
+      paymentStatus: 'PAID',
+    } as any);
 
     await service.payOrder(
       'DH260428003',
@@ -103,16 +105,16 @@ describe('OrderPaymentService', () => {
 
   it('auto-completes a service order when payment becomes fully paid after export', async () => {
     const now = new Date('2026-04-28T09:00:00.000Z');
-    jest.useFakeTimers().setSystemTime(now);
+    vi.useFakeTimers().setSystemTime(now);
     const { prisma, service } = buildService({
       transaction: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
       orderPayment: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
       orderTimeline: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     });
     (prisma.order as any).update.mockResolvedValue({ id: 'order-1', status: 'COMPLETED' });
@@ -159,21 +161,21 @@ describe('OrderPaymentService', () => {
       }),
     });
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('auto-exports and completes a paid service-only order when service work is finished', async () => {
     const now = new Date('2026-04-28T10:00:00.000Z');
-    jest.useFakeTimers().setSystemTime(now);
+    vi.useFakeTimers().setSystemTime(now);
     const { prisma, service } = buildService({
       transaction: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
       orderPayment: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
       orderTimeline: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     });
     (prisma.order as any).update.mockResolvedValue({ id: 'order-1', status: 'COMPLETED' });
@@ -231,20 +233,20 @@ describe('OrderPaymentService', () => {
       }),
     });
 
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('uses loyalty spend config and ignores leftover spend when adding customer stats', async () => {
     const { service } = buildService();
     const tx = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           loyaltySpendPerPoint: 10_000,
           loyaltyExcludeDiscountedItems: false,
         }),
       },
       customer: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -264,13 +266,13 @@ describe('OrderPaymentService', () => {
     const { service } = buildService();
     const tx = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           loyaltySpendPerPoint: 10_000,
           loyaltyExcludeDiscountedItems: true,
         }),
       },
       customer: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -293,11 +295,11 @@ describe('OrderPaymentService', () => {
     const { service } = buildService();
     const tx = {
       systemConfig: {
-        findFirst: jest.fn().mockResolvedValue({ loyaltySpendPerPoint: 10_000 }),
+        findFirst: vi.fn().mockResolvedValue({ loyaltySpendPerPoint: 10_000 }),
       },
       customer: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', points: 3 }),
-        update: jest.fn(),
+        findUnique: vi.fn().mockResolvedValue({ id: 'customer-1', points: 3 }),
+        update: vi.fn(),
       },
     };
 

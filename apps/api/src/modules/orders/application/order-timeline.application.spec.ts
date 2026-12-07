@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
   createOrderTimelineEntry,
   createStockExportTimelineEntry,
@@ -6,7 +7,7 @@ import {
 describe('order-timeline.application', () => {
   it('creates a generic order timeline entry with nullable defaults', async () => {
     const writer = {
-      create: jest.fn().mockResolvedValue({ id: 'timeline-1' }),
+      create: vi.fn().mockResolvedValue({ id: 'timeline-1' }),
     };
 
     const result = await createOrderTimelineEntry(writer as any, {
@@ -31,7 +32,7 @@ describe('order-timeline.application', () => {
 
   it('creates a stock-exported timeline entry with note and metadata summary', async () => {
     const writer = {
-      create: jest.fn().mockResolvedValue({ id: 'timeline-2' }),
+      create: vi.fn().mockResolvedValue({ id: 'timeline-2' }),
     };
 
     await createStockExportTimelineEntry(writer as any, {

@@ -1,19 +1,20 @@
+import { vi } from 'vitest';
 import { createOrderFinanceTransaction, recordOrderPayments } from './order-finance.application';
 
 describe('order-finance.application', () => {
   it('creates a finance transaction payload with generated voucher, tags, and merged notes', async () => {
     const tx = {
       transaction: {
-        create: jest.fn().mockResolvedValue({ id: 'trx-1' }),
+        create: vi.fn().mockResolvedValue({ id: 'trx-1' }),
       },
     };
 
     const result = await createOrderFinanceTransaction(
       tx as any,
       {
-        generateVoucherNumber: jest.fn().mockResolvedValue('PT-001'),
-        buildServiceTraceTags: jest.fn().mockReturnValue('POS_ORDER,GROOMING_SESSION:1'),
-        mergeTransactionNotes: jest.fn().mockReturnValue('cash | POS trace: GROOMING_SESSION:1'),
+        generateVoucherNumber: vi.fn().mockResolvedValue('PT-001'),
+        buildServiceTraceTags: vi.fn().mockReturnValue('POS_ORDER,GROOMING_SESSION:1'),
+        mergeTransactionNotes: vi.fn().mockReturnValue('cash | POS trace: GROOMING_SESSION:1'),
       },
       {
         order: {
@@ -65,16 +66,16 @@ describe('order-finance.application', () => {
   it('skips transaction creation when amount is not positive', async () => {
     const tx = {
       transaction: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     };
 
     const result = await createOrderFinanceTransaction(
       tx as any,
       {
-        generateVoucherNumber: jest.fn(),
-        buildServiceTraceTags: jest.fn(),
-        mergeTransactionNotes: jest.fn(),
+        generateVoucherNumber: vi.fn(),
+        buildServiceTraceTags: vi.fn(),
+        mergeTransactionNotes: vi.fn(),
       },
       {
         order: {
@@ -95,20 +96,20 @@ describe('order-finance.application', () => {
   it('records order payments and mirrors them into finance transactions', async () => {
     const tx = {
       orderPayment: {
-        create: jest.fn().mockResolvedValue(undefined),
+        create: vi.fn().mockResolvedValue(undefined),
       },
       transaction: {
-        create: jest.fn().mockResolvedValue(undefined),
+        create: vi.fn().mockResolvedValue(undefined),
       },
     };
 
     await recordOrderPayments(
       tx as any,
       {
-        generateVoucherNumber: jest.fn().mockResolvedValue('PT-002'),
-        buildServiceTraceTags: jest.fn().mockReturnValue('POS_ORDER,HOTEL_STAY:1'),
-        mergeTransactionNotes: jest.fn().mockImplementation((note) => note ?? null),
-        getPaymentLabel: jest.fn().mockReturnValue('Tiền mặt'),
+        generateVoucherNumber: vi.fn().mockResolvedValue('PT-002'),
+        buildServiceTraceTags: vi.fn().mockReturnValue('POS_ORDER,HOTEL_STAY:1'),
+        mergeTransactionNotes: vi.fn().mockImplementation((note) => note ?? null),
+        getPaymentLabel: vi.fn().mockReturnValue('Tiền mặt'),
       },
       {
         order: {
@@ -154,20 +155,20 @@ describe('order-finance.application', () => {
   it('records PREPAYMENT order payments without creating duplicate finance transactions', async () => {
     const tx = {
       orderPayment: {
-        create: jest.fn().mockResolvedValue(undefined),
+        create: vi.fn().mockResolvedValue(undefined),
       },
       transaction: {
-        create: jest.fn().mockResolvedValue(undefined),
+        create: vi.fn().mockResolvedValue(undefined),
       },
     };
 
     await recordOrderPayments(
       tx as any,
       {
-        generateVoucherNumber: jest.fn().mockResolvedValue('PT-003'),
-        buildServiceTraceTags: jest.fn().mockReturnValue('POS_ORDER,HOTEL_STAY:1'),
-        mergeTransactionNotes: jest.fn().mockImplementation((note) => note ?? null),
-        getPaymentLabel: jest.fn().mockReturnValue('Coc dịch vụ'),
+        generateVoucherNumber: vi.fn().mockResolvedValue('PT-003'),
+        buildServiceTraceTags: vi.fn().mockReturnValue('POS_ORDER,HOTEL_STAY:1'),
+        mergeTransactionNotes: vi.fn().mockImplementation((note) => note ?? null),
+        getPaymentLabel: vi.fn().mockReturnValue('Coc dịch vụ'),
       },
       {
         order: {

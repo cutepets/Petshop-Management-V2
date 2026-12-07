@@ -1,14 +1,15 @@
+import { vi } from 'vitest';
 import { OrderServiceSyncService } from './order-service-sync.service.js';
 
 describe('OrderServiceSyncService', () => {
   const buildService = () => {
     const numberingService = {
-      generateHotelStayCode: jest.fn().mockResolvedValue('H2604NK001'),
+      generateHotelStayCode: vi.fn().mockResolvedValue('H2604NK001'),
     };
     const orderItemService = {
-      buildHotelOrderItemPricingSnapshot: jest.fn().mockReturnValue({ source: 'TEST' }),
-      getGroomingOrderItemRole: jest.fn(),
-      getGroomingOrderItemSnapshot: jest.fn(),
+      buildHotelOrderItemPricingSnapshot: vi.fn().mockReturnValue({ source: 'TEST' }),
+      getGroomingOrderItemRole: vi.fn(),
+      getGroomingOrderItemSnapshot: vi.fn(),
     };
 
     return {
@@ -22,18 +23,18 @@ describe('OrderServiceSyncService', () => {
     const { service } = buildService();
     const tx = {
       branch: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
+        findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
       },
       hotelStay: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'stay-1' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'stay-1' }),
       },
       orderItem: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -78,18 +79,18 @@ describe('OrderServiceSyncService', () => {
     const { service } = buildService();
     const tx = {
       branch: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
+        findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
       },
       hotelStay: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'stay-1' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'stay-1' }),
       },
       orderItem: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -132,18 +133,18 @@ describe('OrderServiceSyncService', () => {
     const { service } = buildService();
     const tx = {
       branch: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
+        findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
       },
       hotelStay: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn(),
       },
       orderItem: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -182,18 +183,18 @@ describe('OrderServiceSyncService', () => {
     const { service } = buildService();
     const tx = {
       branch: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
+        findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
       },
       hotelStay: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'stay-1' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'stay-1' }),
       },
       orderItem: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -280,18 +281,18 @@ describe('OrderServiceSyncService', () => {
     const { service } = buildService();
     const tx = {
       branch: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
+        findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
       },
       hotelStay: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'stay-1' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'stay-1' }),
       },
       orderItem: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -341,18 +342,18 @@ describe('OrderServiceSyncService', () => {
     const { service } = buildService();
     const tx = {
       branch: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
+        findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
       },
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
       },
       hotelStay: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'stay-1' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'stay-1' }),
       },
       orderItem: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -401,10 +402,10 @@ describe('OrderServiceSyncService', () => {
   it('refreshes grooming sessions from grouped order items', async () => {
     const numberingService = {};
     const orderItemService = {
-      getGroomingOrderItemRole: jest
+      getGroomingOrderItemRole: vi
         .fn()
         .mockImplementation((item: any) => (item.id === 'item-2' ? 'EXTRA' : 'MAIN')),
-      getGroomingOrderItemSnapshot: jest.fn().mockImplementation((item: any) =>
+      getGroomingOrderItemSnapshot: vi.fn().mockImplementation((item: any) =>
         item.id === 'item-2'
           ? {
               pricingRuleId: 'rule-extra',
@@ -422,7 +423,7 @@ describe('OrderServiceSyncService', () => {
     };
     const tx = {
       orderItem: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'item-1',
             serviceId: 'service-1',
@@ -443,7 +444,7 @@ describe('OrderServiceSyncService', () => {
         ]),
       },
       groomingSession: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
 
@@ -466,17 +467,17 @@ describe('OrderServiceSyncService', () => {
 
   it('creates a grooming session for a pet when the first grooming order item is extra-only', async () => {
     const numberingService = {
-      generateGroomingSessionCode: jest.fn().mockResolvedValue('SP2604BR001'),
+      generateGroomingSessionCode: vi.fn().mockResolvedValue('SP2604BR001'),
     };
     const orderItemService = {
-      buildGroomingOrderItemPricingSnapshot: jest.fn().mockReturnValue({
+      buildGroomingOrderItemPricingSnapshot: vi.fn().mockReturnValue({
         source: 'POS_GROOMING_PRICE',
         serviceRole: 'EXTRA',
         serviceName: 'Cat mong',
         price: 30_000,
       }),
-      getGroomingOrderItemRole: jest.fn().mockReturnValue('EXTRA'),
-      getGroomingOrderItemSnapshot: jest.fn().mockReturnValue({
+      getGroomingOrderItemRole: vi.fn().mockReturnValue('EXTRA'),
+      getGroomingOrderItemSnapshot: vi.fn().mockReturnValue({
         pricingRuleId: 'rule-extra',
         serviceName: 'Cat mong',
         price: 30_000,
@@ -485,23 +486,23 @@ describe('OrderServiceSyncService', () => {
     };
     const tx = {
       pet: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'pet-1', name: 'Milu' }),
       },
       branch: {
-        findUnique: jest.fn(),
-        findFirst: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
+        findUnique: vi.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
       },
       service: {
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
       groomingSession: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'session-1' }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'session-1' }),
+        update: vi.fn(),
       },
       orderItem: {
-        update: jest.fn(),
-        findMany: jest.fn().mockResolvedValue([
+        update: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'item-extra',
             serviceId: null,

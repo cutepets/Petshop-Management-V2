@@ -1,5 +1,6 @@
-jest.mock('./order-create.application.js', () => ({
-  applyCreateOrderPostActions: jest.fn().mockResolvedValue(undefined),
+import { vi, type Mock } from 'vitest';
+vi.mock('./order-create.application.js', () => ({
+  applyCreateOrderPostActions: vi.fn().mockResolvedValue(undefined),
 }));
 
 import { BadRequestException } from '@nestjs/common';
@@ -25,7 +26,7 @@ describe('OrderCreateService', () => {
   it('creates an order with normalized items and runs post actions', async () => {
     const tx = {
       order: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           id: 'order-1',
           orderNumber: 'DH0001',
           createdAt: new Date('2026-04-26T08:00:00.000Z'),
@@ -46,10 +47,10 @@ describe('OrderCreateService', () => {
       },
     };
     const prisma = {
-      $transaction: jest.fn().mockImplementation(async (callback: any) => callback(tx)),
+      $transaction: vi.fn().mockImplementation(async (callback: any) => callback(tx)),
     };
     const orderItemService = {
-      validateAndNormalizeCreateItems: jest.fn().mockResolvedValue([
+      validateAndNormalizeCreateItems: vi.fn().mockResolvedValue([
         {
           productId: 'product-1',
           quantity: 2,
@@ -58,7 +59,7 @@ describe('OrderCreateService', () => {
           type: 'product',
         },
       ]),
-      buildOrderItemData: jest.fn().mockReturnValue({
+      buildOrderItemData: vi.fn().mockReturnValue({
         type: 'product',
         description: 'Pate',
         quantity: 2,
@@ -68,24 +69,24 @@ describe('OrderCreateService', () => {
       }),
     };
     const numberingService = {
-      generateOrderNumber: jest.fn().mockResolvedValue('DH0001'),
+      generateOrderNumber: vi.fn().mockResolvedValue('DH0001'),
     };
     const paymentService = {
-      normalizePayments: jest.fn().mockResolvedValue([]),
-      incrementCustomerStats: jest.fn(),
-      getPaymentLabel: jest.fn(),
-      buildServiceTraceTags: jest.fn(),
-      mergeTransactionNotes: jest.fn(),
-      generateVoucherNumberFor: jest.fn(),
+      normalizePayments: vi.fn().mockResolvedValue([]),
+      incrementCustomerStats: vi.fn(),
+      getPaymentLabel: vi.fn(),
+      buildServiceTraceTags: vi.fn(),
+      mergeTransactionNotes: vi.fn(),
+      generateVoucherNumberFor: vi.fn(),
     };
     const inventoryService = {
-      deductProductBranchStock: jest.fn(),
-      applyCompletedProductSalesDelta: jest.fn(),
+      deductProductBranchStock: vi.fn(),
+      applyCompletedProductSalesDelta: vi.fn(),
     };
     const syncService = {
-      syncGroomingSession: jest.fn(),
-      syncHotelStay: jest.fn(),
-      syncGroupedHotelStay: jest.fn(),
+      syncGroomingSession: vi.fn(),
+      syncHotelStay: vi.fn(),
+      syncGroupedHotelStay: vi.fn(),
     };
 
     const service = new OrderCreateService(
@@ -130,7 +131,7 @@ describe('OrderCreateService', () => {
   it('does not deduct branch stock immediately for processing product orders', async () => {
     const tx = {
       order: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           id: 'order-1',
           orderNumber: 'DH0001',
           createdAt: new Date('2026-04-26T08:00:00.000Z'),
@@ -150,17 +151,17 @@ describe('OrderCreateService', () => {
         }),
       },
       product: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'product-1' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'product-1' }),
       },
       orderItem: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
     const prisma = {
-      $transaction: jest.fn().mockImplementation(async (callback: any) => callback(tx)),
+      $transaction: vi.fn().mockImplementation(async (callback: any) => callback(tx)),
     };
     const orderItemService = {
-      validateAndNormalizeCreateItems: jest.fn().mockResolvedValue([
+      validateAndNormalizeCreateItems: vi.fn().mockResolvedValue([
         {
           productId: 'product-1',
           quantity: 2,
@@ -169,7 +170,7 @@ describe('OrderCreateService', () => {
           type: 'product',
         },
       ]),
-      buildOrderItemData: jest.fn().mockReturnValue({
+      buildOrderItemData: vi.fn().mockReturnValue({
         type: 'product',
         description: 'Pate',
         quantity: 2,
@@ -179,24 +180,24 @@ describe('OrderCreateService', () => {
       }),
     };
     const numberingService = {
-      generateOrderNumber: jest.fn().mockResolvedValue('DH0001'),
+      generateOrderNumber: vi.fn().mockResolvedValue('DH0001'),
     };
     const paymentService = {
-      normalizePayments: jest.fn().mockResolvedValue([]),
-      incrementCustomerStats: jest.fn(),
-      getPaymentLabel: jest.fn(),
-      buildServiceTraceTags: jest.fn(),
-      mergeTransactionNotes: jest.fn(),
-      generateVoucherNumberFor: jest.fn(),
+      normalizePayments: vi.fn().mockResolvedValue([]),
+      incrementCustomerStats: vi.fn(),
+      getPaymentLabel: vi.fn(),
+      buildServiceTraceTags: vi.fn(),
+      mergeTransactionNotes: vi.fn(),
+      generateVoucherNumberFor: vi.fn(),
     };
     const inventoryService = {
-      deductProductBranchStock: jest.fn(),
-      applyCompletedProductSalesDelta: jest.fn(),
+      deductProductBranchStock: vi.fn(),
+      applyCompletedProductSalesDelta: vi.fn(),
     };
     const syncService = {
-      syncGroomingSession: jest.fn(),
-      syncHotelStay: jest.fn(),
-      syncGroupedHotelStay: jest.fn(),
+      syncGroomingSession: vi.fn(),
+      syncHotelStay: vi.fn(),
+      syncGroupedHotelStay: vi.fn(),
     };
 
     const service = new OrderCreateService(
@@ -228,7 +229,7 @@ describe('OrderCreateService', () => {
       'staff-1',
     );
 
-    const deps = (applyCreateOrderPostActions as jest.Mock).mock.calls.at(-1)[1];
+    const deps = (applyCreateOrderPostActions as Mock).mock.calls.at(-1)[1];
     await deps.handleQuickProductItem({
       item: { productId: 'product-1', quantity: 2 },
       orderItem: { id: 'item-1' },
@@ -249,7 +250,7 @@ describe('OrderCreateService', () => {
     };
     const tx = {
       order: {
-        create: jest
+        create: vi
           .fn()
           .mockRejectedValueOnce(uniqueOrderNumberError)
           .mockResolvedValueOnce({
@@ -273,10 +274,10 @@ describe('OrderCreateService', () => {
       },
     };
     const prisma = {
-      $transaction: jest.fn().mockImplementation(async (callback: any) => callback(tx)),
+      $transaction: vi.fn().mockImplementation(async (callback: any) => callback(tx)),
     };
     const orderItemService = {
-      validateAndNormalizeCreateItems: jest.fn().mockResolvedValue([
+      validateAndNormalizeCreateItems: vi.fn().mockResolvedValue([
         {
           productId: 'product-1',
           quantity: 1,
@@ -285,7 +286,7 @@ describe('OrderCreateService', () => {
           type: 'product',
         },
       ]),
-      buildOrderItemData: jest.fn().mockReturnValue({
+      buildOrderItemData: vi.fn().mockReturnValue({
         type: 'product',
         description: 'Pate',
         quantity: 1,
@@ -295,27 +296,27 @@ describe('OrderCreateService', () => {
       }),
     };
     const numberingService = {
-      generateOrderNumber: jest
+      generateOrderNumber: vi
         .fn()
         .mockResolvedValueOnce('DH260428001')
         .mockResolvedValueOnce('DH260428002'),
     };
     const paymentService = {
-      normalizePayments: jest.fn().mockResolvedValue([]),
-      incrementCustomerStats: jest.fn(),
-      getPaymentLabel: jest.fn(),
-      buildServiceTraceTags: jest.fn(),
-      mergeTransactionNotes: jest.fn(),
-      generateVoucherNumberFor: jest.fn(),
+      normalizePayments: vi.fn().mockResolvedValue([]),
+      incrementCustomerStats: vi.fn(),
+      getPaymentLabel: vi.fn(),
+      buildServiceTraceTags: vi.fn(),
+      mergeTransactionNotes: vi.fn(),
+      generateVoucherNumberFor: vi.fn(),
     };
     const inventoryService = {
-      deductProductBranchStock: jest.fn(),
-      applyCompletedProductSalesDelta: jest.fn(),
+      deductProductBranchStock: vi.fn(),
+      applyCompletedProductSalesDelta: vi.fn(),
     };
     const syncService = {
-      syncGroomingSession: jest.fn(),
-      syncHotelStay: jest.fn(),
-      syncGroupedHotelStay: jest.fn(),
+      syncGroomingSession: vi.fn(),
+      syncHotelStay: vi.fn(),
+      syncGroupedHotelStay: vi.fn(),
     };
 
     const service = new OrderCreateService(
@@ -355,7 +356,7 @@ describe('OrderCreateService', () => {
   it('creates one hotel deposit receipt and applies it onto the created order for multi-pet check-in confirmation', async () => {
     const tx = {
       order: {
-        create: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue({
           id: 'order-1',
           orderNumber: 'DH0009',
           createdAt: new Date('2026-05-02T08:00:00.000Z'),
@@ -385,10 +386,10 @@ describe('OrderCreateService', () => {
       },
     };
     const prisma = {
-      $transaction: jest.fn().mockImplementation(async (callback: any) => callback(tx)),
+      $transaction: vi.fn().mockImplementation(async (callback: any) => callback(tx)),
     };
     const orderItemService = {
-      validateAndNormalizeCreateItems: jest.fn().mockResolvedValue([
+      validateAndNormalizeCreateItems: vi.fn().mockResolvedValue([
         {
           serviceId: 'service-1',
           quantity: 1,
@@ -414,7 +415,7 @@ describe('OrderCreateService', () => {
           },
         },
       ]),
-      buildOrderItemData: jest.fn().mockReturnValue({
+      buildOrderItemData: vi.fn().mockReturnValue({
         type: 'hotel',
         description: 'Hotel lưu trú',
         quantity: 1,
@@ -424,28 +425,28 @@ describe('OrderCreateService', () => {
       }),
     };
     const numberingService = {
-      generateOrderNumber: jest.fn().mockResolvedValue('DH0009'),
+      generateOrderNumber: vi.fn().mockResolvedValue('DH0009'),
     };
     const paymentService = {
-      normalizePayments: jest.fn().mockResolvedValue([]),
-      incrementCustomerStats: jest.fn(),
-      getPaymentLabel: jest.fn(),
-      buildServiceTraceTags: jest.fn(),
-      mergeTransactionNotes: jest.fn(),
-      generateVoucherNumberFor: jest.fn(),
+      normalizePayments: vi.fn().mockResolvedValue([]),
+      incrementCustomerStats: vi.fn(),
+      getPaymentLabel: vi.fn(),
+      buildServiceTraceTags: vi.fn(),
+      mergeTransactionNotes: vi.fn(),
+      generateVoucherNumberFor: vi.fn(),
     };
     const inventoryService = {
-      deductProductBranchStock: jest.fn(),
-      applyCompletedProductSalesDelta: jest.fn(),
+      deductProductBranchStock: vi.fn(),
+      applyCompletedProductSalesDelta: vi.fn(),
     };
     const syncService = {
-      syncGroomingSession: jest.fn(),
-      syncHotelStay: jest.fn(),
-      syncGroupedHotelStay: jest.fn(),
+      syncGroomingSession: vi.fn(),
+      syncHotelStay: vi.fn(),
+      syncGroupedHotelStay: vi.fn(),
     };
     const prepaymentService = {
-      createPrepayment: jest.fn().mockResolvedValue({ id: 'prepay-1', code: 'HC260502001' }),
-      applyToOrder: jest.fn().mockResolvedValue({ appliedAmount: 200_000 }),
+      createPrepayment: vi.fn().mockResolvedValue({ id: 'prepay-1', code: 'HC260502001' }),
+      applyToOrder: vi.fn().mockResolvedValue({ appliedAmount: 200_000 }),
     };
 
     const service = new OrderCreateService(

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { OrderInventoryService } from './order-inventory.service.js';
 
 describe('OrderInventoryService', () => {
@@ -5,7 +6,7 @@ describe('OrderInventoryService', () => {
     branchStock: { id: string; stock: number } | null = { id: 'stock-1', stock: 10 },
   ) => ({
     product: {
-      findUnique: jest.fn().mockResolvedValue({
+      findUnique: vi.fn().mockResolvedValue({
         id: 'product-1',
         name: 'Pate',
         sku: 'PATE',
@@ -13,31 +14,31 @@ describe('OrderInventoryService', () => {
       }),
     },
     productVariant: {
-      findUnique: jest.fn(),
+      findUnique: vi.fn(),
     },
     branch: {
-      findUnique: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
-      findFirst: jest.fn(),
+      findUnique: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'BR1', name: 'Branch 1' }),
+      findFirst: vi.fn(),
     },
     branchStock: {
-      findFirst: jest.fn().mockResolvedValue(branchStock),
-      findUnique: jest.fn().mockResolvedValue(branchStock),
-      update: jest.fn(),
-      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      create: jest.fn(),
+      findFirst: vi.fn().mockResolvedValue(branchStock),
+      findUnique: vi.fn().mockResolvedValue(branchStock),
+      update: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      create: vi.fn(),
     },
     stockTransaction: {
-      create: jest.fn(),
+      create: vi.fn(),
     },
   });
 
   it('groups completed product sales by product, variant, branch scope, and day', async () => {
     const tx = {
       productSalesDaily: {
-        upsert: jest.fn(),
+        upsert: vi.fn(),
       },
     };
-    const service = new OrderInventoryService({ getProducts: jest.fn() } as any);
+    const service = new OrderInventoryService({ getProducts: vi.fn() } as any);
 
     const completedAt = new Date('2026-04-25T15:30:00.000Z');
     const expectedBucket = new Date(completedAt);
@@ -97,7 +98,7 @@ describe('OrderInventoryService', () => {
 
   it('deducts branch stock and records an OUT stock transaction', async () => {
     const tx = buildStockTx();
-    const service = new OrderInventoryService({ getProducts: jest.fn() } as any);
+    const service = new OrderInventoryService({ getProducts: vi.fn() } as any);
 
     await service.deductProductBranchStock(tx as any, {
       branchId: 'branch-1',
@@ -133,7 +134,7 @@ describe('OrderInventoryService', () => {
     const tx = buildStockTx({ id: 'stock-1', stock: 1 });
     tx.branchStock.updateMany.mockResolvedValue({ count: 0 });
     tx.branchStock.findUnique.mockResolvedValue({ stock: 0 });
-    const service = new OrderInventoryService({ getProducts: jest.fn() } as any);
+    const service = new OrderInventoryService({ getProducts: vi.fn() } as any);
 
     await expect(
       service.deductProductBranchStock(tx as any, {
@@ -150,7 +151,7 @@ describe('OrderInventoryService', () => {
 
   it('restores branch stock and records an IN stock transaction', async () => {
     const tx = buildStockTx();
-    const service = new OrderInventoryService({ getProducts: jest.fn() } as any);
+    const service = new OrderInventoryService({ getProducts: vi.fn() } as any);
 
     await service.restoreProductBranchStock(tx as any, {
       branchId: 'branch-1',

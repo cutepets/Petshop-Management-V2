@@ -1,16 +1,17 @@
+import { vi } from 'vitest';
 import { exportCompletedOrderItems } from './order-lifecycle.application.js';
 
 describe('exportCompletedOrderItems', () => {
   it('exports each fixed Combo component using its snapshot quantity', async () => {
     const tx = {
       orderItemComponent: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
       orderItem: {
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
-    const deductProductBranchStock = jest.fn().mockResolvedValue(undefined);
+    const deductProductBranchStock = vi.fn().mockResolvedValue(undefined);
 
     const exported = await exportCompletedOrderItems(
       tx as any,

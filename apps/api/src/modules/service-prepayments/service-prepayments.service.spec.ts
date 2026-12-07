@@ -1,31 +1,32 @@
+import { vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { ServicePrepaymentsService } from './service-prepayments.service.js';
 
 describe('ServicePrepaymentsService', () => {
   beforeEach(() => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-05-02T08:00:00.000Z'));
+    vi.useFakeTimers().setSystemTime(new Date('2026-05-02T08:00:00.000Z'));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('creates a hotel prepayment transaction and stores an open balance', async () => {
     const tx = {
       branch: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'branch-1', code: 'HN', name: 'Hà Nội' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'branch-1', code: 'HN', name: 'Hà Nội' }),
       },
       customer: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', fullName: 'Alice' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'customer-1', fullName: 'Alice' }),
       },
       pet: {
-        findUnique: jest
+        findUnique: vi
           .fn()
           .mockResolvedValue({ id: 'pet-1', name: 'Milu', customerId: 'customer-1' }),
       },
       servicePrepayment: {
-        count: jest.fn().mockResolvedValue(0),
-        create: jest.fn().mockResolvedValue({
+        count: vi.fn().mockResolvedValue(0),
+        create: vi.fn().mockResolvedValue({
           id: 'prepay-1',
           code: 'HC260502001',
           collectedAmount: 250_000,
@@ -34,11 +35,11 @@ describe('ServicePrepaymentsService', () => {
         }),
       },
       transaction: {
-        create: jest.fn().mockResolvedValue({ id: 'trx-1' }),
+        create: vi.fn().mockResolvedValue({ id: 'trx-1' }),
       },
     };
     const prisma = {
-      $transaction: jest.fn().mockImplementation(async (callback: any) => callback(tx)),
+      $transaction: vi.fn().mockImplementation(async (callback: any) => callback(tx)),
     };
 
     const service = new ServicePrepaymentsService(prisma as any);
