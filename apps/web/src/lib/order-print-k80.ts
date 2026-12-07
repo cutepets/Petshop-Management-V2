@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { formatCurrency } from './utils'
+import { escapeHtml } from './sanitize-print-html'
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: 'Tiền mặt',
@@ -52,12 +53,12 @@ export function printOrderK80(order: PrintOrderK80Data) {
     .map(
       (item) => `
     <tr>
-      <td colspan="2" class="item-name">${item.description}</td>
+      <td colspan="2" class="item-name">${escapeHtml(item.description)}</td>
     </tr>
     <tr>
-      <td class="item-detail">${item.quantity} x ${formatCurrency(item.unitPrice)}</td>
-      <td class="item-price">${formatCurrency(item.subtotal)}</td>
-    </tr>`
+      <td class="item-detail">${escapeHtml(item.quantity)} x ${escapeHtml(formatCurrency(item.unitPrice))}</td>
+      <td class="item-price">${escapeHtml(formatCurrency(item.subtotal))}</td>
+    </tr>`,
     )
     .join('')
 
@@ -66,9 +67,9 @@ export function printOrderK80(order: PrintOrderK80Data) {
       ?.map(
         (p) => `
     <tr>
-      <td class="payment-detail">${PAYMENT_METHOD_LABELS[p.method] || p.method}</td>
-      <td class="payment-amount">${formatCurrency(p.amount)}</td>
-    </tr>`
+      <td class="payment-detail">${escapeHtml(PAYMENT_METHOD_LABELS[p.method] || p.method)}</td>
+      <td class="payment-amount">${escapeHtml(formatCurrency(p.amount))}</td>
+    </tr>`,
       )
       .join('') || ''
 
@@ -76,7 +77,7 @@ export function printOrderK80(order: PrintOrderK80Data) {
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>Hóa đơn ${order.orderNumber}</title>
+  <title>Hóa đơn ${escapeHtml(order.orderNumber)}</title>
   <style>
     @page { size: 80mm; margin: 2mm; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -111,24 +112,24 @@ export function printOrderK80(order: PrintOrderK80Data) {
 </head>
 <body>
   <div class="header center">
-    <h1 class="bold">${order.shopName || 'HÓA ĐƠN BÁN HÀNG'}</h1>
-    ${order.shopAddress ? `<p>${order.shopAddress}</p>` : ''}
-    ${order.shopPhone ? `<p>ĐT: ${order.shopPhone}</p>` : ''}
+    <h1 class="bold">${escapeHtml(order.shopName || 'HÓA ĐƠN BÁN HÀNG')}</h1>
+    ${order.shopAddress ? `<p>${escapeHtml(order.shopAddress)}</p>` : ''}
+    ${order.shopPhone ? `<p>ĐT: ${escapeHtml(order.shopPhone)}</p>` : ''}
   </div>
 
   <div class="divider"></div>
 
   <div>
-    <p><span class="bold">Mã:</span> ${order.orderNumber}</p>
-    <p><span class="bold">Ngày:</span> ${order.createdAt}</p>
-    ${order.branchName ? `<p><span class="bold">CN:</span> ${order.branchName}</p>` : ''}
-    ${order.staffName ? `<p><span class="bold">NV:</span> ${order.staffName}</p>` : ''}
+    <p><span class="bold">Mã:</span> ${escapeHtml(order.orderNumber)}</p>
+    <p><span class="bold">Ngày:</span> ${escapeHtml(order.createdAt)}</p>
+    ${order.branchName ? `<p><span class="bold">CN:</span> ${escapeHtml(order.branchName)}</p>` : ''}
+    ${order.staffName ? `<p><span class="bold">NV:</span> ${escapeHtml(order.staffName)}</p>` : ''}
   </div>
 
   <div class="divider"></div>
 
-  <p class="bold">Khách: ${order.customerName}</p>
-  ${order.customerPhone ? `<p>ĐT: ${order.customerPhone}</p>` : ''}
+  <p class="bold">Khách: ${escapeHtml(order.customerName)}</p>
+  ${order.customerPhone ? `<p>ĐT: ${escapeHtml(order.customerPhone)}</p>` : ''}
 
   <div class="divider"></div>
 
@@ -147,30 +148,40 @@ export function printOrderK80(order: PrintOrderK80Data) {
     ${order.remainingAmount > 0 ? `<div class="total-row"><span>Còn nợ:</span><span style="color:#e67e22;">${formatCurrency(order.remainingAmount)}</span></div>` : ''}
   </div>
 
-  ${paymentsHtml ? `
+  ${
+    paymentsHtml
+      ? `
   <div class="divider"></div>
   <p class="bold">Thanh toán:</p>
   <table>
     ${paymentsHtml}
-  </table>` : ''}
+  </table>`
+      : ''
+  }
 
-  ${order.notes ? `
+  ${
+    order.notes
+      ? `
   <div class="divider"></div>
   <div class="notes">
     <p class="bold">Ghi chú:</p>
-    <p>${order.notes}</p>
-  </div>` : ''}
+    <p>${escapeHtml(order.notes)}</p>
+  </div>`
+      : ''
+  }
 
   <div class="divider"></div>
   <div class="footer center">
     <p>Cảm ơn quý khách!</p>
     <p>Hẹn gặp lại</p>
   </div>
-
-  <script>window.onload = function() { window.print(); }</script>
 </body>
 </html>`
 
   printWindow.document.write(html)
   printWindow.document.close()
+  printWindow.onload = () => {
+    printWindow.focus()
+    printWindow.print()
+  }
 }

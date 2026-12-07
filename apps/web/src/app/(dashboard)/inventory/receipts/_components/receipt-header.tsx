@@ -16,15 +16,19 @@ import {
   Plus,
   Printer,
   Trash2,
-  UserPlus
+  UserPlus,
 } from 'lucide-react'
 
 import { exportAoaToExcel } from '@/lib/excel'
+import { escapeHtml } from '@/lib/sanitize-print-html'
 import { customToast as toast } from '@/components/ui/toast-with-copy'
 
-import { getWorkspaceReceiptDraftKey, SUPPLIER_RECEIPT_DRAFT_KEY } from './receipt/receipt.constants'
+import {
+  getWorkspaceReceiptDraftKey,
+  SUPPLIER_RECEIPT_DRAFT_KEY,
+} from './receipt/receipt.constants'
 import { SupplierQuickDraftPayload } from './receipt/receipt.types'
-import { getReceiptStatusView , fmt } from './receipt/receipt.utils'
+import { getReceiptStatusView, fmt } from './receipt/receipt.utils'
 import { useReceiptForm } from './receipt/use-receipt-form'
 import { confirmDialog } from '@/components/ui/confirmation-provider'
 
@@ -140,9 +144,9 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
         (item: any, idx: number) => `
         <tr>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;">${idx + 1}</td>
-          <td style="padding:4px 6px;border-bottom:1px solid #eee;">${item.name}${item.variantName ? ` (${item.variantName})` : ''}${item.sku ? `<br><small style="color:#999">${item.sku}</small>` : ''}</td>
-          <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${item.unit ?? '—'}</td>
-          <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${item.quantity}</td>
+          <td style="padding:4px 6px;border-bottom:1px solid #eee;">${escapeHtml(item.name)}${item.variantName ? ` (${escapeHtml(item.variantName)})` : ''}${item.sku ? `<br><small style="color:#999">${escapeHtml(item.sku)}</small>` : ''}</td>
+          <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${escapeHtml(item.unit ?? '—')}</td>
+          <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${escapeHtml(item.quantity)}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${item.unitCost.toLocaleString('vi-VN')}</td>
           ${item.discount > 0 ? `<td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${item.discount.toLocaleString('vi-VN')}</td>` : `<td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">—</td>`}
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${(item.quantity * item.unitCost).toLocaleString('vi-VN')}</td>
@@ -154,7 +158,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
 <html lang="vi">
 <head>
   <meta charset="utf-8"/>
-  <title>Phiếu nhập ${receiptCode}</title>
+  <title>Phiếu nhập ${escapeHtml(receiptCode)}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; font-size: ${isK80 ? '10px' : '12px'}; color: #111; width: ${pageWidth}; margin: 0 auto; padding: ${isK80 ? '8px' : '20px'}; }
@@ -179,19 +183,19 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
 <body>
   <h1>PHIẾU NHẬP HÀNG</h1>
   <div class="meta">
-    <span>Mã: <strong>${receiptCode}</strong></span>
-    <span>Ngày: ${createdAt}</span>
-    <span>Chi nhánh: ${branchName}</span>
+    <span>Mã: <strong>${escapeHtml(receiptCode)}</strong></span>
+    <span>Ngày: ${escapeHtml(createdAt)}</span>
+    <span>Chi nhánh: ${escapeHtml(branchName)}</span>
   </div>
-  <div class="status-badge">${statusLabel}</div>
+  <div class="status-badge">${escapeHtml(statusLabel)}</div>
   <div class="info-grid">
     <div class="info-block">
       <label>Nhà cung cấp</label>
-      <span>${supplierName}</span>
+      <span>${escapeHtml(supplierName)}</span>
     </div>
     <div class="info-block">
       <label>Điện thoại NCC</label>
-      <span>${supplierPhone}</span>
+      <span>${escapeHtml(supplierPhone)}</span>
     </div>
   </div>
   <table>
@@ -215,7 +219,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
     <tr class="grand"><td>Cần trả NCC</td><td>${grandTotal.toLocaleString('vi-VN')} đ</td></tr>
     ${currentDebt > 0 ? `<tr><td>Còn nợ</td><td style="color:#e11d48">${currentDebt.toLocaleString('vi-VN')} đ</td></tr>` : ''}
   </table>
-  ${notes ? `<div style="margin-top:8px;font-size:${isK80 ? '9px' : '11px'};color:#555;">Ghi chú: ${notes}</div>` : ''}
+  ${notes ? `<div style="margin-top:8px;font-size:${isK80 ? '9px' : '11px'};color:#555;">Ghi chú: ${escapeHtml(notes)}</div>` : ''}
   <div class="footer">In lúc ${dayjs().format('DD/MM/YYYY HH:mm')} • Phần mềm Petshop</div>
 </body>
 </html>`
@@ -246,7 +250,17 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
       [],
     ]
 
-    const colHeaders = ['#', 'Mã SP (SKU)', 'Tên sản phẩm', 'Phiên bản', 'Đơn vị', 'Số lượng', 'Đơn giá nhập', 'Giảm giá', 'Thành tiền']
+    const colHeaders = [
+      '#',
+      'Mã SP (SKU)',
+      'Tên sản phẩm',
+      'Phiên bản',
+      'Đơn vị',
+      'Số lượng',
+      'Đơn giá nhập',
+      'Giảm giá',
+      'Thành tiền',
+    ]
 
     const itemRows: Array<Array<string | number | null>> = items.map((item: any, idx: number) => [
       idx + 1,
@@ -278,29 +292,29 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
   // NOTE: the return starts from line 591 in create-receipt-form.tsx
 
   return (
-    <div className="shrink-0 border-b border-border bg-background">
+    <div className="border-border bg-background shrink-0 border-b">
       <div className="flex h-14 items-center justify-between px-3 md:px-6">
         <div className="flex min-w-0 items-center gap-4">
           <Link
             href="/dashboard/inventory/receipts"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-background-secondary hover:text-foreground transition-colors"
+            className="text-foreground-muted hover:bg-background-secondary hover:text-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
           >
             <ArrowLeft size={18} />
           </Link>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="truncate text-lg font-bold text-foreground">
-                {isEditMode ? 'Cập nhật phiếu nhập' : isExistingReceipt ? 'Chi tiết phiếu nhập' : 'Tạo phiếu nhập'}
+              <h1 className="text-foreground truncate text-lg font-bold">
+                {isEditMode
+                  ? 'Cập nhật phiếu nhập'
+                  : isExistingReceipt
+                    ? 'Chi tiết phiếu nhập'
+                    : 'Tạo phiếu nhập'}
               </h1>
-              {isExistingReceipt && (
-                <div className={statusView.toneClass}>
-                  {statusView.label}
-                </div>
-              )}
+              {isExistingReceipt && <div className={statusView.toneClass}>{statusView.label}</div>}
             </div>
             {isExistingReceipt && (
-              <div className="mt-0.5 flex items-center gap-2 text-xs text-foreground-muted">
-                <span className="font-medium text-foreground">{receipt?.receiptNumber}</span>
+              <div className="text-foreground-muted mt-0.5 flex items-center gap-2 text-xs">
+                <span className="text-foreground font-medium">{receipt?.receiptNumber}</span>
                 <span>•</span>
                 <span>Tạo lúc {dayjs(receipt?.createdAt).format('HH:mm DD/MM/YYYY')}</span>
                 <span>•</span>
@@ -318,7 +332,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
                 <button
                   type="button"
                   onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="btn-outline h-9 px-3 gap-2"
+                  className="btn-outline h-9 gap-2 px-3"
                 >
                   <FileDown size={14} />
                   <span>Xuất file</span>
@@ -326,33 +340,33 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
                 </button>
 
                 {showExportMenu && (
-                  <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-48 overflow-hidden rounded-xl border border-border bg-background shadow-xl">
+                  <div className="border-border bg-background absolute right-0 top-[calc(100%+8px)] z-50 w-48 overflow-hidden rounded-xl border shadow-xl">
                     <div className="p-1">
                       <button
                         onClick={handleDuplicateReceipt}
-                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-background-secondary rounded-lg"
+                        className="text-foreground hover:bg-background-secondary flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors"
                       >
                         <Copy size={16} className="text-primary-500" />
                         Sao chép đơn nhập
                       </button>
-                      <div className="my-1 border-t border-border" />
+                      <div className="border-border my-1 border-t" />
                       <button
                         onClick={() => handlePrintReceipt('k80')}
-                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-background-secondary rounded-lg"
+                        className="text-foreground hover:bg-background-secondary flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors"
                       >
                         <Printer size={16} className="text-sky-500" />
                         In hóa đơn K80
                       </button>
                       <button
                         onClick={() => handlePrintReceipt('a4')}
-                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-background-secondary rounded-lg"
+                        className="text-foreground hover:bg-background-secondary flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors"
                       >
                         <Printer size={16} className="text-sky-500" />
                         In khổ A4
                       </button>
                       <button
                         onClick={handleExportExcel}
-                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-background-secondary rounded-lg"
+                        className="text-foreground hover:bg-background-secondary flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors"
                       >
                         <FileSpreadsheet size={16} className="text-emerald-500" />
                         Xuất file Excel
@@ -377,7 +391,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
               {canShowReceiveAction && (
                 <button
                   type="button"
-                  className="btn-primary bg-sky-500 hover:bg-sky-600 text-white h-9 px-4 shadow-sm"
+                  className="btn-primary h-9 bg-sky-500 px-4 text-white shadow-sm hover:bg-sky-600"
                   onClick={() => receiveMutation.mutate()}
                   disabled={receiveMutation.isPending}
                 >
@@ -388,7 +402,7 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
               {canShowReturnAction && (
                 <button
                   type="button"
-                  className="btn-outline border-orange-500/30 text-orange-600 hover:bg-orange-50 h-9 px-4"
+                  className="btn-outline h-9 border-orange-500/30 px-4 text-orange-600 hover:bg-orange-50"
                   onClick={openReturnModal}
                   disabled={returnMutation.isPending}
                 >
@@ -434,38 +448,46 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
 
           {/* More actions dummy dropdown for edit mode */}
           {isEditMode && (
-            <button className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground-muted hover:bg-background-secondary transition-colors">
+            <button className="border-border text-foreground-muted hover:bg-background-secondary flex h-9 w-9 items-center justify-center rounded-lg border transition-colors">
               <MoreHorizontal size={16} />
             </button>
           )}
         </div>
       </div>
 
-      <div className="border-t border-border bg-background-secondary/30 px-3 py-2 md:px-6">
+      <div className="border-border bg-background-secondary/30 border-t px-3 py-2 md:px-6">
         <div className="flex flex-wrap items-center gap-4 lg:hidden">
           {/* Supplier block for mobile etc goes here if we want responsive */}
         </div>
-        <div className="hidden lg:flex items-center gap-6">
+        <div className="hidden items-center gap-6 lg:flex">
           <div className="flex items-center gap-3 text-sm">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-500/10 text-primary-500">
+            <div className="bg-primary-500/10 text-primary-500 flex h-8 w-8 items-center justify-center rounded-full">
               <Building2 size={14} />
             </div>
             <div>
-              <div className="font-medium text-foreground">
+              <div className="text-foreground font-medium">
                 {displaySupplier?.name || 'Nhà cung cấp'}
               </div>
-              <div className="text-xs text-foreground-muted">
+              <div className="text-foreground-muted text-xs">
                 {displaySupplier?.phone || 'Chưa chọn'}
               </div>
               {displaySupplier ? (
                 <div className="mt-1 space-y-0.5 text-xs">
                   {isExistingReceipt ? (
-                    <div className={`font-semibold ${currentDebt > 0 ? 'text-error' : 'text-success'}`}>
-                      {currentDebt > 0 ? `Nợ phiếu này: ${fmt(currentDebt)}` : 'Phiếu đã thanh toán'}
+                    <div
+                      className={`font-semibold ${currentDebt > 0 ? 'text-error' : 'text-success'}`}
+                    >
+                      {currentDebt > 0
+                        ? `Nợ phiếu này: ${fmt(currentDebt)}`
+                        : 'Phiếu đã thanh toán'}
                     </div>
                   ) : null}
-                  <div className={`font-semibold ${currentSupplierDebt > 0 ? 'text-warning' : 'text-success'}`}>
-                    {currentSupplierDebt > 0 ? `Tổng nợ: ${fmt(currentSupplierDebt)}` : 'Không còn nợ NCC'}
+                  <div
+                    className={`font-semibold ${currentSupplierDebt > 0 ? 'text-warning' : 'text-success'}`}
+                  >
+                    {currentSupplierDebt > 0
+                      ? `Tổng nợ: ${fmt(currentSupplierDebt)}`
+                      : 'Không còn nợ NCC'}
                   </div>
                   {isExistingReceipt && supplierOtherDebt > 0 ? (
                     <div className="text-foreground-muted">
@@ -477,23 +499,23 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
             </div>
           </div>
 
-          <div className="h-8 w-px bg-border" />
+          <div className="bg-border h-8 w-px" />
 
           <div className="flex items-center gap-3 text-sm">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-500/10 text-sky-500">
               <Package2 size={14} />
             </div>
             <div>
-              <div className="font-medium text-foreground">
+              <div className="text-foreground font-medium">
                 {currentBranch?.name || 'Chi nhánh'}
               </div>
-              <div className="text-xs text-foreground-muted">
+              <div className="text-foreground-muted text-xs">
                 {items.length} mặt hàng, {totalQuantity} SP
               </div>
             </div>
           </div>
 
-          <div className="h-8 w-px bg-border" />
+          <div className="bg-border h-8 w-px" />
 
           {/* This part needs to be computed locally so we use visibleProgressSteps passed from form */}
           <div className="flex flex-1 items-center gap-2">
@@ -514,12 +536,12 @@ export function ReceiptHeader({ form }: ReceiptHeaderProps) {
                       >
                         {step.title}
                       </div>
-                      <span className="text-[11px] font-medium text-foreground-muted">
+                      <span className="text-foreground-muted text-[11px] font-medium">
                         {step.meta}
                       </span>
                     </div>
                     {idx < visibleProgressSteps.length - 1 && (
-                      <div className="h-[1px] flex-1 bg-border" />
+                      <div className="bg-border h-[1px] flex-1" />
                     )}
                   </React.Fragment>
                 ))

@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image';
+import Image from 'next/image'
 
 import Link from 'next/link'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
@@ -8,13 +8,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Printer, ReceiptText, Trash2, X, Paperclip } from 'lucide-react'
 import type { Customer } from '@petshop/shared'
 import { customerApi } from '@/lib/api/customer.api'
-import { financeApi, type CreateFinanceTransactionInput, type FinanceTransaction } from '@/lib/api/finance.api'
+import {
+  financeApi,
+  type CreateFinanceTransactionInput,
+  type FinanceTransaction,
+} from '@/lib/api/finance.api'
 import { settingsApi, type CashbookCategory, type PaymentMethod } from '@/lib/api/settings.api'
 import { buildFinanceVoucherHref } from '@/lib/finance-routes'
 import { filterVisiblePaymentMethods } from '@/lib/payment-methods'
 import { useAuthStore } from '@/stores/auth.store'
+import { escapeHtml } from '@/lib/sanitize-print-html'
 import { toast } from 'sonner'
-
 
 type TransactionWindowMode = 'create' | 'view' | 'edit'
 type ManualReferenceKind = 'NONE' | 'ORDER' | 'STOCK_RECEIPT'
@@ -75,7 +79,10 @@ const EXPENSE_THEME = {
   amountBg: 'bg-rose-50 text-rose-700',
 } as const
 
-function parseManualReferenceKind(tags?: string | null, refType?: string | null): ManualReferenceKind {
+function parseManualReferenceKind(
+  tags?: string | null,
+  refType?: string | null,
+): ManualReferenceKind {
   if (refType === 'ORDER') return 'ORDER'
   if (refType === 'STOCK_RECEIPT') return 'STOCK_RECEIPT'
 
@@ -95,7 +102,13 @@ function mergeManualReferenceTags(existingTags: string | undefined, kind: Manual
   const nextTags = (existingTags ?? '')
     .split(',')
     .map((item) => item.trim())
-    .filter((item) => item && !Object.values(MANUAL_LINK_TAGS).includes(item as (typeof MANUAL_LINK_TAGS)[keyof typeof MANUAL_LINK_TAGS]))
+    .filter(
+      (item) =>
+        item &&
+        !Object.values(MANUAL_LINK_TAGS).includes(
+          item as (typeof MANUAL_LINK_TAGS)[keyof typeof MANUAL_LINK_TAGS],
+        ),
+    )
 
   if (kind === 'ORDER') nextTags.push(MANUAL_LINK_TAGS.ORDER)
   if (kind === 'STOCK_RECEIPT') nextTags.push(MANUAL_LINK_TAGS.STOCK_RECEIPT)
@@ -220,7 +233,9 @@ export function CreateTransactionModal({
   const activeBranchId = useAuthStore((state) => state.activeBranchId)
   const allowedBranches = useAuthStore((state) => state.allowedBranches)
   const defaultBranchId = activeBranchId ?? allowedBranches[0]?.id ?? branches[0]?.id ?? ''
-  const [form, setForm] = useState<TransactionFormState>(() => buildInitialForm(transaction, initialType, defaultBranchId))
+  const [form, setForm] = useState<TransactionFormState>(() =>
+    buildInitialForm(transaction, initialType, defaultBranchId),
+  )
   const [customerSearch, setCustomerSearch] = useState('')
   const [isUploading, setIsUploading] = useState(false)
   const deferredCustomerSearch = useDeferredValue(customerSearch)
@@ -241,8 +256,13 @@ export function CreateTransactionModal({
 
   // Chỉ hiển thị các danh mục đang active hoặc danh mục đang được chọn
   const categories = rawCategories.filter((c) => c?.isActive || c?.name === form.category)
-  const filteredCategories = categories.filter((c) => (c?.name || '').toLowerCase().includes((form.category ?? '').toLowerCase()))
-  const showQuickAdd = form.category && form.category.trim() !== '' && !categories.some((c) => (c?.name || '').toLowerCase() === form.category?.toLowerCase())
+  const filteredCategories = categories.filter((c) =>
+    (c?.name || '').toLowerCase().includes((form.category ?? '').toLowerCase()),
+  )
+  const showQuickAdd =
+    form.category &&
+    form.category.trim() !== '' &&
+    !categories.some((c) => (c?.name || '').toLowerCase() === form.category?.toLowerCase())
   const paymentMethods = filterVisiblePaymentMethods(rawPaymentMethods, {
     branchId: form.branchId || defaultBranchId,
     amount: form.amount,
@@ -273,7 +293,9 @@ export function CreateTransactionModal({
     onMutate: () => setIsUploading(true),
     onSuccess: (newUrls) => {
       setForm((current) => {
-        const existing = current.attachmentUrl ? current.attachmentUrl.split(',').filter(Boolean) : []
+        const existing = current.attachmentUrl
+          ? current.attachmentUrl.split(',').filter(Boolean)
+          : []
         return { ...current, attachmentUrl: [...existing, ...newUrls].join(',') }
       })
       toast.success('Đã tải lên ảnh mới')
@@ -286,8 +308,12 @@ export function CreateTransactionModal({
   })
   const { mutate: uploadFiles } = uploadMutation
   const currentBranch =
-    branches.find((branch) => branch.id === (transaction?.branchId ?? form.branchId ?? defaultBranchId)) ??
-    allowedBranches.find((branch) => branch.id === (transaction?.branchId ?? form.branchId ?? defaultBranchId)) ??
+    branches.find(
+      (branch) => branch.id === (transaction?.branchId ?? form.branchId ?? defaultBranchId),
+    ) ??
+    allowedBranches.find(
+      (branch) => branch.id === (transaction?.branchId ?? form.branchId ?? defaultBranchId),
+    ) ??
     null
 
   useEffect(() => {
@@ -302,7 +328,11 @@ export function CreateTransactionModal({
 
   useEffect(() => {
     if (paymentMethods.length === 0) return
-    if (form.paymentAccountId && paymentMethods.some((method) => method.id === form.paymentAccountId)) return
+    if (
+      form.paymentAccountId &&
+      paymentMethods.some((method) => method.id === form.paymentAccountId)
+    )
+      return
 
     const preferred =
       paymentMethods.find((method) => method.id === transaction?.paymentAccountId) ??
@@ -350,14 +380,14 @@ export function CreateTransactionModal({
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       if (canEditCore && e.clipboardData?.files?.length) {
-        const files = Array.from(e.clipboardData.files).filter(f => f.type.startsWith('image/'))
+        const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith('image/'))
         if (files.length > 0) uploadFiles(files as any)
       }
     }
     const handleDrop = (e: DragEvent) => {
       e.preventDefault()
       if (canEditCore && e.dataTransfer?.files?.length) {
-        const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'))
+        const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'))
         if (files.length > 0) uploadFiles(files as any)
       }
     }
@@ -401,22 +431,22 @@ export function CreateTransactionModal({
         const payload =
           editScope === 'FULL'
             ? {
-              amount: Number(form.amount),
-              description: form.description,
-              category: form.category,
-              paymentMethod: form.paymentMethod,
-              paymentAccountId: form.paymentAccountId,
-              paymentAccountLabel: form.paymentAccountLabel,
-              branchId: form.branchId || undefined,
-              payerName: form.payerName,
-              payerId: form.payerId,
-              refType: manualReferenceType,
-              refNumber: normalizedRefNumber,
-              notes: form.notes,
-              tags: normalizedTags ?? '',
-              date: form.date,
-              attachmentUrl: form.attachmentUrl,
-            }
+                amount: Number(form.amount),
+                description: form.description,
+                category: form.category,
+                paymentMethod: form.paymentMethod,
+                paymentAccountId: form.paymentAccountId,
+                paymentAccountLabel: form.paymentAccountLabel,
+                branchId: form.branchId || undefined,
+                payerName: form.payerName,
+                payerId: form.payerId,
+                refType: manualReferenceType,
+                refNumber: normalizedRefNumber,
+                notes: form.notes,
+                tags: normalizedTags ?? '',
+                date: form.date,
+                attachmentUrl: form.attachmentUrl,
+              }
             : {}
 
         return financeApi.update(transaction.id, payload)
@@ -455,20 +485,26 @@ export function CreateTransactionModal({
   const canSubmit = transaction
     ? editScope === 'FULL'
       ? Number(form.amount) > 0 &&
+        form.description.trim().length > 0 &&
+        hasPaymentAccount &&
+        (form.manualReferenceKind === 'NONE' || Boolean(form.refNumber?.trim()))
+      : false
+    : Number(form.amount) > 0 &&
       form.description.trim().length > 0 &&
       hasPaymentAccount &&
       (form.manualReferenceKind === 'NONE' || Boolean(form.refNumber?.trim()))
-      : false
-    : Number(form.amount) > 0 &&
-    form.description.trim().length > 0 &&
-    hasPaymentAccount &&
-    (form.manualReferenceKind === 'NONE' || Boolean(form.refNumber?.trim()))
 
-  const title = isCreate ? getTypeLabel(form.type) : isEdit ? `Sửa ${getTypeLabel(form.type).toLowerCase()}` : getTypeLabel(form.type)
+  const title = isCreate
+    ? getTypeLabel(form.type)
+    : isEdit
+      ? `Sửa ${getTypeLabel(form.type).toLowerCase()}`
+      : getTypeLabel(form.type)
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
       const receiptCode = transaction?.voucherNumber || '—'
-      const printedDate = form.date ? dayjs(form.date).format('DD/MM/YYYY') : dayjs().format('DD/MM/YYYY')
+      const printedDate = form.date
+        ? dayjs(form.date).format('DD/MM/YYYY')
+        : dayjs().format('DD/MM/YYYY')
       const targetName = form.payerName || '—'
       const invoiceTypeLabel = getTypeLabel(form.type)
       const isIncome = form.type === 'INCOME'
@@ -477,7 +513,7 @@ export function CreateTransactionModal({
 <html lang="vi">
 <head>
   <meta charset="utf-8"/>
-  <title>${invoiceTypeLabel} ${receiptCode}</title>
+  <title>${escapeHtml(invoiceTypeLabel)} ${escapeHtml(receiptCode)}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; font-size: 10px; color: #111; width: 80mm; margin: 0 auto; padding: 8px; }
@@ -494,39 +530,39 @@ export function CreateTransactionModal({
   </style>
 </head>
 <body>
-  <h1>${invoiceTypeLabel}</h1>
-  <div class="meta">Mã phiếu: <strong>${receiptCode}</strong></div>
-  <div class="meta">Ngày: ${printedDate}</div>
+  <h1>${escapeHtml(invoiceTypeLabel)}</h1>
+  <div class="meta">Mã phiếu: <strong>${escapeHtml(receiptCode)}</strong></div>
+  <div class="meta">Ngày: ${escapeHtml(printedDate)}</div>
   
   <div class="divider"></div>
   
   <div class="row">
     <span>Chi nhánh:</span>
-    <strong>${currentBranch?.name || 'Hệ thống'}</strong>
+    <strong>${escapeHtml(currentBranch?.name || 'Hệ thống')}</strong>
   </div>
   <div class="row">
     <span>Đối tượng:</span>
-    <strong>${targetName}</strong>
+    <strong>${escapeHtml(targetName)}</strong>
   </div>
   <div class="row">
     <span>Danh mục:</span>
-    <span>${form.category || '—'}</span>
+    <span>${escapeHtml(form.category || '—')}</span>
   </div>
   <div class="row">
     <span>Thanh toán bằng:</span>
-    <span>${form.paymentAccountLabel || form.paymentMethod || '—'}</span>
+    <span>${escapeHtml(form.paymentAccountLabel || form.paymentMethod || '—')}</span>
   </div>
   
   <div class="notes">
     <strong>Nội dung:</strong><br/>
-    ${form.description || '—'}
+    ${escapeHtml(form.description || '—')}
   </div>
   
   <div class="row row-bold">
     <span>Số tiền (${isIncome ? 'Thu' : 'Chi'}):</span>
-    <span>${amountDisplay} đ</span>
+    <span>${escapeHtml(amountDisplay)} đ</span>
   </div>
-  <div class="amount-text">${amountDisplay} đ</div>
+  <div class="amount-text">${escapeHtml(amountDisplay)} đ</div>
   
   <div class="signatures">
     <div>
@@ -560,7 +596,7 @@ export function CreateTransactionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center app-modal-overlay px-4 py-6"
+      className="app-modal-overlay fixed inset-0 z-50 flex items-center justify-center px-4 py-6"
       onClick={(e) => {
         if (e.target === e.currentTarget && isView) {
           onClose()
@@ -568,17 +604,19 @@ export function CreateTransactionModal({
       }}
     >
       <div
-        className={`relative flex max-h-[90vh] w-full max-w-[760px] flex-col overflow-hidden rounded-3xl border bg-background-base shadow-2xl ${theme.shell}`}
+        className={`bg-background-base relative flex max-h-[90vh] w-full max-w-[760px] flex-col overflow-hidden rounded-3xl border shadow-2xl ${theme.shell}`}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className={`relative flex items-start justify-between gap-4 border-b border-border px-5 py-4 bg-linear-to-r ${theme.headerGlow}`}>
+        <div
+          className={`border-border bg-linear-to-r relative flex items-start justify-between gap-4 border-b px-5 py-4 ${theme.headerGlow}`}
+        >
           <div className="flex items-start gap-4">
             <div className={`rounded-xl p-2.5 ${theme.icon}`}>
               <ReceiptText size={18} />
             </div>
-            <div className="flex flex-col justify-center gap-1.5 h-full">
+            <div className="flex h-full flex-col justify-center gap-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+                <h2 className="text-foreground text-lg font-semibold">{title}</h2>
                 {headerCode ? (
                   <a
                     href={buildFinanceVoucherHref(headerCode)}
@@ -611,14 +649,16 @@ export function CreateTransactionModal({
             >
               <Printer size={16} />
             </button>
-            <div className={`hidden h-10 items-center justify-center rounded-xl border px-4 text-sm font-semibold sm:inline-flex ${theme.accentCard} text-foreground whitespace-nowrap`}>
+            <div
+              className={`hidden h-10 items-center justify-center rounded-xl border px-4 text-sm font-semibold sm:inline-flex ${theme.accentCard} text-foreground whitespace-nowrap`}
+            >
               {currentBranch?.name ?? transaction?.branchName ?? 'Toàn hệ thống'}
             </div>
             {isView && transaction && transaction.editScope === 'FULL' && onEditRequest ? (
               <button
                 type="button"
                 onClick={onEditRequest}
-                className={`inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium text-foreground transition-colors ${theme.ghostButton}`}
+                className={`border-border text-foreground inline-flex h-10 items-center rounded-xl border px-4 text-sm font-medium transition-colors ${theme.ghostButton}`}
               >
                 Chỉnh sửa
               </button>
@@ -636,7 +676,7 @@ export function CreateTransactionModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-foreground-muted transition-colors hover:text-foreground"
+              className="border-border text-foreground-muted hover:text-foreground inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors"
             >
               <X size={16} />
             </button>
@@ -645,10 +685,10 @@ export function CreateTransactionModal({
 
         <div className="grid min-h-0 gap-0 sm:grid-cols-[minmax(0,1fr)_310px]">
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-            <div className="grid gap-4 grid-cols-1">
+            <div className="grid grid-cols-1 gap-4">
               <div ref={customerPanelRef} className="space-y-2">
                 <label className="space-y-2">
-                  <span className="text-sm text-foreground-muted">Người nộp/nhận</span>
+                  <span className="text-foreground-muted text-sm">Người nộp/nhận</span>
                   <input
                     value={form.payerName ?? ''}
                     disabled={!canEditCore}
@@ -661,8 +701,10 @@ export function CreateTransactionModal({
                     placeholder="Tên khách hàng hoặc đối tác"
                   />
                 </label>
-                {canEditCore && deferredCustomerSearch.trim().length >= 2 && customers.length > 0 ? (
-                  <div className="rounded-2xl border border-border bg-background-secondary p-2">
+                {canEditCore &&
+                deferredCustomerSearch.trim().length >= 2 &&
+                customers.length > 0 ? (
+                  <div className="border-border bg-background-secondary rounded-2xl border p-2">
                     {customers.map((customer: Customer) => (
                       <button
                         key={customer.id}
@@ -675,10 +717,10 @@ export function CreateTransactionModal({
                           }))
                           setCustomerSearch('')
                         }}
-                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-background-tertiary"
+                        className="text-foreground hover:bg-background-tertiary flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors"
                       >
                         <span>{customer.fullName}</span>
-                        <span className="text-xs text-foreground-muted">{customer.phone}</span>
+                        <span className="text-foreground-muted text-xs">{customer.phone}</span>
                       </button>
                     ))}
                   </div>
@@ -687,25 +729,32 @@ export function CreateTransactionModal({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="space-y-2">
-                  <span className="text-sm font-semibold text-foreground-muted">Số tiền</span>
+                  <span className="text-foreground-muted text-sm font-semibold">Số tiền</span>
                   <input
                     type="text"
                     inputMode="numeric"
                     value={amountDisplay}
                     disabled={!canEditCore}
-                    onChange={(event) => setForm((current) => ({ ...current, amount: parseCurrencyInput(event.target.value) }))}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        amount: parseCurrencyInput(event.target.value),
+                      }))
+                    }
                     className={`${inputClass} text-right text-2xl font-bold ${theme.accentText} ${theme.focus}`}
                     placeholder=""
                   />
                 </label>
 
                 <label className="space-y-2">
-                  <span className="text-sm text-foreground-muted">Hình thức thanh toán</span>
+                  <span className="text-foreground-muted text-sm">Hình thức thanh toán</span>
                   <select
                     value={form.paymentAccountId ?? ''}
                     disabled={!canEditCore}
                     onChange={(event) => {
-                      const selectedMethod = paymentMethods.find((method) => method.id === event.target.value)
+                      const selectedMethod = paymentMethods.find(
+                        (method) => method.id === event.target.value,
+                      )
                       setForm((current) => ({
                         ...current,
                         paymentMethod: selectedMethod?.type ?? current.paymentMethod,
@@ -724,32 +773,37 @@ export function CreateTransactionModal({
                   </select>
                   {paymentMethods.length === 0 ? (
                     <p className="text-xs text-amber-300">
-                      Không có phương thức thanh toán nào đang hiện cho chi nhánh hoặc số tiền hiện tại.
+                      Không có phương thức thanh toán nào đang hiện cho chi nhánh hoặc số tiền hiện
+                      tại.
                     </p>
                   ) : null}
                 </label>
               </div>
 
-
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="space-y-2">
-                  <span className="text-sm text-foreground-muted">Ngày giao dịch</span>
+                  <span className="text-foreground-muted text-sm">Ngày giao dịch</span>
                   <input
                     type="date"
                     value={form.date ?? ''}
                     disabled={!canEditCore}
-                    onChange={(event) => setForm((current) => ({ ...current, date: event.target.value || undefined }))}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, date: event.target.value || undefined }))
+                    }
                     className={inputClass}
                   />
                 </label>
 
                 <div className="relative space-y-2" ref={categoryPanelRef}>
-                  <span className="text-sm text-foreground-muted">Danh mục</span>
+                  <span className="text-foreground-muted text-sm">Danh mục</span>
                   <input
                     value={form.category ?? ''}
                     disabled={!canEditCore}
                     onChange={(event) => {
-                      setForm((current) => ({ ...current, category: event.target.value || undefined }))
+                      setForm((current) => ({
+                        ...current,
+                        category: event.target.value || undefined,
+                      }))
                       setIsCategoryFocused(true)
                     }}
                     onFocus={() => setIsCategoryFocused(true)}
@@ -757,24 +811,26 @@ export function CreateTransactionModal({
                     placeholder="Bán hàng, nhập hàng, vận hành..."
                   />
                   {isCategoryFocused && canEditCore && (
-                    <div className="absolute top-full z-10 w-full overflow-hidden rounded-2xl border border-border bg-background-secondary p-2 mt-1 shadow-lg max-h-60 overflow-y-auto">
-                      {filteredCategories.length > 0 ? (
-                        filteredCategories.map((cat: CashbookCategory) => (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            onClick={() => {
-                              setForm((current) => ({ ...current, category: cat.name }))
-                              setIsCategoryFocused(false)
-                            }}
-                            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-background-tertiary"
-                          >
-                            <span>{cat.name}</span>
-                          </button>
-                        ))
-                      ) : (
-                        !showQuickAdd && <p className="px-3 py-2 text-sm text-foreground-muted">Không tìm thấy danh mục</p>
-                      )}
+                    <div className="border-border bg-background-secondary absolute top-full z-10 mt-1 max-h-60 w-full overflow-hidden overflow-y-auto rounded-2xl border p-2 shadow-lg">
+                      {filteredCategories.length > 0
+                        ? filteredCategories.map((cat: CashbookCategory) => (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => {
+                                setForm((current) => ({ ...current, category: cat.name }))
+                                setIsCategoryFocused(false)
+                              }}
+                              className="text-foreground hover:bg-background-tertiary flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors"
+                            >
+                              <span>{cat.name}</span>
+                            </button>
+                          ))
+                        : !showQuickAdd && (
+                            <p className="text-foreground-muted px-3 py-2 text-sm">
+                              Không tìm thấy danh mục
+                            </p>
+                          )}
 
                       {showQuickAdd && (
                         <button
@@ -785,12 +841,14 @@ export function CreateTransactionModal({
                             }
                           }}
                           disabled={createCategoryMutation.isPending}
-                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-sky-400 transition-colors hover:bg-background-tertiary disabled:opacity-50 mt-1 border-t border-border/50 pt-3"
+                          className="hover:bg-background-tertiary border-border/50 mt-1 flex w-full items-center gap-2 rounded-xl border-t px-3 py-2 pt-3 text-left text-sm font-medium text-sky-400 transition-colors disabled:opacity-50"
                         >
                           <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400">
                             +
                           </div>
-                          {createCategoryMutation.isPending ? 'Đang thêm...' : `Thêm mới "${form.category}"`}
+                          {createCategoryMutation.isPending
+                            ? 'Đang thêm...'
+                            : `Thêm mới "${form.category}"`}
                         </button>
                       )}
                     </div>
@@ -800,11 +858,13 @@ export function CreateTransactionModal({
             </div>
 
             <label className="mt-4 block space-y-2">
-              <span className="text-sm text-foreground-muted">Mô tả</span>
+              <span className="text-foreground-muted text-sm">Mô tả</span>
               <input
                 value={form.description}
                 disabled={!canEditCore}
-                onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, description: event.target.value }))
+                }
                 className={inputClass}
                 placeholder="Nội dung thu chi"
               />
@@ -812,12 +872,12 @@ export function CreateTransactionModal({
 
             <div className="mt-4 block space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-foreground-muted">Ảnh hóa đơn</span>
+                <span className="text-foreground-muted text-sm font-medium">Ảnh hóa đơn</span>
                 <button
                   type="button"
                   disabled={isUploading || !canEditCore}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex h-8 items-center gap-2 rounded-xl px-3 text-xs font-semibold bg-background-secondary text-foreground transition-colors hover:bg-background-tertiary disabled:opacity-50"
+                  className="bg-background-secondary text-foreground hover:bg-background-tertiary inline-flex h-8 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors disabled:opacity-50"
                 >
                   <Paperclip size={12} />
                   {isUploading ? 'Đang tải...' : 'Chọn file'}
@@ -838,48 +898,63 @@ export function CreateTransactionModal({
               />
               {form.attachmentUrl ? (
                 <div className="mt-2 flex flex-wrap gap-3">
-                  {form.attachmentUrl.split(',').filter(Boolean).map((url, index) => (
-                    <div key={index} className="relative rounded-xl border border-border bg-card p-1">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <Image src={url.startsWith('http') ? url : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${url}`}
-                        alt="Hóa đơn"
-                        className="h-20 w-20 object-cover rounded-lg" width={400} height={400} unoptimized />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setForm((current) => {
-                            const newUrls = current.attachmentUrl!.split(',').filter(Boolean)
-                            newUrls.splice(index, 1)
-                            return { ...current, attachmentUrl: newUrls.length > 0 ? newUrls.join(',') : null }
-                          })
-                        }}
-                        className="absolute -top-2 -right-2 bg-background border border-border p-1 rounded-full text-foreground-muted hover:text-rose-400 shadow-sm"
+                  {form.attachmentUrl
+                    .split(',')
+                    .filter(Boolean)
+                    .map((url, index) => (
+                      <div
+                        key={index}
+                        className="border-border bg-card relative rounded-xl border p-1"
                       >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  ))}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <Image
+                          src={
+                            url.startsWith('http')
+                              ? url
+                              : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${url}`
+                          }
+                          alt="Hóa đơn"
+                          className="h-20 w-20 rounded-lg object-cover"
+                          width={400}
+                          height={400}
+                          unoptimized
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setForm((current) => {
+                              const newUrls = current.attachmentUrl!.split(',').filter(Boolean)
+                              newUrls.splice(index, 1)
+                              return {
+                                ...current,
+                                attachmentUrl: newUrls.length > 0 ? newUrls.join(',') : null,
+                              }
+                            })
+                          }}
+                          className="bg-background border-border text-foreground-muted absolute -right-2 -top-2 rounded-full border p-1 shadow-sm hover:text-rose-400"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))}
                 </div>
               ) : (
-                <div
-                  className="mt-2 rounded-xl border border-dashed border-border bg-background-secondary py-3 px-4 text-center text-sm text-foreground-muted"
-                >
+                <div className="border-border bg-background-secondary text-foreground-muted mt-2 rounded-xl border border-dashed px-4 py-3 text-center text-sm">
                   Kéo thả ảnh hoặc dán (Ctrl+V) vào đây
                 </div>
               )}
             </div>
-
           </div>
 
-          <aside className="min-h-0 overflow-y-auto sm:border-l border-border px-5 py-5 bg-card">
+          <aside className="border-border bg-card min-h-0 overflow-y-auto px-5 py-5 sm:border-l">
             <div className="space-y-4">
               <div className={`rounded-2xl border p-4 ${theme.accentCard}`}>
-                <p className="text-sm font-semibold text-foreground">Liên kết</p>
+                <p className="text-foreground text-sm font-semibold">Liên kết</p>
                 <div className="mt-3 space-y-3 text-sm">
                   {canEditReference ? (
                     <>
                       <label className="space-y-2">
-                        <span className="inline-flex items-center gap-2 text-foreground-muted">
+                        <span className="text-foreground-muted inline-flex items-center gap-2">
                           <Pencil size={14} className={theme.accentText} />
                           Loại liên kết
                         </span>
@@ -891,7 +966,8 @@ export function CreateTransactionModal({
                               ...current,
                               manualReferenceKind: event.target.value as ManualReferenceKind,
                               refId: undefined,
-                              refNumber: event.target.value === 'NONE' ? undefined : current.refNumber,
+                              refNumber:
+                                event.target.value === 'NONE' ? undefined : current.refNumber,
                             }))
                           }
                           className={inputClass}
@@ -902,7 +978,7 @@ export function CreateTransactionModal({
                         </select>
                       </label>
                       <label className="space-y-2">
-                        <span className="inline-flex items-center gap-2 text-foreground-muted">
+                        <span className="text-foreground-muted inline-flex items-center gap-2">
                           <Pencil size={14} className={theme.accentText} />
                           Mã đơn
                         </span>
@@ -929,14 +1005,19 @@ export function CreateTransactionModal({
                       {/* Main remove bank ref field here — moved to sidebar */}
                       {form.paymentMethod === 'BANK' && (
                         <label className="space-y-2">
-                          <span className="inline-flex items-center gap-2 text-foreground-muted">
+                          <span className="text-foreground-muted inline-flex items-center gap-2">
                             <Pencil size={14} className={theme.accentText} />
                             Mã tham chiếu CK
                           </span>
                           <input
                             value={form.notes ?? ''}
                             disabled={!canEditCore}
-                            onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value || undefined }))}
+                            onChange={(event) =>
+                              setForm((current) => ({
+                                ...current,
+                                notes: event.target.value || undefined,
+                              }))
+                            }
                             className={inputClass}
                             placeholder="VD: FT26040xxxxxx, chuyển khoản 9h30..."
                           />
@@ -947,30 +1028,42 @@ export function CreateTransactionModal({
                     <>
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-foreground-muted shrink-0">Loại</span>
-                        <span className={`font-medium ${theme.accentText} text-right truncate`}>
-                          {linkedEntity?.description ?? getManualReferenceLabel(parseManualReferenceKind(transaction?.tags, transaction?.refType))}
+                        <span className={`font-medium ${theme.accentText} truncate text-right`}>
+                          {linkedEntity?.description ??
+                            getManualReferenceLabel(
+                              parseManualReferenceKind(transaction?.tags, transaction?.refType),
+                            )}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-foreground-muted shrink-0">Mã đơn</span>
                         {linkedEntity?.href && (transaction?.refNumber || transaction?.refId) ? (
-                          <Link href={linkedEntity.href} className={`font-medium transition-colors hover:${theme.accentStrong} ${theme.accentStrong} text-right truncate`}>
+                          <Link
+                            href={linkedEntity.href}
+                            className={`font-medium transition-colors hover:${theme.accentStrong} ${theme.accentStrong} truncate text-right`}
+                          >
                             {transaction?.refNumber || transaction?.refId}
                           </Link>
                         ) : (
-                          <span className="font-medium text-foreground text-right truncate">{transaction?.refNumber || transaction?.refId || '-'}</span>
+                          <span className="text-foreground truncate text-right font-medium">
+                            {transaction?.refNumber || transaction?.refId || '-'}
+                          </span>
                         )}
                       </div>
                       {transaction?.notes && (
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-foreground-muted shrink-0">Tham chiếu CK</span>
-                          <span className="font-medium text-foreground text-right truncate">{transaction.notes}</span>
+                          <span className="text-foreground truncate text-right font-medium">
+                            {transaction.notes}
+                          </span>
                         </div>
                       )}
                       {transaction?.paymentAccountLabel && (
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-foreground-muted shrink-0">Tài khoản nhận</span>
-                          <span className="font-medium text-foreground text-right truncate">{transaction.paymentAccountLabel}</span>
+                          <span className="text-foreground truncate text-right font-medium">
+                            {transaction.paymentAccountLabel}
+                          </span>
                         </div>
                       )}
                     </>
@@ -978,31 +1071,38 @@ export function CreateTransactionModal({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-border bg-card p-4">
-                <p className="text-sm font-semibold text-foreground">Thông tin hệ thống</p>
+              <div className="border-border bg-card rounded-2xl border p-4">
+                <p className="text-foreground text-sm font-semibold">Thông tin hệ thống</p>
                 <div className="mt-3 space-y-2 text-sm">
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-foreground-muted shrink-0">Nguồn</span>
-                    <span className="font-medium text-foreground text-right truncate">{transaction?.source || 'MANUAL'}</span>
+                    <span className="text-foreground truncate text-right font-medium">
+                      {transaction?.source || 'MANUAL'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-foreground-muted shrink-0">Người tạo</span>
-                    <span className="text-foreground text-right truncate">{transaction?.createdBy?.name || 'Hệ thống'}</span>
+                    <span className="text-foreground truncate text-right">
+                      {transaction?.createdBy?.name || 'Hệ thống'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-foreground-muted shrink-0">Ngày tạo</span>
-                    <span className="text-foreground text-right truncate">{formatDateTime(transaction?.createdAt)}</span>
+                    <span className="text-foreground truncate text-right">
+                      {formatDateTime(transaction?.createdAt)}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-foreground-muted shrink-0">Cập nhật</span>
-                    <span className="text-foreground text-right truncate">{formatDateTime(transaction?.updatedAt)}</span>
+                    <span className="text-foreground truncate text-right">
+                      {formatDateTime(transaction?.updatedAt)}
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
           </aside>
         </div>
-
       </div>
     </div>
   )

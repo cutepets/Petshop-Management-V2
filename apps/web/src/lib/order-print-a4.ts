@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { formatCurrency, formatDateTime } from './utils'
+import { escapeHtml } from './sanitize-print-html'
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: 'Tiền mặt',
@@ -64,7 +65,7 @@ export function printOrderA4(order: PrintOrderData) {
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>Hóa đơn ${order.orderNumber}</title>
+  <title>Hóa đơn ${escapeHtml(order.orderNumber)}</title>
   <style>
     @page { size: A4; margin: 20mm; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -103,23 +104,27 @@ export function printOrderA4(order: PrintOrderData) {
   <div class="container">
     <div class="header">
       <h1>HÓA ĐƠN BÁN HÀNG</h1>
-      <p>Mã: <strong>${order.orderNumber}</strong> | Ngày: ${formatDateTime(order.createdAt)}</p>
-      <p>Trạng thái: <span class="badge ${order.status === 'COMPLETED' ? 'badge-success' : 'badge-warning'}">${ORDER_STATUS_LABEL[order.status] ?? order.status}</span></p>
+      <p>Mã: <strong>${escapeHtml(order.orderNumber)}</strong> | Ngày: ${escapeHtml(formatDateTime(order.createdAt))}</p>
+      <p>Trạng thái: <span class="badge ${order.status === 'COMPLETED' ? 'badge-success' : 'badge-warning'}">${escapeHtml(ORDER_STATUS_LABEL[order.status] ?? order.status)}</span></p>
     </div>
 
     <div class="info-section">
       <h3>Thông tin khách hàng</h3>
-      <div class="info-row"><span>Khách hàng:</span><span>${order.customerName}</span></div>
-      ${order.customerPhone ? `<div class="info-row"><span>Số điện thoại:</span><span>${order.customerPhone}</span></div>` : ''}
-      ${order.customerAddress ? `<div class="info-row"><span>Địa chỉ:</span><span>${order.customerAddress}</span></div>` : ''}
+      <div class="info-row"><span>Khách hàng:</span><span>${escapeHtml(order.customerName)}</span></div>
+      ${order.customerPhone ? `<div class="info-row"><span>Số điện thoại:</span><span>${escapeHtml(order.customerPhone)}</span></div>` : ''}
+      ${order.customerAddress ? `<div class="info-row"><span>Địa chỉ:</span><span>${escapeHtml(order.customerAddress)}</span></div>` : ''}
     </div>
 
-    ${order.branchName || order.staffName ? `
+    ${
+      order.branchName || order.staffName
+        ? `
     <div class="info-section">
       <h3>Thông tin cửa hàng</h3>
-      ${order.branchName ? `<div class="info-row"><span>Chi nhánh:</span><span>${order.branchName}</span></div>` : ''}
-      ${order.staffName ? `<div class="info-row"><span>Nhân viên:</span><span>${order.staffName}</span></div>` : ''}
-    </div>` : ''}
+      ${order.branchName ? `<div class="info-row"><span>Chi nhánh:</span><span>${escapeHtml(order.branchName)}</span></div>` : ''}
+      ${order.staffName ? `<div class="info-row"><span>Nhân viên:</span><span>${escapeHtml(order.staffName)}</span></div>` : ''}
+    </div>`
+        : ''
+    }
 
     <table>
       <thead>
@@ -132,14 +137,18 @@ export function printOrderA4(order: PrintOrderData) {
         </tr>
       </thead>
       <tbody>
-        ${order.items.map((item, i) => `
+        ${order.items
+          .map(
+            (item, i) => `
         <tr>
           <td class="text-center">${i + 1}</td>
-          <td>${item.description}${item.sku ? `<br><span style="color:#999;font-size:10px;">SKU: ${item.sku}</span>` : ''}</td>
-          <td class="text-center">${item.quantity}</td>
-          <td class="text-right">${formatCurrency(item.unitPrice)}</td>
-          <td class="text-right">${formatCurrency(item.subtotal)}</td>
-        </tr>`).join('')}
+          <td>${escapeHtml(item.description)}${item.sku ? `<br><span style="color:#999;font-size:10px;">SKU: ${escapeHtml(item.sku)}</span>` : ''}</td>
+          <td class="text-center">${escapeHtml(item.quantity)}</td>
+          <td class="text-right">${escapeHtml(formatCurrency(item.unitPrice))}</td>
+          <td class="text-right">${escapeHtml(formatCurrency(item.subtotal))}</td>
+        </tr>`,
+          )
+          .join('')}
       </tbody>
     </table>
 
@@ -152,27 +161,38 @@ export function printOrderA4(order: PrintOrderData) {
       ${order.remainingAmount > 0 ? `<div class="total-row" style="color:#e67e22;"><span>Còn nợ</span><span>${formatCurrency(order.remainingAmount)}</span></div>` : ''}
     </div>
 
-    ${order.payments && order.payments.length > 0 ? `
+    ${
+      order.payments && order.payments.length > 0
+        ? `
     <div class="payments-section">
       <h3 style="font-size:13px;color:#667eea;margin-bottom:8px;text-transform:uppercase;">Lịch sử thanh toán</h3>
-      ${order.payments.map((p) => `
+      ${order.payments
+        .map(
+          (p) => `
         <div class="payment-item">
-          <span>${PAYMENT_METHOD_LABELS[p.method] || p.method} - ${formatDateTime(p.createdAt)}</span>
-          <span style="font-weight:600;color:#27ae60;">${formatCurrency(p.amount)}</span>
-        </div>`).join('')}
-    </div>` : ''}
+          <span>${escapeHtml(PAYMENT_METHOD_LABELS[p.method] || p.method)} - ${escapeHtml(formatDateTime(p.createdAt))}</span>
+          <span style="font-weight:600;color:#27ae60;">${escapeHtml(formatCurrency(p.amount))}</span>
+        </div>`,
+        )
+        .join('')}
+    </div>`
+        : ''
+    }
 
-    ${order.notes ? `<div class="notes-section"><strong>Ghi chú:</strong><br>${order.notes}</div>` : ''}
+    ${order.notes ? `<div class="notes-section"><strong>Ghi chú:</strong><br>${escapeHtml(order.notes)}</div>` : ''}
 
     <div class="footer">
       <p>Cảm ơn quý khách! Hẹn gặp lại.</p>
-      <p>In lúc: ${new Date().toLocaleString('vi-VN')}</p>
+      <p>In lúc: ${escapeHtml(new Date().toLocaleString('vi-VN'))}</p>
     </div>
   </div>
-  <script>window.onload = function() { window.print(); }</script>
 </body>
 </html>`
 
   printWindow.document.write(html)
   printWindow.document.close()
+  printWindow.onload = () => {
+    printWindow.focus()
+    printWindow.print()
+  }
 }

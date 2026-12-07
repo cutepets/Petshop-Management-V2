@@ -5,26 +5,28 @@ import { customToast as toast } from '@/components/ui/toast-with-copy'
 import { getOrderStatusMeta, getPaymentStatusMeta } from './order.utils'
 import type { OrderPrintPayload } from './order.types'
 import { resolveComboComponents } from '@/app/(dashboard)/_shared/cart/combo-display.utils'
+import { escapeHtml } from '@/lib/sanitize-print-html'
 
 function buildRowsHtml(payload: OrderPrintPayload) {
   return payload.items
-    .map(
-      (item, index) => {
-        const componentRows = resolveComboComponents(item)
-          .map((component) => `<div style="padding-left:10px;color:#666;font-size:0.9em;">- ${component.name} x${component.totalQuantity}${component.unit ? ` ${component.unit}` : ''}</div>`)
-          .join('')
+    .map((item, index) => {
+      const componentRows = resolveComboComponents(item)
+        .map(
+          (component) =>
+            `<div style="padding-left:10px;color:#666;font-size:0.9em;">- ${escapeHtml(component.name)} x${escapeHtml(component.totalQuantity)}${component.unit ? ` ${escapeHtml(component.unit)}` : ''}</div>`,
+        )
+        .join('')
 
-        return `
+      return `
         <tr>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;">${index + 1}</td>
-          <td style="padding:4px 6px;border-bottom:1px solid #eee;">${item.description}${item.variantName ? ` (${item.variantName})` : ''}${item.sku ? `<br><small style="color:#999">${item.sku}</small>` : ''}${componentRows}</td>
-          <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${item.unit ?? '—'}</td>
-          <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${item.quantity}</td>
+          <td style="padding:4px 6px;border-bottom:1px solid #eee;">${escapeHtml(item.description)}${item.variantName ? ` (${escapeHtml(item.variantName)})` : ''}${item.sku ? `<br><small style="color:#999">${escapeHtml(item.sku)}</small>` : ''}${componentRows}</td>
+          <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${escapeHtml(item.unit ?? '—')}</td>
+          <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${escapeHtml(item.quantity)}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;">${Number(item.unitPrice ?? 0).toLocaleString('vi-VN')}</td>
           <td style="padding:4px 6px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${(Number(item.quantity ?? 0) * Number(item.unitPrice ?? 0) - Number(item.discountItem ?? 0)).toLocaleString('vi-VN')}</td>
         </tr>`
-      },
-    )
+    })
     .join('')
 }
 
@@ -32,7 +34,9 @@ function buildOrderPrintHtml(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'p
   const isK80 = type === 'k80'
   const pageWidth = isK80 ? '80mm' : '210mm'
   const orderCode = payload.order?.orderNumber ?? payload.order?.id ?? '—'
-  const createdAt = payload.order?.createdAt ? dayjs(payload.order.createdAt).format('DD/MM/YYYY HH:mm') : '—'
+  const createdAt = payload.order?.createdAt
+    ? dayjs(payload.order.createdAt).format('DD/MM/YYYY HH:mm')
+    : '—'
   const orderStatus = getOrderStatusMeta(payload.orderStatus)
   const paymentStatus = getPaymentStatusMeta(payload.paymentStatus)
   const rowsHtml = buildRowsHtml(payload)
@@ -41,7 +45,7 @@ function buildOrderPrintHtml(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'p
 <html lang="vi">
 <head>
   <meta charset="utf-8"/>
-  <title>Hoa don ${orderCode}</title>
+  <title>Hoa don ${escapeHtml(orderCode)}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; font-size: ${isK80 ? '10px' : '12px'}; color: #111; width: ${pageWidth}; margin: 0 auto; padding: ${isK80 ? '8px' : '20px'}; }
@@ -67,22 +71,22 @@ function buildOrderPrintHtml(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'p
 <body>
   <h1>HOA DON DON HANG</h1>
   <div class="meta">
-    <span>Mã: <strong>${orderCode}</strong></span>
-    <span>Ngày: ${createdAt}</span>
-    <span>Chi nhánh: ${payload.branchName}</span>
+    <span>Mã: <strong>${escapeHtml(orderCode)}</strong></span>
+    <span>Ngày: ${escapeHtml(createdAt)}</span>
+    <span>Chi nhánh: ${escapeHtml(payload.branchName)}</span>
   </div>
   <div class="status">
-    <span>Đơn: ${orderStatus.label}</span>
-    <span>Thanh toán: ${paymentStatus.label}</span>
+    <span>Đơn: ${escapeHtml(orderStatus.label)}</span>
+    <span>Thanh toán: ${escapeHtml(paymentStatus.label)}</span>
   </div>
   <div class="info-grid">
     <div class="info-block">
       <label>Khách hàng</label>
-      <span>${payload.customerName || 'Khách lẻ'}</span>
+      <span>${escapeHtml(payload.customerName || 'Khách lẻ')}</span>
     </div>
     <div class="info-block">
       <label>Điện thoại</label>
-      <span>${payload.customerPhone || '—'}</span>
+      <span>${escapeHtml(payload.customerPhone || '—')}</span>
     </div>
   </div>
   <table>
@@ -106,7 +110,7 @@ function buildOrderPrintHtml(payload: OrderPrintPayload, type: 'a4' | 'k80' | 'p
     <tr><td>Đã thu</td><td>${payload.amountPaid.toLocaleString('vi-VN')} đ</td></tr>
     <tr><td>Còn lại</td><td>${payload.remainingAmount.toLocaleString('vi-VN')} đ</td></tr>
   </table>
-  ${payload.notes ? `<div style="margin-top:8px;font-size:${isK80 ? '9px' : '11px'};color:#555;">Ghi chú: ${payload.notes}</div>` : ''}
+  ${payload.notes ? `<div style="margin-top:8px;font-size:${isK80 ? '9px' : '11px'};color:#555;">Ghi chú: ${escapeHtml(payload.notes)}</div>` : ''}
   <div class="footer">In lúc ${dayjs().format('DD/MM/YYYY HH:mm')} • Phần mềm Petshop</div>
 </body>
 </html>`

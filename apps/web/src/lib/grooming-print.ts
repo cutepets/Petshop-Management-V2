@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import dayjs from 'dayjs'
 import type { GroomingSession } from '@/lib/api/grooming.api'
 import type { PrintTemplate } from '@/lib/api/settings.api'
+import { escapeHtml, sanitizePrintHtml } from '@/lib/sanitize-print-html'
 
 const STATUS_LABELS: Record<string, string> = {
   BOOKED: 'Da dat lich',
@@ -34,15 +35,6 @@ export interface GroomingPrintData {
 function toSafeNumber(value: unknown, fallback = 0) {
   const next = Number(value)
   return Number.isFinite(next) ? next : fallback
-}
-
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
 }
 
 function vnd(amount: number | null | undefined): string {
@@ -78,10 +70,16 @@ function getExtraServices(session: GroomingSession, snapshot: Record<string, any
 }
 
 function buildServicesHtml(session: GroomingSession, snapshot: Record<string, any>) {
-  const mainPrice = toSafeNumber(snapshot.mainService?.price, toSafeNumber(snapshot.mainPrice, session.price ?? 0))
+  const mainPrice = toSafeNumber(
+    snapshot.mainService?.price,
+    toSafeNumber(snapshot.mainPrice, session.price ?? 0),
+  )
   const mainQuantity = Math.max(1, toSafeNumber(snapshot.mainService?.quantity, 1))
   const mainDiscount = toSafeNumber(snapshot.mainService?.discountItem)
-  const mainTotal = toSafeNumber(snapshot.mainService?.total, mainPrice * mainQuantity - mainDiscount)
+  const mainTotal = toSafeNumber(
+    snapshot.mainService?.total,
+    mainPrice * mainQuantity - mainDiscount,
+  )
   const mainName =
     snapshot.mainService?.name ??
     snapshot.mainService?.packageCode ??
@@ -102,7 +100,10 @@ function buildServicesHtml(session: GroomingSession, snapshot: Record<string, an
     .map((service: any) => {
       const quantity = Math.max(1, toSafeNumber(service.quantity, 1))
       const unitPrice = toSafeNumber(service.price)
-      const lineTotal = toSafeNumber(service.total, unitPrice * quantity - toSafeNumber(service.discountItem))
+      const lineTotal = toSafeNumber(
+        service.total,
+        unitPrice * quantity - toSafeNumber(service.discountItem),
+      )
       return `
     <tr>
       <td style="padding:4px 0;vertical-align:top">
@@ -122,7 +123,10 @@ function buildExtraItemsHtml(session: GroomingSession, snapshot: Record<string, 
     .map((service: any) => {
       const quantity = Math.max(1, toSafeNumber(service.quantity, 1))
       const unitPrice = toSafeNumber(service.price)
-      const lineTotal = toSafeNumber(service.total, unitPrice * quantity - toSafeNumber(service.discountItem))
+      const lineTotal = toSafeNumber(
+        service.total,
+        unitPrice * quantity - toSafeNumber(service.discountItem),
+      )
       return `<tr><td>${escapeHtml(service.name || 'Dịch vụ phụ')}</td><td style="text-align:center">${quantity}</td><td style="text-align:right">${escapeHtml(vnd(unitPrice))}</td><td style="text-align:right">${escapeHtml(vnd(lineTotal))}</td></tr>`
     })
     .join('')
@@ -131,14 +135,20 @@ function buildExtraItemsHtml(session: GroomingSession, snapshot: Record<string, 
 function applyTemplateVars(template: string, data: GroomingPrintData): string {
   const session = data.session
   const snapshot = (session.pricingSnapshot ?? {}) as Record<string, any>
-  const mainPrice = toSafeNumber(snapshot.mainService?.price, toSafeNumber(snapshot.mainPrice, session.price ?? 0))
+  const mainPrice = toSafeNumber(
+    snapshot.mainService?.price,
+    toSafeNumber(snapshot.mainPrice, session.price ?? 0),
+  )
   const extraServices = getExtraServices(session, snapshot)
   const extraTotal = toSafeNumber(
     snapshot.extraTotal,
     extraServices.reduce(
       (sum: number, service: any) =>
         sum +
-        toSafeNumber(service.total, toSafeNumber(service.price) * Math.max(1, toSafeNumber(service.quantity, 1))),
+        toSafeNumber(
+          service.total,
+          toSafeNumber(service.price) * Math.max(1, toSafeNumber(service.quantity, 1)),
+        ),
       0,
     ),
   )
@@ -147,7 +157,10 @@ function applyTemplateVars(template: string, data: GroomingPrintData): string {
   const totalAmount = toSafeNumber(snapshot.grossAmount, mainPrice + extraTotal)
   const finalAmount = toSafeNumber(
     snapshot.finalAmount,
-    toSafeNumber(snapshot.totalPrice, toSafeNumber(snapshot.totalAmount, totalAmount + surcharge - discount)),
+    toSafeNumber(
+      snapshot.totalPrice,
+      toSafeNumber(snapshot.totalAmount, totalAmount + surcharge - discount),
+    ),
   )
   const receiptCode = session.sessionCode ?? session.id.slice(0, 8).toUpperCase()
   const petWeight = session.weightAtBooking ?? (session.pet as any)?.weight
@@ -205,11 +218,6 @@ function applyTemplateVars(template: string, data: GroomingPrintData): string {
 }
 
 function wrapPrintHtml(content: string, paperSize: PaperSize, title: string) {
-  const trimmed = content.trim()
-  if (/^<!doctype html/i.test(trimmed) || /<html[\s>]/i.test(trimmed)) {
-    return content
-  }
-
   const pageSize = paperSize === 'k80' ? '80mm auto' : paperSize.toUpperCase()
   const pageWidth = paperSize === 'k80' ? '80mm' : paperSize === 'a5' ? '148mm' : '210mm'
   const margin = paperSize === 'k80' ? '2mm 3mm' : '15mm 18mm'
@@ -285,14 +293,11 @@ function buildFallbackHtml(data: GroomingPrintData, paperSize: PaperSize): strin
   return wrapPrintHtml(content, paperSize, `Phieu grooming ${session.sessionCode ?? session.id}`)
 }
 
-export function printGroomingSession(
-  data: GroomingPrintData,
-  template?: PrintTemplate | null,
-) {
+export function printGroomingSession(data: GroomingPrintData, template?: PrintTemplate | null) {
   const paperSize = (template?.paperSize ?? 'k80') as PaperSize
   const title = `Phieu grooming ${data.session.sessionCode ?? data.session.id}`
   const html = template?.content
-    ? wrapPrintHtml(applyTemplateVars(template.content, data), paperSize, title)
+    ? wrapPrintHtml(sanitizePrintHtml(applyTemplateVars(template.content, data)), paperSize, title)
     : buildFallbackHtml(data, paperSize)
 
   const printWindow = window.open('', '_blank', 'width=900,height=720')

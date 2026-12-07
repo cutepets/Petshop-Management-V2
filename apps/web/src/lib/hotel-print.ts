@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import dayjs from 'dayjs'
 import type { HotelStay } from '@/lib/api/hotel.api'
 import type { PrintTemplate } from '@/lib/api/settings.api'
+import { escapeHtml, sanitizePrintHtml } from '@/lib/sanitize-print-html'
 
 type PaperSize = 'k80' | 'a4' | 'a5'
 
@@ -31,15 +32,6 @@ export interface HotelPrintData {
 function toSafeNumber(value: unknown, fallback = 0) {
   const next = Number(value)
   return Number.isFinite(next) ? next : fallback
-}
-
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
 }
 
 function vnd(amount: number | null | undefined): string {
@@ -169,11 +161,6 @@ function applyTemplateVars(template: string, data: HotelPrintData): string {
 }
 
 function wrapPrintHtml(content: string, paperSize: PaperSize, title: string) {
-  const trimmed = content.trim()
-  if (/^<!doctype html/i.test(trimmed) || /<html[\s>]/i.test(trimmed)) {
-    return content
-  }
-
   const pageSize = paperSize === 'k80' ? '80mm auto' : paperSize.toUpperCase()
   const pageWidth = paperSize === 'k80' ? '80mm' : paperSize === 'a5' ? '148mm' : '210mm'
   const margin = paperSize === 'k80' ? '2mm 3mm' : '15mm 18mm'
@@ -229,7 +216,10 @@ function buildFallbackHtml(data: HotelPrintData, paperSize: PaperSize) {
   const chargeLines = getChargeLines(stay)
   const subtotal = chargeLines.reduce((sum, line) => sum + getLineSubtotal(line), 0)
   const totalAmount = subtotal || toSafeNumber(stay.price, toSafeNumber(stay.totalPrice))
-  const finalAmount = toSafeNumber(stay.totalPrice, totalAmount + toSafeNumber(stay.surcharge) - toSafeNumber(stay.promotion))
+  const finalAmount = toSafeNumber(
+    stay.totalPrice,
+    totalAmount + toSafeNumber(stay.surcharge) - toSafeNumber(stay.promotion),
+  )
   const content = `<div class="p-4 text-sm font-mono max-w-[80mm] mx-auto text-black">
   <div class="text-center font-bold text-xl mb-1">${escapeHtml(data.shopName || 'PHIEU HOTEL')}</div>
   ${data.shopAddress ? `<div class="text-center mb-1">${escapeHtml(data.shopAddress)}</div>` : ''}
@@ -260,7 +250,7 @@ export function printHotelStay(data: HotelPrintData, template?: PrintTemplate | 
   const paperSize = (template?.paperSize ?? 'k80') as PaperSize
   const title = `Phieu hotel ${data.stay.stayCode ?? data.stay.id}`
   const html = template?.content
-    ? wrapPrintHtml(applyTemplateVars(template.content, data), paperSize, title)
+    ? wrapPrintHtml(sanitizePrintHtml(applyTemplateVars(template.content, data)), paperSize, title)
     : buildFallbackHtml(data, paperSize)
 
   const printWindow = window.open('', '_blank', 'width=900,height=720')
