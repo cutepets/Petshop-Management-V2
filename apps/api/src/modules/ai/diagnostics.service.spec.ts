@@ -1,11 +1,12 @@
+import { vi } from 'vitest';
 import { DiagnosticsService } from './diagnostics.service.js';
 
 describe('DiagnosticsService', () => {
   const build = (overrides: any = {}) =>
     new DiagnosticsService(
-      { $queryRaw: jest.fn().mockResolvedValue([{ ok: 1 }]) } as any,
+      { $queryRaw: vi.fn().mockResolvedValue([{ ok: 1 }]) } as any,
       {
-        get: jest.fn((key: string) =>
+        get: vi.fn((key: string) =>
           key === 'DATABASE_URL'
             ? 'postgres://local'
             : key === 'JWT_SECRET'
@@ -15,7 +16,7 @@ describe('DiagnosticsService', () => {
                 : undefined,
         ),
       } as any,
-      { getDiagnostics: jest.fn(() => ({ status: 'degraded', detail: 'in-memory' })) } as any,
+      { getDiagnostics: vi.fn(() => ({ status: 'degraded', detail: 'in-memory' })) } as any,
     );
 
   it('reports infrastructure findings without reading global sync records', async () => {

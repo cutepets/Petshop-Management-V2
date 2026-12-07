@@ -1,10 +1,11 @@
+import { vi } from 'vitest';
 import { runFinanceTransactionQuery } from './finance-transaction-query.application';
 
 describe('finance-transaction-query.application', () => {
   it('builds the transaction read model with balances and meta options', async () => {
     const db = {
       transaction: {
-        findMany: jest
+        findMany: vi
           .fn()
           .mockResolvedValueOnce([
             {
@@ -25,8 +26,8 @@ describe('finance-transaction-query.application', () => {
             { paymentMethod: 'CASH', paymentAccountId: null, paymentAccountLabel: null },
           ])
           .mockResolvedValueOnce([{ source: 'MANUAL' }]),
-        count: jest.fn().mockResolvedValue(1),
-        aggregate: jest
+        count: vi.fn().mockResolvedValue(1),
+        aggregate: vi
           .fn()
           .mockResolvedValueOnce({ _sum: { amount: 100_000 } })
           .mockResolvedValueOnce({ _sum: { amount: 30_000 } })
@@ -34,10 +35,10 @@ describe('finance-transaction-query.application', () => {
           .mockResolvedValueOnce({ _sum: { amount: 10_000 } }),
       },
       branch: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'branch-1', name: 'Chi nhánh A' }]),
+        findMany: vi.fn().mockResolvedValue([{ id: 'branch-1', name: 'Chi nhánh A' }]),
       },
       user: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'staff-1', fullName: 'Alice' }]),
+        findMany: vi.fn().mockResolvedValue([{ id: 'staff-1', fullName: 'Alice' }]),
       },
     };
 

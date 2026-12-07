@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { AiCredentialsService } from './ai-credentials.service';
 import { encryptSecret } from '../../common/utils/secret-box.util';
 
@@ -6,19 +7,19 @@ const user = { userId: 'user-1', workspaceId: null };
 function makeDb() {
   return {
     aiProviderCredential: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
-    aiDefinition: { findUnique: jest.fn() },
-    activityLog: { create: jest.fn().mockResolvedValue({}) },
+    aiDefinition: { findUnique: vi.fn() },
+    activityLog: { create: vi.fn().mockResolvedValue({}) },
   } as any;
 }
 
 describe('AiCredentialsService', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it('stores encrypted keys and returns only a masked key', async () => {
     process.env['APP_SECRET_ENCRYPTION_KEY'] = 'credential-test-secret';
@@ -31,7 +32,7 @@ describe('AiCredentialsService', () => {
       updatedAt: new Date(),
       lastValidatedAt: null,
     }));
-    const service = new AiCredentialsService(db, { get: jest.fn() } as any);
+    const service = new AiCredentialsService(db, { get: vi.fn() } as any);
 
     const result = await service.create(user, { provider: 'openai', apiKey: 'sk-secret-key-1234' });
 
@@ -52,7 +53,7 @@ describe('AiCredentialsService', () => {
       updatedAt: new Date(),
       lastValidatedAt: null,
     }));
-    const service = new AiCredentialsService(db, { get: jest.fn() } as any);
+    const service = new AiCredentialsService(db, { get: vi.fn() } as any);
 
     const result = await service.create(user, {
       provider: 'gemini',
@@ -77,7 +78,7 @@ describe('AiCredentialsService', () => {
   it('keeps active definition lookup restricted to the actor scopes', async () => {
     const db = makeDb();
     db.aiProviderCredential.findMany.mockResolvedValue([]);
-    const service = new AiCredentialsService(db, { get: jest.fn() } as any);
+    const service = new AiCredentialsService(db, { get: vi.fn() } as any);
 
     await service.listActiveDefinitions({ userId: 'user-1', workspaceId: 'workspace-1' });
 
@@ -100,7 +101,7 @@ describe('AiCredentialsService', () => {
   it('does not allow testing another user credential', async () => {
     const db = makeDb();
     db.aiProviderCredential.findFirst.mockResolvedValue(null);
-    const service = new AiCredentialsService(db, { get: jest.fn() } as any);
+    const service = new AiCredentialsService(db, { get: vi.fn() } as any);
 
     await expect(service.test(user, 'foreign-credential')).rejects.toThrow('not found');
   });
@@ -116,9 +117,9 @@ describe('AiCredentialsService', () => {
       encryptedApiKey: encryptSecret('bad-key'),
     });
     const service = new AiCredentialsService(db, {
-      get: jest
+      get: vi
         .fn()
-        .mockReturnValue({ validateConnection: jest.fn().mockRejectedValue(new Error('bad key')) }),
+        .mockReturnValue({ validateConnection: vi.fn().mockRejectedValue(new Error('bad key')) }),
     } as any);
 
     const result = await service.test(user, 'credential-1');
@@ -130,7 +131,7 @@ describe('AiCredentialsService', () => {
   it('supports shared scopes only with the required context and permission', async () => {
     const db = makeDb();
     db.aiProviderCredential.findFirst.mockResolvedValue(null);
-    const service = new AiCredentialsService(db, { get: jest.fn() } as any);
+    const service = new AiCredentialsService(db, { get: vi.fn() } as any);
 
     await expect(
       service.create(user, { provider: 'openai', apiKey: 'system-key', scope: 'SYSTEM' }),
@@ -170,7 +171,7 @@ describe('AiCredentialsService', () => {
         priority: 1,
       },
     ]);
-    const service = new AiCredentialsService(db, { get: jest.fn() } as any);
+    const service = new AiCredentialsService(db, { get: vi.fn() } as any);
 
     const result = await service.resolveForDefinition('definition-1', user, 'openai');
 

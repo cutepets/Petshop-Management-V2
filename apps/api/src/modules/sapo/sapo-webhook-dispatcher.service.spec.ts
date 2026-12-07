@@ -1,16 +1,17 @@
+import { vi } from 'vitest';
 import { SapoWebhookDispatcherService } from './sapo-webhook-dispatcher.service.js';
 
 describe('SapoWebhookDispatcherService', () => {
   const buildSapoService = () => ({
-    getProduct: jest.fn(),
-    getOrder: jest.fn(),
+    getProduct: vi.fn(),
+    getOrder: vi.fn(),
   });
 
   const buildSyncService = () => ({
-    importCatalogProduct: jest.fn(),
-    recordOrderMirror: jest.fn(),
-    markSyncEventProcessed: jest.fn(),
-    markSyncEventFailed: jest.fn(),
+    importCatalogProduct: vi.fn(),
+    recordOrderMirror: vi.fn(),
+    markSyncEventProcessed: vi.fn(),
+    markSyncEventFailed: vi.fn(),
   });
 
   it('refetches and imports the latest product state for product webhooks', async () => {

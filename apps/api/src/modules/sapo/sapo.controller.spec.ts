@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import type { Response } from 'express';
 import * as crypto from 'crypto';
@@ -6,16 +7,16 @@ import { SapoController } from './sapo.controller.js';
 describe('SapoController gateway webhook', () => {
   const buildController = () => {
     const sapoService = {
-      verifySapoWebhook: jest.fn(),
+      verifySapoWebhook: vi.fn(),
     };
     const sapoSyncService = {
-      getGatewayForwardSecret: jest.fn(async () => 'gateway-secret'),
-      findConnectionByGatewaySecret: jest.fn(async () => ({ workspaceId: 'workspace-a' })),
-      findConnectionForTenant: jest.fn(async () => ({ workspaceId: 'workspace-a' })),
-      recordSyncEvent: jest.fn(async () => ({ status: 'RECEIVED' })),
+      getGatewayForwardSecret: vi.fn(async () => 'gateway-secret'),
+      findConnectionByGatewaySecret: vi.fn(async () => ({ workspaceId: 'workspace-a' })),
+      findConnectionForTenant: vi.fn(async () => ({ workspaceId: 'workspace-a' })),
+      recordSyncEvent: vi.fn(async () => ({ status: 'RECEIVED' })),
     };
     const sapoWebhookDispatcher = {
-      dispatch: jest.fn(async () => undefined),
+      dispatch: vi.fn(async () => undefined),
     };
     const sapoReconciliationService = {};
     const sapoGatewayService = {};
@@ -35,8 +36,8 @@ describe('SapoController gateway webhook', () => {
 
   const buildResponse = () => {
     const response = {
-      status: jest.fn().mockReturnThis(),
-      send: jest.fn(),
+      status: vi.fn().mockReturnThis(),
+      send: vi.fn(),
     };
     return response as unknown as Response;
   };

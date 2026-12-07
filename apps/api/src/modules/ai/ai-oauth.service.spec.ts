@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { createHash } from 'crypto';
 import { AiOAuthService } from './ai-oauth.service';
 import { GeminiOAuthAdapter } from './providers/gemini-oauth.adapter';
@@ -16,10 +17,10 @@ function hash(value: string) {
 
 function makeDb() {
   return {
-    aiProviderCredential: { findFirst: jest.fn(), update: jest.fn() },
-    aiOAuthSession: { updateMany: jest.fn(), create: jest.fn(), findUnique: jest.fn() },
-    activityLog: { create: jest.fn().mockResolvedValue({}) },
-    systemConfig: { findFirst: jest.fn().mockResolvedValue(null) },
+    aiProviderCredential: { findFirst: vi.fn(), update: vi.fn() },
+    aiOAuthSession: { updateMany: vi.fn(), create: vi.fn(), findUnique: vi.fn() },
+    activityLog: { create: vi.fn().mockResolvedValue({}) },
+    systemConfig: { findFirst: vi.fn().mockResolvedValue(null) },
   } as any;
 }
 
@@ -30,7 +31,7 @@ describe('AiOAuthService', () => {
   const originalGoogleClientSecret = process.env['GOOGLE_AUTH_CLIENT_SECRET'];
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     if (originalClientId === undefined) delete process.env['AI_GEMINI_OAUTH_CLIENT_ID'];
     else process.env['AI_GEMINI_OAUTH_CLIENT_ID'] = originalClientId;
     if (originalClientSecret === undefined) delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'];
@@ -46,11 +47,7 @@ describe('AiOAuthService', () => {
     delete process.env['AI_GEMINI_OAUTH_CLIENT_SECRET'];
     delete process.env['GOOGLE_AUTH_CLIENT_ID'];
     delete process.env['GOOGLE_AUTH_CLIENT_SECRET'];
-    const service = new AiOAuthService(
-      makeDb(),
-      { get: jest.fn() } as any,
-      new GeminiOAuthAdapter(),
-    );
+    const service = new AiOAuthService(makeDb(), { get: vi.fn() } as any, new GeminiOAuthAdapter());
 
     await expect(service.listCapabilities()).resolves.toEqual(
       expect.arrayContaining([
@@ -75,11 +72,7 @@ describe('AiOAuthService', () => {
     process.env['GOOGLE_AUTH_CLIENT_ID'] = 'google-client-id';
     process.env['GOOGLE_AUTH_CLIENT_SECRET'] = 'google-client-secret';
 
-    const service = new AiOAuthService(
-      makeDb(),
-      { get: jest.fn() } as any,
-      new GeminiOAuthAdapter(),
-    );
+    const service = new AiOAuthService(makeDb(), { get: vi.fn() } as any, new GeminiOAuthAdapter());
 
     await expect(service.listCapabilities()).resolves.toEqual(
       expect.arrayContaining([
@@ -104,7 +97,7 @@ describe('AiOAuthService', () => {
       googleAuthClientId: 'stored-google-client-id',
       googleAuthClientSecretEnc: encryptSecret('stored-google-client-secret'),
     });
-    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter());
+    const service = new AiOAuthService(db, { get: vi.fn() } as any, new GeminiOAuthAdapter());
 
     await expect(service.listCapabilities()).resolves.toEqual(
       expect.arrayContaining([
@@ -130,7 +123,7 @@ describe('AiOAuthService', () => {
       workspaceId: null,
       accountEmail: 'user@example.com',
     });
-    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter());
+    const service = new AiOAuthService(db, { get: vi.fn() } as any, new GeminiOAuthAdapter());
 
     const result = await service.start(actor, 'credential-1');
 
@@ -155,8 +148,8 @@ describe('AiOAuthService', () => {
     const db = makeDb();
     const adapter = {
       provider: 'gemini',
-      isConfigured: jest.fn().mockReturnValue(true),
-      exchangeCode: jest.fn().mockResolvedValue({
+      isConfigured: vi.fn().mockReturnValue(true),
+      exchangeCode: vi.fn().mockResolvedValue({
         accessToken: 'access-token-secret',
         refreshToken: 'refresh-token-secret',
         expiresAt: new Date(Date.now() + 3600000),
@@ -164,8 +157,8 @@ describe('AiOAuthService', () => {
         email: 'user@example.com',
         scopes: ['openid'],
       }),
-      refresh: jest.fn(),
-      revoke: jest.fn(),
+      refresh: vi.fn(),
+      revoke: vi.fn(),
     };
     const credential = {
       id: 'credential-1',
@@ -195,9 +188,7 @@ describe('AiOAuthService', () => {
     const service = new AiOAuthService(
       db,
       {
-        get: jest
-          .fn()
-          .mockReturnValue({ validateConnection: jest.fn().mockResolvedValue(undefined) }),
+        get: vi.fn().mockReturnValue({ validateConnection: vi.fn().mockResolvedValue(undefined) }),
       } as any,
       adapter as any,
     );
@@ -228,7 +219,7 @@ describe('AiOAuthService', () => {
   it('rejects an unknown callback state without touching credentials', async () => {
     const db = makeDb();
     db.aiOAuthSession.findUnique.mockResolvedValue(null);
-    const service = new AiOAuthService(db, { get: jest.fn() } as any, new GeminiOAuthAdapter());
+    const service = new AiOAuthService(db, { get: vi.fn() } as any, new GeminiOAuthAdapter());
 
     const result = await service.handleCallback('gemini', { code: 'code', state: 'unknown-state' });
 

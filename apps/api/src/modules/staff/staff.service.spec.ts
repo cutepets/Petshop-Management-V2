@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { StaffService } from './staff.service';
 import * as bcrypt from 'bcryptjs';
 
@@ -5,7 +6,7 @@ describe('StaffService listing', () => {
   it('hides the root superadmin from staff management lists', async () => {
     const db = {
       user: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     };
     const service = new StaffService(db as any);
@@ -22,7 +23,7 @@ describe('StaffService listing', () => {
   it('includes profile and compensation fields used by the staff list', async () => {
     const db = {
       user: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     };
     const service = new StaffService(db as any);
@@ -48,7 +49,7 @@ describe('StaffService listing', () => {
   it('includes branch and salary bank fields in staff details', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'staff-1' }),
       },
     };
     const service = new StaffService(db as any);
@@ -71,7 +72,7 @@ describe('StaffService self update', () => {
   it('only updates avatar, password, and salary bank fields for the current staff member', async () => {
     const db = {
       user: {
-        update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+        update: vi.fn().mockResolvedValue({ id: 'staff-1' }),
       },
     };
     const service = new StaffService(db as any);
@@ -106,12 +107,12 @@ describe('StaffService role restrictions', () => {
   it('uses Abcd@123 as the default password when creating staff without an explicit password', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        count: jest.fn().mockResolvedValue(1),
-        create: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        count: vi.fn().mockResolvedValue(1),
+        create: vi.fn().mockResolvedValue({ id: 'staff-1' }),
       },
       role: {
-        findUnique: jest.fn(),
+        findUnique: vi.fn(),
       },
     };
     const service = new StaffService(db as any);
@@ -128,12 +129,12 @@ describe('StaffService role restrictions', () => {
   it('rejects assigning the SUPER_ADMIN role to a regular staff account', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        count: jest.fn().mockResolvedValue(1),
-        create: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        count: vi.fn().mockResolvedValue(1),
+        create: vi.fn().mockResolvedValue({ id: 'staff-1' }),
       },
       role: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'role-super', code: 'SUPER_ADMIN' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'role-super', code: 'SUPER_ADMIN' }),
       },
     };
     const service = new StaffService(db as any);
@@ -152,9 +153,9 @@ describe('StaffService phone uniqueness', () => {
   it('rejects creating a staff member with a phone used by another staff member', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'existing-staff', phone: '0901234567' }),
-        count: jest.fn(),
-        create: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'existing-staff', phone: '0901234567' }),
+        count: vi.fn(),
+        create: vi.fn(),
       },
     };
     const service = new StaffService(db as any);
@@ -172,11 +173,11 @@ describe('StaffService phone uniqueness', () => {
   it('rejects updating a staff member to a phone used by another staff member', async () => {
     const db = {
       user: {
-        findFirst: jest
+        findFirst: vi
           .fn()
           .mockResolvedValueOnce({ id: 'staff-1', username: 'staff1' })
           .mockResolvedValueOnce({ id: 'staff-2', phone: '0901234567' }),
-        update: jest.fn(),
+        update: vi.fn(),
       },
     };
     const service = new StaffService(db as any);
@@ -192,10 +193,10 @@ describe('StaffService documents', () => {
   it('stores staff document as a private storage key instead of a public uploads URL', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-1' }),
       },
       employeeDocument: {
-        create: jest.fn().mockResolvedValue({ id: 'doc-1' }),
+        create: vi.fn().mockResolvedValue({ id: 'doc-1' }),
       },
     };
     const service = new StaffService(db as any);
@@ -224,10 +225,10 @@ describe('StaffService activity logs', () => {
   it('loads real staff activity logs ordered by newest first', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-1' }),
       },
       activityLog: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'log-1',
             userId: 'user-1',
@@ -276,10 +277,10 @@ describe('StaffService activity logs', () => {
   it('returns an empty activity log list when a staff member has no logs', async () => {
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-1' }),
       },
       activityLog: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     };
     const service = new StaffService(db as any);
@@ -290,17 +291,17 @@ describe('StaffService activity logs', () => {
 
 describe('StaffService performance metrics', () => {
   it('returns a six month chart from batched aggregate queries', async () => {
-    const orderAggregate = jest
+    const orderAggregate = vi
       .fn()
       .mockResolvedValueOnce({ _count: { id: 2 }, _sum: { total: 300000 } })
       .mockResolvedValue({ _count: { id: 1 }, _sum: { total: 100000 } });
-    const groomingAggregate = jest
+    const groomingAggregate = vi
       .fn()
       .mockResolvedValueOnce({ _count: { id: 3 } })
       .mockResolvedValue({ _count: { id: 1 } });
     const db = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-1' }),
       },
       order: {
         aggregate: orderAggregate,
@@ -326,34 +327,34 @@ describe('StaffService bulk operations', () => {
   it('hard deletes a staff member inside a transaction', async () => {
     const tx = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-1', username: 'oldstaff' }),
-        update: jest.fn().mockResolvedValue({}),
-        delete: jest.fn().mockResolvedValue({ id: 'user-1', username: 'oldstaff' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-1', username: 'oldstaff' }),
+        update: vi.fn().mockResolvedValue({}),
+        delete: vi.fn().mockResolvedValue({ id: 'user-1', username: 'oldstaff' }),
       },
-      order: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      groomingSession: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      hotelStay: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      stockReceiptReceive: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      supplierPayment: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      supplierReturn: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      supplierReturnRefund: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      transaction: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      stockTransaction: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      cashVaultEntry: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      activityLog: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      orderTimeline: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      groomingTimeline: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      hotelStayTimeline: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      hotelStayHealthLog: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      stockCountSession: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      stockCountShiftSession: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      storedAsset: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      equipment: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      equipmentHistory: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      shiftSession: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      order: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      groomingSession: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      hotelStay: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      stockReceiptReceive: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      supplierPayment: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      supplierReturn: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      supplierReturnRefund: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      transaction: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      stockTransaction: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      cashVaultEntry: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      activityLog: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      orderTimeline: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      groomingTimeline: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      hotelStayTimeline: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      hotelStayHealthLog: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      stockCountSession: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      stockCountShiftSession: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      storedAsset: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      equipment: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      equipmentHistory: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      shiftSession: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
     };
     const db = {
-      $transaction: jest.fn(async (callback) => callback(tx)),
+      $transaction: vi.fn(async (callback) => callback(tx)),
     };
     const service = new StaffService(db as any);
 
@@ -373,11 +374,11 @@ describe('StaffService bulk operations', () => {
   it('does not hard delete the bootstrap superadmin account', async () => {
     const tx = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'root-1', username: 'superadmin' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'root-1', username: 'superadmin' }),
       },
     };
     const db = {
-      $transaction: jest.fn(async (callback) => callback(tx)),
+      $transaction: vi.fn(async (callback) => callback(tx)),
     };
     const service = new StaffService(db as any);
 
@@ -389,7 +390,7 @@ describe('StaffService bulk operations', () => {
   it('bulk updates only branch, shift, salary, and employment type fields', async () => {
     const db = {
       user: {
-        updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 2 }),
       },
     };
     const service = new StaffService(db as any);

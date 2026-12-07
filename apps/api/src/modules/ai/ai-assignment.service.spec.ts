@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { AiAssignmentService } from './ai-assignment.service';
 
@@ -35,27 +36,27 @@ const assignment = (overrides: Record<string, unknown> = {}) => ({
 function buildService() {
   const db = {
     user: {
-      findUnique: jest.fn().mockResolvedValue(account),
-      findMany: jest.fn().mockResolvedValue([account]),
+      findUnique: vi.fn().mockResolvedValue(account),
+      findMany: vi.fn().mockResolvedValue([account]),
     },
     aiDefinition: {
-      findUnique: jest.fn().mockResolvedValue({ id: 'definition-1', enabled: true }),
+      findUnique: vi.fn().mockResolvedValue({ id: 'definition-1', enabled: true }),
     },
     aiAccountAssignment: {
-      findMany: jest.fn().mockResolvedValue([assignment()]),
-      findUnique: jest.fn().mockResolvedValue(null),
-      findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockResolvedValue(assignment()),
-      update: jest.fn().mockResolvedValue(assignment()),
-      delete: jest.fn().mockResolvedValue(undefined),
+      findMany: vi.fn().mockResolvedValue([assignment()]),
+      findUnique: vi.fn().mockResolvedValue(null),
+      findFirst: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockResolvedValue(assignment()),
+      update: vi.fn().mockResolvedValue(assignment()),
+      delete: vi.fn().mockResolvedValue(undefined),
     },
-    activityLog: { create: jest.fn().mockResolvedValue(undefined) },
-    $transaction: jest.fn(async (callback) =>
+    activityLog: { create: vi.fn().mockResolvedValue(undefined) },
+    $transaction: vi.fn(async (callback) =>
       callback({
         aiAccountAssignment: {
-          findMany: jest.fn().mockResolvedValue([]),
-          update: jest.fn().mockResolvedValue(undefined),
-          delete: jest.fn().mockResolvedValue(undefined),
+          findMany: vi.fn().mockResolvedValue([]),
+          update: vi.fn().mockResolvedValue(undefined),
+          delete: vi.fn().mockResolvedValue(undefined),
         },
       }),
     ),

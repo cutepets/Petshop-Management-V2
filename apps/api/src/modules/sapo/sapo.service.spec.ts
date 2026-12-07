@@ -1,8 +1,9 @@
+import { vi } from 'vitest';
 import { SapoService } from './sapo.service.js';
 
 describe('SapoService runtime connection config', () => {
   beforeEach(() => {
-    global.fetch = jest.fn(async () => ({
+    global.fetch = vi.fn(async () => ({
       ok: true,
       json: async () => ({ products: [] }),
     })) as any;
@@ -10,7 +11,7 @@ describe('SapoService runtime connection config', () => {
 
   it('uses the active Sapo external connection before env defaults', async () => {
     const config = {
-      get: jest.fn((key: string, fallback?: unknown) => {
+      get: vi.fn((key: string, fallback?: unknown) => {
         const values: Record<string, unknown> = {
           SAPO_DOMAIN: 'env-store.mysapogo.com',
           SAPO_ACCESS_TOKEN: 'env-token',
@@ -20,7 +21,7 @@ describe('SapoService runtime connection config', () => {
     };
     const db = {
       externalConnection: {
-        findFirst: jest.fn(async () => ({
+        findFirst: vi.fn(async () => ({
           tenantDomain: 'https://cutepets-pk.mysapogo.com',
           accessTokenEnc: 'connection-token',
         })),
@@ -43,7 +44,7 @@ describe('SapoService runtime connection config', () => {
 
   it('uses the workspace connection for VietQR order and QR requests', async () => {
     const config = {
-      get: jest.fn((key: string, fallback?: unknown) => {
+      get: vi.fn((key: string, fallback?: unknown) => {
         const values: Record<string, unknown> = {
           SAPO_DOMAIN: 'env-store.mysapogo.com',
           SAPO_ACCESS_TOKEN: 'env-token',
@@ -54,7 +55,7 @@ describe('SapoService runtime connection config', () => {
     };
     const db = {
       externalConnection: {
-        findFirst: jest.fn(async () => ({
+        findFirst: vi.fn(async () => ({
           tenantDomain: 'https://workspace-store.mysapogo.com',
           accessTokenEnc: 'workspace-token',
         })),
@@ -70,7 +71,7 @@ describe('SapoService runtime connection config', () => {
         json: async () => ({ qr_url: 'qr://workspace', bank_account: '123' }),
       },
     ];
-    global.fetch = jest.fn(async () => responses.shift() as any) as any;
+    global.fetch = vi.fn(async () => responses.shift() as any) as any;
     const service = new SapoService(config as any, db as any);
 
     await expect(

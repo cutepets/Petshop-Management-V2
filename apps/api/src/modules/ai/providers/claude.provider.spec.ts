@@ -1,10 +1,11 @@
+import { vi } from 'vitest';
 import { ClaudeProvider } from './claude.provider';
 
 describe('ClaudeProvider', () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it('maps Claude text and usage into the internal response contract', async () => {
-    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+    const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           model: 'claude-3-5-sonnet-latest',
@@ -33,7 +34,7 @@ describe('ClaudeProvider', () => {
   });
 
   it('maps Claude tool use blocks', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue(
+    vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           content: [

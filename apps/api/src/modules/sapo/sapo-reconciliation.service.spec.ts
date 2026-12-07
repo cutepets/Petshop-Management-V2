@@ -1,24 +1,25 @@
+import { vi } from 'vitest';
 import { SapoReconciliationService } from './sapo-reconciliation.service.js';
 
 describe('SapoReconciliationService', () => {
   const buildDb = () => ({
     externalEntityMap: {
-      findMany: jest.fn(),
+      findMany: vi.fn(),
     },
     branch: {
-      findUnique: jest.fn(),
+      findUnique: vi.fn(),
     },
     product: {
-      findUnique: jest.fn(),
+      findUnique: vi.fn(),
     },
     productVariant: {
-      findUnique: jest.fn(),
+      findUnique: vi.fn(),
     },
     order: {
-      findUnique: jest.fn(),
+      findUnique: vi.fn(),
     },
     externalSyncConflict: {
-      create: jest.fn(),
+      create: vi.fn(),
     },
   });
 

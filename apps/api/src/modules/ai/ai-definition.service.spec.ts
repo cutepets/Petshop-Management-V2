@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { AiDefinitionService } from './ai-definition.service';
 
@@ -47,25 +48,25 @@ function buildService(
 ) {
   const tx = {
     aiDefinition: {
-      create: jest.fn(async ({ data }) => definition(data)),
-      update: jest.fn(async ({ data }) => definition(data)),
+      create: vi.fn(async ({ data }) => definition(data)),
+      update: vi.fn(async ({ data }) => definition(data)),
     },
-    aiDefinitionRevision: { create: jest.fn().mockResolvedValue(undefined) },
+    aiDefinitionRevision: { create: vi.fn().mockResolvedValue(undefined) },
   };
   const db = {
     aiDefinition: {
-      findUnique: jest.fn().mockResolvedValue(existing),
-      findFirst: jest.fn().mockResolvedValue(existing),
-      findMany: jest.fn().mockResolvedValue([]),
-      update: jest.fn().mockResolvedValue(undefined),
-      delete: jest.fn().mockResolvedValue(undefined),
+      findUnique: vi.fn().mockResolvedValue(existing),
+      findFirst: vi.fn().mockResolvedValue(existing),
+      findMany: vi.fn().mockResolvedValue([]),
+      update: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
     },
-    aiDefinitionRevision: { findMany: jest.fn().mockResolvedValue([]) },
-    workspace: { findFirst: jest.fn().mockResolvedValue({ id: 'workspace-default' }) },
-    activityLog: { create: jest.fn().mockResolvedValue(undefined) },
-    $transaction: jest.fn(async (callback) => callback(tx)),
+    aiDefinitionRevision: { findMany: vi.fn().mockResolvedValue([]) },
+    workspace: { findFirst: vi.fn().mockResolvedValue({ id: 'workspace-default' }) },
+    activityLog: { create: vi.fn().mockResolvedValue(undefined) },
+    $transaction: vi.fn(async (callback) => callback(tx)),
   };
-  const registry = { list: jest.fn().mockReturnValue(tools) };
+  const registry = { list: vi.fn().mockReturnValue(tools) };
   return { service: new AiDefinitionService(db as any, registry as any), db, tx };
 }
 

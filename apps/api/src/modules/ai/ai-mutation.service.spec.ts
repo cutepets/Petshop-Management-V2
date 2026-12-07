@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { AiMutationService } from './ai-mutation.service';
 
@@ -25,27 +26,27 @@ function buildDb() {
     previewSnapshot: conflict,
   };
   const db: any = {
-    externalSyncConflict: { findFirst: jest.fn().mockResolvedValue(conflict) },
+    externalSyncConflict: { findFirst: vi.fn().mockResolvedValue(conflict) },
     aiMutationExecution: {
-      findUnique: jest.fn(),
-      create: jest.fn().mockResolvedValue(execution),
-      findFirst: jest.fn().mockResolvedValue(null),
-      update: jest.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn().mockResolvedValue(execution),
+      findFirst: vi.fn().mockResolvedValue(null),
+      update: vi.fn(),
     },
-    $transaction: jest.fn(async (callback: any) =>
+    $transaction: vi.fn(async (callback: any) =>
       callback({
         externalSyncConflict: {
-          findFirst: jest.fn().mockResolvedValue(conflict),
-          update: jest.fn().mockResolvedValue({ ...conflict, status: 'RESOLVED' }),
+          findFirst: vi.fn().mockResolvedValue(conflict),
+          update: vi.fn().mockResolvedValue({ ...conflict, status: 'RESOLVED' }),
         },
         aiMutationExecution: {
-          update: jest.fn().mockResolvedValue({
+          update: vi.fn().mockResolvedValue({
             ...execution,
             status: 'COMPLETED',
             targetId: conflict.id,
             output: { status: 'RESOLVED' },
           }),
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         },
       }),
     ),

@@ -1,10 +1,11 @@
+import { vi } from 'vitest';
 import { GeminiProvider } from './gemini.provider';
 
 describe('GeminiProvider', () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it('maps Gemini text and usage into the internal response contract', async () => {
-    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+    const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           modelVersion: 'gemini-2.5-flash',
@@ -34,7 +35,7 @@ describe('GeminiProvider', () => {
   });
 
   it('maps Gemini function calls without requiring text content', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue(
+    vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           candidates: [
@@ -61,7 +62,7 @@ describe('GeminiProvider', () => {
   });
 
   it('uses a Bearer token for OAuth credentials instead of the API-key header', async () => {
-    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+    const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           candidates: [{ content: { parts: [{ text: 'oauth hello' }] } }],

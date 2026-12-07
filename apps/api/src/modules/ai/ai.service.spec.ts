@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import type { AiProvider, AiRequest, AiResponse } from '@petshop/shared';
 import { AiService } from './ai.service';
 import { AiProviderService } from './ai-provider.service';
@@ -16,28 +17,28 @@ const actor = {
 function buildTraceDb() {
   return {
     aiRun: {
-      create: jest.fn().mockResolvedValue(undefined),
-      update: jest.fn().mockResolvedValue(undefined),
+      create: vi.fn().mockResolvedValue(undefined),
+      update: vi.fn().mockResolvedValue(undefined),
     },
     aiToolTrace: {
-      create: jest.fn().mockResolvedValue(undefined),
+      create: vi.fn().mockResolvedValue(undefined),
     },
     activityLog: {
-      create: jest.fn().mockResolvedValue(undefined),
+      create: vi.fn().mockResolvedValue(undefined),
     },
   };
 }
 
 function buildRegistry() {
   return {
-    execute: jest.fn().mockResolvedValue({
+    execute: vi.fn().mockResolvedValue({
       status: 'ok',
       summary: 'Tool completed',
       findings: [],
       evidence: [],
       recommendedActions: [],
     }),
-    list: jest.fn().mockReturnValue([]),
+    list: vi.fn().mockReturnValue([]),
   } as any;
 }
 
@@ -165,7 +166,7 @@ describe('AiService', () => {
       validateConnection: async () => undefined,
     };
     const assignments = {
-      listActiveDefinitions: jest.fn().mockResolvedValue([
+      listActiveDefinitions: vi.fn().mockResolvedValue([
         {
           id: 'assignment-1',
           priority: 1,
@@ -239,7 +240,7 @@ describe('AiService', () => {
       validateConnection: async () => undefined,
     };
     const credentials = {
-      listActiveDefinitions: jest.fn().mockResolvedValue([
+      listActiveDefinitions: vi.fn().mockResolvedValue([
         {
           id: 'credential-1',
           priority: 1,
@@ -260,7 +261,7 @@ describe('AiService', () => {
       ]),
     };
     const resolver = {
-      resolveForDefinition: jest.fn().mockResolvedValue({
+      resolveForDefinition: vi.fn().mockResolvedValue({
         provider: 'first',
         scope: 'USER',
         credentials: { apiKey: 'secret', model: 'configured-model' },
@@ -301,7 +302,7 @@ describe('AiService', () => {
       validateConnection: async () => undefined,
     };
     const assignments = {
-      listActiveDefinitions: jest.fn().mockResolvedValue([
+      listActiveDefinitions: vi.fn().mockResolvedValue([
         {
           id: 'assignment-1',
           priority: 1,
@@ -340,11 +341,11 @@ describe('AiService', () => {
     const provider: AiProvider = {
       id: 'limited',
       displayName: 'Limited provider',
-      invoke: jest.fn(),
+      invoke: vi.fn(),
       validateConnection: async () => undefined,
     };
     const assignments = {
-      listActiveDefinitions: jest.fn().mockResolvedValue([
+      listActiveDefinitions: vi.fn().mockResolvedValue([
         {
           id: 'assignment-1',
           priority: 1,
@@ -385,17 +386,17 @@ describe('AiService', () => {
     const db = {
       ...buildTraceDb(),
       aiConversation: {
-        create: jest.fn().mockResolvedValue({ id: 'conversation-1' }),
-        findFirst: jest.fn(),
+        create: vi.fn().mockResolvedValue({ id: 'conversation-1' }),
+        findFirst: vi.fn(),
       },
       aiConversationMessage: {
-        count: jest.fn().mockResolvedValue(0),
-        createMany: jest.fn().mockResolvedValue({ count: 2 }),
+        count: vi.fn().mockResolvedValue(0),
+        createMany: vi.fn().mockResolvedValue({ count: 2 }),
       },
       aiRun: {
-        create: jest.fn().mockResolvedValue(undefined),
-        update: jest.fn().mockResolvedValue(undefined),
-        aggregate: jest.fn().mockResolvedValue({
+        create: vi.fn().mockResolvedValue(undefined),
+        update: vi.fn().mockResolvedValue(undefined),
+        aggregate: vi.fn().mockResolvedValue({
           _count: { _all: 1 },
           _sum: { inputTokens: 100, outputTokens: 50, totalTokens: 150, estimatedCostUsd: 0.002 },
         }),
@@ -462,7 +463,7 @@ describe('AiService', () => {
   it('cancels only an active run in the actor workspace', async () => {
     const db = {
       aiRun: {
-        findFirst: jest
+        findFirst: vi
           .fn()
           .mockResolvedValueOnce({
             id: 'run-1',
@@ -476,9 +477,9 @@ describe('AiService', () => {
             workspaceId: 'workspace-1',
             status: 'cancelled',
           }),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
-      activityLog: { create: jest.fn().mockResolvedValue(undefined) },
+      activityLog: { create: vi.fn().mockResolvedValue(undefined) },
     };
 
     const result = await new AiService(
@@ -502,7 +503,7 @@ describe('AiService', () => {
   it('resumes a failed run from its persisted, actor-scoped request', async () => {
     const db = {
       aiRun: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'run-1',
           userId: 'user-1',
           workspaceId: 'workspace-1',
@@ -541,20 +542,20 @@ describe('AiService', () => {
     const provider: AiProvider = {
       id: 'quota',
       displayName: 'Quota provider',
-      invoke: jest.fn(),
+      invoke: vi.fn(),
       validateConnection: async () => undefined,
     };
     const db = {
       ...buildTraceDb(),
       aiRun: {
-        create: jest.fn().mockResolvedValue(undefined),
-        update: jest.fn().mockResolvedValue(undefined),
-        count: jest.fn().mockResolvedValue(1),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { totalTokens: 0 } }),
+        create: vi.fn().mockResolvedValue(undefined),
+        update: vi.fn().mockResolvedValue(undefined),
+        count: vi.fn().mockResolvedValue(1),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { totalTokens: 0 } }),
       },
     };
     const assignments = {
-      listActiveDefinitions: jest.fn().mockResolvedValue([
+      listActiveDefinitions: vi.fn().mockResolvedValue([
         {
           id: 'assignment-1',
           priority: 1,
@@ -595,16 +596,16 @@ describe('AiService', () => {
     const provider: AiProvider = {
       id: 'direct-quota',
       displayName: 'Direct quota provider',
-      invoke: jest.fn(),
+      invoke: vi.fn(),
       validateConnection: async () => undefined,
     };
     const db = {
       ...buildTraceDb(),
       aiRun: {
-        create: jest.fn().mockResolvedValue(undefined),
-        update: jest.fn().mockResolvedValue(undefined),
-        count: jest.fn().mockResolvedValue(30),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { totalTokens: 0 } }),
+        create: vi.fn().mockResolvedValue(undefined),
+        update: vi.fn().mockResolvedValue(undefined),
+        count: vi.fn().mockResolvedValue(30),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { totalTokens: 0 } }),
       },
     };
 
@@ -629,16 +630,16 @@ describe('AiService', () => {
     const provider: AiProvider = {
       id: 'cost-quota',
       displayName: 'Cost quota provider',
-      invoke: jest.fn(),
+      invoke: vi.fn(),
       validateConnection: async () => undefined,
     };
     const db = {
       ...buildTraceDb(),
       aiRun: {
-        create: jest.fn().mockResolvedValue(undefined),
-        update: jest.fn().mockResolvedValue(undefined),
-        count: jest.fn().mockResolvedValue(0),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { totalTokens: 0, estimatedCostUsd: 5 } }),
+        create: vi.fn().mockResolvedValue(undefined),
+        update: vi.fn().mockResolvedValue(undefined),
+        count: vi.fn().mockResolvedValue(0),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { totalTokens: 0, estimatedCostUsd: 5 } }),
       },
     };
 
@@ -658,7 +659,7 @@ describe('AiService', () => {
   });
 
   it('rejects an AI run from another workspace', async () => {
-    const db = { aiRun: { findFirst: jest.fn().mockResolvedValue(null) } };
+    const db = { aiRun: { findFirst: vi.fn().mockResolvedValue(null) } };
     await expect(
       new AiService(new AiProviderService([new MockAiProvider()]), db as any).getRun('run-other', {
         ...actor,

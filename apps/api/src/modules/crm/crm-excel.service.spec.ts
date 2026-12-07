@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { CrmExcelService } from './crm-excel.service';
 
 const actor: any = {
@@ -9,31 +10,31 @@ const actor: any = {
 function makeDb(overrides: Record<string, any> = {}) {
   const db: any = {
     customer: {
-      findMany: jest.fn().mockResolvedValue([]),
-      findUnique: jest.fn().mockResolvedValue(null),
-      findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn(),
-      update: jest.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      findUnique: vi.fn().mockResolvedValue(null),
+      findFirst: vi.fn().mockResolvedValue(null),
+      create: vi.fn(),
+      update: vi.fn(),
     },
     customerGroup: {
-      findMany: jest.fn().mockResolvedValue([]),
-      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
     },
     branch: {
-      findMany: jest.fn().mockResolvedValue([]),
+      findMany: vi.fn().mockResolvedValue([]),
     },
     customerPointHistory: {
-      create: jest.fn(),
+      create: vi.fn(),
     },
     pet: {
-      findMany: jest.fn().mockResolvedValue([]),
-      findUnique: jest.fn().mockResolvedValue(null),
-      findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn(),
-      update: jest.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      findUnique: vi.fn().mockResolvedValue(null),
+      findFirst: vi.fn().mockResolvedValue(null),
+      create: vi.fn(),
+      update: vi.fn(),
     },
-    $queryRawUnsafe: jest.fn().mockResolvedValue([{ maxNumber: 0 }]),
-    $transaction: jest.fn(async (callback: any) => callback(db)),
+    $queryRawUnsafe: vi.fn().mockResolvedValue([{ maxNumber: 0 }]),
+    $transaction: vi.fn(async (callback: any) => callback(db)),
     ...overrides,
   };
   return db;
@@ -205,7 +206,7 @@ describe('CrmExcelService', () => {
         _count: { pets: 1, orders: 2, hotelStays: 0 },
       },
     ]);
-    db.customer.count = jest.fn().mockResolvedValue(1);
+    db.customer.count = vi.fn().mockResolvedValue(1);
 
     const buffer = await new CrmExcelService(db).exportCustomerWorkbook({
       scope: 'filtered',
@@ -244,7 +245,7 @@ describe('CrmExcelService', () => {
   it('exports selected customers by ID', async () => {
     const db = makeDb();
     db.customer.findMany.mockResolvedValue([]);
-    db.customer.count = jest.fn().mockResolvedValue(0);
+    db.customer.count = vi.fn().mockResolvedValue(0);
 
     await new CrmExcelService(db).exportCustomerWorkbook({
       scope: 'selected',

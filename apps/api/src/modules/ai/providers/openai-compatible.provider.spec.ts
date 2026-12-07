@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { AiProviderError } from '../ai.errors';
 import { OpenAiCompatibleProvider } from './openai-compatible.provider';
 
@@ -8,10 +9,10 @@ describe('OpenAiCompatibleProvider', () => {
     model: 'test-model',
   };
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it('sends an OpenAI-compatible request and normalizes the response', async () => {
-    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+    const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           model: 'test-model',
@@ -35,7 +36,7 @@ describe('OpenAiCompatibleProvider', () => {
   });
 
   it('completes an OpenAI base URL with the chat completions path', async () => {
-    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+    const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           model: 'test-model',
@@ -52,7 +53,7 @@ describe('OpenAiCompatibleProvider', () => {
   });
 
   it('uses the Responses API for the BoxAI gateway', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .spyOn(global, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify({ output_text: 'hello' }), { status: 200 }));
     await new OpenAiCompatibleProvider().invoke(
@@ -65,7 +66,7 @@ describe('OpenAiCompatibleProvider', () => {
   });
 
   it('reads text and usage from a Responses API message payload', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue(
+    vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           model: 'gpt-5.6-luna',
@@ -92,7 +93,7 @@ describe('OpenAiCompatibleProvider', () => {
   });
 
   it('normalizes Responses API function calls without requiring text content', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue(
+    vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           response: {
@@ -123,7 +124,7 @@ describe('OpenAiCompatibleProvider', () => {
   });
 
   it('supports array content from Chat Completions responses', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue(
+    vi.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
           choices: [
@@ -150,7 +151,7 @@ describe('OpenAiCompatibleProvider', () => {
   });
 
   it('translates internal tools to the Responses API schema', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .spyOn(global, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify({ output_text: 'hello' }), { status: 200 }));
     await new OpenAiCompatibleProvider().invoke(
@@ -181,21 +182,21 @@ describe('OpenAiCompatibleProvider', () => {
   });
 
   it('maps upstream authentication and rate-limit errors', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue(new Response('{}', { status: 401 }));
+    vi.spyOn(global, 'fetch').mockResolvedValue(new Response('{}', { status: 401 }));
     await expect(
       new OpenAiCompatibleProvider().validateConnection(credentials),
     ).rejects.toMatchObject({ code: 'AUTHENTICATION' });
   });
 
   it('does not expose the API key in transport errors', async () => {
-    jest.spyOn(global, 'fetch').mockRejectedValue(new Error('secret-key leaked by upstream'));
+    vi.spyOn(global, 'fetch').mockRejectedValue(new Error('secret-key leaked by upstream'));
     await expect(
       new OpenAiCompatibleProvider().validateConnection(credentials),
     ).rejects.toMatchObject({ message: 'AI provider request failed' });
   });
 
   it('rejects insecure and private provider endpoints before making a request', async () => {
-    const fetchMock = jest.spyOn(global, 'fetch');
+    const fetchMock = vi.spyOn(global, 'fetch');
     await expect(
       new OpenAiCompatibleProvider().validateConnection({
         ...credentials,

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { StaffExcelService } from './staff-excel.service';
 import * as bcrypt from 'bcryptjs';
 
@@ -10,19 +11,19 @@ const actor: any = {
 function makeDb(overrides: Record<string, any> = {}) {
   const db: any = {
     user: {
-      count: jest.fn().mockResolvedValue(7),
-      findMany: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockResolvedValue({ id: 'staff-new' }),
-      update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
-      findFirst: jest.fn().mockResolvedValue(null),
+      count: vi.fn().mockResolvedValue(7),
+      findMany: vi.fn().mockResolvedValue([]),
+      create: vi.fn().mockResolvedValue({ id: 'staff-new' }),
+      update: vi.fn().mockResolvedValue({ id: 'staff-1' }),
+      findFirst: vi.fn().mockResolvedValue(null),
     },
     role: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'role-1', name: 'Thu ngân' }]),
+      findMany: vi.fn().mockResolvedValue([{ id: 'role-1', name: 'Thu ngân' }]),
     },
     branch: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'branch-1', name: 'Hà Nội' }]),
+      findMany: vi.fn().mockResolvedValue([{ id: 'branch-1', name: 'Hà Nội' }]),
     },
-    $transaction: jest.fn(async (callback: any) => callback(db)),
+    $transaction: vi.fn(async (callback: any) => callback(db)),
     ...overrides,
   };
   return db;

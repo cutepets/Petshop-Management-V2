@@ -1,23 +1,24 @@
+import { vi } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import { ReportsService } from './reports.service';
 
 function createDbMock() {
   return {
     transaction: {
-      create: jest.fn(),
-      findFirst: jest.fn(),
-      findUnique: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
+      create: vi.fn(),
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
     order: {
-      findFirst: jest.fn(),
+      findFirst: vi.fn(),
     },
     stockReceipt: {
-      findFirst: jest.fn(),
+      findFirst: vi.fn(),
     },
     branch: {
-      findUnique: jest.fn(),
+      findUnique: vi.fn(),
     },
   } as any;
 }
@@ -25,20 +26,20 @@ function createDbMock() {
 function createOverviewDbMock() {
   return {
     order: {
-      aggregate: jest.fn().mockResolvedValue({ _sum: { total: 300_000 }, _count: 3 }),
-      groupBy: jest
+      aggregate: vi.fn().mockResolvedValue({ _sum: { total: 300_000 }, _count: 3 }),
+      groupBy: vi
         .fn()
         .mockResolvedValue([{ customerId: 'customer-1', _sum: { total: 250_000 }, _count: 2 }]),
     },
     orderItem: {
-      groupBy: jest
+      groupBy: vi
         .fn()
         .mockResolvedValue([{ productId: 'product-1', _sum: { quantity: 4, subtotal: 180_000 } }]),
-      findMany: jest.fn().mockResolvedValue([]),
+      findMany: vi.fn().mockResolvedValue([]),
     },
     customer: {
-      count: jest.fn().mockResolvedValue(8),
-      findMany: jest.fn().mockResolvedValue([
+      count: vi.fn().mockResolvedValue(8),
+      findMany: vi.fn().mockResolvedValue([
         {
           id: 'customer-1',
           fullName: 'Khach A',
@@ -51,16 +52,16 @@ function createOverviewDbMock() {
       ]),
     },
     product: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'product-1', name: 'Pate meo', sku: 'PM001' }]),
+      findMany: vi.fn().mockResolvedValue([{ id: 'product-1', name: 'Pate meo', sku: 'PM001' }]),
     },
     groomingSession: {
-      count: jest.fn().mockResolvedValue(2),
+      count: vi.fn().mockResolvedValue(2),
     },
     hotelStay: {
-      count: jest.fn().mockResolvedValue(1),
+      count: vi.fn().mockResolvedValue(1),
     },
     branchStock: {
-      findMany: jest.fn().mockResolvedValue([
+      findMany: vi.fn().mockResolvedValue([
         {
           id: 'stock-1',
           stock: 1,
@@ -72,7 +73,7 @@ function createOverviewDbMock() {
       ]),
     },
     transaction: {
-      findMany: jest.fn().mockResolvedValue([
+      findMany: vi.fn().mockResolvedValue([
         {
           id: 'tx-1',
           voucherNumber: 'PT001',
@@ -85,15 +86,15 @@ function createOverviewDbMock() {
           branchName: 'Chi nhanh 1',
         },
       ]),
-      count: jest.fn().mockResolvedValue(1),
-      aggregate: jest
+      count: vi.fn().mockResolvedValue(1),
+      aggregate: vi
         .fn()
         .mockResolvedValueOnce({ _sum: { amount: 300_000 } })
         .mockResolvedValueOnce({ _sum: { amount: 40_000 } })
         .mockResolvedValue({ _sum: { amount: 0 } }),
     },
     supplier: {
-      findMany: jest.fn().mockResolvedValue([]),
+      findMany: vi.fn().mockResolvedValue([]),
     },
   } as any;
 }

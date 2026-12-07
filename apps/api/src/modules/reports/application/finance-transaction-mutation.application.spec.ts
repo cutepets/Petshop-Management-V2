@@ -1,3 +1,4 @@
+import { vi, type Mock } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import {
   createManualFinanceTransaction,
@@ -8,22 +9,22 @@ import {
 function createDbMock() {
   return {
     transaction: {
-      create: jest.fn(),
-      findUnique: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
+      create: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
     order: {
-      findFirst: jest.fn(),
+      findFirst: vi.fn(),
     },
     stockReceipt: {
-      findFirst: jest.fn(),
+      findFirst: vi.fn(),
     },
     branch: {
-      findUnique: jest.fn(),
+      findUnique: vi.fn(),
     },
     paymentMethod: {
-      findUnique: jest.fn(),
+      findUnique: vi.fn(),
     },
   } as any;
 }
@@ -51,18 +52,16 @@ function createTransaction(overrides?: Record<string, unknown>) {
 }
 
 const deps: {
-  buildVoucherNumber: jest.Mock<Promise<string>, [type: 'INCOME' | 'EXPENSE', issuedAt: Date]>;
-  normalizeTransaction: jest.Mock<any, [tx: any]>;
-  getTransactionCapability: jest.Mock<
+  buildVoucherNumber: Mock<Promise<string>, [type: 'INCOME' | 'EXPENSE', issuedAt: Date]>;
+  normalizeTransaction: Mock<any, [tx: any]>;
+  getTransactionCapability: Mock<
     { editScope: 'FULL' | 'NOTES_ONLY'; canDelete: boolean; lockReason: string | null },
     [tx?: any]
   >;
 } = {
-  buildVoucherNumber: jest.fn(
-    async (_type: 'INCOME' | 'EXPENSE', _issuedAt: Date) => 'PT260408001',
-  ),
-  normalizeTransaction: jest.fn((tx: any) => tx),
-  getTransactionCapability: jest.fn(() => ({
+  buildVoucherNumber: vi.fn(async (_type: 'INCOME' | 'EXPENSE', _issuedAt: Date) => 'PT260408001'),
+  normalizeTransaction: vi.fn((tx: any) => tx),
+  getTransactionCapability: vi.fn(() => ({
     editScope: 'FULL' as const,
     canDelete: true,
     lockReason: null,
@@ -71,7 +70,7 @@ const deps: {
 
 describe('finance transaction mutation application', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('creates a manual transaction linked to an order reference', async () => {

@@ -1,49 +1,50 @@
+import { vi } from 'vitest';
 import { SapoSyncService } from './sapo-sync.service.js';
 
 describe('SapoSyncService', () => {
   const buildDb = () => ({
-    $transaction: jest.fn(async (callback: any) => callback(buildTx())),
+    $transaction: vi.fn(async (callback: any) => callback(buildTx())),
   });
 
   const buildTx = () => ({
     externalEntityMap: {
-      findUnique: jest.fn(),
-      upsert: jest.fn(),
+      findUnique: vi.fn(),
+      upsert: vi.fn(),
     },
     product: {
-      create: jest.fn(async ({ data }) => ({ id: 'local-product-1', ...data })),
-      update: jest.fn(async ({ where, data }) => ({ id: where.id, ...data })),
+      create: vi.fn(async ({ data }) => ({ id: 'local-product-1', ...data })),
+      update: vi.fn(async ({ where, data }) => ({ id: where.id, ...data })),
     },
     productVariant: {
-      create: jest.fn(async ({ data }) => ({ id: 'local-variant-1', ...data })),
-      update: jest.fn(async ({ where, data }) => ({ id: where.id, ...data })),
+      create: vi.fn(async ({ data }) => ({ id: 'local-variant-1', ...data })),
+      update: vi.fn(async ({ where, data }) => ({ id: where.id, ...data })),
     },
     branch: {
-      upsert: jest.fn(async ({ create }) => ({ id: 'branch-1', ...create })),
+      upsert: vi.fn(async ({ create }) => ({ id: 'branch-1', ...create })),
     },
     branchStock: {
-      upsert: jest.fn(),
+      upsert: vi.fn(),
     },
     order: {
-      create: jest.fn(async ({ data }) => ({ id: 'local-order-1', ...data })),
-      update: jest.fn(async ({ where, data }) => ({ id: where.id, ...data })),
+      create: vi.fn(async ({ data }) => ({ id: 'local-order-1', ...data })),
+      update: vi.fn(async ({ where, data }) => ({ id: where.id, ...data })),
     },
     orderItem: {
-      deleteMany: jest.fn(),
-      create: jest.fn(async ({ data }) => ({ id: 'local-order-item-1', ...data })),
+      deleteMany: vi.fn(),
+      create: vi.fn(async ({ data }) => ({ id: 'local-order-item-1', ...data })),
     },
     externalSyncConflict: {
-      create: jest.fn(),
+      create: vi.fn(),
     },
     externalConnection: {
-      findFirst: jest.fn(),
-      upsert: jest.fn(),
+      findFirst: vi.fn(),
+      upsert: vi.fn(),
     },
   });
 
   it('imports a clean-tenant catalog product and maps Sapo IDs without requiring SKU', async () => {
     const tx = buildTx();
-    const db = { $transaction: jest.fn(async (callback: any) => callback(tx)) };
+    const db = { $transaction: vi.fn(async (callback: any) => callback(tx)) };
     const service = new SapoSyncService(db as any);
 
     await service.importCatalogProduct(
@@ -121,7 +122,7 @@ describe('SapoSyncService', () => {
         return { localId: 'local-variant-1' };
       return null;
     });
-    const db = { $transaction: jest.fn(async (callback: any) => callback(tx)) };
+    const db = { $transaction: vi.fn(async (callback: any) => callback(tx)) };
     const service = new SapoSyncService(db as any);
 
     await service.recordOrderMirror(
@@ -191,7 +192,7 @@ describe('SapoSyncService', () => {
 
   it('stores Sapo connection mode used by local write policy', async () => {
     const tx = buildTx();
-    const db = { $transaction: jest.fn(async (callback: any) => callback(tx)) };
+    const db = { $transaction: vi.fn(async (callback: any) => callback(tx)) };
     const service = new SapoSyncService(db as any);
 
     await service.upsertConnection({

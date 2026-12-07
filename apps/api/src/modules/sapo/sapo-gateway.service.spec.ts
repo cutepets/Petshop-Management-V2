@@ -1,9 +1,10 @@
+import { vi } from 'vitest';
 import { SapoGatewayService } from './sapo-gateway.service.js';
 
 describe('SapoGatewayService', () => {
   const buildService = () => {
     const config = {
-      get: jest.fn((key: string, fallback?: string) => {
+      get: vi.fn((key: string, fallback?: string) => {
         const values: Record<string, string> = {
           SAPO_GATEWAY_ADMIN_TOKEN: 'admin-token',
           PETSHOP_API_PUBLIC_URL: 'https://petshop.example.com/api',
@@ -15,7 +16,7 @@ describe('SapoGatewayService', () => {
   };
 
   beforeEach(() => {
-    global.fetch = jest.fn(async () => ({
+    global.fetch = vi.fn(async () => ({
       ok: true,
       json: async () => ({ ok: true }),
     })) as any;

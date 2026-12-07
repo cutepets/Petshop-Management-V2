@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import { AiToolRegistryService } from './ai-tool-registry.service';
 
@@ -5,20 +6,20 @@ const actor = { userId: 'user-1', role: 'STAFF', permissions: ['customer.read'] 
 
 function buildRegistry() {
   return new AiToolRegistryService(
-    { findAll: jest.fn().mockResolvedValue({ data: [], total: 0 }) } as any,
+    { findAll: vi.fn().mockResolvedValue({ data: [], total: 0 }) } as any,
     {
-      findAllProducts: jest.fn().mockResolvedValue({ data: [], total: 0 }),
-      findProductsForAi: jest.fn().mockResolvedValue({ data: [], total: 0 }),
+      findAllProducts: vi.fn().mockResolvedValue({ data: [], total: 0 }),
+      findProductsForAi: vi.fn().mockResolvedValue({ data: [], total: 0 }),
     } as any,
-    { findOne: jest.fn() } as any,
+    { findOne: vi.fn() } as any,
     {
-      getInventoryHealth: jest.fn().mockResolvedValue({ data: { items: [], summary: {} } }),
-      findTransactions: jest.fn(),
+      getInventoryHealth: vi.fn().mockResolvedValue({ data: { items: [], summary: {} } }),
+      findTransactions: vi.fn(),
     } as any,
-    { findAll: jest.fn().mockResolvedValue({ data: [], total: 0 }) } as any,
-    { getPetDetail: jest.fn() } as any,
+    { findAll: vi.fn().mockResolvedValue({ data: [], total: 0 }) } as any,
+    { getPetDetail: vi.fn() } as any,
     {
-      run: jest.fn().mockResolvedValue({
+      run: vi.fn().mockResolvedValue({
         status: 'ok',
         summary: 'ok',
         findings: [],
@@ -69,7 +70,7 @@ describe('AiToolRegistryService', () => {
 
   it('returns canonical product inventory rows with branch identity', async () => {
     const inventory = {
-      findProductsForAi: jest.fn().mockResolvedValue({
+      findProductsForAi: vi.fn().mockResolvedValue({
         data: [
           {
             product: { id: 'product-1', name: 'Cat litter', sku: 'CAT-5L' },
@@ -82,13 +83,13 @@ describe('AiToolRegistryService', () => {
       }),
     } as any;
     const registry = new AiToolRegistryService(
-      { findAll: jest.fn() } as any,
+      { findAll: vi.fn() } as any,
       inventory,
-      { findOne: jest.fn() } as any,
-      { getInventoryHealth: jest.fn(), findTransactions: jest.fn() } as any,
-      { findAll: jest.fn() } as any,
-      { getPetDetail: jest.fn() } as any,
-      { run: jest.fn() } as any,
+      { findOne: vi.fn() } as any,
+      { getInventoryHealth: vi.fn(), findTransactions: vi.fn() } as any,
+      { findAll: vi.fn() } as any,
+      { getPetDetail: vi.fn() } as any,
+      { run: vi.fn() } as any,
     );
 
     const output = await registry.execute(
