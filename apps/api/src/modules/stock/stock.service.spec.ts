@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { StockService } from './stock.service';
 
 describe('StockService', () => {
@@ -7,7 +8,7 @@ describe('StockService', () => {
   beforeEach(() => {
     db = {
       stockReceipt: {
-        findFirst: jest.fn(),
+        findFirst: vi.fn(),
       },
     };
     service = new StockService(db);
@@ -16,7 +17,7 @@ describe('StockService', () => {
   describe('createNumber', () => {
     it('should generate a formatted number with prefix', () => {
       const mockDate = new Date('2026-04-16T12:30:15Z');
-      jest.useFakeTimers().setSystemTime(mockDate);
+      vi.useFakeTimers().setSystemTime(mockDate);
 
       const generated = (service as any).createNumber('TEST');
 
@@ -25,14 +26,14 @@ describe('StockService', () => {
       // Should include date part 20260416
       expect(generated).toContain('20260416');
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
   });
 
   describe('createReceiptNumber', () => {
     it('should generate next sequence for receipt', async () => {
       const mockDate = new Date('2026-04-16T12:00:00Z');
-      jest.useFakeTimers().setSystemTime(mockDate);
+      vi.useFakeTimers().setSystemTime(mockDate);
 
       db.stockReceipt.findFirst.mockResolvedValue({ receiptNumber: 'PN2604008' });
       const code = await (service as any).createReceiptNumber();
@@ -42,13 +43,13 @@ describe('StockService', () => {
       const code2 = await (service as any).createReceiptNumber();
       expect(code2).toBe('PN2604001');
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
   });
 
   it('rejects a supplier outside the active workspace', async () => {
-    db.product = { count: jest.fn().mockResolvedValue(1) };
-    db.supplier = { findFirst: jest.fn().mockResolvedValue(null) };
+    db.product = { count: vi.fn().mockResolvedValue(1) };
+    db.supplier = { findFirst: vi.fn().mockResolvedValue(null) };
 
     await expect(
       service.createReceipt(

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { EquipmentController } from './equipment.controller';
 import { PERMISSIONS_KEY } from '../../common/decorators/permissions.decorator.js';
 
@@ -23,7 +24,7 @@ describe('EquipmentController', () => {
   it('uploads images through the equipment storage scope', async () => {
     const equipmentService = {} as any;
     const storageService = {
-      uploadAsset: jest.fn().mockResolvedValue({
+      uploadAsset: vi.fn().mockResolvedValue({
         id: 'asset-1',
         url: 'http://localhost:3001/api/storage/assets/asset-1/content',
       }),

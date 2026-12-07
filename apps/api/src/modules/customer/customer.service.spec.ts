@@ -1,30 +1,31 @@
+import { vi } from 'vitest';
 import { CustomerService } from './customer.service';
 
 describe('CustomerService', () => {
   const makeFindAllDb = () =>
     ({
       customer: {
-        findMany: jest.fn().mockResolvedValue([]),
-        count: jest.fn().mockResolvedValue(0),
+        findMany: vi.fn().mockResolvedValue([]),
+        count: vi.fn().mockResolvedValue(0),
       },
     }) as any;
 
   it('creates the next sequential customer code from the last valid numeric suffix', async () => {
     const db = {
-      $queryRawUnsafe: jest.fn().mockResolvedValue([{ maxNumber: 4 }]),
+      $queryRawUnsafe: vi.fn().mockResolvedValue([{ maxNumber: 4 }]),
       branch: {
-        findFirst: jest
+        findFirst: vi
           .fn()
           .mockResolvedValue({ id: 'branch-main', code: 'HCM', name: 'HCM', isMain: true }),
-        findUnique: jest.fn().mockResolvedValue(null),
+        findUnique: vi.fn().mockResolvedValue(null),
       },
       customerGroup: {
-        findFirst: jest.fn().mockResolvedValue(null),
+        findFirst: vi.fn().mockResolvedValue(null),
       },
       customer: {
-        findUnique: jest.fn().mockResolvedValue(null),
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockImplementation(async ({ data }) => ({
+        findUnique: vi.fn().mockResolvedValue(null),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockImplementation(async ({ data }) => ({
           id: 'customer-1',
           ...data,
         })),
@@ -51,20 +52,20 @@ describe('CustomerService', () => {
 
   it('does not persist legacy supplier flags on customer create payloads', async () => {
     const db = {
-      $queryRawUnsafe: jest.fn().mockResolvedValue([{ maxNumber: 4 }]),
+      $queryRawUnsafe: vi.fn().mockResolvedValue([{ maxNumber: 4 }]),
       branch: {
-        findFirst: jest
+        findFirst: vi
           .fn()
           .mockResolvedValue({ id: 'branch-main', code: 'HCM', name: 'HCM', isMain: true }),
-        findUnique: jest.fn().mockResolvedValue(null),
+        findUnique: vi.fn().mockResolvedValue(null),
       },
       customerGroup: {
-        findFirst: jest.fn().mockResolvedValue(null),
+        findFirst: vi.fn().mockResolvedValue(null),
       },
       customer: {
-        findUnique: jest.fn().mockResolvedValue(null),
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockImplementation(async ({ data }) => ({
+        findUnique: vi.fn().mockResolvedValue(null),
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockImplementation(async ({ data }) => ({
           id: 'customer-1',
           ...data,
         })),
@@ -93,9 +94,9 @@ describe('CustomerService', () => {
   it('does not persist legacy supplier flags on customer update payloads', async () => {
     const db = {
       customer: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', phone: '0900000005' }),
-        findFirst: jest.fn().mockResolvedValue(null),
-        update: jest.fn().mockResolvedValue({ id: 'customer-1' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'customer-1', phone: '0900000005' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+        update: vi.fn().mockResolvedValue({ id: 'customer-1' }),
       },
     } as any;
     const service = new CustomerService(db);
@@ -149,7 +150,7 @@ describe('CustomerService', () => {
     };
     const db = {
       customer: {
-        findMany: jest.fn().mockResolvedValue([customer]),
+        findMany: vi.fn().mockResolvedValue([customer]),
       },
     } as any;
     const service = new CustomerService(db);
@@ -175,7 +176,7 @@ describe('CustomerService', () => {
   it('uses database searchable fields before limiting customer search results', async () => {
     const db = {
       customer: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as any;
     const service = new CustomerService(db);
@@ -198,10 +199,10 @@ describe('CustomerService', () => {
   it('lists customer point history ordered newest first after scope check', async () => {
     const db = {
       customer: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'customer-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'customer-1' }),
       },
       customerPointHistory: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           { id: 'history-2', delta: -5, balanceBefore: 15, balanceAfter: 10 },
           { id: 'history-1', delta: 15, balanceBefore: 0, balanceAfter: 15 },
         ]),
@@ -228,14 +229,14 @@ describe('CustomerService', () => {
   it('adds manual customer points and records before and after balances', async () => {
     const db: any = {
       customer: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'customer-1' }),
-        findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', points: 20 }),
-        update: jest.fn().mockResolvedValue({ id: 'customer-1', points: 35 }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'customer-1' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'customer-1', points: 20 }),
+        update: vi.fn().mockResolvedValue({ id: 'customer-1', points: 35 }),
       },
       customerPointHistory: {
-        create: jest.fn().mockResolvedValue({ id: 'history-1' }),
+        create: vi.fn().mockResolvedValue({ id: 'history-1' }),
       },
-      $transaction: jest.fn(async (callback: any) => callback(db)),
+      $transaction: vi.fn(async (callback: any) => callback(db)),
     };
     const service = new CustomerService(db);
 
@@ -267,14 +268,14 @@ describe('CustomerService', () => {
   it('rejects manual customer point adjustments from non-admin users', async () => {
     const db: any = {
       customer: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'customer-1' }),
-        findUnique: jest.fn(),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'customer-1' }),
+        findUnique: vi.fn(),
+        update: vi.fn(),
       },
       customerPointHistory: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
-      $transaction: jest.fn(async (callback: any) => callback(db)),
+      $transaction: vi.fn(async (callback: any) => callback(db)),
     };
     const service = new CustomerService(db);
 
@@ -294,14 +295,14 @@ describe('CustomerService', () => {
   it('rejects manual point reductions that would make the balance negative', async () => {
     const db: any = {
       customer: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'customer-1' }),
-        findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', points: 20 }),
-        update: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue({ id: 'customer-1' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'customer-1', points: 20 }),
+        update: vi.fn(),
       },
       customerPointHistory: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
-      $transaction: jest.fn(async (callback: any) => callback(db)),
+      $transaction: vi.fn(async (callback: any) => callback(db)),
     };
     const service = new CustomerService(db);
 
@@ -320,14 +321,14 @@ describe('CustomerService', () => {
   it('normalizes legacy negative balances before manual point adjustments', async () => {
     const db: any = {
       customer: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'customer-1' }),
-        findUnique: jest.fn().mockResolvedValue({ id: 'customer-1', points: -234 }),
-        update: jest.fn().mockResolvedValue({ id: 'customer-1', points: 10 }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'customer-1' }),
+        findUnique: vi.fn().mockResolvedValue({ id: 'customer-1', points: -234 }),
+        update: vi.fn().mockResolvedValue({ id: 'customer-1', points: 10 }),
       },
       customerPointHistory: {
-        create: jest.fn().mockResolvedValue({ id: 'history-1' }),
+        create: vi.fn().mockResolvedValue({ id: 'history-1' }),
       },
-      $transaction: jest.fn(async (callback: any) => callback(db)),
+      $transaction: vi.fn(async (callback: any) => callback(db)),
     };
     const service = new CustomerService(db);
 

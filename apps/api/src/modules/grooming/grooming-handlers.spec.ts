@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommandBus, CqrsModule, QueryBus } from '@nestjs/cqrs';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
@@ -100,9 +101,9 @@ const mockOrderItems = [
 ];
 
 const mockDb: any = {
-  $transaction: jest.fn((callback) => callback(mockDb)),
+  $transaction: vi.fn((callback) => callback(mockDb)),
   groomingSession: {
-    create: jest.fn().mockResolvedValue({
+    create: vi.fn().mockResolvedValue({
       ...mockSession,
       pet: mockPet,
       staff: null,
@@ -110,7 +111,7 @@ const mockDb: any = {
       order: null,
       branch: mockBranch,
     }),
-    findMany: jest.fn().mockResolvedValue([
+    findMany: vi.fn().mockResolvedValue([
       {
         ...mockSession,
         pet: mockPet,
@@ -121,7 +122,7 @@ const mockDb: any = {
         orderItems: mockOrderItems,
       },
     ]),
-    findFirst: jest.fn().mockResolvedValue({
+    findFirst: vi.fn().mockResolvedValue({
       ...mockSession,
       pet: mockPet,
       staff: null,
@@ -131,7 +132,7 @@ const mockDb: any = {
       orderItems: mockOrderItems,
       timeline: [],
     }),
-    update: jest.fn().mockResolvedValue({
+    update: vi.fn().mockResolvedValue({
       ...mockSession,
       status: 'IN_PROGRESS',
       pet: mockPet,
@@ -140,27 +141,27 @@ const mockDb: any = {
       order: null,
       branch: mockBranch,
     }),
-    delete: jest.fn().mockResolvedValue(mockSession),
-    count: jest.fn().mockResolvedValue(0),
+    delete: vi.fn().mockResolvedValue(mockSession),
+    count: vi.fn().mockResolvedValue(0),
   },
-  pet: { findFirst: jest.fn().mockResolvedValue(mockPet) },
+  pet: { findFirst: vi.fn().mockResolvedValue(mockPet) },
   branch: {
-    findFirst: jest.fn().mockResolvedValue(mockBranch),
-    findUnique: jest.fn().mockResolvedValue(mockBranch),
+    findFirst: vi.fn().mockResolvedValue(mockBranch),
+    findUnique: vi.fn().mockResolvedValue(mockBranch),
   },
-  serviceWeightBand: { findMany: jest.fn().mockResolvedValue([]) },
+  serviceWeightBand: { findMany: vi.fn().mockResolvedValue([]) },
   spaPriceRule: {
-    findMany: jest.fn().mockResolvedValue([mockPriceRule]),
+    findMany: vi.fn().mockResolvedValue([mockPriceRule]),
   },
   groomingTimeline: {
-    deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
   },
   orderItem: {
-    deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
   },
   order: {
-    findUnique: jest.fn(),
-    update: jest.fn(),
+    findUnique: vi.fn(),
+    update: vi.fn(),
   },
 };
 
@@ -191,7 +192,7 @@ describe('Grooming CQRS Handlers', () => {
 
   afterEach(async () => {
     await module.close();
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   // ====== COMMANDS ======
@@ -398,7 +399,7 @@ describe('Grooming Concurrency Tests', () => {
 
   afterEach(async () => {
     await module.close();
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('should process 100 concurrent CreateGroomingCommands efficiently', async () => {

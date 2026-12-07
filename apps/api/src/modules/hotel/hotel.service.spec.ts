@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { HotelService } from './hotel.service';
 
 describe('HotelService', () => {
@@ -7,8 +8,8 @@ describe('HotelService', () => {
   beforeEach(() => {
     db = {
       hotelStay: {
-        findFirst: jest.fn(),
-        count: jest.fn(),
+        findFirst: vi.fn(),
+        count: vi.fn(),
       },
     };
     service = new HotelService(db);
@@ -43,17 +44,17 @@ describe('HotelService', () => {
     it('removes linked hotel items and cancels the order when nothing remains', async () => {
       const tx = {
         order: {
-          findUnique: jest.fn().mockResolvedValue({
+          findUnique: vi.fn().mockResolvedValue({
             id: 'order-1',
             discount: 0,
             shippingFee: 0,
             paidAmount: 0,
             items: [{ id: 'item-hotel', subtotal: 70_000, hotelStayId: 'stay-1' }],
           }),
-          update: jest.fn(),
+          update: vi.fn(),
         },
         orderItem: {
-          deleteMany: jest.fn(),
+          deleteMany: vi.fn(),
         },
       };
 
@@ -102,41 +103,41 @@ describe('HotelService', () => {
       };
       const tx = {
         hotelStay: {
-          update: jest.fn().mockResolvedValue({ ...stay, status: 'CANCELLED' }),
-          findUniqueOrThrow: jest.fn().mockResolvedValue({
+          update: vi.fn().mockResolvedValue({ ...stay, status: 'CANCELLED' }),
+          findUniqueOrThrow: vi.fn().mockResolvedValue({
             ...stay,
             status: 'CANCELLED',
             cancelledAt: new Date('2026-05-07T01:00:00.000Z'),
           }),
         },
         order: {
-          findUnique: jest.fn().mockResolvedValue({
+          findUnique: vi.fn().mockResolvedValue({
             id: 'order-1',
             discount: 0,
             shippingFee: 0,
             paidAmount: 0,
             items: [{ id: 'item-hotel', subtotal: 70_000, hotelStayId: 'stay-1' }],
           }),
-          update: jest.fn(),
+          update: vi.fn(),
         },
         orderItem: {
-          deleteMany: jest.fn(),
+          deleteMany: vi.fn(),
         },
         hotelStayTimeline: {
-          create: jest.fn(),
+          create: vi.fn(),
         },
       };
       db = {
-        $transaction: jest.fn((callback) => callback(tx)),
+        $transaction: vi.fn((callback) => callback(tx)),
         hotelStay: {
-          findFirst: jest.fn().mockResolvedValue(stay),
+          findFirst: vi.fn().mockResolvedValue(stay),
         },
         activityLog: {
-          create: jest.fn(),
+          create: vi.fn(),
         },
       };
       service = new HotelService(db);
-      const pricingSpy = jest
+      const pricingSpy = vi
         .spyOn(service as any, 'buildHotelPricingPreview')
         .mockRejectedValue(new Error('pricing should not run for cancellation'));
 

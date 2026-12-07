@@ -9,7 +9,7 @@
     "start": "node dist/apps/api/src/main.js",
     "lint": "eslint src --ext .ts",
     "type-check": "tsc --noEmit",
-    "test": "jest",
+    "test": "vitest run",
     "test:e2e": "jest --config test/jest-e2e.json --runInBand"
   },
   "dependencies": {

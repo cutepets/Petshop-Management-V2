@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { GroomingService } from './grooming.service';
 
 describe('GroomingService', () => {
@@ -7,7 +8,7 @@ describe('GroomingService', () => {
   beforeEach(() => {
     db = {
       groomingSession: {
-        count: jest.fn(),
+        count: vi.fn(),
       },
     };
     service = new GroomingService(db);
@@ -41,7 +42,7 @@ describe('GroomingService', () => {
     it('removes linked grooming items and recalculates the remaining order', async () => {
       const tx = {
         order: {
-          findUnique: jest.fn().mockResolvedValue({
+          findUnique: vi.fn().mockResolvedValue({
             id: 'order-1',
             discount: 10_000,
             shippingFee: 0,
@@ -52,10 +53,10 @@ describe('GroomingService', () => {
               { id: 'item-extra', subtotal: 40_000 },
             ],
           }),
-          update: jest.fn(),
+          update: vi.fn(),
         },
         orderItem: {
-          deleteMany: jest.fn(),
+          deleteMany: vi.fn(),
         },
       };
 

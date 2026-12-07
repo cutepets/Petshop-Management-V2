@@ -1,11 +1,12 @@
+import { vi } from 'vitest';
 import { PrismaPetRepository } from './prisma-pet.repository';
 
 describe('PrismaPetRepository', () => {
   it('loads owner summary and identification for pet list rows', async () => {
     const db = {
       pet: {
-        count: jest.fn().mockResolvedValue(1),
-        findMany: jest.fn().mockResolvedValue([
+        count: vi.fn().mockResolvedValue(1),
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'pet-1',
             petCode: 'PET000001',
@@ -54,8 +55,8 @@ describe('PrismaPetRepository', () => {
   it('searches pets by owner name and phone', async () => {
     const db = {
       pet: {
-        count: jest.fn().mockResolvedValue(0),
-        findMany: jest.fn().mockResolvedValue([]),
+        count: vi.fn().mockResolvedValue(0),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as any;
     const repository = new PrismaPetRepository(db);

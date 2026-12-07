@@ -1,11 +1,12 @@
+import { vi } from 'vitest';
 import { InventoryService } from './inventory.service.js';
 
 describe('InventoryService', () => {
   it('creates a unit in the active workspace and trims its name', async () => {
     const db = {
       unit: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi
           .fn()
           .mockResolvedValue({ id: 'unit-1', workspaceId: 'workspace-a', name: 'Thùng' }),
       },
@@ -31,8 +32,8 @@ describe('InventoryService', () => {
     const existing = { id: 'unit-1', workspaceId: 'workspace-a', name: 'Thùng' };
     const db = {
       unit: {
-        findFirst: jest.fn().mockResolvedValue(existing),
-        create: jest.fn(),
+        findFirst: vi.fn().mockResolvedValue(existing),
+        create: vi.fn(),
       },
     };
     const service = new InventoryService(db as any);
@@ -48,8 +49,8 @@ describe('InventoryService', () => {
   it('creates a brand in the active workspace', async () => {
     const db = {
       brand: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi
           .fn()
           .mockResolvedValue({ id: 'brand-1', workspaceId: 'workspace-a', name: 'Royal Canin' }),
       },
@@ -71,7 +72,7 @@ describe('InventoryService', () => {
   it('creates a category in the active workspace', async () => {
     const db = {
       category: {
-        create: jest
+        create: vi
           .fn()
           .mockResolvedValue({ id: 'category-1', workspaceId: 'workspace-a', name: 'Thức ăn' }),
       },
@@ -97,7 +98,7 @@ describe('InventoryService', () => {
   it('creates a price book in the active workspace', async () => {
     const db = {
       priceBook: {
-        create: jest
+        create: vi
           .fn()
           .mockResolvedValue({ id: 'price-book-1', workspaceId: 'workspace-a', name: 'Giá lẻ' }),
       },
@@ -124,7 +125,7 @@ describe('InventoryService', () => {
   it('adds incoming and reserved quantities to product branch stocks', async () => {
     const db = {
       product: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'product-1',
             name: 'Cat litter',
@@ -142,10 +143,10 @@ describe('InventoryService', () => {
             variants: [],
           },
         ]),
-        count: jest.fn().mockResolvedValue(1),
+        count: vi.fn().mockResolvedValue(1),
       },
       stockReceiptItem: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             productId: 'product-1',
             productVariantId: null,
@@ -161,7 +162,7 @@ describe('InventoryService', () => {
         ]),
       },
       orderItem: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             productId: 'product-1',
             productVariantId: null,
@@ -191,12 +192,10 @@ describe('InventoryService', () => {
   it('normalizes variant stock with branch identity for AI queries', async () => {
     const db = {
       branch: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ id: 'branch-1', code: 'NK', name: 'Nguyen Khang' }]),
+        findMany: vi.fn().mockResolvedValue([{ id: 'branch-1', code: 'NK', name: 'Nguyen Khang' }]),
       },
       product: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'product-1',
             name: 'Cat litter',
@@ -224,8 +223,8 @@ describe('InventoryService', () => {
           },
         ]),
       },
-      stockReceiptItem: { findMany: jest.fn().mockResolvedValue([]) },
-      orderItem: { findMany: jest.fn().mockResolvedValue([]) },
+      stockReceiptItem: { findMany: vi.fn().mockResolvedValue([]) },
+      orderItem: { findMany: vi.fn().mockResolvedValue([]) },
     };
     const service = new InventoryService(db as any);
 
@@ -246,7 +245,7 @@ describe('InventoryService', () => {
   it('exports only the requested product page and selected columns', async () => {
     const db = {
       product: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'product-1',
             name: 'Cat food',
@@ -260,18 +259,18 @@ describe('InventoryService', () => {
             ],
           },
         ]),
-        count: jest.fn().mockResolvedValue(3),
+        count: vi.fn().mockResolvedValue(3),
       },
       priceBook: {
-        findMany: jest
+        findMany: vi
           .fn()
           .mockResolvedValue([{ id: 'retail', name: 'Gia le', isDefault: true, sortOrder: 1 }]),
       },
       stockReceiptItem: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
       orderItem: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     };
     const service = new InventoryService(db as any);
@@ -309,7 +308,7 @@ describe('InventoryService', () => {
   it('exports only selected product IDs when scope is selected', async () => {
     const db = {
       product: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'product-1',
             name: 'Cat food',
@@ -329,16 +328,16 @@ describe('InventoryService', () => {
             ],
           },
         ]),
-        count: jest.fn().mockResolvedValue(2),
+        count: vi.fn().mockResolvedValue(2),
       },
       priceBook: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
       stockReceiptItem: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
       orderItem: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     };
     const service = new InventoryService(db as any);
@@ -358,7 +357,7 @@ describe('InventoryService', () => {
   it('maps legacy basePrice to canonical service price at the API boundary', async () => {
     const db = {
       service: {
-        create: jest.fn().mockResolvedValue({ id: 'service-1', price: 150000 }),
+        create: vi.fn().mockResolvedValue({ id: 'service-1', price: 150000 }),
       },
     };
     const service = new InventoryService(db as any);
@@ -386,8 +385,8 @@ describe('InventoryService', () => {
   it('archives services instead of deleting their history', async () => {
     const db = {
       service: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'service-1' }),
-        update: jest.fn().mockResolvedValue({ id: 'service-1', isActive: false }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'service-1' }),
+        update: vi.fn().mockResolvedValue({ id: 'service-1', isActive: false }),
       },
     };
     const service = new InventoryService(db as any);
@@ -403,7 +402,7 @@ describe('InventoryService', () => {
   it('previews service Excel rows grouped by the main code', async () => {
     const db = {
       service: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     };
     const service = new InventoryService(db as any);
@@ -440,7 +439,7 @@ describe('InventoryService', () => {
   });
 
   it('rejects a service Excel update when the main code is missing', async () => {
-    const db = { service: { findMany: jest.fn().mockResolvedValue([]) } };
+    const db = { service: { findMany: vi.fn().mockResolvedValue([]) } };
     const service = new InventoryService(db as any);
 
     const result = await service.previewServiceImport(

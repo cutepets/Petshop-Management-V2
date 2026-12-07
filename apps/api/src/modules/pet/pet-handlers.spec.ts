@@ -1,37 +1,38 @@
+import { vi } from 'vitest';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PetAccessPolicy } from './application/policies/pet-access.policy';
 
 const makePetRepo = () => ({
-  findById: jest.fn(),
-  findAll: jest.fn(),
-  save: jest.fn(),
-  update: jest.fn(),
-  delete: jest.fn(),
-  nextCode: jest.fn(),
+  findById: vi.fn(),
+  findAll: vi.fn(),
+  save: vi.fn(),
+  update: vi.fn(),
+  delete: vi.fn(),
+  nextCode: vi.fn(),
 });
 
 const makeReferenceLookup = () => ({
-  resolveBranchIdentity: jest.fn(),
-  findAccessiblePetIdentity: jest.fn(),
-  findAccessibleCustomerById: jest.fn(),
-  petExists: jest.fn(),
-  customerExists: jest.fn(),
+  resolveBranchIdentity: vi.fn(),
+  findAccessiblePetIdentity: vi.fn(),
+  findAccessibleCustomerById: vi.fn(),
+  petExists: vi.fn(),
+  customerExists: vi.fn(),
 });
 
 const makeReadModel = () => ({
-  getPetDetail: jest.fn(),
-  getActivePetServices: jest.fn(),
+  getPetDetail: vi.fn(),
+  getActivePetServices: vi.fn(),
 });
 
 const makeMedicalRecords = () => ({
-  createWeightLog: jest.fn(),
-  updatePetWeight: jest.fn(),
-  createVaccination: jest.fn(),
-  updateVaccination: jest.fn(),
-  replaceVaccinationBookPhotos: jest.fn(),
-  updateAvatar: jest.fn(),
-  appendTimelineEntry: jest.fn(),
-  syncAttribute: jest.fn(),
+  createWeightLog: vi.fn(),
+  updatePetWeight: vi.fn(),
+  createVaccination: vi.fn(),
+  updateVaccination: vi.fn(),
+  replaceVaccinationBookPhotos: vi.fn(),
+  updateAvatar: vi.fn(),
+  appendTimelineEntry: vi.fn(),
+  syncAttribute: vi.fn(),
 });
 
 const makePetSnapshot = (overrides: Record<string, unknown> = {}) => ({
@@ -62,9 +63,9 @@ const makePetEntity = (snapshot = makePetSnapshot()) => ({
   petCode: snapshot.petCode as string,
   branchId: snapshot.branchId as string | null,
   customerId: snapshot.customerId as string,
-  toSnapshot: jest.fn().mockReturnValue(snapshot),
-  updateInfo: jest.fn(),
-  moveToCustomer: jest.fn(),
+  toSnapshot: vi.fn().mockReturnValue(snapshot),
+  updateInfo: vi.fn(),
+  moveToCustomer: vi.fn(),
 });
 
 const makeActor = (overrides: Record<string, unknown> = {}) => ({
@@ -432,8 +433,8 @@ describe('Pet CQRS Handlers', () => {
         accessPolicy,
         medicalRecords as any,
         {
-          isStoredAssetUrl: jest.fn().mockReturnValue(false),
-          unbindAssetReference: jest.fn(),
+          isStoredAssetUrl: vi.fn().mockReturnValue(false),
+          unbindAssetReference: vi.fn(),
         } as any,
       );
 

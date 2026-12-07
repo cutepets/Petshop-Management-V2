@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { EquipmentService } from './equipment.service';
 
@@ -24,22 +25,22 @@ describe('EquipmentService', () => {
 
   beforeEach(() => {
     db = {
-      $queryRawUnsafe: jest.fn(),
-      $transaction: jest.fn(),
+      $queryRawUnsafe: vi.fn(),
+      $transaction: vi.fn(),
       equipment: {
-        findFirst: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: vi.fn(),
+        findUnique: vi.fn(),
       },
       equipmentCategory: {
-        findFirst: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: vi.fn(),
+        findUnique: vi.fn(),
       },
       equipmentLocationPreset: {
-        findFirst: jest.fn(),
-        findUnique: jest.fn(),
+        findFirst: vi.fn(),
+        findUnique: vi.fn(),
       },
       branch: {
-        findUnique: jest.fn(),
+        findUnique: vi.fn(),
       },
     };
     service = new EquipmentService(db);
@@ -123,17 +124,17 @@ describe('EquipmentService', () => {
     db.$transaction.mockImplementation(async (callback: (tx: any) => Promise<any>) =>
       callback({
         equipment: {
-          create: jest.fn().mockResolvedValue({
+          create: vi.fn().mockResolvedValue({
             id: 'equipment-1',
             code: 'TB0001',
             name: 'MacBook Pro',
           }),
         },
         equipmentHistory: {
-          create: jest.fn().mockResolvedValue({ id: 'history-1' }),
+          create: vi.fn().mockResolvedValue({ id: 'history-1' }),
         },
         activityLog: {
-          create: jest.fn().mockResolvedValue({ id: 'activity-1' }),
+          create: vi.fn().mockResolvedValue({ id: 'activity-1' }),
         },
       }),
     );
@@ -180,15 +181,15 @@ describe('EquipmentService', () => {
       name: 'Văn phòng',
     });
 
-    const updateMock = jest.fn().mockResolvedValue({
+    const updateMock = vi.fn().mockResolvedValue({
       id: 'equipment-1',
       code: 'TB0001',
       name: 'MacBook Pro 14',
       branchId: 'branch-1',
       status: 'MAINTENANCE',
     });
-    const historyCreateMock = jest.fn().mockResolvedValue({ id: 'history-2' });
-    const activityCreateMock = jest.fn().mockResolvedValue({ id: 'activity-2' });
+    const historyCreateMock = vi.fn().mockResolvedValue({ id: 'history-2' });
+    const activityCreateMock = vi.fn().mockResolvedValue({ id: 'activity-2' });
 
     db.$transaction.mockImplementation(async (callback: (tx: any) => Promise<any>) =>
       callback({
@@ -236,15 +237,15 @@ describe('EquipmentService', () => {
     });
 
     const archiveDate = new Date('2026-04-21T10:00:00.000Z');
-    const updateMock = jest.fn().mockResolvedValue({
+    const updateMock = vi.fn().mockResolvedValue({
       id: 'equipment-1',
       code: 'TB0001',
       name: 'MacBook Pro',
       branchId: 'branch-1',
       archivedAt: archiveDate,
     });
-    const historyCreateMock = jest.fn().mockResolvedValue({ id: 'history-3' });
-    const activityCreateMock = jest.fn().mockResolvedValue({ id: 'activity-3' });
+    const historyCreateMock = vi.fn().mockResolvedValue({ id: 'history-3' });
+    const activityCreateMock = vi.fn().mockResolvedValue({ id: 'activity-3' });
 
     db.$transaction.mockImplementation(async (callback: (tx: any) => Promise<any>) =>
       callback({

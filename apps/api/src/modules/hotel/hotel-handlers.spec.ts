@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommandBus, CqrsModule } from '@nestjs/cqrs';
 import { DatabaseService } from '../../database/database.service.js';
@@ -8,8 +9,8 @@ import { CreateStayCommand } from './application/commands/create-stay/create-sta
 import { CheckoutStayCommand } from './application/commands/checkout-stay/checkout-stay.command.js';
 
 const mockHotelService = {
-  createStay: jest.fn().mockResolvedValue({ success: true, data: { id: 'stay-1' } }),
-  checkoutStay: jest.fn().mockResolvedValue({ success: true, data: { status: 'COMPLETED' } }),
+  createStay: vi.fn().mockResolvedValue({ success: true, data: { id: 'stay-1' } }),
+  checkoutStay: vi.fn().mockResolvedValue({ success: true, data: { status: 'COMPLETED' } }),
 };
 
 describe('Hotel CQRS Handlers & Concurrency Tests', () => {
@@ -34,7 +35,7 @@ describe('Hotel CQRS Handlers & Concurrency Tests', () => {
   afterEach(async () => {
     await module.close();
     // Must clear mock history manually since instances persist across test execution within the file
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('CreateStayHandler', () => {

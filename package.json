@@ -20,7 +20,7 @@
     "gate:fast": "node scripts/quality-gate/gate-runner.mjs --mode fast",
     "gate:full": "node scripts/quality-gate/gate-runner.mjs --mode full",
     "ui:editor": "node scripts/react-rewrite-workspace.mjs 3000",
-    "test:api": "pnpm --filter @petshop/api exec jest --runInBand",
+    "test:api": "pnpm --filter @petshop/api test",
     "audit:p0": "node scripts/audit-p0.mjs",
     "audit:p6": "node scripts/audit-p6.mjs",
     "audit:p7": "node scripts/audit-p7.mjs",

@@ -1,25 +1,26 @@
-jest.mock('../../common/utils/upload.util.js', () => {
-  const actual = jest.requireActual('../../common/utils/upload.util.js');
+import { vi } from 'vitest';
+vi.mock('../../common/utils/upload.util.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../common/utils/upload.util.js')>();
   return {
     ...actual,
-    createDiskUploadOptions: jest.fn(() => ({})),
-    createMemoryUploadOptions: jest.fn(() => ({})),
-    validateUploadedFile: jest.fn(),
-    deleteUploadedFile: jest.fn(),
+    createDiskUploadOptions: vi.fn(() => ({})),
+    createMemoryUploadOptions: vi.fn(() => ({})),
+    validateUploadedFile: vi.fn(),
+    deleteUploadedFile: vi.fn(),
   };
 });
 
 import { PetController } from './pet.controller';
 import { validateUploadedFile } from '../../common/utils/upload.util.js';
 
-const mockedValidateUploadedFile = jest.mocked(validateUploadedFile);
+const mockedValidateUploadedFile = vi.mocked(validateUploadedFile);
 const makeStorageService = () => ({
-  uploadAsset: jest.fn().mockResolvedValue({
+  uploadAsset: vi.fn().mockResolvedValue({
     id: 'asset-1',
     url: 'http://localhost:3001/api/storage/assets/asset-1/content',
     reused: false,
   }),
-  unbindAssetReference: jest.fn(),
+  unbindAssetReference: vi.fn(),
 });
 
 const makeActor = () => ({
@@ -32,14 +33,14 @@ const makeActor = () => ({
 
 describe('PetController uploads', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('dispatches UpdatePetAvatarCommand after validating the uploaded avatar', async () => {
     const commandBus = {
-      execute: jest.fn().mockResolvedValue({ success: true, data: { id: 'pet-1' } }),
+      execute: vi.fn().mockResolvedValue({ success: true, data: { id: 'pet-1' } }),
     };
-    const queryBus = { execute: jest.fn() };
+    const queryBus = { execute: vi.fn() };
     const storageService = makeStorageService();
     const controller = new PetController(commandBus as any, queryBus as any, storageService as any);
     const file = {
@@ -74,8 +75,8 @@ describe('PetController uploads', () => {
 
   it('unbinds the uploaded avatar asset when the command fails', async () => {
     const commandError = new Error('command failed');
-    const commandBus = { execute: jest.fn().mockRejectedValue(commandError) };
-    const queryBus = { execute: jest.fn() };
+    const commandBus = { execute: vi.fn().mockRejectedValue(commandError) };
+    const queryBus = { execute: vi.fn() };
     const storageService = makeStorageService();
     const controller = new PetController(commandBus as any, queryBus as any, storageService as any);
     const file = {
@@ -101,8 +102,8 @@ describe('PetController uploads', () => {
   it('returns vaccine photo url after validation', async () => {
     const storageService = makeStorageService();
     const controller = new PetController(
-      { execute: jest.fn() } as any,
-      { execute: jest.fn() } as any,
+      { execute: vi.fn() } as any,
+      { execute: vi.fn() } as any,
       storageService as any,
     );
     const file = {
@@ -141,7 +142,7 @@ describe('PetController uploads', () => {
       });
 
     const commandBus = {
-      execute: jest.fn().mockResolvedValue({
+      execute: vi.fn().mockResolvedValue({
         success: true,
         data: {
           id: 'pet-1',
@@ -154,7 +155,7 @@ describe('PetController uploads', () => {
     };
     const controller = new PetController(
       commandBus as any,
-      { execute: jest.fn() } as any,
+      { execute: vi.fn() } as any,
       storageService as any,
     );
     const files = [
@@ -205,7 +206,7 @@ describe('PetController uploads', () => {
     ];
     const keptPhotos = ['http://localhost:3001/api/storage/assets/asset-2/content'];
     const commandBus = {
-      execute: jest.fn().mockResolvedValue({
+      execute: vi.fn().mockResolvedValue({
         success: true,
         data: {
           id: 'pet-1',
@@ -214,7 +215,7 @@ describe('PetController uploads', () => {
       }),
     };
     const queryBus = {
-      execute: jest.fn().mockResolvedValue({
+      execute: vi.fn().mockResolvedValue({
         success: true,
         data: {
           id: 'pet-1',

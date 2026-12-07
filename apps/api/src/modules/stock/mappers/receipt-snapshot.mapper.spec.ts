@@ -1,12 +1,13 @@
+import { vi } from 'vitest';
 import { buildReceiptSnapshot } from './receipt-snapshot.mapper';
 
 describe('receipt snapshot mapper', () => {
   beforeEach(() => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-04-20T08:00:00.000Z'));
+    vi.useFakeTimers().setSystemTime(new Date('2026-04-20T08:00:00.000Z'));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('builds draft unpaid snapshot from ordered items', () => {

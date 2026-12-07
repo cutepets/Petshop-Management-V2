@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ComboService } from './combo.service';
 
 const actor = {
@@ -12,7 +13,7 @@ const actor = {
 describe('ComboService', () => {
   it('always scopes combo listing to the actor workspace', async () => {
     const db = {
-      combo: { findMany: jest.fn().mockResolvedValue([{ id: 'combo-1' }]) },
+      combo: { findMany: vi.fn().mockResolvedValue([{ id: 'combo-1' }]) },
     };
     const service = new ComboService(db as any);
 
@@ -31,18 +32,18 @@ describe('ComboService', () => {
     const createdVersion = { id: 'version-2', status: 'PUBLISHED' };
     const tx = {
       comboVersion: {
-        findFirst: jest.fn().mockResolvedValue({ version: 1 }),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        create: jest.fn().mockResolvedValue(createdVersion),
+        findFirst: vi.fn().mockResolvedValue({ version: 1 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        create: vi.fn().mockResolvedValue(createdVersion),
       },
     };
     const db = {
-      combo: { findFirst: jest.fn().mockResolvedValue({ id: 'combo-1' }) },
-      product: { findMany: jest.fn().mockResolvedValue([{ id: 'product-a', variants: [] }]) },
+      combo: { findFirst: vi.fn().mockResolvedValue({ id: 'combo-1' }) },
+      product: { findMany: vi.fn().mockResolvedValue([{ id: 'product-a', variants: [] }]) },
       productVariant: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'variant-a', productId: 'product-a' }]),
+        findMany: vi.fn().mockResolvedValue([{ id: 'variant-a', productId: 'product-a' }]),
       },
-      $transaction: jest.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
+      $transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
     };
     const service = new ComboService(db as any);
 
@@ -76,9 +77,9 @@ describe('ComboService', () => {
 
   it('rejects a combo version with fewer than two total component units', async () => {
     const db = {
-      combo: { findFirst: jest.fn().mockResolvedValue({ id: 'combo-1' }) },
-      product: { findMany: jest.fn().mockResolvedValue([{ id: 'product-a', variants: [] }]) },
-      productVariant: { findMany: jest.fn().mockResolvedValue([]) },
+      combo: { findFirst: vi.fn().mockResolvedValue({ id: 'combo-1' }) },
+      product: { findMany: vi.fn().mockResolvedValue([{ id: 'product-a', variants: [] }]) },
+      productVariant: { findMany: vi.fn().mockResolvedValue([]) },
     };
     const service = new ComboService(db as any);
 
@@ -95,8 +96,8 @@ describe('ComboService', () => {
   it('deletes a combo instead of archiving it', async () => {
     const db = {
       combo: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'combo-1' }),
-        delete: jest.fn().mockResolvedValue({ id: 'combo-1' }),
+        findFirst: vi.fn().mockResolvedValue({ id: 'combo-1' }),
+        delete: vi.fn().mockResolvedValue({ id: 'combo-1' }),
       },
     };
     const service = new ComboService(db as any);
@@ -108,10 +109,10 @@ describe('ComboService', () => {
   it('returns combo sales history within the actor branch scope', async () => {
     const rows = [{ id: 'order-item-1', quantity: 2, subtotal: 500 }];
     const db = {
-      combo: { findFirst: jest.fn().mockResolvedValue({ id: 'combo-1' }) },
+      combo: { findFirst: vi.fn().mockResolvedValue({ id: 'combo-1' }) },
       orderItem: {
-        findMany: jest.fn().mockResolvedValue(rows),
-        count: jest.fn().mockResolvedValue(1),
+        findMany: vi.fn().mockResolvedValue(rows),
+        count: vi.fn().mockResolvedValue(1),
       },
     };
     const service = new ComboService(db as any);
@@ -132,9 +133,9 @@ describe('ComboService', () => {
 
   it('previews combo Excel master and component sheets by SKU', async () => {
     const db = {
-      combo: { findMany: jest.fn().mockResolvedValue([]) },
+      combo: { findMany: vi.fn().mockResolvedValue([]) },
       product: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'product-a',
             variants: [{ id: 'variant-a', sku: 'A-001', productId: 'product-a' }],
@@ -166,8 +167,8 @@ describe('ComboService', () => {
 
   it('rejects combo Excel components whose SKU is not found', async () => {
     const db = {
-      combo: { findMany: jest.fn().mockResolvedValue([]) },
-      product: { findMany: jest.fn().mockResolvedValue([]) },
+      combo: { findMany: vi.fn().mockResolvedValue([]) },
+      product: { findMany: vi.fn().mockResolvedValue([]) },
     };
     const service = new ComboService(db as any);
 
@@ -187,7 +188,7 @@ describe('ComboService', () => {
   it('returns five sellable combos for the documented A/B/C example', async () => {
     const db = {
       combo: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'combo-1',
           versions: [
             {
@@ -225,17 +226,17 @@ describe('ComboService', () => {
         }),
       },
       branch: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'branch-a', name: 'Branch A', code: 'A' }]),
+        findMany: vi.fn().mockResolvedValue([{ id: 'branch-a', name: 'Branch A', code: 'A' }]),
       },
       product: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           { id: 'a', variants: [] },
           { id: 'b', variants: [] },
           { id: 'c', variants: [] },
         ]),
       },
       branchStock: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             branchId: 'branch-a',
             productId: 'a',
@@ -276,7 +277,7 @@ describe('ComboService', () => {
   it('uses base and variant stock for a product with one true variant', async () => {
     const db = {
       combo: {
-        findFirst: jest.fn().mockResolvedValue({
+        findFirst: vi.fn().mockResolvedValue({
           id: 'combo-variant-stock',
           versions: [
             {
@@ -298,10 +299,10 @@ describe('ComboService', () => {
         }),
       },
       branch: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'branch-a', name: 'Branch A', code: 'A' }]),
+        findMany: vi.fn().mockResolvedValue([{ id: 'branch-a', name: 'Branch A', code: 'A' }]),
       },
       product: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             id: 'product-a',
             variants: [{ id: 'variant-a', conversions: null }],
@@ -309,7 +310,7 @@ describe('ComboService', () => {
         ]),
       },
       branchStock: {
-        findMany: jest.fn().mockResolvedValue([
+        findMany: vi.fn().mockResolvedValue([
           {
             branchId: 'branch-a',
             productId: 'product-a',
